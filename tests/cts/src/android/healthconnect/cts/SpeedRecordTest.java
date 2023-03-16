@@ -61,6 +61,7 @@ public class SpeedRecordTest {
                         .setStartTime(Instant.EPOCH)
                         .setEndTime(Instant.now())
                         .build());
+        TestUtils.deleteAllStagedRemoteData();
     }
 
     @Test
@@ -153,6 +154,14 @@ public class SpeedRecordTest {
                                 .build());
         assertThat(newSpeedRecords.size() - oldSpeedRecords.size()).isEqualTo(1);
         assertThat(newSpeedRecords.get(newSpeedRecords.size() - 1).equals(testRecord)).isTrue();
+        SpeedRecord newRecord = newSpeedRecords.get(newSpeedRecords.size() - 1);
+        assertThat(newRecord.equals(testRecord)).isTrue();
+        for (int idx = 0; idx < newRecord.getSamples().size(); idx++) {
+            assertThat(newRecord.getSamples().get(idx).getTime().toEpochMilli())
+                    .isEqualTo(testRecord.getSamples().get(idx).getTime().toEpochMilli());
+            assertThat(newRecord.getSamples().get(idx).getSpeed())
+                    .isEqualTo(testRecord.getSamples().get(idx).getSpeed());
+        }
     }
 
     @Test
@@ -313,6 +322,27 @@ public class SpeedRecordTest {
         List<SpeedRecord> result = TestUtils.readRecords(requestUsingIds);
         assertThat(result).hasSize(insertedRecords.size());
         assertThat(result.containsAll(insertedRecords)).isTrue();
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateSpeedRecord_invalidValue() {
+        new SpeedRecord.SpeedRecordSample(
+                Velocity.fromMetersPerSecond(1000001), Instant.now().plusMillis(100));
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateSpeedRecord_invalidSampleTime() {
+        SpeedRecord.SpeedRecordSample speedRecord =
+                new SpeedRecord.SpeedRecordSample(
+                        Velocity.fromMetersPerSecond(10.0), Instant.now().plusMillis(100));
+        ArrayList<SpeedRecord.SpeedRecordSample> speedRecords = new ArrayList<>();
+        speedRecords.add(speedRecord);
+        new SpeedRecord.Builder(
+                        new Metadata.Builder().build(),
+                        Instant.now(),
+                        Instant.now().plusMillis(99),
+                        speedRecords)
+                .build();
     }
 
     private static SpeedRecord getBaseSpeedRecord() {

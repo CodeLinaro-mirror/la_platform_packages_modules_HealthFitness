@@ -60,6 +60,7 @@ public class FloorsClimbedRecordTest {
                         .setStartTime(Instant.EPOCH)
                         .setEndTime(Instant.now())
                         .build());
+        TestUtils.deleteAllStagedRemoteData();
     }
 
     @Test
@@ -172,6 +173,7 @@ public class FloorsClimbedRecordTest {
         FloorsClimbedRecord newRecord =
                 newFloorsClimbedRecords.get(newFloorsClimbedRecords.size() - 1);
         assertThat(newRecord.equals(testRecord)).isTrue();
+        assertThat(newRecord.getFloors()).isEqualTo(testRecord.getFloors());
     }
 
     @Test
@@ -289,6 +291,16 @@ public class FloorsClimbedRecordTest {
             assertThat(result.get(i).equals(other)).isTrue();
             assertThat(result.get(i).getFloors()).isEqualTo(other.getFloors());
         }
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateFloorsClimbedRecord_invalidValue() {
+        new FloorsClimbedRecord.Builder(
+                        new Metadata.Builder().build(),
+                        Instant.now(),
+                        Instant.now().plus(30, ChronoUnit.MINUTES),
+                        1000001.0)
+                .build();
     }
 
     static FloorsClimbedRecord getBaseFloorsClimbedRecord(int days) {

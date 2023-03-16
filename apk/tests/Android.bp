@@ -21,7 +21,6 @@ android_test {
         "src/**/*.java",
         "src/**/*.kt",
     ],
-    certificate: "platform",
     defaults: ["modules-utils-testable-device-config-defaults"],
     sdk_version: "module_current",
     min_sdk_version: "UpsideDownCake",
@@ -61,6 +60,7 @@ android_test {
     kotlincflags: ["-Xjvm-default=all"],
     test_suites: [
       "general-tests",
+      "mts-healthfitness",
     ],
     test_mainline_modules: ["com.google.android.healthfitness.apex"]
 }

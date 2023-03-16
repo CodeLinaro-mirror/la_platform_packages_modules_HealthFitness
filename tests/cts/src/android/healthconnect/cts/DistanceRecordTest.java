@@ -66,6 +66,7 @@ public class DistanceRecordTest {
                         .setStartTime(Instant.EPOCH)
                         .setEndTime(Instant.now())
                         .build());
+        TestUtils.deleteAllStagedRemoteData();
     }
 
     @Test
@@ -166,6 +167,7 @@ public class DistanceRecordTest {
         assertThat(newDistanceRecords.size() - oldDistanceRecords.size()).isEqualTo(1);
         DistanceRecord newRecord = newDistanceRecords.get(newDistanceRecords.size() - 1);
         assertThat(newRecord.equals(testRecord)).isTrue();
+        assertThat(newRecord.getDistance()).isEqualTo(testRecord.getDistance());
     }
 
     @Test
@@ -370,6 +372,16 @@ public class DistanceRecordTest {
                 .isEqualTo(defaultZoneOffset);
         assertThat(builder.clearEndZoneOffset().build().getEndZoneOffset())
                 .isEqualTo(defaultZoneOffset);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateDistanceRecord_invalidValue() {
+        new DistanceRecord.Builder(
+                        new Metadata.Builder().build(),
+                        Instant.now(),
+                        Instant.now().plusMillis(1000),
+                        Length.fromMeters(1000001.0))
+                .build();
     }
 
     static DistanceRecord getBaseDistanceRecord() {

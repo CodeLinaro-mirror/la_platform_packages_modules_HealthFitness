@@ -27,12 +27,12 @@ import android.os.UserManager;
 import android.util.Slog;
 
 import com.android.server.SystemService;
-import com.android.server.healthconnect.migration.MigrationBroadcast;
+import com.android.server.healthconnect.migration.MigrationBroadcastScheduler;
 import com.android.server.healthconnect.permission.FirstGrantTimeDatastore;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
-import com.android.server.healthconnect.permission.PackagePermissionChangesMonitor;
+import com.android.server.healthconnect.permission.PermissionPackageChangesOrchestrator;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
@@ -49,11 +49,12 @@ import java.util.Objects;
 public class HealthConnectManagerService extends SystemService {
     private static final String TAG = "HealthConnectManagerService";
     private final Context mContext;
-    private final PackagePermissionChangesMonitor mPackageMonitor;
+    private final PermissionPackageChangesOrchestrator mPackageMonitor;
     private final HealthConnectServiceImpl mHealthConnectService;
     private final TransactionManager mTransactionManager;
     private final UserManager mUserManager;
-    private UserHandle mCurrentUser;
+    private UserHandle mCurrentForegroundUser;
+    private MigrationBroadcastScheduler mMigrationBroadcastScheduler;
 
     public HealthConnectManagerService(Context context) {
         super(context);
@@ -70,17 +71,24 @@ public class HealthConnectManagerService extends SystemService {
                         permissionIntentTracker,
                         firstGrantTimeManager);
         mPackageMonitor =
-                new PackagePermissionChangesMonitor(permissionIntentTracker, firstGrantTimeManager);
+                new PermissionPackageChangesOrchestrator(
+                        permissionIntentTracker, firstGrantTimeManager, permissionHelper);
         mUserManager = context.getSystemService(UserManager.class);
-        mCurrentUser = context.getUser();
+        mCurrentForegroundUser = context.getUser();
         mContext = context;
         mTransactionManager =
                 TransactionManager.getInstance(
-                        new HealthConnectUserContext(mContext, mCurrentUser));
+                        new HealthConnectUserContext(mContext, mCurrentForegroundUser));
         HealthConnectDeviceConfigManager.initializeInstance(context);
+        mMigrationBroadcastScheduler =
+                new MigrationBroadcastScheduler(mCurrentForegroundUser.getIdentifier());
         mHealthConnectService =
                 new HealthConnectServiceImpl(
-                        mTransactionManager, permissionHelper, firstGrantTimeManager, mContext);
+                        mTransactionManager,
+                        permissionHelper,
+                        firstGrantTimeManager,
+                        mMigrationBroadcastScheduler,
+                        mContext);
     }
 
     @Override
@@ -100,39 +108,28 @@ public class HealthConnectManagerService extends SystemService {
         RateLimiter.clearCache();
         HealthConnectThreadScheduler.resetThreadPools();
 
+        mCurrentForegroundUser = to.getUserHandle();
         if (mUserManager.isUserUnlocked(to.getUserHandle())) {
             // The user is already in unlocked state, so we should proceed with our setup right now,
-            // as we won't be getting a onUserUnlocking callback
+            // as we won't be getting a onUserUnlocked callback
             switchToSetupForUser(to.getUserHandle());
         }
     }
 
+    // NOTE: The only scenario in which onUserUnlocked's code should be triggered is if the
+    // foreground user is unlocked. If {@code user} is not a foreground user, the following
+    // code should only be triggered when the {@code user} actually gets unlocked. And in
+    // such cases onUserSwitching will be triggered for {@code user} and this code will be
+    // triggered then.
     @Override
-    public void onUserUnlocking(@NonNull TargetUser user) {
+    public void onUserUnlocked(@NonNull TargetUser user) {
         Objects.requireNonNull(user);
+        if (!user.getUserHandle().equals(mCurrentForegroundUser)) {
+            // Ignore unlocking requests for non-foreground users
+            return;
+        }
+
         switchToSetupForUser(user.getUserHandle());
-
-        HealthConnectThreadScheduler.scheduleInternalTask(
-                () -> {
-                    try {
-                        HealthConnectDailyService.schedule(mContext, mCurrentUser.getIdentifier());
-                    } catch (Exception e) {
-                        Slog.e(TAG, "Failed to scheduled Health Connect daily service.", e);
-                    }
-                });
-
-        HealthConnectThreadScheduler.scheduleInternalTask(
-                () -> {
-                    try {
-                        // TODO(b/267255123): Send broadcast up to 10 times with a 60s delay
-                        // (configurable)
-                        MigrationBroadcast migrationBroadcast =
-                                new MigrationBroadcast(mContext, mCurrentUser);
-                        migrationBroadcast.sendInvocationBroadcast();
-                    } catch (Exception e) {
-                        Slog.e(TAG, "Sending migration broadcast failed", e);
-                    }
-                });
     }
 
     @Override
@@ -153,11 +150,30 @@ public class HealthConnectManagerService extends SystemService {
     }
 
     private void switchToSetupForUser(UserHandle user) {
-        if (!user.equals(mCurrentUser)) {
-            mCurrentUser = user;
-            mTransactionManager.onUserUnlocking(
-                    new HealthConnectUserContext(mContext, mCurrentUser));
-        }
+        // Note: This is for test setup debugging, please don't surround with DEBUG flag
+        Slog.d(TAG, "switchToSetupForUser: " + user);
+        mTransactionManager.onUserUnlocked(
+                new HealthConnectUserContext(mContext, mCurrentForegroundUser));
+        mMigrationBroadcastScheduler.setUserId(mCurrentForegroundUser.getIdentifier());
+
+        HealthConnectThreadScheduler.scheduleInternalTask(
+                () -> {
+                    try {
+                        HealthConnectDailyService.schedule(
+                                        mContext, mCurrentForegroundUser.getIdentifier());
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Failed to scheduled Health Connect daily service.", e);
+                    }
+                });
+
+        HealthConnectThreadScheduler.scheduleInternalTask(
+                () -> {
+                    try {
+                        mMigrationBroadcastScheduler.prescheduleNewJobs(mContext);
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Migration broadcast schedule failed", e);
+                    }
+                });
     }
 
     @NonNull
