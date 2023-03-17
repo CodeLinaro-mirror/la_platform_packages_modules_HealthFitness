@@ -66,6 +66,17 @@ public class ActiveCaloriesBurnedRecordTest {
                         .setStartTime(Instant.EPOCH)
                         .setEndTime(Instant.now())
                         .build());
+        TestUtils.deleteAllStagedRemoteData();
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateActiveCaloriesBurnedRecord_invalidValue() {
+        new ActiveCaloriesBurnedRecord.Builder(
+                        new Metadata.Builder().build(),
+                        Instant.now(),
+                        Instant.now().plus(1, ChronoUnit.HOURS),
+                        Energy.fromJoules(4184000001.0))
+                .build();
     }
 
     @Test
@@ -195,6 +206,7 @@ public class ActiveCaloriesBurnedRecordTest {
         ActiveCaloriesBurnedRecord newRecord =
                 newActiveCaloriesBurnedRecords.get(newActiveCaloriesBurnedRecords.size() - 1);
         assertThat(newRecord.equals(testRecord)).isTrue();
+        assertThat(newRecord.getEnergy()).isEqualTo(testRecord.getEnergy());
     }
 
     @Test

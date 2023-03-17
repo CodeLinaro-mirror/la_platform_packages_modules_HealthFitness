@@ -64,6 +64,7 @@ public class HydrationRecordTest {
                         .setStartTime(Instant.EPOCH)
                         .setEndTime(Instant.now())
                         .build());
+        TestUtils.deleteAllStagedRemoteData();
     }
 
     @Test
@@ -168,6 +169,7 @@ public class HydrationRecordTest {
         assertThat(newHydrationRecords.size() - oldHydrationRecords.size()).isEqualTo(1);
         HydrationRecord newRecord = newHydrationRecords.get(newHydrationRecords.size() - 1);
         assertThat(newRecord.equals(testRecord)).isTrue();
+        assertThat(newRecord.getVolume()).isEqualTo(testRecord.getVolume());
     }
 
     @Test
@@ -372,6 +374,16 @@ public class HydrationRecordTest {
             HydrationRecord other = (HydrationRecord) insertedRecords.get(i);
             assertThat(result.get(i).equals(other)).isTrue();
         }
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateHydrationRecord_invalidValue() {
+        new HydrationRecord.Builder(
+                        new Metadata.Builder().build(),
+                        Instant.now(),
+                        Instant.now().plusMillis(1000),
+                        Volume.fromMilliliters(100000.1))
+                .build();
     }
 
     static HydrationRecord getBaseHydrationRecord() {

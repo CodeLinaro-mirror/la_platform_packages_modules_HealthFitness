@@ -66,6 +66,7 @@ public class ElevationGainedRecordTest {
                         .setStartTime(Instant.EPOCH)
                         .setEndTime(Instant.now())
                         .build());
+        TestUtils.deleteAllStagedRemoteData();
     }
 
     @Test
@@ -182,6 +183,7 @@ public class ElevationGainedRecordTest {
         ElevationGainedRecord newRecord =
                 newElevationGainedRecords.get(newElevationGainedRecords.size() - 1);
         assertThat(newRecord.equals(testRecord)).isTrue();
+        assertThat(newRecord.getElevation()).isEqualTo(testRecord.getElevation());
     }
 
     @Test
@@ -391,6 +393,16 @@ public class ElevationGainedRecordTest {
                 .isEqualTo(defaultZoneOffset);
         assertThat(builder.clearEndZoneOffset().build().getEndZoneOffset())
                 .isEqualTo(defaultZoneOffset);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateElevationGainedRecord_invalidValue() {
+        new ElevationGainedRecord.Builder(
+                        new Metadata.Builder().build(),
+                        Instant.now(),
+                        Instant.now().plusMillis(1000),
+                        Length.fromMeters(1000001.0))
+                .build();
     }
 
     static ElevationGainedRecord getBaseElevationGainedRecord() {
