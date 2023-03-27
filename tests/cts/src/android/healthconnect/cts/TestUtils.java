@@ -30,6 +30,7 @@ import android.health.connect.AggregateRecordsGroupedByDurationResponse;
 import android.health.connect.AggregateRecordsGroupedByPeriodResponse;
 import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
+import android.health.connect.ApplicationInfoResponse;
 import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
@@ -46,6 +47,7 @@ import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.changelog.ChangeLogsResponse;
+import android.health.connect.datatypes.AppInfo;
 import android.health.connect.datatypes.BasalMetabolicRateRecord;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.Device;
@@ -89,10 +91,10 @@ import java.util.stream.Collectors;
 
 public class TestUtils {
     public static final String MANAGE_HEALTH_DATA = HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
-    private static final String TAG = "HCTestUtils";
     public static final Instant SESSION_START_TIME = Instant.now().minus(10, ChronoUnit.DAYS);
     public static final Instant SESSION_END_TIME =
             Instant.now().minus(10, ChronoUnit.DAYS).plus(1, ChronoUnit.HOURS);
+    private static final String TAG = "HCTestUtils";
 
     public static ChangeLogTokenResponse getChangeLogToken(ChangeLogTokenRequest request)
             throws InterruptedException {
@@ -101,14 +103,28 @@ public class TestUtils {
         assertThat(service).isNotNull();
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<ChangeLogTokenResponse> response = new AtomicReference<>();
+        AtomicReference<HealthConnectException> exceptionAtomicReference = new AtomicReference<>();
         service.getChangeLogToken(
                 request,
                 Executors.newSingleThreadExecutor(),
-                result -> {
-                    response.set(result);
-                    latch.countDown();
+                new OutcomeReceiver<>() {
+                    @Override
+                    public void onResult(ChangeLogTokenResponse result) {
+                        response.set(result);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(HealthConnectException exception) {
+                        Log.e(TAG, exception.getMessage());
+                        exceptionAtomicReference.set(exception);
+                        latch.countDown();
+                    }
                 });
         assertThat(latch.await(3, TimeUnit.SECONDS)).isTrue();
+        if (exceptionAtomicReference.get() != null) {
+            throw exceptionAtomicReference.get();
+        }
         return response.get();
     }
 
@@ -481,6 +497,8 @@ public class TestUtils {
                     @Override
                     public void onError(HealthConnectException exception) {
                         Log.e(TAG, exception.getMessage());
+                        healthConnectExceptionAtomicReference.set(exception);
+                        latch.countDown();
                     }
                 });
         assertThat(latch.await(3, TimeUnit.SECONDS)).isEqualTo(true);
@@ -694,13 +712,28 @@ public class TestUtils {
 
             CountDownLatch latch = new CountDownLatch(1);
             AtomicReference<List<AccessLog>> response = new AtomicReference<>();
+            AtomicReference<HealthConnectException> exceptionAtomicReference =
+                    new AtomicReference<>();
             service.queryAccessLogs(
                     Executors.newSingleThreadExecutor(),
-                    result -> {
-                        response.set(result);
-                        latch.countDown();
+                    new OutcomeReceiver<List<AccessLog>, HealthConnectException>() {
+
+                        @Override
+                        public void onResult(List<AccessLog> result) {
+                            response.set(result);
+                            latch.countDown();
+                        }
+
+                        @Override
+                        public void onError(@NonNull HealthConnectException exception) {
+                            exceptionAtomicReference.set(exception);
+                            latch.countDown();
+                        }
                     });
             assertThat(latch.await(3, TimeUnit.SECONDS)).isEqualTo(true);
+            if (exceptionAtomicReference.get() != null) {
+                throw exceptionAtomicReference.get();
+            }
             return response.get();
         } finally {
             uiAutomation.dropShellPermissionIdentity();
@@ -883,22 +916,34 @@ public class TestUtils {
         return returnedHealthConnectDataState.get().getDataMigrationState();
     }
 
-    static final class RecordAndIdentifier {
-        private final int id;
-        private final Record recordClass;
+    public static List<AppInfo> getApplicationInfo() throws InterruptedException {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
+        CountDownLatch latch = new CountDownLatch(1);
+        assertThat(service).isNotNull();
+        AtomicReference<List<AppInfo>> response = new AtomicReference<>();
+        AtomicReference<HealthConnectException> exceptionAtomicReference = new AtomicReference<>();
+        service.getContributorApplicationsInfo(
+                Executors.newSingleThreadExecutor(),
+                new OutcomeReceiver<>() {
+                    @Override
+                    public void onResult(ApplicationInfoResponse result) {
+                        response.set(result.getApplicationInfoList());
+                        latch.countDown();
+                    }
 
-        public RecordAndIdentifier(int id, Record recordClass) {
-            this.id = id;
-            this.recordClass = recordClass;
+                    @Override
+                    public void onError(HealthConnectException exception) {
+                        exceptionAtomicReference.set(exception);
+                        Log.e(TAG, exception.getMessage());
+                        latch.countDown();
+                    }
+                });
+        assertThat(latch.await(3, TimeUnit.SECONDS)).isEqualTo(true);
+        if (exceptionAtomicReference.get() != null) {
+            throw exceptionAtomicReference.get();
         }
-
-        public int getId() {
-            return id;
-        }
-
-        public Record getRecordClass() {
-            return recordClass;
-        }
+        return response.get();
     }
 
     static Metadata generateMetadata() {
@@ -910,6 +955,7 @@ public class TestUtils {
                 .setDataOrigin(
                         new DataOrigin.Builder().setPackageName(context.getPackageName()).build())
                 .setDevice(buildDevice())
+                .setRecordingMethod(Metadata.RECORDING_METHOD_UNKNOWN)
                 .build();
     }
 
@@ -919,7 +965,7 @@ public class TestUtils {
                         generateMetadata(),
                         SESSION_START_TIME,
                         SESSION_END_TIME,
-                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_OTHER_WORKOUT)
                 .setRoute(route)
                 .setLaps(
                         List.of(
@@ -950,5 +996,23 @@ public class TestUtils {
                 .setNotes(notes)
                 .setTitle(title)
                 .build();
+    }
+
+    static final class RecordAndIdentifier {
+        private final int id;
+        private final Record recordClass;
+
+        public RecordAndIdentifier(int id, Record recordClass) {
+            this.id = id;
+            this.recordClass = recordClass;
+        }
+
+        public int getId() {
+            return id;
+        }
+
+        public Record getRecordClass() {
+            return recordClass;
+        }
     }
 }
