@@ -95,24 +95,11 @@ public class GetApplicationInfoTest {
         AtomicReference<HealthConnectException> healthConnectExceptionAtomicReference =
                 new AtomicReference<>();
         try {
-            service.getContributorApplicationsInfo(
-                    Executors.newSingleThreadExecutor(),
-                    new OutcomeReceiver<>() {
-                        @Override
-                        public void onResult(ApplicationInfoResponse result) {
-                            response.set(result.getApplicationInfoList());
-                            latch.countDown();
-                        }
-
-                        @Override
-                        public void onError(HealthConnectException exception) {
-                            healthConnectExceptionAtomicReference.set(exception);
-                            latch.countDown();
-                        }
-                    });
+            TestUtils.getApplicationInfo();
             Assert.fail("Reading app info must not be allowed without right HC permission");
-        } catch (SecurityException exception) {
-            assertThat(exception).isInstanceOf(SecurityException.class);
+        } catch (HealthConnectException healthConnectException) {
+            assertThat(healthConnectException.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_SECURITY);
         }
     }
 
@@ -124,7 +111,7 @@ public class GetApplicationInfoTest {
             Context context = ApplicationProvider.getApplicationContext();
             TestUtils.insertRecords(TestUtils.getTestRecords());
 
-            List<AppInfo> result = getApplicationInfo();
+            List<AppInfo> result = TestUtils.getApplicationInfo();
             assertThat(result).hasSize(1);
 
             AppInfo appInfo = result.get(0);
@@ -139,29 +126,5 @@ public class GetApplicationInfoTest {
         } finally {
             sUiAutomation.dropShellPermissionIdentity();
         }
-    }
-
-    private List<AppInfo> getApplicationInfo() throws InterruptedException {
-        Context context = ApplicationProvider.getApplicationContext();
-        HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
-        CountDownLatch latch = new CountDownLatch(1);
-        assertThat(service).isNotNull();
-        AtomicReference<List<AppInfo>> response = new AtomicReference<>();
-        service.getContributorApplicationsInfo(
-                Executors.newSingleThreadExecutor(),
-                new OutcomeReceiver<>() {
-                    @Override
-                    public void onResult(ApplicationInfoResponse result) {
-                        response.set(result.getApplicationInfoList());
-                        latch.countDown();
-                    }
-
-                    @Override
-                    public void onError(HealthConnectException exception) {
-                        Log.e(TAG, exception.getMessage());
-                    }
-                });
-        assertThat(latch.await(3, TimeUnit.SECONDS)).isEqualTo(true);
-        return response.get();
     }
 }
