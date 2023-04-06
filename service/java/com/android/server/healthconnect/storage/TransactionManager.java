@@ -30,7 +30,6 @@ import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.health.connect.Constants;
-import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.os.UserHandle;
 import android.util.Pair;
@@ -46,13 +45,16 @@ import com.android.server.healthconnect.storage.request.ReadTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
 import com.android.server.healthconnect.storage.request.UpsertTableRequest;
 import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
+import com.android.server.healthconnect.storage.utils.RecordHelperProvider;
 import com.android.server.healthconnect.storage.utils.StorageUtils;
 
 import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiConsumer;
 
 /**
@@ -109,18 +111,13 @@ public final class TransactionManager {
      * @return List of uids of the inserted {@link RecordInternal}, in the same order as they
      *     presented to {@code request}.
      */
-    public List<String> insertAll(
-            @NonNull UpsertTransactionRequest request, boolean replaceOnConflict)
+    public List<String> insertAll(@NonNull UpsertTransactionRequest request)
             throws SQLiteException {
         if (Constants.DEBUG) {
             Slog.d(TAG, "Inserting " + request.getUpsertRequests().size() + " requests.");
         }
 
-        if (replaceOnConflict) {
-            insertAll(request.getUpsertRequests(), this::insertOrReplaceRecord);
-        } else {
-            insertAll(request.getUpsertRequests(), this::insertRecord);
-        }
+        insertAll(request.getUpsertRequests(), this::insertOrReplaceRecord);
         return request.getUUIdsInOrder();
     }
 
@@ -142,9 +139,10 @@ public final class TransactionManager {
      *
      * @param request a delete request.
      */
-    public void deleteAll(@NonNull DeleteTransactionRequest request) throws SQLiteException {
+    public int deleteAll(@NonNull DeleteTransactionRequest request) throws SQLiteException {
         final SQLiteDatabase db = getWritableDb();
         db.beginTransaction();
+        int numberOfRecordsDeleted = 0;
         try {
             for (DeleteTableRequest deleteTableRequest : request.getDeleteTableRequests()) {
                 if (deleteTableRequest.requiresRead()) {
@@ -153,7 +151,9 @@ public final class TransactionManager {
                     deleted, fetch and set it in {@code request}
                     */
                     try (Cursor cursor = db.rawQuery(deleteTableRequest.getReadCommand(), null)) {
+                        int numberOfUuidsToDelete = 0;
                         while (cursor.moveToNext()) {
+                            numberOfUuidsToDelete++;
                             if (deleteTableRequest.requiresPackageCheck()) {
                                 request.enforcePackageCheck(
                                         StorageUtils.getCursorString(
@@ -168,8 +168,10 @@ public final class TransactionManager {
                                     StorageUtils.getCursorString(
                                             cursor, deleteTableRequest.getIdColumnName()));
                         }
+                        deleteTableRequest.setNumberOfUuidsToDelete(numberOfUuidsToDelete);
                     }
                 }
+                numberOfRecordsDeleted += deleteTableRequest.getTotalNumberOfRecordsDeleted();
                 db.execSQL(deleteTableRequest.getDeleteCommand());
             }
 
@@ -180,6 +182,7 @@ public final class TransactionManager {
         } finally {
             db.endTransaction();
         }
+        return numberOfRecordsDeleted;
     }
 
     /**
@@ -287,6 +290,23 @@ public final class TransactionManager {
     }
 
     /**
+     * Update record into the table in {@code request} into the HealthConnect database.
+     *
+     * <p>NOTE: PLEASE ONLY USE THIS FUNCTION IF YOU WANT TO UPDATE A SINGLE RECORD PER API. PLEASE
+     * DON'T USE THIS FUNCTION INSIDE A FOR LOOP OR REPEATEDLY: The reason is that this function
+     * tries to update a record inside its own transaction and if you are trying to insert multiple
+     * things using this method in the same api call, they will all get updates in their separate
+     * transactions and will be less performant. If at all, the requirement is to update them in
+     * different transactions, as they are not related to each, then this method can be used.
+     *
+     * @param request an update request.
+     */
+    public void update(@NonNull UpsertTableRequest request) {
+        final SQLiteDatabase db = getWritableDb();
+        updateRecord(db, request);
+    }
+
+    /**
      * Inserts (or updates if the row exists) record into the table in {@code request} into the
      * HealthConnect database.
      *
@@ -371,31 +391,38 @@ public final class TransactionManager {
      * @return list of distinct packageNames corresponding to the input table name after querying
      *     the table.
      */
-    public ArrayList<DataOrigin> getDistinctPackageNamesForRecordTable(RecordHelper<?> recordHelper)
-            throws SQLiteException {
+    public HashMap<Integer, HashSet<String>> getDistinctPackageNamesForRecordsTable(
+            Set<Integer> recordTypes) throws SQLiteException {
         final SQLiteDatabase db = getReadableDb();
-        ArrayList<DataOrigin> packageNamesForDatatype = new ArrayList<>();
-        try (Cursor cursorForDistinctPackageNames =
-                db.rawQuery(
-                        /* sql query */
-                        recordHelper.getReadTableRequestWithDistinctAppInfoIds().getReadCommand(),
-                        /* selectionArgs */ null)) {
-            if (cursorForDistinctPackageNames.getCount() > 0) {
-                AppInfoHelper appInfoHelper = AppInfoHelper.getInstance();
-                while (cursorForDistinctPackageNames.moveToNext()) {
-                    String packageName =
-                            appInfoHelper.getPackageName(
-                                    cursorForDistinctPackageNames.getLong(
-                                            cursorForDistinctPackageNames.getColumnIndex(
-                                                    APP_INFO_ID_COLUMN_NAME)));
-                    if (!packageName.isEmpty()) {
-                        packageNamesForDatatype.add(
-                                new DataOrigin.Builder().setPackageName(packageName).build());
+        HashMap<Integer, HashSet<String>> packagesForRecordTypeMap = new HashMap<>();
+        for (Integer recordType : recordTypes) {
+            RecordHelper<?> recordHelper =
+                    RecordHelperProvider.getInstance().getRecordHelper(recordType);
+            HashSet<String> packageNamesForDatatype = new HashSet<>();
+            try (Cursor cursorForDistinctPackageNames =
+                    db.rawQuery(
+                            /* sql query */
+                            recordHelper
+                                    .getReadTableRequestWithDistinctAppInfoIds()
+                                    .getReadCommand(),
+                            /* selectionArgs */ null)) {
+                if (cursorForDistinctPackageNames.getCount() > 0) {
+                    AppInfoHelper appInfoHelper = AppInfoHelper.getInstance();
+                    while (cursorForDistinctPackageNames.moveToNext()) {
+                        String packageName =
+                                appInfoHelper.getPackageName(
+                                        cursorForDistinctPackageNames.getLong(
+                                                cursorForDistinctPackageNames.getColumnIndex(
+                                                        APP_INFO_ID_COLUMN_NAME)));
+                        if (!packageName.isEmpty()) {
+                            packageNamesForDatatype.add(packageName);
+                        }
                     }
                 }
             }
+            packagesForRecordTypeMap.put(recordType, packageNamesForDatatype);
         }
-        return packageNamesForDatatype;
+        return packagesForRecordTypeMap;
     }
 
     /**

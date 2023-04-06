@@ -27,6 +27,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.health.connect.HealthDataCategory;
 import android.util.Pair;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.storage.HealthConnectDatabase;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
@@ -50,10 +51,11 @@ import java.util.Map;
  */
 public final class PriorityMigrationHelper {
 
-    private static final String PRE_MIGRATION_TABLE_NAME = "pre_migration_category_priority_table";
+    @VisibleForTesting
+    public static final String PRE_MIGRATION_TABLE_NAME = "pre_migration_category_priority_table";
 
-    private static final String CATEGORY_COLUMN_NAME = "category";
-    private static final String PRIORITY_ORDER_COLUMN_NAME = "priority_order";
+    @VisibleForTesting static final String CATEGORY_COLUMN_NAME = "category";
+    @VisibleForTesting static final String PRIORITY_ORDER_COLUMN_NAME = "priority_order";
 
     private static final int DB_VERSION_TABLE_CREATED = 5;
 
@@ -62,13 +64,9 @@ public final class PriorityMigrationHelper {
 
     private static volatile PriorityMigrationHelper sPriorityMigrationHelper;
 
-    private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
-
     private final Object mPriorityMigrationHelperInstanceLock = new Object();
 
-    private PriorityMigrationHelper() {
-        mHealthDataCategoryPriorityHelper = HealthDataCategoryPriorityHelper.getInstance();
-    }
+    private PriorityMigrationHelper() {}
 
     /** Creates(if it was not already created) and returns instance of PriorityMigrationHelper. */
     @NonNull
@@ -89,8 +87,14 @@ public final class PriorityMigrationHelper {
      * of migration.
      */
     public void populatePreMigrationPriority() {
-        // TODO(b/272443882) handle case where multiple startMigration should be no-op
-        populatePreMigrationTable();
+        synchronized (mPriorityMigrationHelperInstanceLock) {
+            // Populating table only if it was not already populated.
+            if (TransactionManager.getInitialisedInstance()
+                            .getNumberOfEntriesInTheTable(PRE_MIGRATION_TABLE_NAME)
+                    == 0) {
+                populatePreMigrationTable();
+            }
+        }
     }
 
     /**
@@ -129,7 +133,10 @@ public final class PriorityMigrationHelper {
 
     /** Delete pre-migration priority data when migration is finished. */
     public void clearData(@NonNull TransactionManager transactionManager) {
-        transactionManager.delete(new DeleteTableRequest(PRE_MIGRATION_TABLE_NAME));
+        synchronized (mPriorityMigrationHelperInstanceLock) {
+            transactionManager.delete(new DeleteTableRequest(PRE_MIGRATION_TABLE_NAME));
+            mPreMigrationPriorityCache = null;
+        }
     }
 
     /** Returns a requests for creating pre-migration priority table. */
@@ -153,14 +160,9 @@ public final class PriorityMigrationHelper {
      * priority table.
      */
     private void populatePreMigrationTable() {
-        synchronized (mPriorityMigrationHelperInstanceLock) {
             Map<Integer, List<Long>> existingPriority =
-                    mHealthDataCategoryPriorityHelper
+                    HealthDataCategoryPriorityHelper.getInstance()
                             .getHealthDataCategoryToAppIdPriorityMapImmutable();
-
-            if (existingPriority.isEmpty()) {
-                return;
-            }
 
             TransactionManager transactionManager = TransactionManager.getInitialisedInstance();
             existingPriority.forEach(
@@ -173,6 +175,20 @@ public final class PriorityMigrationHelper {
                             transactionManager.insert(request);
                         }
                     });
+        if (existingPriority.values().stream()
+                .filter(priority -> !priority.isEmpty())
+                .findAny()
+                .isEmpty()) {
+            /*
+            Adding placeholder row to signify that pre-migration have no priority for
+            any category and the table should not be repopulated even after multiple calls to
+            startMigration
+            */
+            UpsertTableRequest request =
+                    new UpsertTableRequest(
+                            PRE_MIGRATION_TABLE_NAME,
+                            getContentValuesFor(HealthDataCategory.UNKNOWN, new ArrayList<>()));
+            transactionManager.insert(request);
         }
     }
 
