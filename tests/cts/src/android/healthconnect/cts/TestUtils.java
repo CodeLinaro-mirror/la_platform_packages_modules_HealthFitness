@@ -306,7 +306,10 @@ public class TestUtils {
     public static ExerciseRoute.Location buildLocationTimePoint() {
         return new ExerciseRoute.Location.Builder(
                         Instant.ofEpochMilli(
-                                (long) (SESSION_START_TIME.toEpochMilli() + Math.random() * 50)),
+                                (long)
+                                        (SESSION_START_TIME.toEpochMilli()
+                                                + 10
+                                                + Math.random() * 50)),
                         Math.random() * 50,
                         Math.random() * 50)
                 .build();
@@ -943,6 +946,8 @@ public class TestUtils {
         CountDownLatch latch = new CountDownLatch(1);
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
+        AtomicReference<MigrationException> migrationExceptionAtomicReference =
+                new AtomicReference<>();
         service.insertMinDataMigrationSdkExtensionVersion(
                 version,
                 Executors.newSingleThreadExecutor(),
@@ -955,10 +960,15 @@ public class TestUtils {
 
                     @Override
                     public void onError(MigrationException exception) {
+                        migrationExceptionAtomicReference.set(exception);
                         Log.e(TAG, exception.getMessage());
+                        latch.countDown();
                     }
                 });
         assertThat(latch.await(3, TimeUnit.SECONDS)).isTrue();
+        if (migrationExceptionAtomicReference.get() != null) {
+            throw migrationExceptionAtomicReference.get();
+        }
     }
 
     public static void deleteAllStagedRemoteData() {
