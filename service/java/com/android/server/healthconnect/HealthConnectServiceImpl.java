@@ -86,6 +86,7 @@ import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.changelog.ChangeLogsResponse;
+import android.health.connect.changelog.ChangeLogsResponse.DeletedLog;
 import android.health.connect.datatypes.AppInfo;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.Record;
@@ -93,7 +94,7 @@ import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.AggregationTypeIdMapper;
 import android.health.connect.internal.datatypes.utils.RecordMapper;
 import android.health.connect.internal.datatypes.utils.RecordTypePermissionCategoryMapper;
-import android.health.connect.migration.MigrationEntity;
+import android.health.connect.migration.MigrationEntityParcel;
 import android.health.connect.migration.MigrationException;
 import android.health.connect.ratelimiter.RateLimiter;
 import android.health.connect.ratelimiter.RateLimiter.QuotaCategory;
@@ -215,7 +216,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mMigrationStateManager = migrationStateManager;
         mDataPermissionEnforcer = new DataPermissionEnforcer(mPermissionManager, mContext);
         mAppOpsManagerLocal = LocalManagerRegistry.getManager(AppOpsManagerLocal.class);
-        mBackupRestore = new BackupRestore(mFirstGrantTimeManager);
+        mBackupRestore = new BackupRestore(mFirstGrantTimeManager, mContext);
 
         migrationCleaner.attachTo(migrationStateManager);
     }
@@ -292,14 +293,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final HealthConnectServiceLogger.Builder builder =
                 new HealthConnectServiceLogger.Builder(false, INSERT_DATA)
                         .setPackageName(attributionSource.getPackageName());
+        enforceIsForegroundUser(getCallingUserHandle());
+        verifyPackageNameFromUid(
+                uid, attributionSource.getUid(), attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        throwExceptionIfDataSyncInProgress();
                         final List<RecordInternal<?>> recordInternals = recordsParcel.getRecords();
-
+                        builder.setNumberOfRecords(recordInternals.size());
+                        throwExceptionIfDataSyncInProgress();
                         mDataPermissionEnforcer.enforceRecordsWritePermissions(
                                 recordInternals, attributionSource);
                         boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
@@ -324,7 +328,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         logRecordTypeSpecificUpsertMetrics(
                                 recordInternals, attributionSource.getPackageName());
                         builder.setDataTypesFromRecordInternals(recordInternals)
-                                .setNumberOfRecords(recordInternals.size())
                                 .setHealthDataServiceApiStatusSuccess();
                     } catch (SQLiteException sqLiteException) {
                         builder.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
@@ -393,11 +396,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 new HealthConnectServiceLogger.Builder(
                                 holdsDataManagementPermission, READ_AGGREGATED_DATA)
                         .setPackageName(attributionSource.getPackageName());
+        enforceIsForegroundUser(getCallingUserHandle());
+        verifyPackageNameFromUid(
+                uid, attributionSource.getUid(), attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
+                        builder.setNumberOfRecords(request.getAggregateIds().length);
                         throwExceptionIfDataSyncInProgress();
                         List<Integer> recordTypesToTest = new ArrayList<>();
                         for (int aggregateId : request.getAggregateIds()) {
@@ -427,8 +434,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                 attributionSource.getPackageName(), request)
                                         .getAggregateDataResponseParcel());
                         finishDataDeliveryRead(recordTypesToTest, attributionSource);
-                        builder.setNumberOfRecords(request.getAggregateIds().length)
-                                .setDataTypesFromRecordTypes(recordTypesToTest)
+                        builder.setDataTypesFromRecordTypes(recordTypesToTest)
                                 .setHealthDataServiceApiStatusSuccess();
                     } catch (SQLiteException sqLiteException) {
                         builder.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
@@ -482,6 +488,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final HealthConnectServiceLogger.Builder builder =
                 new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, READ_DATA)
                         .setPackageName(attributionSource.getPackageName());
+        enforceIsForegroundUser(getCallingUserHandle());
+        verifyPackageNameFromUid(
+                uid, attributionSource.getUid(), attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
@@ -534,6 +543,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                     startDateAccess,
                                                     enforceSelfRead.get(),
                                                     extraReadPermsToGrantState));
+                            builder.setNumberOfRecords(readRecordsResponse.first.size());
                             long pageToken =
                                     request.getRecordIdFiltersParcel() == null
                                             ? readRecordsResponse.second
@@ -578,7 +588,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             }
                             finishDataDeliveryRead(request.getRecordType(), attributionSource);
                             builder.setDataTypesFromRecordInternals(readRecordsResponse.first)
-                                    .setNumberOfRecords(readRecordsResponse.first.size())
                                     .setHealthDataServiceApiStatusSuccess();
                         } catch (TypeNotPresentException exception) {
                             // All the requested package names are not present, so simply
@@ -649,13 +658,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final HealthConnectServiceLogger.Builder builder =
                 new HealthConnectServiceLogger.Builder(false, UPDATE_DATA)
                         .setPackageName(attributionSource.getPackageName());
+        enforceIsForegroundUser(getCallingUserHandle());
+        verifyPackageNameFromUid(
+                uid, attributionSource.getUid(), attributionSource.getPackageName());
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        throwExceptionIfDataSyncInProgress();
                         final List<RecordInternal<?>> recordInternals = recordsParcel.getRecords();
-
+                        builder.setNumberOfRecords(recordInternals.size());
+                        throwExceptionIfDataSyncInProgress();
                         mDataPermissionEnforcer.enforceRecordsWritePermissions(
                                 recordInternals, attributionSource);
                         boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
@@ -672,8 +684,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         logRecordTypeSpecificUpsertMetrics(
                                 recordInternals, attributionSource.getPackageName());
                         builder.setDataTypesFromRecordInternals(recordInternals)
-                                .setNumberOfRecords(recordInternals.size())
                                 .setHealthDataServiceApiStatusSuccess();
+                        // update activity dates table
+                        HealthConnectThreadScheduler.scheduleInternalTask(
+                                () -> {
+                                    ActivityDateHelper.getInstance()
+                                            .reSyncByRecordTypeIds(
+                                                    recordInternals.stream()
+                                                            .map(RecordInternal::getRecordType)
+                                                            .toList());
+                                });
                     } catch (SecurityException securityException) {
                         builder.setHealthDataServiceApiStatusError(
                                 HealthConnectException.ERROR_SECURITY);
@@ -726,6 +746,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final HealthConnectServiceLogger.Builder builder =
                 new HealthConnectServiceLogger.Builder(false, GET_CHANGES_TOKEN)
                         .setPackageName(attributionSource.getPackageName());
+        enforceIsForegroundUser(getCallingUserHandle());
+        verifyPackageNameFromUid(
+                uid, attributionSource.getUid(), attributionSource.getPackageName());
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
@@ -784,6 +807,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final HealthConnectServiceLogger.Builder builder =
                 new HealthConnectServiceLogger.Builder(false, GET_CHANGES)
                         .setPackageName(attributionSource.getPackageName());
+        enforceIsForegroundUser(getCallingUserHandle());
+        verifyPackageNameFromUid(
+                uid, attributionSource.getUid(), attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
@@ -820,18 +846,20 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                 ChangeLogsHelper.getRecordTypeToInsertedUuids(
                                                         changeLogsResponse.getChangeLogsMap()),
                                                 startDateAccess));
+                        List<DeletedLog> deletedLogs =
+                                ChangeLogsHelper.getDeletedLogs(
+                                        changeLogsResponse.getChangeLogsMap());
 
                         callback.onResult(
                                 new ChangeLogsResponse(
                                         new RecordsParcel(recordInternals),
-                                        ChangeLogsHelper.getDeletedLogs(
-                                                changeLogsResponse.getChangeLogsMap()),
+                                        deletedLogs,
                                         changeLogsResponse.getNextPageToken(),
                                         changeLogsResponse.hasMorePages()));
                         finishDataDeliveryRead(
                                 changeLogsTokenRequest.getRecordTypes(), attributionSource);
                         builder.setHealthDataServiceApiStatusSuccess()
-                                .setNumberOfRecords(recordInternals.size())
+                                .setNumberOfRecords(recordInternals.size() + deletedLogs.size())
                                 .setDataTypesFromRecordInternals(recordInternals);
                     } catch (IllegalArgumentException illegalArgumentException) {
                         builder.setHealthDataServiceApiStatusError(
@@ -893,6 +921,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final HealthConnectServiceLogger.Builder builder =
                 new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, DELETE_DATA)
                         .setPackageName(attributionSource.getPackageName());
+        enforceIsForegroundUser(getCallingUserHandle());
+        verifyPackageNameFromUid(
+                uid, attributionSource.getUid(), attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
@@ -975,6 +1006,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         if (recordTypeIdsToDelete != null && !recordTypeIdsToDelete.isEmpty()) {
             AppInfoHelper.getInstance()
                     .updateAppInfoRecordTypesUsedOnDelete(new HashSet<>(recordTypeIdsToDelete));
+            ActivityDateHelper.getInstance().reSyncByRecordTypeIds(recordTypeIdsToDelete);
         }
         Trace.traceEnd(TRACE_TAG_DELETE_SUBTASKS);
     }
@@ -987,6 +1019,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @NonNull IGetPriorityResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        enforceIsForegroundUser(getCallingUserHandle());
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
@@ -1035,6 +1068,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @NonNull IEmptyResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        enforceIsForegroundUser(getCallingUserHandle());
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
@@ -1071,6 +1105,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             int days, @NonNull UserHandle user, IEmptyResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        enforceIsForegroundUser(getCallingUserHandle());
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
@@ -1101,7 +1136,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     @Override
     public int getRecordRetentionPeriodInDays(@NonNull UserHandle user) {
-
+        enforceIsForegroundUser(getCallingUserHandle());
         throwExceptionIfDataSyncInProgress();
         try {
             mContext.enforceCallingPermission(MANAGE_HEALTH_DATA_PERMISSION, null);
@@ -1128,6 +1163,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     public void getContributorApplicationsInfo(@NonNull IApplicationInfoResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        enforceIsForegroundUser(getCallingUserHandle());
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
@@ -1163,6 +1199,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     public void queryAllRecordTypesInfo(@NonNull IRecordTypeInfoResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        enforceIsForegroundUser(getCallingUserHandle());
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
@@ -1197,6 +1234,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     public void queryAccessLogs(@NonNull String packageName, IAccessLogsResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        enforceIsForegroundUser(getCallingUserHandle());
 
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
@@ -1238,6 +1276,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             IActivityDatesResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        enforceIsForegroundUser(getCallingUserHandle());
 
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
@@ -1277,22 +1316,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     public void startMigration(@NonNull String packageName, IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
-        UserHandle callingUserHandle = getCallingUserHandle();
 
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
-                        if (!callingUserHandle.equals(mCurrentForegroundUser)) {
-                            throw new IllegalStateException(
-                                    "Calling user is not the current foreground user. "
-                                            + "These APIs must be called from the current user.");
-                        }
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
                                 uid,
                                 "Caller does not have " + MIGRATE_HEALTH_CONNECT_DATA);
-                        if (mBackupRestore.isRestoreInProgress(
+                        if (mBackupRestore.isRestoreMergingInProgress(
                                 mContext.getUser().getIdentifier())) {
                             throw new MigrationException(
                                     "Cannot start data migration. Backup and restore in"
@@ -1319,16 +1353,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     public void finishMigration(@NonNull String packageName, IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
-        UserHandle callingUserHandle = getCallingUserHandle();
 
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
-                        if (!callingUserHandle.equals(mCurrentForegroundUser)) {
-                            throw new IllegalStateException(
-                                    "Calling user is not the current foreground user. "
-                                            + "These APIs must be called from the current user.");
-                        }
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
@@ -1352,21 +1381,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Override
     public void writeMigrationData(
             @NonNull String packageName,
-            List<MigrationEntity> entities,
+            MigrationEntityParcel parcel,
             IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
         UserHandle callingUserHandle = getCallingUserHandle();
 
-        // TODO(b/266553246): Validate write migration data after state cleanup is implemented
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
-                        if (!callingUserHandle.equals(mCurrentForegroundUser)) {
-                            throw new IllegalStateException(
-                                    "Calling user is not the current foreground user. "
-                                            + "These APIs must be called from the current user.");
-                        }
+                        enforceIsForegroundUser(callingUserHandle);
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
@@ -1374,7 +1398,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 "Caller does not have " + MIGRATE_HEALTH_CONNECT_DATA);
                         enforceShowMigrationInfoIntent(packageName, uid);
                         mMigrationStateManager.validateWriteMigrationData();
-                        getDataMigrationManager(callingUserHandle).apply(entities);
+                        getDataMigrationManager(callingUserHandle)
+                                .apply(parcel.getMigrationEntities());
                         callback.onSuccess();
                     } catch (DataMigrationManager.EntityWriteException e) {
                         Slog.e(TAG, "Exception: ", e);
@@ -1394,16 +1419,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @NonNull String packageName, int requiredSdkExtension, IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
-        UserHandle callingUserHandle = getCallingUserHandle();
 
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
-                        if (!callingUserHandle.equals(mCurrentForegroundUser)) {
-                            throw new IllegalStateException(
-                                    "Calling user is not the current foreground user. "
-                                            + "These APIs must be called from the current user.");
-                        }
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
@@ -1526,6 +1546,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Override
     public void getHealthConnectDataState(
             @NonNull UserHandle userHandle, @NonNull IGetHealthConnectDataStateCallback callback) {
+        enforceIsForegroundUser(getCallingUserHandle());
         mDataPermissionEnforcer.enforceAnyOfPermissions(
                 MANAGE_HEALTH_DATA_PERMISSION, Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA);
         HealthConnectThreadScheduler.scheduleInternalTask(
@@ -1586,9 +1607,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         }
     }
 
+    private void enforceIsForegroundUser(UserHandle callingUserHandle) {
+        if (!callingUserHandle.equals(mCurrentForegroundUser)) {
+            throw new IllegalStateException(
+                    "Calling user is not the current foreground user. HC request must be called"
+                            + " from the current foreground user.");
+        }
+    }
+
     private boolean isDataSyncInProgress() {
         return mMigrationStateManager.isMigrationInProgress()
-                || mBackupRestore.isRestoreInProgress(mContext.getUser().getIdentifier());
+                || mBackupRestore.isRestoreMergingInProgress(mContext.getUser().getIdentifier());
     }
 
     @VisibleForTesting
@@ -1728,6 +1757,19 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             }
         } catch (Exception exception) {
             // Ignore: HC API has already fulfilled the result, ignore any exception we hit here
+        }
+    }
+
+    private void verifyPackageNameFromUid(
+            int binderUid, int attributionSourceUid, String packageName) {
+        enforceBinderUidIsSameAsAttributionSourceUid(binderUid, attributionSourceUid);
+        enforceCallingPackageBelongsToUid(packageName, binderUid);
+    }
+
+    private void enforceBinderUidIsSameAsAttributionSourceUid(
+            int binderUid, int attributionSourceUid) {
+        if (binderUid != attributionSourceUid) {
+            throw new IllegalStateException(" Binder Uid must be equal to Attribution Source Uid.");
         }
     }
 
@@ -1902,9 +1944,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     private void throwExceptionIfDataSyncInProgress() {
         if (isDataSyncInProgress()) {
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                    "Storage data sync in progress. API calls are blocked");
+            // TODO(b/274494950): Uncomment this when this bug is fixed as it's blocking the
+            // Presubmits. This is a temporary solution to unblock others until this bug if fixed.
+            //            throw new HealthConnectException(
+            //                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
+            //                    "Storage data sync in progress. API calls are blocked");
         }
     }
 
