@@ -594,19 +594,29 @@ public final class TransactionManager {
     private void updateRecord(SQLiteDatabase db, UpsertTableRequest request) {
         // Perform an update operation where UUID and packageName (mapped by appInfoId) is same
         // as that of the update request.
-        long numberOfRowsUpdated =
-                db.update(
-                        request.getTable(),
-                        request.getContentValues(),
-                        request.getUpdateWhereClauses().get(/* withWhereKeyword */ false),
-                        /* WHERE args */ null);
+        try {
+            long numberOfRowsUpdated =
+                    db.update(
+                            request.getTable(),
+                            request.getContentValues(),
+                            request.getUpdateWhereClauses().get(/* withWhereKeyword */ false),
+                            /* WHERE args */ null);
 
-        // throw an exception if the no row was updated, i.e. the uuid with corresponding
-        // app_id_info for this request is not found in the table.
-        if (numberOfRowsUpdated == 0) {
-            throw new IllegalArgumentException(
-                    "No record found for the following input : "
-                            + new StorageUtils.RecordIdentifierData(request.getContentValues()));
+            // throw an exception if the no row was updated, i.e. the uuid with corresponding
+            // app_id_info for this request is not found in the table.
+            if (numberOfRowsUpdated == 0) {
+                throw new IllegalArgumentException(
+                        "No record found for the following input : "
+                                + new StorageUtils.RecordIdentifierData(
+                                        request.getContentValues()));
+            }
+        } catch (SQLiteConstraintException e) {
+            try (Cursor cursor = db.rawQuery(request.getReadRequest().getReadCommand(), null)) {
+                cursor.moveToFirst();
+                throw new IllegalArgumentException(
+                        StorageUtils.getConflictErrorMessageForRecord(
+                                cursor, request.getContentValues()));
+            }
         }
 
         if (request.getChildTableRequests().isEmpty()) {
@@ -662,8 +672,7 @@ public final class TransactionManager {
                             null,
                             request.getContentValues(),
                             SQLiteDatabase.CONFLICT_FAIL);
-            request.getChildTableRequests()
-                    .forEach(childRequest -> insertRecord(db, childRequest.withParentKey(rowId)));
+            insertChildTableRequest(request, rowId, db);
             return rowId;
         } catch (SQLiteConstraintException e) {
             try (Cursor cursor = db.rawQuery(request.getReadRequest().getReadCommand(), null)) {
@@ -672,29 +681,34 @@ public final class TransactionManager {
                             ERROR_INTERNAL, "Conflict found, but couldn't read the entry.");
                 }
 
-                if (!request.requiresUpdate(cursor, request)) {
-                    return -1;
-                }
-
-                db.update(
-                        request.getTable(),
-                        request.getContentValues(),
-                        request.getUpdateWhereClauses().get(/* withWhereKeyword */ false),
-                        /* WHERE args */ null);
-                if (cursor.getColumnIndex(request.getRowIdColName()) == -1) {
-                    // The table is not explicitly using row_ids hence returning -1 here is ok, as
-                    // the rowid is of no use to this table.
-                    // NOTE: Such tables in HC don't support child tables either as child tables
-                    // inherently require row_ids to have support parent key.
-                    return -1;
-                }
-                final long rowId = StorageUtils.getCursorLong(cursor, request.getRowIdColName());
-                deleteChildTableRequest(request, rowId, db);
-                insertChildTableRequest(request, rowId, db);
-
-                return rowId;
+                return updateEntriesIfRequired(db, request, cursor);
             }
         }
+    }
+
+    private long updateEntriesIfRequired(
+            SQLiteDatabase db, UpsertTableRequest request, Cursor cursor) {
+        if (!request.requiresUpdate(cursor, request)) {
+            return -1;
+        }
+
+        db.update(
+                request.getTable(),
+                request.getContentValues(),
+                request.getUpdateWhereClauses().get(/* withWhereKeyword */ false),
+                /* WHERE args */ null);
+        if (cursor.getColumnIndex(request.getRowIdColName()) == -1) {
+            // The table is not explicitly using row_ids hence returning -1 here is ok, as
+            // the rowid is of no use to this table.
+            // NOTE: Such tables in HC don't support child tables either as child tables
+            // inherently require row_ids to have support parent key.
+            return -1;
+        }
+        final long rowId = StorageUtils.getCursorLong(cursor, request.getRowIdColName());
+        deleteChildTableRequest(request, rowId, db);
+        insertChildTableRequest(request, rowId, db);
+
+        return rowId;
     }
 
     private void deleteChildTableRequest(
