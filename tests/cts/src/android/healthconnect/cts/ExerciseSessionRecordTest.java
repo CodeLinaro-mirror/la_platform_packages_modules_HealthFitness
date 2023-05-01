@@ -57,9 +57,15 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 @RunWith(AndroidJUnit4.class)
 public class ExerciseSessionRecordTest {
+
+    /** Constructs a new object. */
+    public ExerciseSessionRecordTest() {
+        super();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -83,6 +89,13 @@ public class ExerciseSessionRecordTest {
         assertThat(record.getTitle()).isNull();
         assertThat(record.getSegments()).isEmpty();
         assertThat(record.getLaps()).isEmpty();
+    }
+
+    @Test
+    public void testBuildSession_noException() {
+        for (int i = 0; i < 200; i++) {
+            TestUtils.buildExerciseSession();
+        }
     }
 
     @Test
@@ -149,6 +162,40 @@ public class ExerciseSessionRecordTest {
         assertThat(record.getSegments()).isEqualTo(segmentList);
         assertThat(record.getLaps()).isEqualTo(lapsList);
         assertThat(record.getTitle()).isEqualTo(title);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testExerciseSessionBuilds_routeTimestampAfterSessionEnd_throwsException() {
+        new ExerciseSessionRecord.Builder(
+                        new Metadata.Builder().build(),
+                        SESSION_START_TIME,
+                        SESSION_END_TIME,
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
+                .setRoute(
+                        new ExerciseRoute(
+                                List.of(
+                                        new ExerciseRoute.Location.Builder(
+                                                        SESSION_END_TIME.plusSeconds(1), 10.0, 10.0)
+                                                .build())))
+                .build();
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testExerciseSessionBuilds_routeTimestampBeforeSessionStart_throwsException() {
+        new ExerciseSessionRecord.Builder(
+                        new Metadata.Builder().build(),
+                        SESSION_START_TIME,
+                        SESSION_END_TIME,
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
+                .setRoute(
+                        new ExerciseRoute(
+                                List.of(
+                                        new ExerciseRoute.Location.Builder(
+                                                        SESSION_START_TIME.minusSeconds(1),
+                                                        10.0,
+                                                        10.0)
+                                                .build())))
+                .build();
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -296,7 +343,7 @@ public class ExerciseSessionRecordTest {
     public void testReadByClientId_insertAndReadByDefaultFilter_filteredAll()
             throws InterruptedException {
         List<Record> records = List.of(TestUtils.buildExerciseSession(), buildSessionMinimal());
-        TestUtils.insertRecords(records);
+        assertThat(TestUtils.insertRecords(records)).hasSize(2);
 
         List<ExerciseSessionRecord> readRecords =
                 TestUtils.readRecords(
@@ -408,10 +455,10 @@ public class ExerciseSessionRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -424,11 +471,6 @@ public class ExerciseSessionRecordTest {
 
         // assert the inserted data has not been modified by reading the data.
         readAndAssertEquals(insertedRecords);
-    }
-
-    /** Constructs a new object. */
-    public ExerciseSessionRecordTest() {
-        super();
     }
 
     @Test
@@ -541,37 +583,6 @@ public class ExerciseSessionRecordTest {
         assertThat(result).containsExactlyElementsIn(recordsExercises);
     }
 
-    private static ExerciseSessionRecord buildSession(Instant startTime, Instant endTime) {
-        return new ExerciseSessionRecord.Builder(
-                        TestUtils.generateMetadata(),
-                        startTime,
-                        endTime,
-                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
-                .setRoute(TestUtils.buildExerciseRoute())
-                .setEndZoneOffset(ZoneOffset.MAX)
-                .setStartZoneOffset(ZoneOffset.MIN)
-                .setNotes("notes")
-                .setTitle("title")
-                .build();
-    }
-
-    private static ExerciseSessionRecord buildSessionMinimal() {
-        return new ExerciseSessionRecord.Builder(
-                        new Metadata.Builder()
-                                .setDataOrigin(
-                                        new DataOrigin.Builder()
-                                                .setPackageName("android.healthconnect.cts")
-                                                .build())
-                                .setId("ExerciseSession" + Math.random())
-                                .setClientRecordId("ExerciseSessionClient" + Math.random())
-                                .setRecordingMethod(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED)
-                                .build(),
-                        SESSION_START_TIME,
-                        SESSION_END_TIME,
-                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
-                .build();
-    }
-
     private ExerciseSessionRecord getExerciseSessionRecord_update(
             Record record, String id, String clientRecordId) {
         Metadata metadata = record.getMetadata();
@@ -586,7 +597,6 @@ public class ExerciseSessionRecordTest {
                         .build();
         return new ExerciseSessionRecord.Builder(
                         metadataWithId, Instant.now(), Instant.now().plusMillis(2000), 2)
-                .setRoute(TestUtils.buildExerciseRoute())
                 .setEndZoneOffset(ZoneOffset.MAX)
                 .setStartZoneOffset(ZoneOffset.MIN)
                 .setNotes("notes")
@@ -600,5 +610,35 @@ public class ExerciseSessionRecordTest {
                         new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class)
                                 .build());
         assertRecordsAreEqual(records, readRecords);
+    }
+
+    private static ExerciseSessionRecord buildSession(Instant startTime, Instant endTime) {
+        return new ExerciseSessionRecord.Builder(
+                        TestUtils.generateMetadata(),
+                        startTime,
+                        endTime,
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
+                .setEndZoneOffset(ZoneOffset.MAX)
+                .setStartZoneOffset(ZoneOffset.MIN)
+                .setNotes("notes")
+                .setTitle("title")
+                .build();
+    }
+
+    private static ExerciseSessionRecord buildSessionMinimal() {
+        return new ExerciseSessionRecord.Builder(
+                        new Metadata.Builder()
+                                .setDataOrigin(
+                                        new DataOrigin.Builder()
+                                                .setPackageName("android.healthconnect.cts")
+                                                .build())
+                                .setId(UUID.randomUUID().toString())
+                                .setClientRecordId("ExerciseSessionClient" + Math.random())
+                                .setRecordingMethod(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED)
+                                .build(),
+                        SESSION_START_TIME,
+                        SESSION_END_TIME,
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
+                .build();
     }
 }

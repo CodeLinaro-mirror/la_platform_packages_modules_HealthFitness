@@ -24,13 +24,13 @@
     <uses-permission android:name="android.permission.START_VIEW_PERMISSION_USAGE" />
     <uses-permission android:name="android.permission.health.READ_EXERCISE_ROUTE" />
     <uses-permission android:name="android.permission.READ_DEVICE_CONFIG" />
+    <uses-permission android:name="android.permission.LAUNCH_MULTI_PANE_SETTINGS_DEEP_LINK" />
 
     <application
         android:name=".HealthConnectApplication"
-        android:icon="@drawable/health_connect_logo"
+        android:icon="@mipmap/ic_launcher"
         android:label="@string/app_label"
         android:supportsRtl="true"
-        android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.HealthConnect">
 
         <activity
@@ -51,6 +51,13 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
+        </activity>
+
+        <activity android:name=".migration.MigrationActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.health.connect.action.MIGRATION"/>
+            </intent-filter>
         </activity>
 
         <activity
@@ -86,6 +93,7 @@
         <activity
             android:name=".route.RouteRequestActivity"
             android:excludeFromRecents="true"
+            android:theme="@style/Theme.HealthConnect"
             android:exported="true">
             <intent-filter android:priority="1">
                 <action android:name="android.health.connect.action.REQUEST_EXERCISE_ROUTE" />
@@ -97,17 +105,6 @@
             android:name=".onboarding.OnboardingActivity"
             android:exported="true"
             android:theme="@style/Theme.HealthConnect" />
-
-        <service
-            android:name=".quicksettings.QuickSettingsService"
-            android:exported="true"
-            android:icon="@drawable/health_connect_logo"
-            android:label="@string/app_label"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
 
         <provider
             android:authorities="${packageName}"

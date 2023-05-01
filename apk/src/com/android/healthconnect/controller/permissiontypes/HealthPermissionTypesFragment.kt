@@ -19,11 +19,12 @@ import android.os.Bundle
 import android.util.Log
 import android.view.View
 import android.widget.RadioGroup
-import androidx.core.content.res.ResourcesCompat
+import android.widget.Toast
 import androidx.core.os.bundleOf
+import androidx.fragment.app.activityViewModels
 import androidx.fragment.app.commitNow
-import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
+import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
 import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.categories.HealthDataCategoriesFragment.Companion.CATEGORY_KEY
@@ -56,6 +57,7 @@ import dagger.hilt.android.AndroidEntryPoint
 open class HealthPermissionTypesFragment : Hilt_HealthPermissionTypesFragment() {
 
     companion object {
+        private const val TAG = "HealthPermissionTypesFT"
         private const val PERMISSION_TYPES_HEADER = "permission_types_header"
         private const val APP_FILTERS_PREFERENCE = "app_filters_preference"
         private const val PERMISSION_TYPES_CATEGORY = "permission_types"
@@ -71,7 +73,7 @@ open class HealthPermissionTypesFragment : Hilt_HealthPermissionTypesFragment() 
 
     @HealthDataCategoryInt private var category: Int = 0
 
-    private val viewModel: HealthPermissionTypesViewModel by viewModels()
+    private val viewModel: HealthPermissionTypesViewModel by activityViewModels()
 
     private val mPermissionTypesHeader: AppHeaderPreference? by lazy {
         preferenceScreen.findPreference(PERMISSION_TYPES_HEADER)
@@ -119,8 +121,7 @@ open class HealthPermissionTypesFragment : Hilt_HealthPermissionTypesFragment() 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        mPermissionTypesHeader?.icon =
-            ResourcesCompat.getDrawable(resources, category.icon(), requireContext().theme)
+        mPermissionTypesHeader?.icon = category.icon(requireContext())
         mPermissionTypesHeader?.title = getString(category.uppercaseTitle())
         viewModel.loadData(category)
         viewModel.loadAppsWithData(category)
@@ -144,9 +145,14 @@ open class HealthPermissionTypesFragment : Hilt_HealthPermissionTypesFragment() 
             }
         }
         childFragmentManager.setFragmentResultListener(PRIORITY_UPDATED_EVENT, this) { _, bundle ->
-            Log.e("SUCCESSFUL_UPDATE", "event sent")
             bundle.getStringArrayList(PRIORITY_UPDATED_EVENT)?.let {
-                viewModel.updatePriorityList(category, it)
+                try {
+                    viewModel.updatePriorityList(category, it)
+                } catch (ex: Exception) {
+                    Log.e(TAG, "Failed to update priorities!", ex)
+                    Toast.makeText(requireContext(), R.string.default_error, Toast.LENGTH_SHORT)
+                        .show()
+                }
             }
         }
 
@@ -178,8 +184,9 @@ open class HealthPermissionTypesFragment : Hilt_HealthPermissionTypesFragment() 
                     it.key = APP_PRIORITY_BUTTON
                     it.order = 4
                     it.setOnPreferenceClickListener {
-                        PriorityListDialogFragment(
-                                priorityList, getString(category.lowercaseTitle()))
+                        viewModel.setEditedPriorityList(priorityList)
+                        viewModel.setCategoryLabel(getString(category.lowercaseTitle()))
+                        PriorityListDialogFragment()
                             .show(childFragmentManager, PriorityListDialogFragment.TAG)
                         true
                     }
@@ -189,7 +196,13 @@ open class HealthPermissionTypesFragment : Hilt_HealthPermissionTypesFragment() 
     }
 
     private fun updatePermissionTypesList(permissionTypeList: List<HealthPermissionType>) {
+        mDeleteCategoryData?.isEnabled = permissionTypeList.isNotEmpty()
         mPermissionTypes?.removeAll()
+        if (permissionTypeList.isEmpty()) {
+            mPermissionTypes?.addPreference(
+                Preference(requireContext()).also { it.setSummary(R.string.no_categories) })
+            return
+        }
         permissionTypeList.forEach { permissionType ->
             mPermissionTypes?.addPreference(
                 HealthPreference(requireContext()).also {

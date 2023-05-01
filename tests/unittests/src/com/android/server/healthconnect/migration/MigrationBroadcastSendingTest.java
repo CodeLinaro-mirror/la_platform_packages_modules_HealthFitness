@@ -16,7 +16,12 @@
 
 package com.android.server.healthconnect.migration;
 
-import static junit.framework.Assert.fail;
+import static com.android.server.healthconnect.migration.MigrationTestUtils.MOCK_CONFIGURED_PACKAGE;
+import static com.android.server.healthconnect.migration.MigrationTestUtils.MOCK_QUERIED_BROADCAST_RECEIVER_ONE;
+import static com.android.server.healthconnect.migration.MigrationTestUtils.MOCK_QUERIED_BROADCAST_RECEIVER_TWO;
+import static com.android.server.healthconnect.migration.MigrationTestUtils.MOCK_UNCONFIGURED_PACKAGE_ONE;
+import static com.android.server.healthconnect.migration.MigrationTestUtils.MOCK_UNCONFIGURED_PACKAGE_TWO;
+import static com.android.server.healthconnect.migration.MigrationTestUtils.PERMISSIONS_TO_CHECK;
 
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -27,7 +32,6 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import android.Manifest;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -47,16 +51,11 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.verification.VerificationMode;
 
 import java.util.ArrayList;
+import java.util.List;
 
 /** Unit tests for broadcast sending logic in {@link MigrationBroadcast} */
 @RunWith(AndroidJUnit4.class)
 public class MigrationBroadcastSendingTest {
-    private static final String[] PERMISSIONS_TO_CHECK =
-            new String[] {Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA};
-    private static final String MOCK_CONFIGURED_PACKAGE = "com.configured.app";
-    private static final String MOCK_UNCONFIGURED_PACKAGE_ONE = "com.unconfigured.app";
-    private static final String MOCK_UNCONFIGURED_PACKAGE_TWO = "com.unconfigured.apptwo";
-
     @Mock private Context mContext;
     @Mock private Context mUserContext;
     @Mock private PackageManager mPackageManager;
@@ -72,9 +71,6 @@ public class MigrationBroadcastSendingTest {
         MockitoAnnotations.initMocks(this);
 
         when(mContext.getResources()).thenReturn(mResources);
-        when(mResources.getIdentifier(
-                        eq("config_healthConnectMigratorPackageName"), eq("string"), eq("android")))
-                .thenReturn(1);
         when(mResources.getString(anyInt())).thenReturn(MOCK_CONFIGURED_PACKAGE);
 
         when(mContext.getPackageManager()).thenReturn(mPackageManager);
@@ -82,172 +78,390 @@ public class MigrationBroadcastSendingTest {
         when(mContext.createContextAsUser(eq(mUser), eq(0))).thenReturn(mUserContext);
         when(mUserContext.getPackageManager()).thenReturn(mUserContextPackageManager);
 
-        when(mContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
+        when(mUserContext.getSystemService(UserManager.class)).thenReturn(mUserManager);
 
         mMigrationBroadcast = new MigrationBroadcast(mContext, mUser);
     }
 
+    /** Tests case where there are no apps holding the required permission. */
     @Test
-    public void testSendInvocationBroadcast_noPermissionMatchingApps_noBroadcastSent()
-            throws Exception {
+    public void testBroadcast_noPermissionMatchingApps_noBroadcastSent() throws Exception {
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(new ArrayList<PackageInfo>());
 
         mMigrationBroadcast.sendInvocationBroadcast();
 
-        verifyInvocations(never());
+        verifyExplicitBroadcastInvocation(never());
+        verifyImplicitBroadcastInvocation(never());
     }
 
+    /** Tests case where there are no apps handling the required intent. */
     @Test
-    public void testSendInvocationBroadcast_noIntentMatchingApps_noBroadcastSent()
+    public void testBroadcast_noIntentMatchingApps_noBroadcastSent() throws Exception {
+        ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
+        when(mPackageManager.getPackagesHoldingPermissions(
+                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(packageInfoArray);
+        MigrationTestUtils.setResolveActivityResult(null, mPackageManager);
+
+        mMigrationBroadcast.sendInvocationBroadcast();
+
+        verifyExplicitBroadcastInvocation(never());
+        verifyImplicitBroadcastInvocation(never());
+    }
+
+    /**
+     * Tests case where there is exactly one migration aware app, which is the configured app that
+     * is installed on the foreground user, and has exactly one broadcast receiver handling the
+     * required intent.
+     */
+    @Test
+    public void testBroadcast_oneConfiguredMigratorAppWithNonNullReceiver_explicitBroadcastSent()
             throws Exception {
         ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(null);
-
-        mMigrationBroadcast.sendInvocationBroadcast();
-
-        verifyInvocations(never());
-    }
-
-    @Test
-    public void
-            testSendInvocationBroadcast_oneMigrationAwareConfiguredAppInstalledUserRunning_broadcastSentToConfiguredApp()
-                    throws Exception {
-        ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
-        when(mPackageManager.getPackagesHoldingPermissions(
-                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
-                .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
         when(mUserContextPackageManager.getPackageInfo(
                         anyString(), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(new PackageInfo());
-        when(mUserManager.isUserRunning(eq(mUser))).thenReturn(true);
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<ResolveInfo> resolveInfoList =
+                MigrationTestUtils.createResolveInfoList(
+                        false, MOCK_CONFIGURED_PACKAGE, MOCK_QUERIED_BROADCAST_RECEIVER_ONE);
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
 
         mMigrationBroadcast.sendInvocationBroadcast();
 
-        verifyInvocations(times(1));
+        verifyExplicitBroadcastInvocation(times(1));
+        verifyImplicitBroadcastInvocation(never());
     }
 
+    /**
+     * Tests case where there is exactly one migration aware app, which is the configured app that
+     * is installed on the foreground user, but does not have any broadcast receivers handling the
+     * required intent.
+     */
     @Test
-    public void
-            testSendInvocationBroadcast_oneMigrationAwareConfiguredAppInstalledUserNotRunning_noBroadcastSent()
-                    throws Exception {
+    public void testBroadcast_oneConfiguredMigratorAppWithNullReceiver_implicitBroadcastSent()
+            throws Exception {
         ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
         when(mUserContextPackageManager.getPackageInfo(
                         anyString(), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(new PackageInfo());
-        when(mUserManager.isUserRunning(eq(mUser))).thenReturn(false);
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<ResolveInfo> resolveInfoList =
+                MigrationTestUtils.createResolveInfoList(
+                        true, MOCK_CONFIGURED_PACKAGE, MOCK_QUERIED_BROADCAST_RECEIVER_ONE);
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
 
         mMigrationBroadcast.sendInvocationBroadcast();
 
-        verifyInvocations(never());
+        verifyImplicitBroadcastInvocation(times(1));
+        verifyExplicitBroadcastInvocation(never());
     }
 
+    /**
+     * Tests case where there is exactly one migration aware app, which is the configured app that
+     * is installed on the foreground user, but does not have any broadcast receivers handling the
+     * required intent.
+     */
     @Test
-    public void
-            testSendInvocationBroadcast_oneMigrationAwareConfiguredAppNotInstalledOnUser_noBroadcastSent()
-                    throws Exception {
+    public void testBroadcast_oneConfiguredMigratorAppWithoutReceiver_implicitBroadcastSent()
+            throws Exception {
         ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
+        when(mUserContextPackageManager.getPackageInfo(
+                        anyString(), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(new PackageInfo());
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<android.content.pm.ResolveInfo> resolveInfoList =
+                new ArrayList<android.content.pm.ResolveInfo>();
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
+
+        mMigrationBroadcast.sendInvocationBroadcast();
+
+        verifyImplicitBroadcastInvocation(times(1));
+        verifyExplicitBroadcastInvocation(never());
+    }
+
+    /**
+     * Tests case where there is exactly one migration aware app, which is the configured app that
+     * is installed on the foreground user, but has multiple broadcast receivers handling the
+     * required intent.
+     */
+    @Test
+    public void testBroadcast_oneConfiguredMigratorAppWithMultipleReceivers_implicitBroadcastSent()
+            throws Exception {
+        ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
+        when(mPackageManager.getPackagesHoldingPermissions(
+                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(packageInfoArray);
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
+        when(mUserContextPackageManager.getPackageInfo(
+                        anyString(), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(new PackageInfo());
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<ResolveInfo> resolveInfoList =
+                MigrationTestUtils.createResolveInfoList(
+                        true,
+                        MOCK_CONFIGURED_PACKAGE,
+                        MOCK_QUERIED_BROADCAST_RECEIVER_ONE,
+                        MOCK_QUERIED_BROADCAST_RECEIVER_TWO);
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
+
+        mMigrationBroadcast.sendInvocationBroadcast();
+
+        verifyImplicitBroadcastInvocation(times(1));
+        verifyExplicitBroadcastInvocation(never());
+    }
+
+    /**
+     * Tests case where there is exactly one migration aware app, which is the configured app that
+     * is installed on the given user, but is not the foreground user.
+     */
+    @Test
+    public void testBroadcast_oneConfiguredMigratorAppUserNotForeground_noBroadcastSent()
+            throws Exception {
+        ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
+        when(mPackageManager.getPackagesHoldingPermissions(
+                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(packageInfoArray);
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
+        when(mUserContextPackageManager.getPackageInfo(
+                        anyString(), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(new PackageInfo());
+        when(mUserManager.isUserForeground()).thenReturn(false);
+
+        mMigrationBroadcast.sendInvocationBroadcast();
+
+        verifyExplicitBroadcastInvocation(never());
+        verifyImplicitBroadcastInvocation(never());
+    }
+
+    /**
+     * Tests case where there is exactly one migration aware app, which is the configured app, but
+     * it is not installed on the given user.
+     */
+    @Test
+    public void testBroadcast_oneConfiguredMigratorAppNotInstalledOnUser_noBroadcastSent()
+            throws Exception {
+        ArrayList<PackageInfo> packageInfoArray = createPackageInfoArray(MOCK_CONFIGURED_PACKAGE);
+        when(mPackageManager.getPackagesHoldingPermissions(
+                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(packageInfoArray);
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
         when(mUserContextPackageManager.getPackageInfo(
                         anyString(), argThat(flag -> (flag.getValue() == 0))))
                 .thenThrow(PackageManager.NameNotFoundException.class);
 
         mMigrationBroadcast.sendInvocationBroadcast();
 
-        verifyInvocations(never());
+        verifyExplicitBroadcastInvocation(never());
+        verifyImplicitBroadcastInvocation(never());
     }
 
+    /** Tests case where there is exactly one migration aware, but it is not the configured app. */
     @Test(expected = Exception.class)
-    public void testSendInvocationBroadcast_oneMigrationAwareNotConfiguredApp_exceptionThrown()
-            throws Exception {
+    public void testBroadcast_oneMigratorNotConfiguredApp_exceptionThrown() throws Exception {
         ArrayList<PackageInfo> packageInfoArray =
                 createPackageInfoArray(MOCK_UNCONFIGURED_PACKAGE_ONE);
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
 
         try {
             mMigrationBroadcast.sendInvocationBroadcast();
-            fail("Expected Exception");
         } finally {
-            verifyInvocations(never());
+            verifyExplicitBroadcastInvocation(never());
+            verifyImplicitBroadcastInvocation(never());
         }
     }
 
+    /**
+     * Tests case where there are multiple migration aware apps, including the configured app which
+     * is installed on the foreground user and has exactly one broadcast receiver handling the
+     * required intent.
+     */
     @Test
-    public void
-            testSendInvocationBroadcast_multipleAppsIncludingConfiguredAppInstalledUserRunning_broadcastSentToConfiguredApp()
-                    throws Exception {
+    public void testBroadcast_multipleAppsIncludingConfiguredAppOneReceiver_explicitBroadcastSent()
+            throws Exception {
         ArrayList<PackageInfo> packageInfoArray =
                 createPackageInfoArray(MOCK_CONFIGURED_PACKAGE, MOCK_UNCONFIGURED_PACKAGE_ONE);
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
         when(mUserContextPackageManager.getPackageInfo(
                         anyString(), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(new PackageInfo());
-        when(mUserManager.isUserRunning(eq(mUser))).thenReturn(true);
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<ResolveInfo> resolveInfoList =
+                MigrationTestUtils.createResolveInfoList(
+                        false, MOCK_CONFIGURED_PACKAGE, MOCK_QUERIED_BROADCAST_RECEIVER_ONE);
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
 
         mMigrationBroadcast.sendInvocationBroadcast();
 
-        verifyInvocations(times(1));
+        verifyExplicitBroadcastInvocation(times(1));
+        verifyImplicitBroadcastInvocation(never());
     }
 
+    /**
+     * Tests case where there are multiple migration aware apps, including the configured app which
+     * is installed on the foreground user but there are no broadcast receivers handling the
+     * required intent.
+     */
     @Test
     public void
-            testSendInvocationBroadcast_multipleAppsIncludingConfiguredAppInstalledUserNotRunning_noBroadcastSent()
+            testBroadcast_multipleAppsIncludingConfiguredAppOneNullReceiver_implicitBroadcastSent()
                     throws Exception {
         ArrayList<PackageInfo> packageInfoArray =
                 createPackageInfoArray(MOCK_CONFIGURED_PACKAGE, MOCK_UNCONFIGURED_PACKAGE_ONE);
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
         when(mUserContextPackageManager.getPackageInfo(
                         anyString(), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(new PackageInfo());
-        when(mUserManager.isUserRunning(eq(mUser))).thenReturn(false);
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<ResolveInfo> resolveInfoList =
+                MigrationTestUtils.createResolveInfoList(
+                        true, MOCK_CONFIGURED_PACKAGE, MOCK_QUERIED_BROADCAST_RECEIVER_ONE);
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
 
         mMigrationBroadcast.sendInvocationBroadcast();
 
-        verifyInvocations(never());
+        verifyImplicitBroadcastInvocation(times(1));
+        verifyExplicitBroadcastInvocation(never());
     }
 
+    /**
+     * Tests case where there are multiple migration aware apps, including the configured app which
+     * is installed on the foreground user but does not have broadcast receivers handling the
+     * required intent.
+     */
     @Test
     public void
-            testSendInvocationBroadcast_multipleAppsIncludingConfiguredAppNotInstalledOnUser_noBroadcastSent()
+            testBroadcast_multipleAppsIncludingConfiguredAppWithoutReceiver_implicitBroadcastSent()
                     throws Exception {
         ArrayList<PackageInfo> packageInfoArray =
                 createPackageInfoArray(MOCK_CONFIGURED_PACKAGE, MOCK_UNCONFIGURED_PACKAGE_ONE);
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
+        when(mUserContextPackageManager.getPackageInfo(
+                        anyString(), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(new PackageInfo());
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<android.content.pm.ResolveInfo> resolveInfoList =
+                new ArrayList<android.content.pm.ResolveInfo>();
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
+
+        mMigrationBroadcast.sendInvocationBroadcast();
+
+        verifyImplicitBroadcastInvocation(times(1));
+        verifyExplicitBroadcastInvocation(never());
+    }
+
+    /**
+     * Tests case where there are multiple migration aware apps, including the configured app which
+     * is installed on the foreground user but has multiple broadcast receivers handling the
+     * required intent.
+     */
+    @Test
+    public void
+            testBroadcast_multipleAppIncludingConfiguredAppMultipleReceivers_implicitBroadcastSent()
+                    throws Exception {
+        ArrayList<PackageInfo> packageInfoArray =
+                createPackageInfoArray(MOCK_CONFIGURED_PACKAGE, MOCK_UNCONFIGURED_PACKAGE_ONE);
+        when(mPackageManager.getPackagesHoldingPermissions(
+                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(packageInfoArray);
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
+        when(mUserContextPackageManager.getPackageInfo(
+                        anyString(), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(new PackageInfo());
+        when(mUserManager.isUserForeground()).thenReturn(true);
+        List<ResolveInfo> resolveInfoList =
+                MigrationTestUtils.createResolveInfoList(
+                        true,
+                        MOCK_CONFIGURED_PACKAGE,
+                        MOCK_QUERIED_BROADCAST_RECEIVER_ONE,
+                        MOCK_QUERIED_BROADCAST_RECEIVER_TWO);
+        setQueryBroadcastReceiversAsUserResult(resolveInfoList);
+
+        mMigrationBroadcast.sendInvocationBroadcast();
+
+        verifyImplicitBroadcastInvocation(times(1));
+        verifyExplicitBroadcastInvocation(never());
+    }
+
+    /**
+     * Tests case where there are multiple migration aware apps, including the configured app which
+     * is installed on the given user, but is not the foreground user.
+     */
+    @Test
+    public void testBroadcast_multipleAppsIncludingConfiguredAppUserNotForeground_noBroadcastSent()
+            throws Exception {
+        ArrayList<PackageInfo> packageInfoArray =
+                createPackageInfoArray(MOCK_CONFIGURED_PACKAGE, MOCK_UNCONFIGURED_PACKAGE_ONE);
+        when(mPackageManager.getPackagesHoldingPermissions(
+                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(packageInfoArray);
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
+        when(mUserContextPackageManager.getPackageInfo(
+                        anyString(), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(new PackageInfo());
+        when(mUserManager.isUserForeground()).thenReturn(false);
+
+        mMigrationBroadcast.sendInvocationBroadcast();
+
+        verifyExplicitBroadcastInvocation(never());
+        verifyImplicitBroadcastInvocation(never());
+    }
+
+    /**
+     * Tests case where there are multiple migration aware apps, including the configured app but it
+     * is not installed on the given user.
+     */
+    @Test
+    public void testBroadcast_multipleAppsIncludingConfiguredAppNotInstalledOnUser_noBroadcastSent()
+            throws Exception {
+        ArrayList<PackageInfo> packageInfoArray =
+                createPackageInfoArray(MOCK_CONFIGURED_PACKAGE, MOCK_UNCONFIGURED_PACKAGE_ONE);
+        when(mPackageManager.getPackagesHoldingPermissions(
+                        eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
+                .thenReturn(packageInfoArray);
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
         when(mUserContextPackageManager.getPackageInfo(
                         anyString(), argThat(flag -> (flag.getValue() == 0))))
                 .thenThrow(PackageManager.NameNotFoundException.class);
 
         mMigrationBroadcast.sendInvocationBroadcast();
 
-        verifyInvocations(never());
+        verifyExplicitBroadcastInvocation(never());
+        verifyImplicitBroadcastInvocation(never());
     }
 
+    /**
+     * Tests case where there are multiple migration aware apps but the configured app is not one of
+     * them.
+     */
     @Test(expected = Exception.class)
-    public void testSendInvocationBroadcast_multipleAppsExcludingConfiguredApp_exceptionThrown()
+    public void testBroadcast_multipleAppsExcludingConfiguredApp_exceptionThrown()
             throws Exception {
         ArrayList<PackageInfo> packageInfoArray =
                 createPackageInfoArray(
@@ -255,13 +469,13 @@ public class MigrationBroadcastSendingTest {
         when(mPackageManager.getPackagesHoldingPermissions(
                         eq(PERMISSIONS_TO_CHECK), argThat(flag -> (flag.getValue() == 0))))
                 .thenReturn(packageInfoArray);
-        getResolveActivityResult(new ResolveInfo());
+        MigrationTestUtils.setResolveActivityResult(new ResolveInfo(), mPackageManager);
 
         try {
             mMigrationBroadcast.sendInvocationBroadcast();
-            fail("Expected Exception");
         } finally {
-            verifyInvocations(never());
+            verifyExplicitBroadcastInvocation(never());
+            verifyImplicitBroadcastInvocation(never());
         }
     }
 
@@ -275,17 +489,20 @@ public class MigrationBroadcastSendingTest {
         return packageInfoArray;
     }
 
-    private void getResolveActivityResult(ResolveInfo result) {
-        when(mPackageManager.resolveActivity(
+    private void setQueryBroadcastReceiversAsUserResult(List<ResolveInfo> result) {
+        when(mPackageManager.queryBroadcastReceiversAsUser(
                         argThat(
                                 intent ->
-                                        (HealthConnectManager.ACTION_SHOW_MIGRATION_INFO.equals(
-                                                intent.getAction()))),
-                        argThat(flag -> (flag.getValue() == PackageManager.MATCH_ALL))))
+                                        (HealthConnectManager.ACTION_HEALTH_CONNECT_MIGRATION_READY
+                                                .equals(intent.getAction()))),
+                        argThat(flag -> (flag.getValue() == PackageManager.MATCH_ALL)),
+                        eq(mUser)))
                 .thenReturn(result);
     }
 
-    private void verifyInvocations(VerificationMode verificationMode) {
+    private void verifyExplicitBroadcastInvocation(VerificationMode verificationMode) {
+        String mockedClassName = MOCK_CONFIGURED_PACKAGE + MOCK_QUERIED_BROADCAST_RECEIVER_ONE;
+
         verify(mContext, verificationMode)
                 .sendBroadcastAsUser(
                         argThat(
@@ -293,7 +510,25 @@ public class MigrationBroadcastSendingTest {
                                         (HealthConnectManager.ACTION_HEALTH_CONNECT_MIGRATION_READY
                                                         .equals(intent.getAction())
                                                 && (MOCK_CONFIGURED_PACKAGE.equals(
-                                                        intent.getPackage())))),
+                                                        intent.getPackage()))
+                                                && (intent.getComponent() != null)
+                                                && (MOCK_CONFIGURED_PACKAGE.equals(
+                                                        intent.getComponent().getPackageName()))
+                                                && (mockedClassName.equals(
+                                                        intent.getComponent().getClassName())))),
+                        eq(mUser));
+    }
+
+    private void verifyImplicitBroadcastInvocation(VerificationMode verificationMode) {
+        verify(mContext, verificationMode)
+                .sendBroadcastAsUser(
+                        argThat(
+                                intent ->
+                                        (HealthConnectManager.ACTION_HEALTH_CONNECT_MIGRATION_READY
+                                                        .equals(intent.getAction())
+                                                && (MOCK_CONFIGURED_PACKAGE.equals(
+                                                        intent.getPackage()))
+                                                && (intent.getComponent() == null))),
                         eq(mUser));
     }
 }

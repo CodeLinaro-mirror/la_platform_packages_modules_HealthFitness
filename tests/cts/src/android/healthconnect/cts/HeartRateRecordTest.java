@@ -64,6 +64,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
@@ -86,7 +87,7 @@ public class HeartRateRecordTest {
         ArrayList<Record> hearRateRecords = new ArrayList<>();
         for (int i = 0; i < 2500; i++) {
             hearRateRecords.addAll(
-                    Arrays.asList(getBaseHeartRateRecord(), getCompleteHeartRateRecord()));
+                    Arrays.asList(getBaseHeartRateRecord(10), getCompleteHeartRateRecord()));
         }
         TestUtils.insertRecords(hearRateRecords);
     }
@@ -94,7 +95,7 @@ public class HeartRateRecordTest {
     @Test
     public void testInsertHeartRateRecord() throws InterruptedException {
         TestUtils.insertRecords(
-                Arrays.asList(getBaseHeartRateRecord(), getCompleteHeartRateRecord()));
+                Arrays.asList(getBaseHeartRateRecord(10), getCompleteHeartRateRecord()));
     }
 
     @Test
@@ -106,7 +107,7 @@ public class HeartRateRecordTest {
     public void testReadHeartRateRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<HeartRateRecord> request =
                 new ReadRecordsRequestUsingIds.Builder<>(HeartRateRecord.class)
-                        .addId("abc")
+                        .addId(UUID.randomUUID().toString())
                         .build();
         List<HeartRateRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
@@ -313,7 +314,7 @@ public class HeartRateRecordTest {
 
     @Test
     public void testDeleteHeartRateRecord_recordId_filters() throws InterruptedException {
-        List<Record> records = List.of(getBaseHeartRateRecord(), getCompleteHeartRateRecord());
+        List<Record> records = List.of(getBaseHeartRateRecord(10), getCompleteHeartRateRecord());
         TestUtils.insertRecords(records);
 
         for (Record record : records) {
@@ -352,16 +353,43 @@ public class HeartRateRecordTest {
 
     @Test
     public void testDeleteHeartRateRecord_usingIds() throws InterruptedException {
-        List<Record> records = List.of(getBaseHeartRateRecord(), getCompleteHeartRateRecord());
+        List<Record> records = List.of(getBaseHeartRateRecord(10), getCompleteHeartRateRecord());
         List<Record> insertedRecord = TestUtils.insertRecords(records);
         List<RecordIdFilter> recordIds = new ArrayList<>(records.size());
         for (Record record : insertedRecord) {
             recordIds.add(RecordIdFilter.fromId(record.getClass(), record.getMetadata().getId()));
         }
+        for (RecordIdFilter recordIdFilter : recordIds) {
+            assertThat(recordIdFilter.getClientRecordId()).isNull();
+            assertThat(recordIdFilter.getId()).isNotNull();
+            assertThat(recordIdFilter.getRecordType()).isEqualTo(HeartRateRecord.class);
+        }
 
         TestUtils.verifyDeleteRecords(recordIds);
         for (Record record : records) {
             TestUtils.assertRecordNotFound(record.getMetadata().getId(), record.getClass());
+        }
+    }
+
+    @Test
+    public void testDeleteHeartRateRecord_usingInvalidClientIds() throws InterruptedException {
+        List<Record> records = List.of(getBaseHeartRateRecord(10), getCompleteHeartRateRecord());
+        List<Record> insertedRecord = TestUtils.insertRecords(records);
+        List<RecordIdFilter> recordIds = new ArrayList<>(records.size());
+        for (Record record : insertedRecord) {
+            recordIds.add(
+                    RecordIdFilter.fromClientRecordId(
+                            record.getClass(), record.getMetadata().getId()));
+        }
+        for (RecordIdFilter recordIdFilter : recordIds) {
+            assertThat(recordIdFilter.getClientRecordId()).isNotNull();
+            assertThat(recordIdFilter.getId()).isNull();
+            assertThat(recordIdFilter.getRecordType()).isEqualTo(HeartRateRecord.class);
+        }
+
+        TestUtils.verifyDeleteRecords(recordIds);
+        for (Record record : records) {
+            TestUtils.assertRecordFound(record.getMetadata().getId(), record.getClass());
         }
     }
 
@@ -412,9 +440,9 @@ public class HeartRateRecordTest {
     public void testBpmAggregation_timeRange_all() throws Exception {
         List<Record> records =
                 Arrays.asList(
-                        TestUtils.getHeartRateRecord(71),
-                        TestUtils.getHeartRateRecord(72),
-                        TestUtils.getHeartRateRecord(73));
+                        getBaseHeartRateRecord(71),
+                        getBaseHeartRateRecord(72),
+                        getBaseHeartRateRecord(73));
         AggregateRecordsResponse<Long> response =
                 TestUtils.getAggregateResponse(
                         new AggregateRecordsRequest.Builder<Long>(
@@ -485,9 +513,9 @@ public class HeartRateRecordTest {
         Context context = ApplicationProvider.getApplicationContext();
         List<Record> records =
                 Arrays.asList(
-                        TestUtils.getHeartRateRecord(71),
-                        TestUtils.getHeartRateRecord(72),
-                        TestUtils.getHeartRateRecord(73));
+                        getBaseHeartRateRecord(71),
+                        getBaseHeartRateRecord(72),
+                        getBaseHeartRateRecord(73));
         AggregateRecordsResponse<Long> response =
                 TestUtils.getAggregateResponse(
                         new AggregateRecordsRequest.Builder<Long>(
@@ -653,9 +681,9 @@ public class HeartRateRecordTest {
     public void testHeartAggregation_measurement_count() throws Exception {
         List<Record> records =
                 Arrays.asList(
-                        TestUtils.getHeartRateRecord(71),
-                        TestUtils.getHeartRateRecord(72),
-                        TestUtils.getHeartRateRecord(73));
+                        getBaseHeartRateRecord(71),
+                        getBaseHeartRateRecord(72),
+                        getBaseHeartRateRecord(73));
         AggregateRecordsResponse<Long> response =
                 TestUtils.getAggregateResponse(
                         new AggregateRecordsRequest.Builder<Long>(
@@ -669,9 +697,9 @@ public class HeartRateRecordTest {
                         records);
         List<Record> recordsNew =
                 Arrays.asList(
-                        TestUtils.getHeartRateRecord(71),
-                        TestUtils.getHeartRateRecord(72),
-                        TestUtils.getHeartRateRecord(73));
+                        getBaseHeartRateRecord(71),
+                        getBaseHeartRateRecord(72),
+                        getBaseHeartRateRecord(73));
         AggregateRecordsResponse<Long> newResponse =
                 TestUtils.getAggregateResponse(
                         new AggregateRecordsRequest.Builder<Long>(
@@ -790,10 +818,10 @@ public class HeartRateRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -883,9 +911,9 @@ public class HeartRateRecordTest {
         for (int i = 0; i < times; i++) {
             List<Record> records =
                     Arrays.asList(
-                            TestUtils.getHeartRateRecord(71),
-                            TestUtils.getHeartRateRecord(72),
-                            TestUtils.getHeartRateRecord(73));
+                            getBaseHeartRateRecord(71),
+                            getBaseHeartRateRecord(72),
+                            getBaseHeartRateRecord(73));
 
             TestUtils.insertRecords(records);
             Thread.sleep(delayInMillis);
@@ -907,15 +935,40 @@ public class HeartRateRecordTest {
         }
     }
 
-    private static HeartRateRecord getBaseHeartRateRecord() {
+    HeartRateRecord getHeartRateRecord_update(Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+
+        HeartRateRecord.HeartRateSample heartRateRecordSample =
+                new HeartRateRecord.HeartRateSample(8, Instant.now().plusMillis(100));
+
+        return new HeartRateRecord.Builder(
+                        metadataWithId,
+                        Instant.now(),
+                        Instant.now().plusMillis(2000),
+                        List.of(heartRateRecordSample, heartRateRecordSample))
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
+    private static HeartRateRecord getBaseHeartRateRecord(long beatsPerMinute) {
         HeartRateRecord.HeartRateSample heartRateRecord =
-                new HeartRateRecord.HeartRateSample(10, Instant.now().plusMillis(100));
+                new HeartRateRecord.HeartRateSample(beatsPerMinute, Instant.now().plusMillis(100));
         ArrayList<HeartRateRecord.HeartRateSample> heartRateRecords = new ArrayList<>();
         heartRateRecords.add(heartRateRecord);
         heartRateRecords.add(heartRateRecord);
 
         return new HeartRateRecord.Builder(
-                        new Metadata.Builder().build(),
+                        new Metadata.Builder().setClientRecordId("HRR" + Math.random()).build(),
                         Instant.now(),
                         Instant.now().plusMillis(500),
                         heartRateRecords)
@@ -948,31 +1001,6 @@ public class HeartRateRecordTest {
                         Instant.now(),
                         Instant.now().plusMillis(500),
                         heartRateRecords)
-                .build();
-    }
-
-    HeartRateRecord getHeartRateRecord_update(Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-
-        HeartRateRecord.HeartRateSample heartRateRecordSample =
-                new HeartRateRecord.HeartRateSample(8, Instant.now().plusMillis(100));
-
-        return new HeartRateRecord.Builder(
-                        metadataWithId,
-                        Instant.now(),
-                        Instant.now().plusMillis(2000),
-                        List.of(heartRateRecordSample, heartRateRecordSample))
-                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
     }
 }

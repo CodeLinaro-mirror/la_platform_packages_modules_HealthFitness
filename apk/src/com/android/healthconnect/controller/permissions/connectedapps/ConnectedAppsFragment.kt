@@ -15,11 +15,11 @@
  */
 package com.android.healthconnect.controller.permissions.connectedapps
 
-import android.content.Intent
 import android.content.Intent.EXTRA_PACKAGE_NAME
 import android.os.Bundle
 import android.view.MenuItem
 import android.view.View
+import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.core.os.bundleOf
 import androidx.fragment.app.commitNow
@@ -41,9 +41,11 @@ import com.android.healthconnect.controller.shared.app.ConnectedAppStatus.DENIED
 import com.android.healthconnect.controller.shared.app.ConnectedAppStatus.INACTIVE
 import com.android.healthconnect.controller.shared.dialog.AlertDialogBuilder
 import com.android.healthconnect.controller.shared.inactiveapp.InactiveAppPreference
+import com.android.healthconnect.controller.shared.preference.BannerPreference
 import com.android.healthconnect.controller.shared.preference.HealthPreference
 import com.android.healthconnect.controller.shared.preference.HealthPreferenceFragment
 import com.android.healthconnect.controller.utils.AttributeResolver
+import com.android.healthconnect.controller.utils.ExternalActivityLauncher.openSendFeedbackActivity
 import com.android.healthconnect.controller.utils.dismissLoadingDialog
 import com.android.healthconnect.controller.utils.logging.AppPermissionsElement
 import com.android.healthconnect.controller.utils.logging.DisconnectAllAppsDialogElement
@@ -125,7 +127,10 @@ class ConnectedAppsFragment : Hilt_ConnectedAppsFragment() {
                 R.string.permissions_disconnect_all_dialog_disconnect,
                 DisconnectAllAppsDialogElement.DISCONNECT_ALL_APPS_DIALOG_REMOVE_ALL_BUTTON) { _, _
                     ->
-                    viewModel.disconnectAllApps(apps)
+                    if (!viewModel.disconnectAllApps(apps)) {
+                        Toast.makeText(requireContext(), R.string.default_error, Toast.LENGTH_SHORT)
+                            .show()
+                    }
                 }
             .create()
             .show()
@@ -335,10 +340,26 @@ class ConnectedAppsFragment : Hilt_ConnectedAppsFragment() {
             it.icon = AttributeResolver.getDrawable(requireContext(), R.attr.sendFeedbackIcon)
             it.summary = resources.getString(R.string.send_feedback_description)
             it.setOnPreferenceClickListener {
-                val intent = Intent(Intent.ACTION_BUG_REPORT)
-                requireActivity().startActivity(intent)
+                openSendFeedbackActivity(requireActivity())
                 true
             }
+        }
+    }
+
+    // TODO (b/275602235) Use this banner to indicate one or more apps need updating to work with
+    // Android U
+    private fun getAppUpdateNeededBanner(): BannerPreference {
+        return BannerPreference(requireContext()).also { banner ->
+            banner.setButton(resources.getString(R.string.app_update_needed_banner_button))
+            banner.title = resources.getString(R.string.app_update_needed_banner_title)
+            banner.summary =
+                resources.getString(R.string.app_update_needed_banner_description_multiple)
+            banner.setIcon(R.drawable.ic_apps_outage)
+            banner.setButtonOnClickListener {
+                // TODO (b/275602235) navigate to play store
+            }
+            banner.setIsDismissable(true)
+            banner.setDismissAction { preferenceScreen.removePreference(banner) }
         }
     }
 

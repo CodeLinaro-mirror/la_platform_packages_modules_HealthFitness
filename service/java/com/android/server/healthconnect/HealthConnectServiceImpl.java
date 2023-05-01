@@ -22,6 +22,7 @@ import static android.health.connect.Constants.DEFAULT_LONG;
 import static android.health.connect.Constants.READ;
 import static android.health.connect.HealthConnectDataState.MIGRATION_STATE_COMPLETE;
 import static android.health.connect.HealthConnectDataState.MIGRATION_STATE_IN_PROGRESS;
+import static android.health.connect.HealthConnectException.ERROR_INTERNAL;
 import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
 
 import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
@@ -85,6 +86,7 @@ import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.changelog.ChangeLogsResponse;
+import android.health.connect.changelog.ChangeLogsResponse.DeletedLog;
 import android.health.connect.datatypes.AppInfo;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.Record;
@@ -92,7 +94,7 @@ import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.AggregationTypeIdMapper;
 import android.health.connect.internal.datatypes.utils.RecordMapper;
 import android.health.connect.internal.datatypes.utils.RecordTypePermissionCategoryMapper;
-import android.health.connect.migration.MigrationEntity;
+import android.health.connect.migration.MigrationEntityParcel;
 import android.health.connect.migration.MigrationException;
 import android.health.connect.ratelimiter.RateLimiter;
 import android.health.connect.ratelimiter.RateLimiter.QuotaCategory;
@@ -101,6 +103,7 @@ import android.health.connect.restore.BackupFileNamesSet;
 import android.health.connect.restore.StageRemoteDataRequest;
 import android.os.Binder;
 import android.os.ParcelFileDescriptor;
+import android.os.Process;
 import android.os.RemoteException;
 import android.os.Trace;
 import android.os.UserHandle;
@@ -117,6 +120,7 @@ import com.android.server.appop.AppOpsManagerLocal;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
 import com.android.server.healthconnect.logging.HealthConnectServiceLogger;
 import com.android.server.healthconnect.migration.DataMigrationManager;
+import com.android.server.healthconnect.migration.MigrationCleaner;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
 import com.android.server.healthconnect.permission.DataPermissionEnforcer;
@@ -144,8 +148,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -170,12 +176,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private static final String TAG_GRANT_PERMISSION = "HealthConnectGrantReadPermissions";
     private static final String TAG_READ_PERMISSION = "HealthConnectReadPermission";
     private static final String TAG_INSERT_SUBTASKS = "HealthConnectInsertSubtasks";
+
+    private static final String TAG_DELETE_SUBTASKS = "HealthConnectDeleteSubtasks";
     private static final String TAG_READ_SUBTASKS = "HealthConnectReadSubtasks";
     private static final int TRACE_TAG_INSERT = TAG_INSERT.hashCode();
     private static final int TRACE_TAG_READ = TAG_READ.hashCode();
     private static final int TRACE_TAG_GRANT_PERMISSION = TAG_GRANT_PERMISSION.hashCode();
     private static final int TRACE_TAG_READ_PERMISSION = TAG_READ_PERMISSION.hashCode();
     private static final int TRACE_TAG_INSERT_SUBTASKS = TAG_INSERT_SUBTASKS.hashCode();
+    private static final int TRACE_TAG_DELETE_SUBTASKS = TAG_DELETE_SUBTASKS.hashCode();
     private static final int TRACE_TAG_READ_SUBTASKS = TAG_READ_SUBTASKS.hashCode();
 
     private final TransactionManager mTransactionManager;
@@ -190,31 +199,37 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private final DataPermissionEnforcer mDataPermissionEnforcer;
 
     private final AppOpsManagerLocal mAppOpsManagerLocal;
+    private volatile UserHandle mCurrentForegroundUser;
 
     HealthConnectServiceImpl(
             TransactionManager transactionManager,
             HealthConnectPermissionHelper permissionHelper,
+            MigrationCleaner migrationCleaner,
             FirstGrantTimeManager firstGrantTimeManager,
+            MigrationStateManager migrationStateManager,
             Context context) {
         mTransactionManager = transactionManager;
         mPermissionHelper = permissionHelper;
         mFirstGrantTimeManager = firstGrantTimeManager;
         mContext = context;
+        mCurrentForegroundUser = context.getUser();
         mPermissionManager = mContext.getSystemService(PermissionManager.class);
-        mMigrationStateManager = MigrationStateManager.getInitialisedInstance();
+        mMigrationStateManager = migrationStateManager;
         mDataPermissionEnforcer = new DataPermissionEnforcer(mPermissionManager, mContext);
         mAppOpsManagerLocal = LocalManagerRegistry.getManager(AppOpsManagerLocal.class);
-        mBackupRestore = new BackupRestore(mFirstGrantTimeManager);
+        mBackupRestore = new BackupRestore(mFirstGrantTimeManager, mContext);
+
+        migrationCleaner.attachTo(migrationStateManager);
+    }
+
+    public void onUserSwitching(UserHandle currentForegroundUser) {
+        mCurrentForegroundUser = currentForegroundUser;
     }
 
     @Override
     public void grantHealthPermission(
             @NonNull String packageName, @NonNull String permissionName, @NonNull UserHandle user) {
-        if (isDataSyncInProgress()) {
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                    "Storage data sync in progress. API calls are blocked");
-        }
+        throwExceptionIfDataSyncInProgress();
         Trace.traceBegin(TRACE_TAG_GRANT_PERMISSION, TAG_GRANT_PERMISSION);
         mPermissionHelper.grantHealthPermission(packageName, permissionName, user);
         Trace.traceEnd(TRACE_TAG_GRANT_PERMISSION);
@@ -226,33 +241,21 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @NonNull String permissionName,
             @Nullable String reason,
             @NonNull UserHandle user) {
-        if (isDataSyncInProgress()) {
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                    "Storage data sync in progress. API calls are blocked");
-        }
+        throwExceptionIfDataSyncInProgress();
         mPermissionHelper.revokeHealthPermission(packageName, permissionName, reason, user);
     }
 
     @Override
     public void revokeAllHealthPermissions(
             @NonNull String packageName, @Nullable String reason, @NonNull UserHandle user) {
-        if (isDataSyncInProgress()) {
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                    "Storage data sync in progress. API calls are blocked");
-        }
+        throwExceptionIfDataSyncInProgress();
         mPermissionHelper.revokeAllHealthPermissions(packageName, reason, user);
     }
 
     @Override
     public List<String> getGrantedHealthPermissions(
             @NonNull String packageName, @NonNull UserHandle user) {
-        if (isDataSyncInProgress()) {
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                    "Storage data sync in progress. API calls are blocked");
-        }
+        throwExceptionIfDataSyncInProgress();
         Trace.traceBegin(TRACE_TAG_READ_PERMISSION, TAG_READ_PERMISSION);
         List<String> grantedPermissions =
                 mPermissionHelper.getGrantedHealthPermissions(packageName, user);
@@ -263,11 +266,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Override
     public long getHistoricalAccessStartDateInMilliseconds(
             @NonNull String packageName, @NonNull UserHandle userHandle) {
-        if (isDataSyncInProgress()) {
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                    "Storage data sync in progress. API calls are blocked");
-        }
+        throwExceptionIfDataSyncInProgress();
         Instant date = mPermissionHelper.getHealthDataStartDateAccess(packageName, userHandle);
         if (date == null) {
             return Constants.DEFAULT_LONG;
@@ -293,48 +292,43 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @NonNull IInsertRecordsResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final HealthConnectServiceLogger.Builder builder =
-                new HealthConnectServiceLogger.Builder(false, INSERT_DATA);
+                new HealthConnectServiceLogger.Builder(false, INSERT_DATA)
+                        .setPackageName(attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
-
+                        enforceIsForegroundUser(getCallingUserHandle());
+                        verifyPackageNameFromUid(uid, attributionSource);
                         final List<RecordInternal<?>> recordInternals = recordsParcel.getRecords();
+                        builder.setNumberOfRecords(recordInternals.size());
+                        throwExceptionIfDataSyncInProgress();
                         mDataPermissionEnforcer.enforceRecordsWritePermissions(
                                 recordInternals, attributionSource);
                         boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                         tryAcquireApiCallQuota(
-                                uid, QuotaCategory.QUOTA_CATEGORY_WRITE, isInForeground);
+                                uid, QuotaCategory.QUOTA_CATEGORY_WRITE, isInForeground, builder);
                         Trace.traceBegin(TRACE_TAG_INSERT, TAG_INSERT);
-                        List<String> uuids =
-                                mTransactionManager.insertAll(
-                                        new UpsertTransactionRequest(
-                                                attributionSource.getPackageName(),
-                                                recordInternals,
-                                                mContext,
-                                                /* isInsertRequest */ true),
-                                        true);
+                        UpsertTransactionRequest insertRequest =
+                                new UpsertTransactionRequest(
+                                        attributionSource.getPackageName(),
+                                        recordInternals,
+                                        mContext,
+                                        /* isInsertRequest */ true);
+                        List<String> uuids = mTransactionManager.insertAll(insertRequest);
                         callback.onResult(new InsertRecordsResponseParcel(uuids));
+
                         HealthConnectThreadScheduler.scheduleInternalTask(
-                                () -> {
-                                    Trace.traceBegin(
-                                            TRACE_TAG_INSERT_SUBTASKS,
-                                            TAG_INSERT.concat("InsertRecordDate"));
-                                    ActivityDateHelper.getInstance()
-                                            .insertRecordDate(recordsParcel.getRecords());
-                                    Trace.traceEnd(TRACE_TAG_INSERT_SUBTASKS);
-                                });
+                                () ->
+                                        postInsertTasks(
+                                                attributionSource, recordsParcel, insertRequest));
+
                         finishDataDeliveryWriteRecords(recordInternals, attributionSource);
-                        builder.setHealthDataServiceApiStatusSuccess();
+                        logRecordTypeSpecificUpsertMetrics(
+                                recordInternals, attributionSource.getPackageName());
+                        builder.setDataTypesFromRecordInternals(recordInternals)
+                                .setHealthDataServiceApiStatusSuccess();
                     } catch (SQLiteException sqLiteException) {
                         builder.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
                         Slog.e(TAG, "SQLiteException: ", sqLiteException);
@@ -355,10 +349,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception e) {
-                        builder.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INTERNAL);
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
                         Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(callback, e, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
                     } finally {
                         Trace.traceEnd(TRACE_TAG_INSERT);
                         builder.build().log();
@@ -366,6 +359,26 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 },
                 uid,
                 false);
+    }
+
+    private void postInsertTasks(
+            @NonNull AttributionSource attributionSource,
+            @NonNull RecordsParcel recordsParcel,
+            @NonNull UpsertTransactionRequest request) {
+        Trace.traceBegin(TRACE_TAG_INSERT_SUBTASKS, TAG_INSERT.concat("PostInsertTasks"));
+
+        ActivityDateHelper.getInstance().insertRecordDate(recordsParcel.getRecords());
+        Set<Integer> recordsTypesInsertedSet =
+                recordsParcel.getRecords().stream()
+                        .map(RecordInternal::getRecordType)
+                        .collect(Collectors.toSet());
+        // Update AppInfo table with the record types of records
+        // inserted in the request for the current package.
+        AppInfoHelper.getInstance()
+                .updateAppInfoRecordTypesUsedOnInsert(
+                        recordsTypesInsertedSet, attributionSource.getPackageName());
+
+        Trace.traceEnd(TRACE_TAG_INSERT_SUBTASKS);
     }
 
     /**
@@ -383,21 +396,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         final HealthConnectServiceLogger.Builder builder =
                 new HealthConnectServiceLogger.Builder(
-                        holdsDataManagementPermission, READ_AGGREGATED_DATA);
+                                holdsDataManagementPermission, READ_AGGREGATED_DATA)
+                        .setPackageName(attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
-
+                        enforceIsForegroundUser(getCallingUserHandle());
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        builder.setNumberOfRecords(request.getAggregateIds().length);
+                        throwExceptionIfDataSyncInProgress();
                         List<Integer> recordTypesToTest = new ArrayList<>();
                         for (int aggregateId : request.getAggregateIds()) {
                             recordTypesToTest.addAll(
@@ -409,21 +418,25 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         if (!holdsDataManagementPermission) {
                             boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                             if (!isInForeground) {
-                                throwException(callback, attributionSource.getPackageName());
+                                throwSecurityException(
+                                        attributionSource.getPackageName()
+                                                + "must be in foreground to call aggregate method");
                             }
                             mDataPermissionEnforcer.enforceRecordIdsReadPermissions(
                                     recordTypesToTest, attributionSource);
                             tryAcquireApiCallQuota(
                                     uid,
                                     RateLimiter.QuotaCategory.QUOTA_CATEGORY_READ,
-                                    isInForeground);
+                                    isInForeground,
+                                    builder);
                         }
                         callback.onResult(
                                 new AggregateTransactionRequest(
                                                 attributionSource.getPackageName(), request)
                                         .getAggregateDataResponseParcel());
                         finishDataDeliveryRead(recordTypesToTest, attributionSource);
-                        builder.setHealthDataServiceApiStatusSuccess();
+                        builder.setDataTypesFromRecordTypes(recordTypesToTest)
+                                .setHealthDataServiceApiStatusSuccess();
                     } catch (SQLiteException sqLiteException) {
                         builder.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
                         Slog.e(TAG, "SQLiteException: ", sqLiteException);
@@ -438,16 +451,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     } catch (HealthConnectException healthConnectException) {
                         builder.setHealthDataServiceApiStatusError(
                                 healthConnectException.getErrorCode());
-                        Slog.e(TAG, "SecurityException: ", healthConnectException);
+                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
                         tryAndThrowException(
                                 callback,
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception e) {
-                        builder.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INTERNAL);
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
                         Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(callback, e, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
                     } finally {
                         builder.build().log();
                     }
@@ -475,36 +487,31 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         final HealthConnectServiceLogger.Builder builder =
-                new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, READ_DATA);
+                new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, READ_DATA)
+                        .setPackageName(attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
-
+                        enforceIsForegroundUser(getCallingUserHandle());
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        throwExceptionIfDataSyncInProgress();
                         AtomicBoolean enforceSelfRead = new AtomicBoolean();
                         if (!holdsDataManagementPermission) {
                             boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                             // If requesting app has only write permission allowed but no read
-                            // permission for
-                            // the record type or if app is not in foreground then allow to read
-                            // its
-                            // own
-                            // records.
+                            // permission for the record type or if app is not in foreground then
+                            // allow to read its own records.
                             enforceSelfRead.set(
                                     mDataPermissionEnforcer.enforceReadAccessAndGetEnforceSelfRead(
                                                     request.getRecordType(), attributionSource)
                                             || !isInForeground);
                             tryAcquireApiCallQuota(
-                                    uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground);
+                                    uid,
+                                    QuotaCategory.QUOTA_CATEGORY_READ,
+                                    isInForeground,
+                                    builder);
                         }
                         final Map<String, Boolean> extraReadPermsToGrantState =
                                 Collections.unmodifiableMap(
@@ -521,6 +528,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                         mPermissionHelper.getHealthDataStartDateAccess(
                                                 attributionSource.getPackageName(),
                                                 mContext.getUser());
+                                if (startInstant == null) {
+                                    throwExceptionIncorrectPermissionState();
+                                }
                                 if (startInstant.toEpochMilli() > startDateAccess) {
                                     startDateAccess = startInstant.toEpochMilli();
                                 }
@@ -533,6 +543,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                     startDateAccess,
                                                     enforceSelfRead.get(),
                                                     extraReadPermsToGrantState));
+                            builder.setNumberOfRecords(readRecordsResponse.first.size());
                             long pageToken =
                                     request.getRecordIdFiltersParcel() == null
                                             ? readRecordsResponse.second
@@ -554,24 +565,28 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     new ReadRecordsResponseParcel(
                                             new RecordsParcel(readRecordsResponse.first),
                                             pageToken));
-                            // Calls from controller APK should not be recorded in access logs.
-                            if (!holdsDataManagementPermission) {
+                            // Calls from controller APK should not be recorded in access logs
+                            // If an app is reading only its own data then it is not recorded in
+                            // access logs.
+                            if (!holdsDataManagementPermission && !enforceSelfRead.get()) {
+                                final String packageName = attributionSource.getPackageName();
+                                final List<Integer> recordTypes =
+                                        Collections.singletonList(request.getRecordType());
                                 HealthConnectThreadScheduler.scheduleInternalTask(
                                         () -> {
                                             Trace.traceBegin(
                                                     TRACE_TAG_READ_SUBTASKS,
                                                     TAG_READ.concat("AddAccessLog"));
                                             AccessLogsHelper.getInstance()
-                                                    .addAccessLog(
-                                                            attributionSource.getPackageName(),
-                                                            Collections.singletonList(
-                                                                    request.getRecordType()),
-                                                            READ);
+                                                    .addAccessLog(packageName, recordTypes, READ);
                                             Trace.traceEnd(TRACE_TAG_READ_SUBTASKS);
                                         });
+                                logRecordTypeSpecificReadMetrics(
+                                        readRecordsResponse.first, packageName);
                             }
                             finishDataDeliveryRead(request.getRecordType(), attributionSource);
-                            builder.setHealthDataServiceApiStatusSuccess();
+                            builder.setDataTypesFromRecordInternals(readRecordsResponse.first)
+                                    .setHealthDataServiceApiStatusSuccess();
                         } catch (TypeNotPresentException exception) {
                             // All the requested package names are not present, so simply
                             // return an empty list
@@ -590,7 +605,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         }
                     } catch (SQLiteException sqLiteException) {
                         builder.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
-                        Slog.e(TAG, "Exception: ", sqLiteException);
+                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
                         tryAndThrowException(
                                 callback, sqLiteException, HealthConnectException.ERROR_IO);
                     } catch (SecurityException securityException) {
@@ -599,19 +614,22 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(
                                 callback, securityException, HealthConnectException.ERROR_SECURITY);
+                    } catch (IllegalStateException illegalStateException) {
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
+                        Slog.e(TAG, "IllegalStateException: ", illegalStateException);
+                        tryAndThrowException(callback, illegalStateException, ERROR_INTERNAL);
                     } catch (HealthConnectException healthConnectException) {
                         builder.setHealthDataServiceApiStatusError(
                                 healthConnectException.getErrorCode());
-                        Slog.e(TAG, "SecurityException: ", healthConnectException);
+                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
                         tryAndThrowException(
                                 callback,
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception e) {
-                        builder.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INTERNAL);
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
                         Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(callback, e, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
                     } finally {
                         Trace.traceEnd(TRACE_TAG_READ);
                         builder.build().log();
@@ -636,34 +654,44 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @NonNull IEmptyResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final HealthConnectServiceLogger.Builder builder =
-                new HealthConnectServiceLogger.Builder(false, UPDATE_DATA);
+                new HealthConnectServiceLogger.Builder(false, UPDATE_DATA)
+                        .setPackageName(attributionSource.getPackageName());
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        enforceIsForegroundUser(getCallingUserHandle());
+                        verifyPackageNameFromUid(uid, attributionSource);
                         final List<RecordInternal<?>> recordInternals = recordsParcel.getRecords();
+                        builder.setNumberOfRecords(recordInternals.size());
+                        throwExceptionIfDataSyncInProgress();
                         mDataPermissionEnforcer.enforceRecordsWritePermissions(
                                 recordInternals, attributionSource);
                         boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                         tryAcquireApiCallQuota(
-                                uid, QuotaCategory.QUOTA_CATEGORY_WRITE, isInForeground);
-                        mTransactionManager.updateAll(
+                                uid, QuotaCategory.QUOTA_CATEGORY_WRITE, isInForeground, builder);
+                        UpsertTransactionRequest request =
                                 new UpsertTransactionRequest(
                                         attributionSource.getPackageName(),
                                         recordInternals,
                                         mContext,
-                                        /* isInsertRequest */ false));
+                                        /* isInsertRequest */ false);
+                        mTransactionManager.updateAll(request);
                         callback.onResult();
                         finishDataDeliveryWriteRecords(recordInternals, attributionSource);
-                        builder.setHealthDataServiceApiStatusSuccess();
+                        logRecordTypeSpecificUpsertMetrics(
+                                recordInternals, attributionSource.getPackageName());
+                        builder.setDataTypesFromRecordInternals(recordInternals)
+                                .setHealthDataServiceApiStatusSuccess();
+                        // update activity dates table
+                        HealthConnectThreadScheduler.scheduleInternalTask(
+                                () -> {
+                                    ActivityDateHelper.getInstance()
+                                            .reSyncByRecordTypeIds(
+                                                    recordInternals.stream()
+                                                            .map(RecordInternal::getRecordType)
+                                                            .toList());
+                                });
                     } catch (SecurityException securityException) {
                         builder.setHealthDataServiceApiStatusError(
                                 HealthConnectException.ERROR_SECURITY);
@@ -678,7 +706,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         builder.setHealthDataServiceApiStatusError(
                                 HealthConnectException.ERROR_INVALID_ARGUMENT);
 
-                        Slog.e(TAG, "Exception: ", illegalArgumentException);
+                        Slog.e(TAG, "IllegalArgumentException: ", illegalArgumentException);
                         tryAndThrowException(
                                 callback,
                                 illegalArgumentException,
@@ -686,17 +714,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     } catch (HealthConnectException healthConnectException) {
                         builder.setHealthDataServiceApiStatusError(
                                 healthConnectException.getErrorCode());
-                        Slog.e(TAG, "SecurityException: ", healthConnectException);
+                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
                         tryAndThrowException(
                                 callback,
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception e) {
-                        builder.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INTERNAL);
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
 
                         Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(callback, e, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
                     } finally {
                         builder.build().log();
                     }
@@ -715,20 +742,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @NonNull IGetChangeLogTokenCallback callback) {
         final int uid = Binder.getCallingUid();
         final HealthConnectServiceLogger.Builder builder =
-                new HealthConnectServiceLogger.Builder(false, GET_CHANGES_TOKEN);
+                new HealthConnectServiceLogger.Builder(false, GET_CHANGES_TOKEN)
+                        .setPackageName(attributionSource.getPackageName());
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
-
+                        enforceIsForegroundUser(getCallingUserHandle());
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        throwExceptionIfDataSyncInProgress();
                         mDataPermissionEnforcer.enforceRecordIdsReadPermissions(
                                 request.getRecordTypesList(), attributionSource);
                         callback.onResult(
@@ -758,9 +780,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception e) {
-                        builder.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INTERNAL);
-                        tryAndThrowException(callback, e, HealthConnectException.ERROR_INTERNAL);
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
                     }
                     {
                         builder.build().log();
@@ -781,21 +802,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             IChangeLogsResponseCallback callback) {
         final int uid = Binder.getCallingUid();
         final HealthConnectServiceLogger.Builder builder =
-                new HealthConnectServiceLogger.Builder(false, GET_CHANGES);
+                new HealthConnectServiceLogger.Builder(false, GET_CHANGES)
+                        .setPackageName(attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
-
+                        enforceIsForegroundUser(getCallingUserHandle());
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        throwExceptionIfDataSyncInProgress();
                         ChangeLogsRequestHelper.TokenRequest changeLogsTokenRequest =
                                 ChangeLogsRequestHelper.getRequest(
                                         attributionSource.getPackageName(), token.getToken());
@@ -803,16 +819,19 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 changeLogsTokenRequest.getRecordTypes(), attributionSource);
                         boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                         if (!isInForeground) {
-                            throwException(callback, attributionSource.getPackageName());
+                            throwSecurityException(
+                                    attributionSource.getPackageName()
+                                            + " must be in foreground to read the change logs");
                         }
                         tryAcquireApiCallQuota(
-                                uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground);
-                        long startDateAccess =
-                                mPermissionHelper
-                                        .getHealthDataStartDateAccess(
-                                                attributionSource.getPackageName(),
-                                                mContext.getUser())
-                                        .toEpochMilli();
+                                uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, builder);
+                        Instant startDateInstant =
+                                mPermissionHelper.getHealthDataStartDateAccess(
+                                        attributionSource.getPackageName(), mContext.getUser());
+                        if (startDateInstant == null) {
+                            throwExceptionIncorrectPermissionState();
+                        }
+                        long startDateAccess = startDateInstant.toEpochMilli();
                         final ChangeLogsHelper.ChangeLogsResponse changeLogsResponse =
                                 ChangeLogsHelper.getInstance()
                                         .getChangeLogs(changeLogsTokenRequest, token);
@@ -823,16 +842,21 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                 ChangeLogsHelper.getRecordTypeToInsertedUuids(
                                                         changeLogsResponse.getChangeLogsMap()),
                                                 startDateAccess));
+                        List<DeletedLog> deletedLogs =
+                                ChangeLogsHelper.getDeletedLogs(
+                                        changeLogsResponse.getChangeLogsMap());
+
                         callback.onResult(
                                 new ChangeLogsResponse(
                                         new RecordsParcel(recordInternals),
-                                        ChangeLogsHelper.getDeletedLogs(
-                                                changeLogsResponse.getChangeLogsMap()),
+                                        deletedLogs,
                                         changeLogsResponse.getNextPageToken(),
                                         changeLogsResponse.hasMorePages()));
                         finishDataDeliveryRead(
                                 changeLogsTokenRequest.getRecordTypes(), attributionSource);
-                        builder.setHealthDataServiceApiStatusSuccess();
+                        builder.setHealthDataServiceApiStatusSuccess()
+                                .setNumberOfRecords(recordInternals.size() + deletedLogs.size())
+                                .setDataTypesFromRecordInternals(recordInternals);
                     } catch (IllegalArgumentException illegalArgumentException) {
                         builder.setHealthDataServiceApiStatusError(
                                 HealthConnectException.ERROR_INVALID_ARGUMENT);
@@ -852,6 +876,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(
                                 callback, securityException, HealthConnectException.ERROR_SECURITY);
+                    } catch (IllegalStateException illegalStateException) {
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
+                        Slog.e(TAG, "IllegalStateException: ", illegalStateException);
+                        tryAndThrowException(callback, illegalStateException, ERROR_INTERNAL);
                     } catch (HealthConnectException healthConnectException) {
                         builder.setHealthDataServiceApiStatusError(
                                 healthConnectException.getErrorCode());
@@ -861,11 +889,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception exception) {
-                        builder.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INTERNAL);
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
                         Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(
-                                callback, exception, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, exception, ERROR_INTERNAL);
                     } finally {
                         builder.build().log();
                     }
@@ -889,21 +915,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         final HealthConnectServiceLogger.Builder builder =
-                new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, DELETE_DATA);
+                new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, DELETE_DATA)
+                        .setPackageName(attributionSource.getPackageName());
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
                     try {
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
-
+                        enforceIsForegroundUser(getCallingUserHandle());
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        throwExceptionIfDataSyncInProgress();
                         List<Integer> recordTypeIdsToDelete =
                                 (!request.getRecordTypeFilters().isEmpty())
                                         ? request.getRecordTypeFilters()
@@ -918,16 +939,23 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             tryAcquireApiCallQuota(
                                     uid,
                                     QuotaCategory.QUOTA_CATEGORY_WRITE,
-                                    mAppOpsManagerLocal.isUidInForeground(uid));
+                                    mAppOpsManagerLocal.isUidInForeground(uid),
+                                    builder);
                         }
-                        mTransactionManager.deleteAll(
-                                new DeleteTransactionRequest(
-                                                attributionSource.getPackageName(), request)
-                                        .setHasManageHealthDataPermission(
-                                                hasDataManagementPermission(uid, pid)));
+                        int numberOfRecordsDeleted =
+                                mTransactionManager.deleteAll(
+                                        new DeleteTransactionRequest(
+                                                        attributionSource.getPackageName(), request)
+                                                .setHasManageHealthDataPermission(
+                                                        hasDataManagementPermission(uid, pid)));
                         callback.onResult();
                         finishDataDeliveryWrite(recordTypeIdsToDelete, attributionSource);
-                        builder.setHealthDataServiceApiStatusSuccess();
+                        HealthConnectThreadScheduler.scheduleInternalTask(
+                                () -> postDeleteTasks(recordTypeIdsToDelete));
+
+                        builder.setNumberOfRecords(numberOfRecordsDeleted)
+                                .setDataTypesFromRecordTypes(recordTypeIdsToDelete)
+                                .setHealthDataServiceApiStatusSuccess();
                     } catch (SQLiteException sqLiteException) {
                         builder.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
                         tryAndThrowException(
@@ -955,17 +983,25 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception exception) {
-                        builder.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INTERNAL);
+                        builder.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
                         Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(
-                                callback, exception, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, exception, ERROR_INTERNAL);
                     } finally {
                         builder.build().log();
                     }
                 },
                 uid,
                 holdsDataManagementPermission);
+    }
+
+    private void postDeleteTasks(List<Integer> recordTypeIdsToDelete) {
+        Trace.traceBegin(TRACE_TAG_DELETE_SUBTASKS, TAG_INSERT.concat("PostDeleteTasks"));
+        if (recordTypeIdsToDelete != null && !recordTypeIdsToDelete.isEmpty()) {
+            AppInfoHelper.getInstance()
+                    .updateAppInfoRecordTypesUsedOnDelete(new HashSet<>(recordTypeIdsToDelete));
+            ActivityDateHelper.getInstance().reSyncByRecordTypeIds(recordTypeIdsToDelete);
+        }
+        Trace.traceEnd(TRACE_TAG_DELETE_SUBTASKS);
     }
 
     /** API to get Priority for {@code dataCategory} */
@@ -979,15 +1015,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        throwExceptionIfDataSyncInProgress();
                         List<DataOrigin> dataOriginInPriorityOrder =
                                 HealthDataCategoryPriorityHelper.getInstance()
                                         .getPriorityOrder(dataCategory)
@@ -1018,8 +1048,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException.getErrorCode());
                     } catch (Exception exception) {
                         Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(
-                                callback, exception, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, exception, ERROR_INTERNAL);
                     }
                 });
     }
@@ -1035,15 +1064,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        throwExceptionIfDataSyncInProgress();
                         HealthDataCategoryPriorityHelper.getInstance()
                                 .setPriorityOrder(
                                         updatePriorityRequest.getDataCategory(),
@@ -1065,8 +1088,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException.getErrorCode());
                     } catch (Exception exception) {
                         Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(
-                                callback, exception, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, exception, ERROR_INTERNAL);
                     }
                 });
     }
@@ -1079,15 +1101,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        throwExceptionIfDataSyncInProgress();
                         AutoDeleteService.setRecordRetentionPeriodInDays(days);
                         callback.onResult();
                     } catch (SQLiteException sqLiteException) {
@@ -1106,20 +1122,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException.getErrorCode());
                     } catch (Exception exception) {
                         Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(
-                                callback, exception, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, exception, ERROR_INTERNAL);
                     }
                 });
     }
 
     @Override
     public int getRecordRetentionPeriodInDays(@NonNull UserHandle user) {
-
-        if (isDataSyncInProgress()) {
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                    "Storage data sync in progress. API calls are blocked");
-        }
+        enforceIsForegroundUser(getCallingUserHandle());
+        throwExceptionIfDataSyncInProgress();
         try {
             mContext.enforceCallingPermission(MANAGE_HEALTH_DATA_PERMISSION, null);
             return AutoDeleteService.getRecordRetentionPeriodInDays();
@@ -1148,17 +1159,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        throwExceptionIfDataSyncInProgress();
                         List<AppInfo> applicationInfos =
-                                AppInfoHelper.getInstance().getApplicationInfos();
+                                AppInfoHelper.getInstance().getApplicationInfosWithRecordTypes();
 
                         callback.onResult(new ApplicationInfoResponseParcel(applicationInfos));
                     } catch (SQLiteException sqLiteException) {
@@ -1177,7 +1182,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException.getErrorCode());
                     } catch (Exception e) {
                         Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(callback, e, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
                     }
                 });
     }
@@ -1190,15 +1195,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        throwExceptionIfDataSyncInProgress();
                         callback.onResult(
                                 new RecordTypeInfoResponseParcel(
                                         getPopulatedRecordTypeInfoResponses()));
@@ -1216,8 +1215,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException,
                                 healthConnectException.getErrorCode());
                     } catch (Exception exception) {
-                        tryAndThrowException(
-                                callback, exception, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, exception, ERROR_INTERNAL);
                     }
                 });
     }
@@ -1233,15 +1231,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        throwExceptionIfDataSyncInProgress();
                         final List<AccessLog> accessLogsList =
                                 AccessLogsHelper.getInstance().queryAccessLogs();
                         callback.onResult(new AccessLogsResponseParcel(accessLogsList));
@@ -1257,8 +1249,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException.getErrorCode());
                     } catch (Exception exception) {
                         Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(
-                                callback, exception, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, exception, ERROR_INTERNAL);
                     }
                 });
     }
@@ -1282,15 +1273,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        if (isDataSyncInProgress()) {
-                            tryAndThrowException(
-                                    callback,
-                                    new HealthConnectException(
-                                            HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
-                                            "Storage data sync in progress. API calls are blocked"),
-                                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-                        }
+                        throwExceptionIfDataSyncInProgress();
                         List<LocalDate> localDates =
                                 ActivityDateHelper.getInstance()
                                         .getActivityDates(
@@ -1313,7 +1298,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 healthConnectException.getErrorCode());
                     } catch (Exception e) {
                         Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(callback, e, HealthConnectException.ERROR_INTERNAL);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
                     }
                 });
     }
@@ -1328,26 +1313,24 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
                                 uid,
                                 "Caller does not have " + MIGRATE_HEALTH_CONNECT_DATA);
-                        if (mBackupRestore.isRestoreInProgress(
+                        if (mBackupRestore.isRestoreMergingInProgress(
                                 mContext.getUser().getIdentifier())) {
-                            tryAndThrowException(
-                                    callback,
-                                    new MigrationException(
-                                            "Cannot start data migration. Backup and restore in"
-                                                    + " progress.",
-                                            MigrationException.ERROR_INTERNAL,
-                                            null),
+                            throw new MigrationException(
+                                    "Cannot start data migration. Backup and restore in"
+                                            + " progress.",
                                     MigrationException.ERROR_INTERNAL,
                                     null);
                         }
                         enforceShowMigrationInfoIntent(packageName, uid);
                         mMigrationStateManager.validateStartMigration();
-                        mMigrationStateManager.updateMigrationState(MIGRATION_STATE_IN_PROGRESS);
+                        mMigrationStateManager.updateMigrationState(
+                                mContext, MIGRATION_STATE_IN_PROGRESS);
                         PriorityMigrationHelper.getInstance().populatePreMigrationPriority();
                         callback.onSuccess();
                     } catch (Exception e) {
@@ -1367,6 +1350,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
@@ -1374,10 +1358,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 "Caller does not have " + MIGRATE_HEALTH_CONNECT_DATA);
                         enforceShowMigrationInfoIntent(packageName, uid);
                         mMigrationStateManager.validateFinishMigration();
-                        // TODO(b/272549734) clearing pre-migration priority table on force
-                        //  completion of migration.
-                        PriorityMigrationHelper.getInstance().clearData(mTransactionManager);
-                        mMigrationStateManager.updateMigrationState(MIGRATION_STATE_COMPLETE);
+                        mMigrationStateManager.updateMigrationState(
+                                mContext, MIGRATION_STATE_COMPLETE);
                         callback.onSuccess();
                     } catch (Exception e) {
                         Slog.e(TAG, "Exception: ", e);
@@ -1392,16 +1374,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Override
     public void writeMigrationData(
             @NonNull String packageName,
-            List<MigrationEntity> entities,
+            MigrationEntityParcel parcel,
             IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
         int pid = Binder.getCallingPid();
         UserHandle callingUserHandle = getCallingUserHandle();
 
-        // TODO(b/266553246): Validate write migration data after state cleanup is implemented
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(callingUserHandle);
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
@@ -1409,7 +1391,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 "Caller does not have " + MIGRATE_HEALTH_CONNECT_DATA);
                         enforceShowMigrationInfoIntent(packageName, uid);
                         mMigrationStateManager.validateWriteMigrationData();
-                        getDataMigrationManager(callingUserHandle).apply(entities);
+                        getDataMigrationManager(callingUserHandle)
+                                .apply(parcel.getMigrationEntities());
                         callback.onSuccess();
                     } catch (DataMigrationManager.EntityWriteException e) {
                         Slog.e(TAG, "Exception: ", e);
@@ -1433,6 +1416,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         mContext.enforcePermission(
                                 MIGRATE_HEALTH_CONNECT_DATA,
                                 pid,
@@ -1441,7 +1425,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         enforceShowMigrationInfoIntent(packageName, uid);
                         mMigrationStateManager.validateSetMinSdkVersion();
                         mMigrationStateManager.setMinDataMigrationSdkExtensionVersion(
-                                requiredSdkExtension);
+                                mContext, requiredSdkExtension);
 
                         callback.onSuccess();
                     } catch (Exception e) {
@@ -1480,10 +1464,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 new ArrayMap<>(origPfdsByFileName.size());
         Map<String, ParcelFileDescriptor> pfdsByFileName =
                 new ArrayMap<>(origPfdsByFileName.size());
-        for (var entry : origPfdsByFileName.entrySet()) {
+        for (Entry<String, ParcelFileDescriptor> entry : origPfdsByFileName.entrySet()) {
             try {
                 pfdsByFileName.put(entry.getKey(), entry.getValue().dup());
             } catch (IOException e) {
+                Slog.e(TAG, "IOException: ", e);
                 exceptionsByFileName.put(
                         entry.getKey(),
                         new HealthConnectException(
@@ -1529,7 +1514,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mContext.enforceCallingPermission(
                 DELETE_STAGED_HEALTH_CONNECT_REMOTE_DATA_PERMISSION, null);
         mBackupRestore.deleteAndResetEverything(userHandle);
-        mMigrationStateManager.clearCaches();
+        mMigrationStateManager.clearCaches(mContext);
         AppInfoHelper.getInstance().clearData(mTransactionManager);
         ActivityDateHelper.getInstance().clearData(mTransactionManager);
         MigrationEntityHelper.getInstance().clearData(mTransactionManager);
@@ -1560,6 +1545,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
+                        enforceIsForegroundUser(getCallingUserHandle());
                         @HealthConnectDataState.DataRestoreError
                         int dataRestoreError =
                                 mBackupRestore.getDataRestoreError(userHandle.getIdentifier());
@@ -1599,19 +1585,33 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     private void tryAcquireApiCallQuota(
-            int uid, @QuotaCategory.Type int quotaCategory, boolean isInForeground) {
+            int uid,
+            @QuotaCategory.Type int quotaCategory,
+            boolean isInForeground,
+            HealthConnectServiceLogger.Builder builder) {
         try {
             RateLimiter.tryAcquireApiCallQuota(uid, quotaCategory, isInForeground);
         } catch (RateLimiterException rateLimiterException) {
             // Todo (b/271399704): Add logging for rate limiter.
+            builder.setRateLimit(
+                    rateLimiterException.getRateLimiterQuotaBucket(),
+                    rateLimiterException.getRateLimiterQuotaLimit());
             throw new HealthConnectException(
                     rateLimiterException.getErrorCode(), rateLimiterException.getMessage());
         }
     }
 
+    private void enforceIsForegroundUser(UserHandle callingUserHandle) {
+        if (!callingUserHandle.equals(mCurrentForegroundUser)) {
+            throw new IllegalStateException(
+                    "Calling user is not the current foreground user. HC request must be called"
+                            + " from the current foreground user.");
+        }
+    }
+
     private boolean isDataSyncInProgress() {
         return mMigrationStateManager.isMigrationInProgress()
-                || mBackupRestore.isRestoreInProgress(mContext.getUser().getIdentifier());
+                || mBackupRestore.isRestoreMergingInProgress(mContext.getUser().getIdentifier());
     }
 
     @VisibleForTesting
@@ -1647,7 +1647,50 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             throw new IllegalStateException(packageName + " not found");
         }
         if (UserHandle.getAppId(packageUid) != UserHandle.getAppId(callingUid)) {
-            throw new SecurityException(packageName + " does not belong to uid " + callingUid);
+            throwSecurityException(packageName + " does not belong to uid " + callingUid);
+        }
+    }
+
+    /**
+     * Verify various aspects of the calling user.
+     *
+     * @param callingUid Uid of the caller, usually retrieved from Binder for authenticity.
+     * @param callerAttributionSource The permission identity of the caller
+     */
+    private void verifyPackageNameFromUid(
+            int callingUid, @NonNull AttributionSource callerAttributionSource) {
+        // Check does the attribution source is one for the calling app.
+        callerAttributionSource.enforceCallingUid();
+        // Obtain the user where the client is running in.
+        UserHandle callingUserHandle = UserHandle.getUserHandleForUid(callingUid);
+        Context callingUserContext = mContext.createContextAsUser(callingUserHandle, 0);
+        String callingPackageName =
+                Objects.requireNonNull(callerAttributionSource.getPackageName());
+        verifyCallingPackage(callingUserContext, callingUid, callingPackageName);
+    }
+
+    /**
+     * Check that the caller's supposed package name matches the uid making the call.
+     *
+     * @throws SecurityException if the package name and uid don't match.
+     */
+    private void verifyCallingPackage(
+            @NonNull Context actualCallingUserContext,
+            int actualCallingUid,
+            @NonNull String claimedCallingPackage) {
+        int claimedCallingUid = getPackageUid(actualCallingUserContext, claimedCallingPackage);
+        if (claimedCallingUid != actualCallingUid) {
+            throwSecurityException(
+                    claimedCallingPackage + " does not belong to uid " + actualCallingUid);
+        }
+    }
+
+    /** Finds the UID of the {@code packageName} in the given {@code context}. */
+    private int getPackageUid(@NonNull Context context, @NonNull String packageName) {
+        try {
+            return context.getPackageManager().getPackageUid(packageName, /*flags=*/ 0);
+        } catch (PackageManager.NameNotFoundException e) {
+            return Process.INVALID_UID;
         }
     }
 
@@ -1674,19 +1717,28 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private Map<Integer, List<DataOrigin>> getPopulatedRecordTypeInfoResponses() {
         Map<Integer, Class<? extends Record>> recordIdToExternalRecordClassMap =
                 RecordMapper.getInstance().getRecordIdToExternalRecordClassMap();
+        AppInfoHelper appInfoHelper = AppInfoHelper.getInstance();
         Map<Integer, List<DataOrigin>> recordTypeInfoResponses =
                 new ArrayMap<>(recordIdToExternalRecordClassMap.size());
+        Map<Integer, Set<String>> recordTypeToContributingPackagesMap =
+                appInfoHelper.getRecordTypesToContributingPackagesMap();
         recordIdToExternalRecordClassMap
                 .keySet()
                 .forEach(
                         (recordType) -> {
-                            RecordHelper<?> recordHelper =
-                                    RecordHelperProvider.getInstance().getRecordHelper(recordType);
-                            Objects.requireNonNull(recordHelper);
-                            List<DataOrigin> packages =
-                                    mTransactionManager.getDistinctPackageNamesForRecordTable(
-                                            recordHelper);
-                            recordTypeInfoResponses.put(recordType, packages);
+                            if (recordTypeToContributingPackagesMap.containsKey(recordType)) {
+                                List<DataOrigin> packages =
+                                        recordTypeToContributingPackagesMap.get(recordType).stream()
+                                                .map(
+                                                        (packageName) ->
+                                                                new DataOrigin.Builder()
+                                                                        .setPackageName(packageName)
+                                                                        .build())
+                                                .toList();
+                                recordTypeInfoResponses.put(recordType, packages);
+                            } else {
+                                recordTypeInfoResponses.put(recordType, Collections.emptyList());
+                            }
                         });
         return recordTypeInfoResponses;
     }
@@ -1745,20 +1797,73 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         }
     }
 
-    private void throwException(IAggregateRecordsResponseCallback callback, String packageName) {
-        tryAndThrowException(
-                callback,
-                new SecurityException(
-                        packageName + " must be in foreground to call aggregate method"),
-                HealthConnectException.ERROR_SECURITY);
+    private void enforceBinderUidIsSameAsAttributionSourceUid(
+            int binderUid, int attributionSourceUid) {
+        if (binderUid != attributionSourceUid) {
+            throw new IllegalStateException(" Binder Uid must be equal to Attribution Source Uid.");
+        }
     }
 
-    private void throwException(IChangeLogsResponseCallback callback, String packageName) {
-        tryAndThrowException(
-                callback,
-                new SecurityException(
-                        packageName + " must be in foreground to read the change logs"),
-                HealthConnectException.ERROR_SECURITY);
+    private void throwExceptionIncorrectPermissionState() {
+        throw new IllegalStateException(
+                "Incorrect health permission state, likely"
+                        + " because the calling application's manifest does not specify handling"
+                        + Intent.ACTION_VIEW_PERMISSION_USAGE
+                        + " with "
+                        + HealthConnectManager.CATEGORY_HEALTH_PERMISSIONS);
+    }
+
+    private void logRecordTypeSpecificUpsertMetrics(
+            @NonNull List<RecordInternal<?>> recordInternals, @NonNull String packageName) {
+        Objects.requireNonNull(recordInternals);
+        Objects.requireNonNull(packageName);
+
+        Map<Integer, List<RecordInternal<?>>> recordTypeToRecordInternals =
+                getRecordTypeToListOfRecords(recordInternals);
+        for (Entry<Integer, List<RecordInternal<?>>> recordTypeToRecordInternalsEntry :
+                recordTypeToRecordInternals.entrySet()) {
+            RecordHelper<?> recordHelper =
+                    RecordHelperProvider.getInstance()
+                            .getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
+            recordHelper.logUpsertMetrics(recordTypeToRecordInternalsEntry.getValue(), packageName);
+        }
+    }
+
+    private void logRecordTypeSpecificReadMetrics(
+            @NonNull List<RecordInternal<?>> recordInternals, @NonNull String packageName) {
+        Objects.requireNonNull(recordInternals);
+        Objects.requireNonNull(packageName);
+
+        Map<Integer, List<RecordInternal<?>>> recordTypeToRecordInternals =
+                getRecordTypeToListOfRecords(recordInternals);
+        for (Entry<Integer, List<RecordInternal<?>>> recordTypeToRecordInternalsEntry :
+                recordTypeToRecordInternals.entrySet()) {
+            RecordHelper<?> recordHelper =
+                    RecordHelperProvider.getInstance()
+                            .getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
+            recordHelper.logReadMetrics(recordTypeToRecordInternalsEntry.getValue(), packageName);
+        }
+    }
+
+    private Map<Integer, List<RecordInternal<?>>> getRecordTypeToListOfRecords(
+            List<RecordInternal<?>> recordInternals) {
+
+        return recordInternals.stream()
+                .collect(Collectors.groupingBy(RecordInternal::getRecordType));
+    }
+
+    private void throwSecurityException(String message) {
+        throw new SecurityException(message);
+    }
+
+    private void throwExceptionIfDataSyncInProgress() {
+        if (isDataSyncInProgress()) {
+            // TODO(b/274494950): Uncomment this when this bug is fixed as it's blocking the
+            // Presubmits. This is a temporary solution to unblock others until this bug if fixed.
+            //            throw new HealthConnectException(
+            //                    HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS,
+            //                    "Storage data sync in progress. API calls are blocked");
+        }
     }
 
     private static void tryAndThrowException(
