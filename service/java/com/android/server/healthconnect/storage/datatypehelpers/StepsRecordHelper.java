@@ -30,6 +30,7 @@ import android.health.connect.internal.datatypes.StepsRecordInternal;
 import android.util.Pair;
 
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.healthconnect.storage.request.AggregateParams;
 
 import java.time.ZoneOffset;
 import java.util.ArrayList;
@@ -42,11 +43,14 @@ import java.util.List;
  *
  * @hide
  */
-@HelperFor(recordIdentifier = RecordTypeIdentifier.RECORD_TYPE_STEPS)
 public final class StepsRecordHelper extends IntervalRecordHelper<StepsRecordInternal> {
 
     @VisibleForTesting public static final String STEPS_TABLE_NAME = "steps_record_table";
     private static final String COUNT_COLUMN_NAME = "count";
+
+    public StepsRecordHelper() {
+        super(RecordTypeIdentifier.RECORD_TYPE_STEPS);
+    }
 
     @Override
     public AggregateResult<?> getAggregateResult(

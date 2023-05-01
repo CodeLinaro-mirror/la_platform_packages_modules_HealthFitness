@@ -217,7 +217,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mMigrationStateManager = migrationStateManager;
         mDataPermissionEnforcer = new DataPermissionEnforcer(mPermissionManager, mContext);
         mAppOpsManagerLocal = LocalManagerRegistry.getManager(AppOpsManagerLocal.class);
-        mBackupRestore = new BackupRestore(mFirstGrantTimeManager, mContext);
+        mBackupRestore =
+                new BackupRestore(mFirstGrantTimeManager, mMigrationStateManager, mContext);
 
         migrationCleaner.attachTo(migrationStateManager);
     }
@@ -372,8 +373,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 recordsParcel.getRecords().stream()
                         .map(RecordInternal::getRecordType)
                         .collect(Collectors.toSet());
-        // Update AppInfo table with the record types of records
-        // inserted in the request for the current package.
+        // Update AppInfo table with the record types of records inserted in the request for the
+        // current package.
         AppInfoHelper.getInstance()
                 .updateAppInfoRecordTypesUsedOnInsert(
                         recordsTypesInsertedSet, attributionSource.getPackageName());
@@ -750,6 +751,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     try {
                         enforceIsForegroundUser(getCallingUserHandle());
                         verifyPackageNameFromUid(uid, attributionSource);
+                        tryAcquireApiCallQuota(
+                                uid,
+                                QuotaCategory.QUOTA_CATEGORY_READ,
+                                mAppOpsManagerLocal.isUidInForeground(uid),
+                                builder);
                         throwExceptionIfDataSyncInProgress();
                         mDataPermissionEnforcer.enforceRecordIdsReadPermissions(
                                 request.getRecordTypesList(), attributionSource);
@@ -998,7 +1004,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         Trace.traceBegin(TRACE_TAG_DELETE_SUBTASKS, TAG_INSERT.concat("PostDeleteTasks"));
         if (recordTypeIdsToDelete != null && !recordTypeIdsToDelete.isEmpty()) {
             AppInfoHelper.getInstance()
-                    .updateAppInfoRecordTypesUsedOnDelete(new HashSet<>(recordTypeIdsToDelete));
+                    .syncAppInfoRecordTypesUsed(new HashSet<>(recordTypeIdsToDelete));
             ActivityDateHelper.getInstance().reSyncByRecordTypeIds(recordTypeIdsToDelete);
         }
         Trace.traceEnd(TRACE_TAG_DELETE_SUBTASKS);
@@ -1319,8 +1325,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 pid,
                                 uid,
                                 "Caller does not have " + MIGRATE_HEALTH_CONNECT_DATA);
-                        if (mBackupRestore.isRestoreMergingInProgress(
-                                mContext.getUser().getIdentifier())) {
+                        if (mBackupRestore.isRestoreMergingInProgress()) {
                             throw new MigrationException(
                                     "Cannot start data migration. Backup and restore in"
                                             + " progress.",
@@ -1360,6 +1365,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         mMigrationStateManager.validateFinishMigration();
                         mMigrationStateManager.updateMigrationState(
                                 mContext, MIGRATION_STATE_COMPLETE);
+                        AppInfoHelper.getInstance().syncAppInfoRecordTypesUsed();
                         callback.onSuccess();
                     } catch (Exception e) {
                         Slog.e(TAG, "Exception: ", e);
@@ -1447,7 +1453,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 Manifest.permission.STAGE_HEALTH_CONNECT_REMOTE_DATA,
                 HEALTH_CONNECT_BACKUP_INTER_AGENT_PERMISSION);
 
-        if (!mBackupRestore.prepForStagingIfNotAlreadyDone(userHandle.getIdentifier())) {
+        if (!mBackupRestore.prepForStagingIfNotAlreadyDone()) {
             HealthConnectThreadScheduler.scheduleInternalTask(
                     () -> {
                         try {
@@ -1527,19 +1533,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
      * @see HealthConnectManager#updateDataDownloadState
      */
     @Override
-    public void updateDataDownloadState(
-            @DataDownloadState int downloadState, @NonNull UserHandle userHandle) {
+    public void updateDataDownloadState(@DataDownloadState int downloadState) {
         mContext.enforceCallingPermission(
                 Manifest.permission.STAGE_HEALTH_CONNECT_REMOTE_DATA, null);
-        mBackupRestore.updateDataDownloadState(downloadState, userHandle);
+        mBackupRestore.updateDataDownloadState(downloadState);
     }
 
     /**
      * @see HealthConnectManager#getHealthConnectDataState
      */
     @Override
-    public void getHealthConnectDataState(
-            @NonNull UserHandle userHandle, @NonNull IGetHealthConnectDataStateCallback callback) {
+    public void getHealthConnectDataState(@NonNull IGetHealthConnectDataStateCallback callback) {
         mDataPermissionEnforcer.enforceAnyOfPermissions(
                 MANAGE_HEALTH_DATA_PERMISSION, Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA);
         HealthConnectThreadScheduler.scheduleInternalTask(
@@ -1547,11 +1551,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     try {
                         enforceIsForegroundUser(getCallingUserHandle());
                         @HealthConnectDataState.DataRestoreError
-                        int dataRestoreError =
-                                mBackupRestore.getDataRestoreError(userHandle.getIdentifier());
+                        int dataRestoreError = mBackupRestore.getDataRestoreError();
                         @HealthConnectDataState.DataRestoreState
-                        int dataRestoreState =
-                                mBackupRestore.getDataRestoreState(userHandle.getIdentifier());
+                        int dataRestoreState = mBackupRestore.getDataRestoreState();
 
                         try {
                             callback.onResult(
@@ -1592,7 +1594,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             RateLimiter.tryAcquireApiCallQuota(uid, quotaCategory, isInForeground);
         } catch (RateLimiterException rateLimiterException) {
-            // Todo (b/271399704): Add logging for rate limiter.
             builder.setRateLimit(
                     rateLimiterException.getRateLimiterQuotaBucket(),
                     rateLimiterException.getRateLimiterQuotaLimit());
@@ -1611,7 +1612,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     private boolean isDataSyncInProgress() {
         return mMigrationStateManager.isMigrationInProgress()
-                || mBackupRestore.isRestoreMergingInProgress(mContext.getUser().getIdentifier());
+                || mBackupRestore.isRestoreMergingInProgress();
     }
 
     @VisibleForTesting
@@ -1800,14 +1801,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private void enforceBinderUidIsSameAsAttributionSourceUid(
             int binderUid, int attributionSourceUid) {
         if (binderUid != attributionSourceUid) {
-            throw new IllegalStateException(" Binder Uid must be equal to Attribution Source Uid.");
+            throw new SecurityException("Binder uid must be equal to attribution source uid.");
         }
     }
 
     private void throwExceptionIncorrectPermissionState() {
         throw new IllegalStateException(
                 "Incorrect health permission state, likely"
-                        + " because the calling application's manifest does not specify handling"
+                        + " because the calling application's manifest does not specify handling "
                         + Intent.ACTION_VIEW_PERMISSION_USAGE
                         + " with "
                         + HealthConnectManager.CATEGORY_HEALTH_PERMISSIONS);
@@ -1873,7 +1874,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             callback.onError(
                     new HealthConnectExceptionParcel(
-                            new HealthConnectException(errorCode, exception.getMessage())));
+                            new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to send result to the callback", e);
         }
@@ -1886,7 +1887,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             callback.onError(
                     new HealthConnectExceptionParcel(
-                            new HealthConnectException(errorCode, exception.getMessage())));
+                            new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to send result to the callback", e);
         }
@@ -1899,7 +1900,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             callback.onError(
                     new HealthConnectExceptionParcel(
-                            new HealthConnectException(errorCode, exception.getMessage())));
+                            new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to send result to the callback", e);
         }
@@ -1912,7 +1913,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             callback.onError(
                     new HealthConnectExceptionParcel(
-                            new HealthConnectException(errorCode, exception.getMessage())));
+                            new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to send result to the callback", e);
         }
@@ -1925,7 +1926,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             callback.onError(
                     new HealthConnectExceptionParcel(
-                            new HealthConnectException(errorCode, exception.getMessage())));
+                            new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to send result to the callback", e);
         }
@@ -1964,7 +1965,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             callback.onError(
                     new HealthConnectExceptionParcel(
-                            new HealthConnectException(errorCode, exception.getMessage())));
+                            new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to send result to the callback", e);
         }
@@ -1990,7 +1991,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         try {
             callback.onError(
                     new HealthConnectExceptionParcel(
-                            new HealthConnectException(errorCode, exception.getMessage())));
+                            new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
             Log.e(TAG, "Unable to send result to the callback", e);
         }
