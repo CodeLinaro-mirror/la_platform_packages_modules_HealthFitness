@@ -45,6 +45,10 @@ import android.view.View
 import androidx.activity.viewModels
 import androidx.fragment.app.FragmentActivity
 import com.android.healthconnect.controller.R
+import com.android.healthconnect.controller.migration.MigrationActivity.Companion.showMigrationInProgressDialog
+import com.android.healthconnect.controller.migration.MigrationActivity.Companion.showMigrationPendingDialog
+import com.android.healthconnect.controller.migration.MigrationViewModel
+import com.android.healthconnect.controller.migration.api.MigrationState
 import com.android.healthconnect.controller.onboarding.OnboardingActivity.Companion.maybeRedirectToOnboardingActivity
 import com.android.healthconnect.controller.permissions.data.HealthPermission
 import com.android.healthconnect.controller.permissions.data.PermissionState
@@ -65,6 +69,7 @@ class PermissionsActivity : Hilt_PermissionsActivity() {
 
     @Inject lateinit var logger: HealthConnectLogger
     private val viewModel: RequestPermissionViewModel by viewModels()
+    private val migrationViewModel: MigrationViewModel by viewModels()
     @Inject lateinit var healthPermissionReader: HealthPermissionReader
 
     public override fun onCreate(savedInstanceState: Bundle?) {
@@ -97,6 +102,9 @@ class PermissionsActivity : Hilt_PermissionsActivity() {
             if (notGrantedPermissions.isEmpty()) {
                 handleResults(viewModel.request(getPackageNameExtra()))
             }
+        }
+        migrationViewModel.migrationState.observe(this) { migrationState ->
+            maybeShowMigrationDialog(migrationState)
         }
 
         supportFragmentManager
@@ -131,6 +139,39 @@ class PermissionsActivity : Hilt_PermissionsActivity() {
         allowButton.setOnClickListener {
             logger.logInteraction(PermissionsElement.ALLOW_PERMISSIONS_BUTTON)
             handleResults(viewModel.request(getPackageNameExtra()))
+        }
+    }
+
+    private fun maybeShowMigrationDialog(migrationState: MigrationState) {
+        when (migrationState) {
+            MigrationState.IN_PROGRESS -> {
+                showMigrationInProgressDialog(
+                    this,
+                    getString(
+                        R.string.migration_in_progress_permissions_dialog_content,
+                        viewModel.appMetadata.value?.appName)) { _, _ ->
+                        finish()
+                    }
+            }
+            MigrationState.ALLOWED_PAUSED,
+            MigrationState.ALLOWED_NOT_STARTED,
+            MigrationState.APP_UPGRADE_REQUIRED,
+            MigrationState.MODULE_UPGRADE_REQUIRED -> {
+                showMigrationPendingDialog(
+                    this,
+                    getString(
+                        R.string.migration_pending_permissions_dialog_content,
+                        viewModel.appMetadata.value?.appName),
+                    null,
+                ) { _, _ ->
+                    viewModel.updatePermissions(false)
+                    handleResults(viewModel.request(getPackageNameExtra()))
+                    finish()
+                }
+            }
+            else -> {
+                // Show nothing
+            }
         }
     }
 

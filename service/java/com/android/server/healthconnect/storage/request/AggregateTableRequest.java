@@ -66,11 +66,11 @@ public class AggregateTableRequest {
     private final List<String> mColumnNamesToAggregate;
     private final AggregationType<?> mAggregationType;
     private final RecordHelper<?> mRecordHelper;
-    private final Map<Integer, AggregateResult> mAggregateResults = new ArrayMap<>();
+    private final Map<Integer, AggregateResult<?>> mAggregateResults = new ArrayMap<>();
     private final String mTimeColumnName;
     // Additional column used for time filtering. End time for interval records,
     // null for other records.
-    private String mEndTimeColumnName;
+    private final String mEndTimeColumnName;
     private final SqlJoin mSqlJoin;
     private List<Long> mPackageFilters;
     private long mStartTime = DEFAULT_TIME;
@@ -85,7 +85,9 @@ public class AggregateTableRequest {
     private final AggregateParams.PriorityAggregationExtraParams mPriorityParams;
 
     public AggregateTableRequest(
-            AggregateParams params, AggregationType aggregationType, RecordHelper recordHelper) {
+            AggregateParams params,
+            AggregationType<?> aggregationType,
+            RecordHelper<?> recordHelper) {
         mTableName = params.getTableName();
         mColumnNamesToAggregate = params.getColumnsToFetch();
         mTimeColumnName = params.getTimeColumnName();
@@ -275,20 +277,14 @@ public class AggregateTableRequest {
     }
 
     private static String getSqlCommandFor(@AggregationType.AggregateOperationType int type) {
-        switch (type) {
-            case MAX:
-                return "MAX";
-            case MIN:
-                return "MIN";
-            case AVG:
-                return "AVG";
-            case SUM:
-                return "SUM";
-            case COUNT:
-                return "COUNT";
-            default:
-                return null;
-        }
+        return switch (type) {
+            case MAX -> "MAX";
+            case MIN -> "MIN";
+            case AVG -> "AVG";
+            case SUM -> "SUM";
+            case COUNT -> "COUNT";
+            default -> null;
+        };
     }
 
     private String appendAggregateCommand(StringBuilder builder, boolean isMetadata) {
@@ -403,5 +399,4 @@ public class AggregateTableRequest {
             index++;
         }
     }
-
 }
