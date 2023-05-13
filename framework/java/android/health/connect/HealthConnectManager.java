@@ -1132,23 +1132,8 @@ public class HealthConnectManager {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
         try {
-
-            // verify that the package requesting the change is same as the packageName in the
-            // records.
-            String contextPackageName = mContext.getPackageName();
-            for (Record record : records) {
-                if (!Objects.equals(
-                        contextPackageName,
-                        record.getMetadata().getDataOrigin().getPackageName())) {
-                    throw new IllegalArgumentException(
-                            "The package requesting the change does not match "
-                                    + "the packageName in input records");
-                }
-            }
-
             List<RecordInternal<?>> recordInternals =
                     records.stream().map(Record::toRecordInternal).collect(Collectors.toList());
-
             // Verify if the input record has clientRecordId or UUID.
             for (RecordInternal<?> recordInternal : recordInternals) {
                 if ((recordInternal.getClientRecordId() == null
@@ -1375,7 +1360,7 @@ public class HealthConnectManager {
     @RequiresPermission(Manifest.permission.STAGE_HEALTH_CONNECT_REMOTE_DATA)
     public void updateDataDownloadState(@DataDownloadState int downloadState) {
         try {
-            mService.updateDataDownloadState(downloadState, mContext.getUser());
+            mService.updateDataDownloadState(downloadState);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1408,7 +1393,6 @@ public class HealthConnectManager {
         Objects.requireNonNull(callback);
         try {
             mService.getHealthConnectDataState(
-                    mContext.getUser(),
                     new IGetHealthConnectDataStateCallback.Stub() {
                         @Override
                         public void onResult(HealthConnectDataState healthConnectDataState) {
@@ -1668,7 +1652,7 @@ public class HealthConnectManager {
             return sHealthPermissions;
         }
 
-        PackageInfo packageInfo = null;
+        PackageInfo packageInfo;
         try {
             final PackageManager pm = context.getApplicationContext().getPackageManager();
             final PermissionGroupInfo permGroupInfo =

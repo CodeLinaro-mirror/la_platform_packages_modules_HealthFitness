@@ -29,6 +29,8 @@ import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.internal.datatypes.FloorsClimbedRecordInternal;
 import android.util.Pair;
 
+import com.android.server.healthconnect.storage.request.AggregateParams;
+
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -40,11 +42,14 @@ import java.util.List;
  *
  * @hide
  */
-@HelperFor(recordIdentifier = RecordTypeIdentifier.RECORD_TYPE_FLOORS_CLIMBED)
 public final class FloorsClimbedRecordHelper
         extends IntervalRecordHelper<FloorsClimbedRecordInternal> {
     private static final String FLOORS_CLIMBED_RECORD_TABLE_NAME = "floors_climbed_record_table";
     private static final String FLOORS_COLUMN_NAME = "floors";
+
+    public FloorsClimbedRecordHelper() {
+        super(RecordTypeIdentifier.RECORD_TYPE_FLOORS_CLIMBED);
+    }
 
     @Override
     public AggregateResult<?> getAggregateResult(
@@ -73,7 +78,7 @@ public final class FloorsClimbedRecordHelper
                         FLOORS_CLIMBED_RECORD_TABLE_NAME,
                         new ArrayList(Arrays.asList(FLOORS_COLUMN_NAME)),
                         START_TIME_COLUMN_NAME,
-                        Long.class);
+                        Double.class);
             default:
                 return null;
         }
