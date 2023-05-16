@@ -18,6 +18,9 @@ package android.health.connect.internal.datatypes.utils;
 
 import static android.health.connect.datatypes.ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL;
 import static android.health.connect.datatypes.BasalMetabolicRateRecord.BASAL_CALORIES_TOTAL;
+import static android.health.connect.datatypes.CyclingPedalingCadenceRecord.RPM_AVG;
+import static android.health.connect.datatypes.CyclingPedalingCadenceRecord.RPM_MAX;
+import static android.health.connect.datatypes.CyclingPedalingCadenceRecord.RPM_MIN;
 import static android.health.connect.datatypes.DistanceRecord.DISTANCE_TOTAL;
 import static android.health.connect.datatypes.ElevationGainedRecord.ELEVATION_GAINED_TOTAL;
 import static android.health.connect.datatypes.ExerciseSessionRecord.EXERCISE_DURATION_TOTAL;
@@ -62,6 +65,7 @@ import static android.health.connect.datatypes.NutritionRecord.SUGAR_TOTAL;
 import static android.health.connect.datatypes.NutritionRecord.THIAMIN_TOTAL;
 import static android.health.connect.datatypes.NutritionRecord.TOTAL_CARBOHYDRATE_TOTAL;
 import static android.health.connect.datatypes.NutritionRecord.TOTAL_FAT_TOTAL;
+import static android.health.connect.datatypes.NutritionRecord.TRANS_FAT_TOTAL;
 import static android.health.connect.datatypes.NutritionRecord.UNSATURATED_FAT_TOTAL;
 import static android.health.connect.datatypes.NutritionRecord.VITAMIN_A_TOTAL;
 import static android.health.connect.datatypes.NutritionRecord.VITAMIN_B12_TOTAL;
@@ -105,16 +109,15 @@ import java.util.Map;
  * @hide
  */
 public final class AggregationTypeIdMapper {
-    private static final int MAP_SIZE = 65;
     private static volatile AggregationTypeIdMapper sAggregationTypeIdMapper;
     private final Map<Integer, AggregationResultCreator> mIdToAggregateResult;
     private final Map<Integer, AggregationType<?>> mIdDataAggregationTypeMap;
     private final Map<AggregationType<?>, Integer> mDataAggregationTypeIdMap;
 
     private AggregationTypeIdMapper() {
-        mIdToAggregateResult = new HashMap<>(MAP_SIZE);
-        mIdDataAggregationTypeMap = new HashMap<>(MAP_SIZE);
-        mDataAggregationTypeIdMap = new HashMap<>(MAP_SIZE);
+        mIdToAggregateResult = new HashMap<>();
+        mIdDataAggregationTypeMap = new HashMap<>();
+        mDataAggregationTypeIdMap = new HashMap<>();
 
         addLongIdsToAggregateResultMap(
                 Arrays.asList(
@@ -129,7 +132,8 @@ public final class AggregationTypeIdMapper {
                         HEART_MEASUREMENTS_COUNT,
                         SLEEP_DURATION_TOTAL,
                         EXERCISE_DURATION_TOTAL));
-        addDoubleIdsToAggregateResultMap(Arrays.asList(FLOORS_CLIMBED_TOTAL));
+        addDoubleIdsToAggregateResultMap(
+                Arrays.asList(FLOORS_CLIMBED_TOTAL, RPM_AVG, RPM_MAX, RPM_MIN));
         addPowerIdsToAggregateResultMap(Arrays.asList(POWER_MIN, POWER_MAX, POWER_AVG));
         addEnergyIdsToAggregateResultMap(
                 Arrays.asList(
@@ -189,7 +193,8 @@ public final class AggregationTypeIdMapper {
                         ZINC_TOTAL,
                         WEIGHT_AVG,
                         WEIGHT_MAX,
-                        WEIGHT_MIN));
+                        WEIGHT_MIN,
+                        TRANS_FAT_TOTAL));
     }
 
     @NonNull
