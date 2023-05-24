@@ -495,6 +495,7 @@
     <string name="sleep_session_default" msgid="7376764686701487196">"<xliff:g id="DURATION"> %1$s</xliff:g> søvn"</string>
     <string name="sleep_stage_default" msgid="1539043695578480733">"<xliff:g id="DURATION">%1$s</xliff:g> <xliff:g id="NAME">%2$s</xliff:g>⁠"</string>
     <string name="sleep_stage_awake" msgid="4526767634444460862">"våken"</string>
+    <string name="sleep_stage_awake_in_bed" msgid="5533385496857888503">"våken i sengen"</string>
     <string name="sleep_stage_sleeping" msgid="5122840110107303518">"soving"</string>
     <string name="sleep_stage_out_of_bed" msgid="522297068981578046">"stått opp"</string>
     <string name="sleep_stage_rem" msgid="1694477904067543104">"REM-søvn"</string>
@@ -720,7 +721,7 @@
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"Integreringen pågår"</string>
     <string name="migration_in_progress_screen_integration_details" msgid="5916989113111973466">"Health Connect integreres med Android-systemet.\n\nDet kan ta litt tid før dataene og tillatelsene dine er overført."</string>
     <string name="migration_in_progress_screen_integration_dont_close" msgid="2095732208438772444">"Ikke lukk appen før du får et varsel om at prosessen er ferdig."</string>
-    <string name="migration_in_progress_notification_title" msgid="8873411008158407737">"Health Connect-integreringen pågår"</string>
+    <string name="migration_in_progress_notification_title" msgid="8873411008158407737">"Health Connect- integreringen pågår"</string>
     <string name="migration_update_needed_screen_title" msgid="3260466598312877429">"En oppdatering er nødvendig"</string>
     <string name="migration_update_needed_screen_details" msgid="7984745102006782603">"Health Connect integreres med Android-systemet, slik at du kan gå til den direkte fra innstillingene."</string>
     <string name="update_button" msgid="4544529019832009496">"Oppdater"</string>
@@ -754,15 +755,13 @@
     <string name="app_update_needed_banner_button" msgid="8223115764065649627">"Se etter oppdateringer"</string>
     <string name="migration_pending_permissions_dialog_title" msgid="6019552841791757048">"Health Connect-integrering"</string>
     <string name="migration_pending_permissions_dialog_content" msgid="6350115816948005466">"Health Connect kan integreres med Android-systemet. Hvis du gir <xliff:g id="APP_NAME">%1$s</xliff:g> tilgang nå, kan det hende at visse funksjoner ikke virker før integreringen er ferdig."</string>
-    <!-- no translation found for migration_pending_permissions_dialog_content_apps (6417173899016940664) -->
-    <skip />
+    <string name="migration_pending_permissions_dialog_content_apps" msgid="6417173899016940664">"Health Connect kan integreres med Android-systemet. Hvis du gir apper tilgang nå, kan det hende at visse funksjoner ikke fungerer før integreringen er ferdig."</string>
     <string name="migration_pending_permissions_dialog_button_continue" msgid="258571372365364506">"Fortsett"</string>
     <string name="migration_in_progress_permissions_dialog_title" msgid="2188354144857156984">"Health Connect-integreringen pågår"</string>
     <string name="migration_in_progress_permissions_dialog_content" msgid="2249793103623253693">"Health Connect integreres med Android-systemet.\n\nDu varsles når prosessen er ferdig og du kan bruke <xliff:g id="APP_NAME">%1$s</xliff:g> med Health Connect."</string>
-    <!-- no translation found for migration_in_progress_permissions_dialog_content_apps (8653954808926889199) -->
-    <skip />
+    <string name="migration_in_progress_permissions_dialog_content_apps" msgid="8653954808926889199">"Health Connect integreres med Android-systemet.\n\nDu varsles når prosessen er ferdig og du kan bruke Health Connect."</string>
     <string name="migration_in_progress_permissions_dialog_button_got_it" msgid="3437208109334974656">"Greit"</string>
-    <string name="migration_not_complete_dialog_title" msgid="3725576338159027149">"Health Connect-integreringen ble ikke ferdig"</string>
+    <string name="migration_not_complete_dialog_title" msgid="3725576338159027149">"Health Connect- integreringen ble ikke ferdig"</string>
     <string name="migration_not_complete_dialog_content" msgid="4992771587233088606">"Du får et varsel når den blir tilgjengelig igjen."</string>
     <string name="migration_not_complete_dialog_button" msgid="3271842109680807482">"Greit"</string>
     <string name="migration_not_complete_notification_title" msgid="7392885522310227293">"Health Connect-integreringen ble ikke ferdig"</string>

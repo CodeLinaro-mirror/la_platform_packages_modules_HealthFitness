@@ -548,8 +548,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             if (!holdsDataManagementPermission) {
                                 Instant startInstant =
                                         mPermissionHelper.getHealthDataStartDateAccess(
-                                                attributionSource.getPackageName(),
-                                                mContext.getUser());
+                                                attributionSource.getPackageName(), userHandle);
                                 if (startInstant == null) {
                                     throwExceptionIncorrectPermissionState();
                                 }
@@ -866,7 +865,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, builder);
                         Instant startDateInstant =
                                 mPermissionHelper.getHealthDataStartDateAccess(
-                                        attributionSource.getPackageName(), mContext.getUser());
+                                        attributionSource.getPackageName(), userHandle);
                         if (startDateInstant == null) {
                             throwExceptionIncorrectPermissionState();
                         }
@@ -1672,6 +1671,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         HealthDataCategoryPriorityHelper.getInstance().clearData(mTransactionManager);
         PriorityMigrationHelper.getInstance().clearData(mTransactionManager);
         RateLimiter.clearCache();
+        String[] packageNames = mContext.getPackageManager().getPackagesForUid(getCallingUid());
+        for (String packageName : packageNames) {
+            mFirstGrantTimeManager.setFirstGrantTime(packageName, Instant.now(), userHandle);
+        }
     }
 
     /**
