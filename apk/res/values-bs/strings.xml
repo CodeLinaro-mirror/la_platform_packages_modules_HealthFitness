@@ -495,6 +495,8 @@
     <string name="sleep_session_default" msgid="7376764686701487196">"spavanje u trajanju od <xliff:g id="DURATION"> %1$s</xliff:g>"</string>
     <string name="sleep_stage_default" msgid="1539043695578480733">"<xliff:g id="DURATION">%1$s</xliff:g> <xliff:g id="NAME">%2$s</xliff:g>"</string>
     <string name="sleep_stage_awake" msgid="4526767634444460862">"budni"</string>
+    <!-- no translation found for sleep_stage_awake_in_bed (5533385496857888503) -->
+    <skip />
     <string name="sleep_stage_sleeping" msgid="5122840110107303518">"spavanje"</string>
     <string name="sleep_stage_out_of_bed" msgid="522297068981578046">"ustali iz kreveta"</string>
     <string name="sleep_stage_rem" msgid="1694477904067543104">"REM faza spavanja"</string>
@@ -723,7 +725,7 @@
     <string name="migration_in_progress_notification_title" msgid="8873411008158407737">"Integracija Health Connecta je u toku"</string>
     <string name="migration_update_needed_screen_title" msgid="3260466598312877429">"Potrebno je ažuriranje"</string>
     <string name="migration_update_needed_screen_details" msgid="7984745102006782603">"Health Connect se integrira s Android sistemom da mu možete pristupiti direktno iz postavki."</string>
-    <string name="update_button" msgid="4544529019832009496">"Ažurirajte"</string>
+    <string name="update_button" msgid="4544529019832009496">"Ažuriraj"</string>
     <string name="migration_update_needed_notification_content" msgid="478899618719297517">"Pokrenite ovo ažuriranje da Health Connect može nastaviti s integracijom s postavkama sistema"</string>
     <string name="migration_update_needed_notification_action" msgid="1219223694165492000">"Ažuriraj sada"</string>
     <string name="migration_module_update_needed_notification_title" msgid="5428523284357105379">"Potrebno je ažuriranje sistema"</string>
