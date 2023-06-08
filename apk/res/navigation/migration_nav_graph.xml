@@ -21,11 +21,11 @@
             app:popUpToInclusive="true"
             app:destination="@id/migrationModuleUpdateNeededFragment"/>
         <action
-            android:id="@+id/action_migrationNavigationFragment_to_migrationMoreSpaceNeededFragment"
-            app:destination="@id/migrationMoreSpaceNeededFragment"/>
-        <action
             android:id="@+id/action_migrationNavigationFragment_to_migrationPausedFragment"
             app:destination="@id/migrationPausedFragment"/>
+        <action
+            android:id="@+id/action_migrationNavigationFragment_to_homeFragment"
+            app:destination="@id/healthConnectHomeActivity"/>
     </fragment>
     <fragment
         android:id="@+id/migrationInProgressFragment"
@@ -40,8 +40,6 @@
             app:destination="@id/updateAppActivity"/>
         <action
             android:id="@+id/action_migrationAppUpdateNeededFragment_to_homeScreen"
-            app:popUpTo="@id/migrationAppUpdateNeededFragment"
-            app:popUpToInclusive="true"
             app:destination="@id/healthConnectHomeActivity"/>
     </fragment>
 
@@ -53,17 +51,7 @@
             app:destination="@id/systemUpdateActivity"/>
         <action
             android:id="@+id/action_migrationModuleUpdateNeededFragment_to_homeScreen"
-            app:popUpTo="@id/migrationModuleUpdateNeededFragment"
-            app:popUpToInclusive="true"
             app:destination="@id/healthConnectHomeActivity"/>
-    </fragment>
-
-    <fragment
-        android:id="@+id/migrationMoreSpaceNeededFragment"
-        android:name="com.android.healthconnect.controller.migration.MoreSpaceNeededFragment">
-        <action
-            android:id="@+id/action_migrationMoreSpaceNeededFragment_to_storageSettingsActivity"
-            app:destination="@id/storageSettingsActivity"/>
     </fragment>
 
     <fragment
@@ -85,7 +73,6 @@
         app:action="android.settings.SYSTEM_UPDATE_SETTINGS"
         android:label="systemUpdateActivity"/>
 
-    <!--    TODO (b/275602235) replace with playstore update activity or remove -->
     <activity
         android:id="@+id/updateAppActivity"
         app:action="android.health.connect.action.SHOW_MIGRATION_INFO"

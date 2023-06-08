@@ -47,12 +47,9 @@ import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCatego
 
 import java.nio.ByteBuffer;
 import java.time.Duration;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.Period;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -179,9 +176,13 @@ public final class StorageUtils {
         return cursor.getInt(cursor.getColumnIndex(columnName));
     }
 
-    /** Reads integer and converts to true anything apart from 0. */
+    /** Reads integer and converts to false anything apart from 1. */
     public static boolean getIntegerAndConvertToBoolean(Cursor cursor, String columnName) {
-        return cursor.getInt(cursor.getColumnIndex(columnName)) != BOOLEAN_FALSE_VALUE;
+        String value = cursor.getString(cursor.getColumnIndex(columnName));
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        return Integer.parseInt(value) == BOOLEAN_TRUE_VALUE;
     }
 
     public static long getCursorLong(Cursor cursor, String columnName) {
@@ -250,22 +251,6 @@ public final class StorageUtils {
                 + PRIMARY_COLUMN_NAME
                 + " FROM "
                 + tableName;
-    }
-
-    public static long getPeriodDelta(Period period) {
-        return period.getDays();
-    }
-
-    public static LocalDateTime getPeriodLocalDateTime(long period) {
-        return LocalDateTime.of(LocalDate.ofEpochDay(period), LocalTime.MIN);
-    }
-
-    public static Instant getDurationInstant(long duration) {
-        return Instant.ofEpochMilli(duration);
-    }
-
-    public static long getDurationDelta(Duration duration) {
-        return Math.max(duration.toMillis(), 1); // to millis
     }
 
     /**

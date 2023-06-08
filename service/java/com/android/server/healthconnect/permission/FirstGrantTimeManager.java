@@ -31,6 +31,7 @@ import android.util.ArraySet;
 import android.util.Log;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
 
 import java.io.File;
 import java.time.Instant;
@@ -60,9 +61,6 @@ public class FirstGrantTimeManager implements PackageManager.OnPermissionsChange
     private final UidToGrantTimeCache mUidToGrantTimeCache;
 
     @GuardedBy("mGrantTimeLock")
-    private final Map<UserHandle, UserGrantTimeState> mUserToGrantTimeStagedState;
-
-    @GuardedBy("mGrantTimeLock")
     private final Set<Integer> mRestoredAndValidatedUsers = new ArraySet<>();
 
     private final PackageInfoUtils mPackageInfoHelper;
@@ -75,7 +73,6 @@ public class FirstGrantTimeManager implements PackageManager.OnPermissionsChange
         mDatastore = datastore;
         mPackageManager = context.getPackageManager();
         mUidToGrantTimeCache = new UidToGrantTimeCache();
-        mUserToGrantTimeStagedState = new ArrayMap<>();
         mPackageInfoHelper = new PackageInfoUtils(context);
         mPackageManager.addOnPermissionsChangeListener(this);
     }
@@ -108,7 +105,7 @@ public class FirstGrantTimeManager implements PackageManager.OnPermissionsChange
     }
 
     /**
-     * Sets the provided first grant time for the given {@code packageName}, if it's not set yet.
+     * Sets the provided first grant time for the given {@code packageName}.
      */
     public void setFirstGrantTime(
             @NonNull String packageName, @NonNull Instant time, @NonNull UserHandle user) {
@@ -158,6 +155,10 @@ public class FirstGrantTimeManager implements PackageManager.OnPermissionsChange
                 if (grantTimeRecorded) {
                     // An app doesn't have health permissions anymore, reset its grant time.
                     mUidToGrantTimeCache.remove(uid);
+                    for (String packageName : packageNames) {
+                        HealthDataCategoryPriorityHelper.getInstance()
+                                .removeAppFromPriorityList(packageName);
+                    }
                 } else {
                     // An app got new health permission, set current time as it's first grant
                     // time if we can't update state from the staged data.
@@ -170,6 +171,8 @@ public class FirstGrantTimeManager implements PackageManager.OnPermissionsChange
                         mUidToGrantTimeCache.extractUserGrantTimeState(user);
                 logIfInDebugMode("State after onPermissionsChanged :", updatedState);
                 mDatastore.writeForUser(updatedState, user, DATA_TYPE_CURRENT);
+            } else {
+                mPackageInfoHelper.updateHealthDataPriority(packageNames, user);
             }
         } finally {
             mGrantTimeLock.writeLock().unlock();
@@ -197,7 +200,8 @@ public class FirstGrantTimeManager implements PackageManager.OnPermissionsChange
 
         mGrantTimeLock.writeLock().lock();
         try {
-            mUserToGrantTimeStagedState.put(userId, state);
+            // Write the state into the disk as staged data so that it can be merged.
+            mDatastore.writeForUser(state, userId, DATA_TYPE_STAGED);
             updateGrantTimesWithStagedDataLocked(userId);
         } finally {
             mGrantTimeLock.writeLock().unlock();
@@ -259,10 +263,6 @@ public class FirstGrantTimeManager implements PackageManager.OnPermissionsChange
         if (stateChanged) {
             mDatastore.writeForUser(
                     mUidToGrantTimeCache.extractUserGrantTimeState(user), user, DATA_TYPE_CURRENT);
-        }
-
-        if (mUserToGrantTimeStagedState.containsKey(user)) {
-            mDatastore.writeForUser(mUserToGrantTimeStagedState.get(user), user, DATA_TYPE_STAGED);
         }
     }
 

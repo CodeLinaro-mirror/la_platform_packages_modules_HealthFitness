@@ -59,8 +59,9 @@ android_test {
         "SafetyCenterTests",
         "androidx.test.core",
         "androidx.test.rules",
-        "HealthConnectLibrary",
         "HealthConnectPermissionsApis",
+        "HealthConnectMigrationApis",
+        "HealthConnectLibrary",
         "SettingsLibSettingsTheme",
         "kotlin-stdlib",
         "kotlinx-coroutines-android",
@@ -80,7 +81,6 @@ android_test {
         "androidx.test.ext.junit",
         "androidx.test.ext.truth",
         "androidx.test.rules",
-        "healthfitness-statsd",
     ],
     resource_dirs: ["main_res"],
     libs: [
@@ -98,5 +98,6 @@ android_test {
     data: [
         ":HealthConnectUITestApp",
         ":HealthConnectUITestApp2",
+        ":UnsupportedTestApp",
     ],
 }

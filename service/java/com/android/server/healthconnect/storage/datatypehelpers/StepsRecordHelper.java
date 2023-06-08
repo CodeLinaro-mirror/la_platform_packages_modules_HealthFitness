@@ -23,7 +23,6 @@ import static com.android.server.healthconnect.storage.utils.StorageUtils.getCur
 import android.annotation.NonNull;
 import android.content.ContentValues;
 import android.database.Cursor;
-import android.health.connect.AggregateResult;
 import android.health.connect.datatypes.AggregationType;
 import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.internal.datatypes.StepsRecordInternal;
@@ -32,7 +31,6 @@ import android.util.Pair;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.storage.request.AggregateParams;
 
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -53,19 +51,6 @@ public final class StepsRecordHelper extends IntervalRecordHelper<StepsRecordInt
     }
 
     @Override
-    public AggregateResult<?> getAggregateResult(
-            Cursor results, AggregationType<?> aggregationType, double aggregation) {
-        switch (aggregationType.getAggregationTypeIdentifier()) {
-            case STEPS_RECORD_COUNT_TOTAL:
-                results.moveToFirst();
-                ZoneOffset zoneOffset = getZoneOffset(results);
-                return new AggregateResult<>((long) aggregation).setZoneOffset(zoneOffset);
-            default:
-                return null;
-        }
-    }
-
-    @Override
     @NonNull
     String getMainTableName() {
         return STEPS_TABLE_NAME;
@@ -78,7 +63,6 @@ public final class StepsRecordHelper extends IntervalRecordHelper<StepsRecordInt
                 return new AggregateParams(
                         STEPS_TABLE_NAME,
                         new ArrayList(Arrays.asList(COUNT_COLUMN_NAME)),
-                        START_TIME_COLUMN_NAME,
                         Long.class);
             default:
                 return null;

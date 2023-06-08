@@ -29,22 +29,33 @@ import static android.health.connect.HealthConnectManager.isHealthPermission;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_BASAL_METABOLIC_RATE;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_HEART_RATE;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_STEPS;
+import static android.health.connect.datatypes.StepsRecord.STEPS_COUNT_TOTAL;
 import static android.healthconnect.cts.TestUtils.MANAGE_HEALTH_DATA;
 import static android.healthconnect.cts.TestUtils.getRecordById;
 import static android.os.ParcelFileDescriptor.MODE_READ_ONLY;
 
+import static com.android.compatibility.common.util.SystemUtil.runWithShellPermissionIdentity;
+
 import static com.google.common.truth.Truth.assertThat;
 
+import android.Manifest;
 import android.app.UiAutomation;
 import android.content.Context;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.HealthPermissions;
+import android.health.connect.LocalTimeRangeFilter;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsRequestUsingIds;
 import android.health.connect.RecordTypeInfoResponse;
+import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.changelog.ChangeLogTokenRequest;
+import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.datatypes.BasalMetabolicRateRecord;
 import android.health.connect.datatypes.BodyFatRecord;
 import android.health.connect.datatypes.DataOrigin;
@@ -66,6 +77,7 @@ import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
 import android.platform.test.annotations.AppModeFull;
 import android.util.ArrayMap;
+import android.util.ArraySet;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -74,6 +86,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
+import org.junit.Assert;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -84,8 +97,12 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.Period;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -852,7 +869,10 @@ public class HealthConnectManagerTest {
     }
 
     @Test
-    public void testStageRemoteData_withoutPermission_throwsSecurityException() throws Exception {
+    public void testStageRemoteData_withoutPermission_errorSecurityReturned() throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<Map<String, HealthConnectException>> observedExceptionsByFileName =
+                new AtomicReference<>();
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
@@ -869,26 +889,45 @@ public class HealthConnectManagerTest {
             pfdsByFileName.put(
                     testRestoreFile1.getName(),
                     ParcelFileDescriptor.open(
-                            testRestoreFile1, ParcelFileDescriptor.MODE_READ_ONLY));
+                            testRestoreFile1, ParcelFileDescriptor.MODE_WRITE_ONLY));
             pfdsByFileName.put(
                     testRestoreFile2.getName(),
                     ParcelFileDescriptor.open(
                             testRestoreFile2, ParcelFileDescriptor.MODE_READ_ONLY));
+
             service.stageAllHealthConnectRemoteData(
                     pfdsByFileName,
                     Executors.newSingleThreadExecutor(),
                     new OutcomeReceiver<>() {
                         @Override
-                        public void onResult(Void result) {}
+                        public void onResult(Void unused) {}
 
                         @Override
-                        public void onError(@NonNull StageRemoteDataException error) {}
+                        public void onError(@NonNull StageRemoteDataException error) {
+                            observedExceptionsByFileName.set(error.getExceptionsByFileNames());
+                            latch.countDown();
+                        }
                     });
-        } catch (SecurityException e) {
-            /* pass */
         } catch (IOException e) {
             Log.e(TAG, "Error creating / writing to test files.", e);
         }
+
+        assertThat(latch.await(10, TimeUnit.SECONDS)).isEqualTo(true);
+        assertThat(observedExceptionsByFileName.get()).isNotNull();
+        assertThat(observedExceptionsByFileName.get().size()).isEqualTo(1);
+        assertThat(
+                observedExceptionsByFileName.get().entrySet().stream()
+                        .findFirst()
+                        .get()
+                        .getKey())
+                .isEqualTo("");
+        assertThat(
+                observedExceptionsByFileName.get().entrySet().stream()
+                        .findFirst()
+                        .get()
+                        .getValue()
+                        .getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_SECURITY);
 
         deleteAllStagedRemoteData();
     }
@@ -1398,182 +1437,204 @@ public class HealthConnectManagerTest {
     }
 
     @Test
-    public void testGetHealthConnectDataState_withoutPermission_throwsSecurityException() {
+    public void testGetHealthConnectDataState_withoutPermission_returnsSecurityException()
+            throws Exception {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<HealthConnectException> returnedException =
+                new AtomicReference<>();
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
 
         try {
             service.getHealthConnectDataState(
-                    Executors.newSingleThreadExecutor(), healthConnectDataState -> {});
-        } catch (SecurityException e) {
-            /* pass */
+                    Executors.newSingleThreadExecutor(),
+                    new OutcomeReceiver<>() {
+                        @Override
+                        public void onResult(HealthConnectDataState healthConnectDataState) {}
+
+                        @Override
+                        public void onError(@NonNull HealthConnectException e) {
+                            returnedException.set(e);
+                            latch.countDown();}
+                    });
+        } catch (Exception e) {
+            throw new RuntimeException(e);
         }
+        assertThat(latch.await(10, TimeUnit.SECONDS)).isEqualTo(true);
+        assertThat(returnedException.get().getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_SECURITY);
+        deleteAllStagedRemoteData();
     }
 
-    // TODO(b/274494950): Uncomment this when this bug is fixed as it's blocking the Presubmits.
-    // This is a temporary solution to unblock others until this bug if fixed.
-    //    @Test
-    //    public void testDataApis_migrationInProgress_apisBlocked() throws InterruptedException {
-    //        UiAutomation uiAutomation =
-    // InstrumentationRegistry.getInstrumentation().getUiAutomation();
-    //        uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
-    //
-    //        runWithShellPermissionIdentity(
-    //                () -> {
-    //                    TestUtils.startMigration();
-    //                    assertThat(TestUtils.getHealthConnectDataMigrationState())
-    //                            .isEqualTo(HealthConnectDataState.MIGRATION_STATE_IN_PROGRESS);
-    //                },
-    //                Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA);
-    //
-    //        StepsRecord testRecord = TestUtils.getStepsRecord();
-    //
-    //        try {
-    //            TestUtils.insertRecords(Collections.singletonList(testRecord));
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //            ReadRecordsRequestUsingIds<StepsRecord> request =
-    //                    new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class)
-    //                            .addId(testRecord.getMetadata().getId())
-    //                            .build();
-    //            TestUtils.readRecords(request);
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //            TestUtils.updateRecords(Collections.singletonList(testRecord));
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //            TestUtils.deleteRecords(Collections.singletonList(testRecord));
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //            TestUtils.getActivityDates(Collections.singletonList(testRecord.getClass()));
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //            uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
-    //            TestUtils.getApplicationInfo();
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //            uiAutomation.dropShellPermissionIdentity();
-    //        }
-    //
-    //        try {
-    //            uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
-    //
-    //            TestUtils.queryAccessLogs();
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //            uiAutomation.dropShellPermissionIdentity();
-    //        }
-    //
-    //        try {
-    //            uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
-    //
-    //            TestUtils.setAutoDeletePeriod(1);
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //            uiAutomation.dropShellPermissionIdentity();
-    //        }
-    //
-    //        try {
-    //            TestUtils.getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //
-    //            TestUtils.getChangeLogs(new ChangeLogsRequest.Builder(/* token */ "").build());
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        AggregateRecordsRequest<Long> aggregateRecordsRequest =
-    //                new AggregateRecordsRequest.Builder<Long>(
-    //                                new TimeInstantRangeFilter.Builder()
-    //                                        .setStartTime(Instant.now().minus(3, ChronoUnit.DAYS))
-    //                                        .setEndTime(Instant.now())
-    //                                        .build())
-    //                        .addAggregationType(STEPS_COUNT_TOTAL)
-    //                        .build();
-    //
-    //        try {
-    //            TestUtils.getAggregateResponse(
-    //                    aggregateRecordsRequest, Collections.singletonList(testRecord));
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //            TestUtils.getAggregateResponseGroupByDuration(
-    //                    aggregateRecordsRequest, Duration.ofDays(1));
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        try {
-    //            TestUtils.getAggregateResponseGroupByPeriod(aggregateRecordsRequest,
-    // Period.ofDays(1));
-    //            Assert.fail();
-    //        } catch (HealthConnectException exception) {
-    //            assertThat(exception).isNotNull();
-    //            assertThat(exception.getErrorCode())
-    //                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
-    //        }
-    //
-    //        runWithShellPermissionIdentity(
-    //                TestUtils::finishMigration, Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA);
-    //    }
+    @Test
+    public void testDataApis_migrationInProgress_apisBlocked() throws InterruptedException {
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
+
+        runWithShellPermissionIdentity(
+                () -> {
+                    TestUtils.startMigration();
+                    assertThat(TestUtils.getHealthConnectDataMigrationState())
+                            .isEqualTo(HealthConnectDataState.MIGRATION_STATE_IN_PROGRESS);
+                },
+                Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA);
+
+        StepsRecord testRecord = TestUtils.getStepsRecord();
+
+        try {
+            TestUtils.insertRecords(Collections.singletonList(testRecord));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            ReadRecordsRequestUsingIds<StepsRecord> request =
+                    new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class)
+                            .addId(testRecord.getMetadata().getId())
+                            .build();
+            TestUtils.readRecords(request);
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.updateRecords(Collections.singletonList(testRecord));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.deleteRecords(Collections.singletonList(testRecord));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.getActivityDates(Collections.singletonList(testRecord.getClass()));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
+            TestUtils.getApplicationInfo();
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+            uiAutomation.dropShellPermissionIdentity();
+        }
+
+        try {
+            uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
+
+            TestUtils.queryAccessLogs();
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+            uiAutomation.dropShellPermissionIdentity();
+        }
+
+        try {
+            uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
+
+            TestUtils.setAutoDeletePeriod(1);
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+            uiAutomation.dropShellPermissionIdentity();
+        }
+
+        try {
+            TestUtils.getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+
+            TestUtils.getChangeLogs(new ChangeLogsRequest.Builder(/* token */ "").build());
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        AggregateRecordsRequest<Long> aggregateRecordsRequest =
+                new AggregateRecordsRequest.Builder<Long>(
+                                new TimeInstantRangeFilter.Builder()
+                                        .setStartTime(Instant.now().minus(3, ChronoUnit.DAYS))
+                                        .setEndTime(Instant.now())
+                                        .build())
+                        .addAggregationType(STEPS_COUNT_TOTAL)
+                        .build();
+
+        try {
+            TestUtils.getAggregateResponse(
+                    aggregateRecordsRequest, Collections.singletonList(testRecord));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.getAggregateResponseGroupByDuration(
+                    aggregateRecordsRequest, Duration.ofDays(1));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.getAggregateResponseGroupByPeriod(
+                    new AggregateRecordsRequest.Builder<Long>(
+                                    new LocalTimeRangeFilter.Builder()
+                                            .setStartTime(
+                                                    LocalDateTime.now(ZoneOffset.UTC).minusDays(2))
+                                            .setEndTime(LocalDateTime.now(ZoneOffset.UTC))
+                                            .build())
+                            .addAggregationType(STEPS_COUNT_TOTAL)
+                            .build(),
+                    Period.ofDays(1));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        runWithShellPermissionIdentity(
+                TestUtils::finishMigration, Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA);
+    }
 
     @Test
     public void testGetRecordTypeInfo_InsertRecords_correctContributingPackages() throws Exception {
@@ -1787,11 +1848,14 @@ public class HealthConnectManagerTest {
         assertThat(bodyFatRecordsRead).isEmpty();
         assertThat(heightRecordsRead).isEmpty();
 
-        // Step 1: Restore the db with the cts app.
+        // Step 1: prepare the backup data for restore.
+        prepareDataForRestore();
+
+        // Step 2: Restore the db and the grant times.
         restoreBackupData();
         Thread.sleep(TimeUnit.SECONDS.toMillis(10)); // give some time for merge to finish.
 
-        // Step 2: Assert that the restored db (with the service) has the records from the db with
+        // Step 3: Assert that the restored db (with the service) has the records from the db with
         // the cts app.
         heightRecordsRead =
                 TestUtils.readRecords(
@@ -1801,6 +1865,31 @@ public class HealthConnectManagerTest {
                 TestUtils.readRecords(
                         new ReadRecordsRequestUsingFilters.Builder<>(BodyFatRecord.class).build());
         assertThat(bodyFatRecordsRead.size()).isEqualTo(1);
+
+        File backupDataDir = getBackupDataDir();
+        SQLiteDatabase db =
+                SQLiteDatabase.openDatabase(
+                        new File(backupDataDir, "healthconnect.db"),
+                        new SQLiteDatabase.OpenParams.Builder().build());
+        Cursor cursor = db.rawQuery("select * from height_record_table", null);
+        ArraySet<Double> heights = new ArraySet<>();
+        while (cursor.moveToNext()) {
+            heights.add(cursor.getDouble(cursor.getColumnIndex("height")));
+        }
+
+        cursor = db.rawQuery("select * from body_fat_record_table", null);
+        ArraySet<Double> bodyFats = new ArraySet<>();
+        while (cursor.moveToNext()) {
+            bodyFats.add(cursor.getDouble(cursor.getColumnIndex("percentage")));
+        }
+
+        for (var heightRecordRead : heightRecordsRead) {
+            assertThat(heights).contains(heightRecordRead.getHeight().getInMeters());
+        }
+
+        for (var bodyFatRecordRead : bodyFatRecordsRead) {
+            assertThat(bodyFats).contains(bodyFatRecordRead.getPercentage().getValue());
+        }
 
         TestUtils.verifyDeleteRecords(new DeleteUsingFiltersRequest.Builder().build());
         deleteAllStagedRemoteData();
@@ -1837,6 +1926,33 @@ public class HealthConnectManagerTest {
         }
     }
 
+    private File getBackupDataDir() {
+        Context context = ApplicationProvider.getApplicationContext();
+        File backupDataDir = new File(context.getFilesDir(), "backup_data");
+        backupDataDir.mkdirs();
+        return backupDataDir;
+    }
+
+    private void prepareDataForRestore() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        File backupDataDir = getBackupDataDir();
+        try (InputStream in = context.getResources().openRawResource(R.raw.healthconnect);
+             FileOutputStream out =
+                     new FileOutputStream(new File(backupDataDir, "healthconnect.db"))) {
+            FileUtils.copy(in, out);
+            out.getFD().sync();
+        }
+        try (InputStream in = context.getResources()
+                .openRawResource(R.raw.health_permissions_first_grant_times);
+             FileOutputStream out =
+                     new FileOutputStream(
+                             new File(backupDataDir,
+                                     "health-permissions-first-grant-times.xml"))) {
+            FileUtils.copy(in, out);
+            out.getFD().sync();
+        }
+    }
+
     private void restoreBackupData() throws Exception {
         CountDownLatch latch = new CountDownLatch(1);
         Context context = ApplicationProvider.getApplicationContext();
@@ -1844,15 +1960,7 @@ public class HealthConnectManagerTest {
         assertThat(service).isNotNull();
 
         try {
-            File backupDataDir = new File(context.getFilesDir(), "backup_data");
-            backupDataDir.mkdirs();
-            try (InputStream in = context.getResources().openRawResource(R.raw.healthconnect);
-                    FileOutputStream out =
-                            new FileOutputStream(new File(backupDataDir, "healthconnect.db"))) {
-                FileUtils.copy(in, out);
-                out.getFD().sync();
-            }
-            File[] filesToRestore = backupDataDir.listFiles();
+            File[] filesToRestore = getBackupDataDir().listFiles();
 
             Map<String, ParcelFileDescriptor> pfdsByFileName = new ArrayMap<>();
             for (var file : filesToRestore) {

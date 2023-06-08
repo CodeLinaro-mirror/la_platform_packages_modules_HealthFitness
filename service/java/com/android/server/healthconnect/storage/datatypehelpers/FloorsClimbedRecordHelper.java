@@ -23,7 +23,6 @@ import static com.android.server.healthconnect.storage.utils.StorageUtils.getCur
 import android.annotation.NonNull;
 import android.content.ContentValues;
 import android.database.Cursor;
-import android.health.connect.AggregateResult;
 import android.health.connect.datatypes.AggregationType;
 import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.internal.datatypes.FloorsClimbedRecordInternal;
@@ -31,7 +30,6 @@ import android.util.Pair;
 
 import com.android.server.healthconnect.storage.request.AggregateParams;
 
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -52,19 +50,6 @@ public final class FloorsClimbedRecordHelper
     }
 
     @Override
-    public AggregateResult<?> getAggregateResult(
-            Cursor results, AggregationType<?> aggregationType, double aggregation) {
-        switch (aggregationType.getAggregationTypeIdentifier()) {
-            case FLOORS_CLIMBED_RECORD_FLOORS_CLIMBED_TOTAL:
-                results.moveToFirst();
-                ZoneOffset zoneOffset = getZoneOffset(results);
-                return new AggregateResult<>(aggregation).setZoneOffset(zoneOffset);
-            default:
-                return null;
-        }
-    }
-
-    @Override
     @NonNull
     public String getMainTableName() {
         return FLOORS_CLIMBED_RECORD_TABLE_NAME;
@@ -77,7 +62,6 @@ public final class FloorsClimbedRecordHelper
                 return new AggregateParams(
                         FLOORS_CLIMBED_RECORD_TABLE_NAME,
                         new ArrayList(Arrays.asList(FLOORS_COLUMN_NAME)),
-                        START_TIME_COLUMN_NAME,
                         Double.class);
             default:
                 return null;

@@ -25,12 +25,15 @@ import static com.android.server.healthconnect.storage.utils.StorageUtils.TEXT_N
 import android.annotation.NonNull;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.pm.PackageInfo;
 import android.content.res.Resources;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.health.connect.HealthConnectManager;
 import android.health.connect.HealthDataCategory;
 import android.health.connect.HealthPermissions;
 import android.os.UserHandle;
+import android.util.ArraySet;
 import android.util.Pair;
 import android.util.Slog;
 
@@ -47,6 +50,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
@@ -88,7 +92,7 @@ public class HealthDataCategoryPriorityHelper {
         return new CreateTableRequest(TABLE_NAME, getColumnInfo());
     }
 
-    public void appendToPriorityList(
+    public synchronized void appendToPriorityList(
             @NonNull String packageName,
             @HealthDataCategory.Type int dataCategory,
             Context context) {
@@ -120,7 +124,7 @@ public class HealthDataCategoryPriorityHelper {
                 newPriorityOrder);
     }
 
-    public void removeFromPriorityList(
+    public synchronized void removeFromPriorityList(
             @NonNull String packageName,
             @HealthDataCategory.Type int dataCategory,
             HealthConnectPermissionHelper permissionHelper,
@@ -133,31 +137,37 @@ public class HealthDataCategoryPriorityHelper {
                 return;
             }
         }
+        removeFromPriorityListInternal(dataCategory, packageName);
+    }
 
-        List<Long> newPriorityList =
-                new ArrayList<>(
-                        getHealthDataCategoryToAppIdPriorityMap()
-                                .getOrDefault(dataCategory, Collections.emptyList()));
-        if (newPriorityList.isEmpty()) {
-            return;
+    public synchronized void removeFromPriorityListIfNeeded(
+            @NonNull PackageInfo packageInfo, @NonNull Context context) {
+        Set<Integer> dataCategoryWithPermission = new ArraySet<>();
+        for (int i = 0; i < packageInfo.requestedPermissions.length; i++) {
+            String currPerm = packageInfo.requestedPermissions[i];
+            if (HealthConnectManager.isHealthPermission(context, currPerm)
+                    && ((packageInfo.requestedPermissionsFlags[i]
+                                    & PackageInfo.REQUESTED_PERMISSION_GRANTED)
+                            != 0)) {
+                int dataCategory = HealthPermissions.getHealthDataCategory(currPerm);
+                if (dataCategory != -1) {
+                    dataCategoryWithPermission.add(dataCategory);
+                }
+            }
         }
-
-        newPriorityList.remove(AppInfoHelper.getInstance().getAppInfoId(packageName));
-        if (newPriorityList.isEmpty()) {
-            safelyUpdateDBAndUpdateCache(
-                    new DeleteTableRequest(TABLE_NAME)
-                            .setId(HEALTH_DATA_CATEGORY_COLUMN_NAME, String.valueOf(dataCategory)),
-                    dataCategory);
-            return;
+        for (int category : getHealthDataCategoryToAppIdPriorityMap().keySet()) {
+            if (!dataCategoryWithPermission.contains(category)) {
+                removeFromPriorityListInternal(category, packageInfo.packageName);
+            }
         }
+    }
 
-        safelyUpdateDBAndUpdateCache(
-                new UpsertTableRequest(
-                        TABLE_NAME,
-                        getContentValuesFor(dataCategory, newPriorityList),
-                        UNIQUE_COLUMN_INFO),
-                dataCategory,
-                newPriorityList);
+    /** Removes app from priorityList for all HealthData Categories if the package is uninstalled */
+    public synchronized void removeAppFromPriorityList(@NonNull String packageName) {
+        Objects.requireNonNull(packageName);
+        for (Integer dataCategory : getHealthDataCategoryToAppIdPriorityMap().keySet()) {
+            removeFromPriorityListInternal(dataCategory, packageName);
+        }
     }
 
     /** Returns list of package names based on priority for the input {@link HealthDataCategory} */
@@ -307,5 +317,33 @@ public class HealthDataCategoryPriorityHelper {
         }
 
         return sHealthDataCategoryPriorityHelper;
+    }
+
+    private synchronized void removeFromPriorityListInternal(
+            int dataCategory, @NonNull String packageName) {
+        List<Long> newPriorityList =
+                new ArrayList<>(
+                        getHealthDataCategoryToAppIdPriorityMap()
+                                .getOrDefault(dataCategory, Collections.emptyList()));
+        if (newPriorityList.isEmpty()) {
+            return;
+        }
+
+        newPriorityList.remove(AppInfoHelper.getInstance().getAppInfoId(packageName));
+        if (newPriorityList.isEmpty()) {
+            safelyUpdateDBAndUpdateCache(
+                    new DeleteTableRequest(TABLE_NAME)
+                            .setId(HEALTH_DATA_CATEGORY_COLUMN_NAME, String.valueOf(dataCategory)),
+                    dataCategory);
+            return;
+        }
+
+        safelyUpdateDBAndUpdateCache(
+                new UpsertTableRequest(
+                        TABLE_NAME,
+                        getContentValuesFor(dataCategory, newPriorityList),
+                        UNIQUE_COLUMN_INFO),
+                dataCategory,
+                newPriorityList);
     }
 }
