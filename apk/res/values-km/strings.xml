@@ -285,7 +285,7 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"ហេតុអ្វីបានជា Health Connect ដកការអនុញ្ញាតកម្មវិធី"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"ប្រសិនបើ​កម្មវិធីមួយ​ត្រូវបានផ្អាក ឬដកចេញពី Google Play នោះ Health Connect នឹងដកការអនុញ្ញាតរបស់ខ្លួនចេញ​ដោយស្វ័យប្រវត្តិ។\n\nនេះមានន័យថា កម្មវិធីមិនអាចចូលប្រើប្រាស់​ទិន្នន័យដែលរក្សាទុក​នៅក្នុង Health Connect បានទៀតទេ។ ប្រសិនបើកម្មវិធីនេះធ្លាប់បានសរសេរទិន្នន័យពីមុន នោះវានឹងបង្ហាញនៅក្នុងបញ្ជីកម្មវិធីអសកម្ម។"</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"យល់ហើយ"</string>
-    <string name="onboarding_title" msgid="7930941018430608076">"ចាប់ផ្ដើមជាមួយ Health Connect"</string>
+    <string name="onboarding_title" msgid="8550656211291180188">"ចាប់ផ្ដើមជាមួយ Health Connect"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect រក្សាទុក​ទិន្នន័យសុខភាព និងសម្បទា​របស់អ្នក ដោយផ្តល់ឱ្យ​អ្នកនូវ​វិធីសាមញ្ញ​ក្នុងការធ្វើសមកាលកម្ម​កម្មវិធីផ្សេងៗ​នៅលើទូរសព្ទ​របស់អ្នក"</string>
     <string name="share_data" msgid="3481932156368883946">"ចែករំលែកទិន្នន័យជាមួយកម្មវិធីរបស់អ្នក"</string>
     <string name="share_data_description" msgid="2919871301634375092">"ជ្រើសរើសទិន្នន័យដែលកម្មវិធីនីមួយៗអាចអាន ឬសរសេរទៅកាន់ Health Connect បាន"</string>

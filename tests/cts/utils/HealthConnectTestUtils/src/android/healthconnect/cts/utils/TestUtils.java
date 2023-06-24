@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2023 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-package android.healthconnect.cts;
+package android.healthconnect.cts.utils;
 
+import static android.content.pm.PackageManager.GET_PERMISSIONS;
 import static android.health.connect.HealthDataCategory.ACTIVITY;
 import static android.health.connect.HealthDataCategory.BODY_MEASUREMENTS;
 import static android.health.connect.HealthDataCategory.CYCLE_TRACKING;
@@ -26,6 +27,7 @@ import static android.health.connect.HealthPermissionCategory.BASAL_METABOLIC_RA
 import static android.health.connect.HealthPermissionCategory.EXERCISE;
 import static android.health.connect.HealthPermissionCategory.HEART_RATE;
 import static android.health.connect.HealthPermissionCategory.STEPS;
+import static android.health.connect.datatypes.Metadata.RECORDING_METHOD_ACTIVELY_RECORDED;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_BASAL_METABOLIC_RATE;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_HEART_RATE;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_STEPS;
@@ -38,12 +40,15 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.app.UiAutomation;
 import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
 import android.health.connect.AggregateRecordsGroupedByDurationResponse;
 import android.health.connect.AggregateRecordsGroupedByPeriodResponse;
 import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
 import android.health.connect.ApplicationInfoResponse;
 import android.health.connect.DeleteUsingFiltersRequest;
+import android.health.connect.FetchDataOriginsPriorityOrderResponse;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
@@ -56,6 +61,7 @@ import android.health.connect.ReadRecordsResponse;
 import android.health.connect.RecordIdFilter;
 import android.health.connect.RecordTypeInfoResponse;
 import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.UpdateDataOriginPriorityOrderRequest;
 import android.health.connect.accesslog.AccessLog;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
@@ -113,6 +119,7 @@ import android.health.connect.datatypes.units.Length;
 import android.health.connect.datatypes.units.Power;
 import android.health.connect.migration.MigrationException;
 import android.os.OutcomeReceiver;
+import android.os.UserHandle;
 import android.util.Log;
 import android.util.Pair;
 
@@ -120,6 +127,7 @@ import androidx.annotation.NonNull;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import java.io.Serializable;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -140,6 +148,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 public class TestUtils {
+    public static final String MANAGE_HEALTH_PERMISSION =
+            HealthPermissions.MANAGE_HEALTH_PERMISSIONS;
+    private static final String HEALTH_PERMISSION_PREFIX = "android.permission.health.";
     public static final String MANAGE_HEALTH_DATA = HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
     public static final Instant SESSION_START_TIME = Instant.now().minus(10, ChronoUnit.DAYS);
     public static final Instant SESSION_END_TIME =
@@ -153,6 +164,11 @@ public class TestUtils {
     public static ChangeLogTokenResponse getChangeLogToken(ChangeLogTokenRequest request)
             throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
+        return getChangeLogToken(request, context);
+    }
+
+    public static ChangeLogTokenResponse getChangeLogToken(
+            ChangeLogTokenRequest request, Context context) throws InterruptedException {
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
         CountDownLatch latch = new CountDownLatch(1);
@@ -186,6 +202,14 @@ public class TestUtils {
         return insertRecords(Collections.singletonList(record)).get(0).getMetadata().getId();
     }
 
+    public static String insertRecordAndGetId(Record record, Context context)
+            throws InterruptedException {
+        return insertRecords(Collections.singletonList(record), context)
+                .get(0)
+                .getMetadata()
+                .getId();
+    }
+
     /**
      * Inserts records to the database.
      *
@@ -194,6 +218,11 @@ public class TestUtils {
      */
     public static List<Record> insertRecords(List<Record> records) throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
+        return insertRecords(records, context);
+    }
+
+    public static List<Record> insertRecords(List<Record> records, Context context)
+            throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
@@ -211,6 +240,7 @@ public class TestUtils {
 
                     @Override
                     public void onError(HealthConnectException exception) {
+                        Log.e(TAG, exception.getMessage());
                         exceptionAtomicReference.set(exception);
                         latch.countDown();
                     }
@@ -224,12 +254,40 @@ public class TestUtils {
         return response.get();
     }
 
+    public static List<RecordTypeAndRecordIds> insertRecordsAndGetIds(
+            List<Record> records, Context context) throws InterruptedException {
+        List<Record> insertedRecords = insertRecords(records, context);
+
+        Map<String, List<String>> recordTypeToRecordIdsMap = new HashMap<>();
+        for (Record record : insertedRecords) {
+            recordTypeToRecordIdsMap.putIfAbsent(record.getClass().getName(), new ArrayList<>());
+            recordTypeToRecordIdsMap
+                    .get(record.getClass().getName())
+                    .add(record.getMetadata().getId());
+        }
+
+        List<RecordTypeAndRecordIds> recordTypeAndRecordIdsList = new ArrayList<>();
+        for (String recordType : recordTypeToRecordIdsMap.keySet()) {
+            recordTypeAndRecordIdsList.add(
+                    new RecordTypeAndRecordIds(
+                            recordType, recordTypeToRecordIdsMap.get(recordType)));
+        }
+
+        return recordTypeAndRecordIdsList;
+    }
+
     public static void updateRecords(List<Record> records) throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
+        updateRecords(records, context);
+    }
+
+    public static void updateRecords(List<Record> records, Context context)
+            throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
         AtomicReference<HealthConnectException> exceptionAtomicReference = new AtomicReference<>();
+
         service.updateRecords(
                 records,
                 Executors.newSingleThreadExecutor(),
@@ -254,6 +312,11 @@ public class TestUtils {
     public static ChangeLogsResponse getChangeLogs(ChangeLogsRequest changeLogsRequest)
             throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
+        return getChangeLogs(changeLogsRequest, context);
+    }
+
+    public static ChangeLogsResponse getChangeLogs(
+            ChangeLogsRequest changeLogsRequest, Context context) throws InterruptedException {
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
 
@@ -293,12 +356,36 @@ public class TestUtils {
                 .build();
     }
 
+    private static Metadata buildSessionMetadata(String packageName, double clientId) {
+        Device device =
+                new Device.Builder().setManufacturer("google").setModel("Pixel").setType(1).build();
+        DataOrigin dataOrigin = new DataOrigin.Builder().setPackageName(packageName).build();
+        return new Metadata.Builder()
+                .setDevice(device)
+                .setDataOrigin(dataOrigin)
+                .setClientRecordId(String.valueOf(clientId))
+                .build();
+    }
+
     public static List<Record> getTestRecords() {
         return Arrays.asList(
                 getStepsRecord(),
                 getHeartRateRecord(),
                 getBasalMetabolicRateRecord(),
                 buildExerciseSession());
+    }
+
+    public static List<Record> getTestRecords(String packageName) {
+        double clientId = Math.random();
+        return getTestRecords(packageName, clientId);
+    }
+
+    public static List<Record> getTestRecords(String packageName, Double clientId) {
+        return Arrays.asList(
+                getExerciseSessionRecord(packageName, clientId, /* withRoute= */ true),
+                getStepsRecord(packageName, clientId),
+                getHeartRateRecord(packageName, clientId),
+                getBasalMetabolicRateRecord(packageName, clientId));
     }
 
     public static List<RecordAndIdentifier> getRecordsAndIdentifiers() {
@@ -327,16 +414,20 @@ public class TestUtils {
     }
 
     public static StepsRecord getStepsRecord() {
-        Context context = ApplicationProvider.getApplicationContext();
+        double clientId = Math.random();
+        String packageName = ApplicationProvider.getApplicationContext().getPackageName();
+        return getStepsRecord(packageName, clientId);
+    }
+
+    public static StepsRecord getStepsRecord(String packageName, double clientId) {
         Device device =
                 new Device.Builder().setManufacturer("google").setModel("Pixel").setType(1).build();
-        DataOrigin dataOrigin =
-                new DataOrigin.Builder().setPackageName(context.getPackageName()).build();
+        DataOrigin dataOrigin = new DataOrigin.Builder().setPackageName(packageName).build();
         return new StepsRecord.Builder(
                         new Metadata.Builder()
                                 .setDevice(device)
                                 .setDataOrigin(dataOrigin)
-                                .setClientRecordId("SR" + Math.random())
+                                .setClientRecordId("SR" + clientId)
                                 .build(),
                         Instant.now(),
                         Instant.now().plusMillis(1000),
@@ -363,8 +454,12 @@ public class TestUtils {
     }
 
     public static HeartRateRecord getHeartRateRecord() {
-        Context context = ApplicationProvider.getApplicationContext();
+        String packageName = ApplicationProvider.getApplicationContext().getPackageName();
+        double clientId = Math.random();
+        return getHeartRateRecord(packageName, clientId);
+    }
 
+    public static HeartRateRecord getHeartRateRecord(String packageName, double clientId) {
         HeartRateRecord.HeartRateSample heartRateSample =
                 new HeartRateRecord.HeartRateSample(72, Instant.now().plusMillis(100));
         ArrayList<HeartRateRecord.HeartRateSample> heartRateSamples = new ArrayList<>();
@@ -372,14 +467,13 @@ public class TestUtils {
         heartRateSamples.add(heartRateSample);
         Device device =
                 new Device.Builder().setManufacturer("google").setModel("Pixel").setType(1).build();
-        DataOrigin dataOrigin =
-                new DataOrigin.Builder().setPackageName(context.getPackageName()).build();
+        DataOrigin dataOrigin = new DataOrigin.Builder().setPackageName(packageName).build();
 
         return new HeartRateRecord.Builder(
                         new Metadata.Builder()
                                 .setDevice(device)
                                 .setDataOrigin(dataOrigin)
-                                .setClientRecordId("HR" + Math.random())
+                                .setClientRecordId("HR" + clientId)
                                 .build(),
                         Instant.now(),
                         Instant.now().plusMillis(500),
@@ -418,24 +512,57 @@ public class TestUtils {
     }
 
     public static BasalMetabolicRateRecord getBasalMetabolicRateRecord() {
-        Context context = ApplicationProvider.getApplicationContext();
+        String packageName = ApplicationProvider.getApplicationContext().getPackageName();
+        double clientId = Math.random();
+
+        return getBasalMetabolicRateRecord(packageName, clientId);
+    }
+
+    public static BasalMetabolicRateRecord getBasalMetabolicRateRecord(
+            String packageName, double clientId) {
         Device device =
                 new Device.Builder()
                         .setManufacturer("google")
                         .setModel("Pixel4a")
                         .setType(2)
                         .build();
-        DataOrigin dataOrigin =
-                new DataOrigin.Builder().setPackageName(context.getPackageName()).build();
+        DataOrigin dataOrigin = new DataOrigin.Builder().setPackageName(packageName).build();
         return new BasalMetabolicRateRecord.Builder(
                         new Metadata.Builder()
                                 .setDevice(device)
                                 .setDataOrigin(dataOrigin)
-                                .setClientRecordId("BMR" + Math.random())
+                                .setClientRecordId("BMR" + clientId)
                                 .build(),
                         Instant.now(),
                         Power.fromWatts(100.0))
                 .build();
+    }
+
+    public static ExerciseSessionRecord getExerciseSessionRecord(
+            String packageName, double clientId, boolean withRoute) {
+        Instant startTime = Instant.now().minusSeconds(3000);
+        Instant endTime = Instant.now();
+        ExerciseSessionRecord.Builder builder =
+                new ExerciseSessionRecord.Builder(
+                                buildSessionMetadata(packageName, clientId),
+                                startTime,
+                                endTime,
+                                ExerciseSessionType.EXERCISE_SESSION_TYPE_OTHER_WORKOUT)
+                        .setEndZoneOffset(ZoneOffset.MAX)
+                        .setStartZoneOffset(ZoneOffset.MIN)
+                        .setNotes("notes")
+                        .setTitle("title");
+
+        if (withRoute) {
+            builder.setRoute(
+                    new ExerciseRoute(
+                            List.of(
+                                    new ExerciseRoute.Location.Builder(startTime, 50., 50.).build(),
+                                    new ExerciseRoute.Location.Builder(
+                                                    startTime.plusSeconds(2), 51., 51.)
+                                            .build())));
+        }
+        return builder.build();
     }
 
     public static <T> AggregateRecordsResponse<T> getAggregateResponse(
@@ -551,6 +678,11 @@ public class TestUtils {
     public static <T extends Record> List<T> readRecords(ReadRecordsRequest<T> request)
             throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
+        return readRecords(request, context);
+    }
+
+    public static <T extends Record> List<T> readRecords(
+            ReadRecordsRequest<T> request, Context context) throws InterruptedException {
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         CountDownLatch latch = new CountDownLatch(1);
         assertThat(service).isNotNull();
@@ -707,8 +839,12 @@ public class TestUtils {
 
     public static void verifyDeleteRecords(List<RecordIdFilter> request)
             throws InterruptedException {
-
         Context context = ApplicationProvider.getApplicationContext();
+        verifyDeleteRecords(request, context);
+    }
+
+    public static void verifyDeleteRecords(List<RecordIdFilter> request, Context context)
+            throws InterruptedException {
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<HealthConnectException> exceptionAtomicReference = new AtomicReference<>();
@@ -922,9 +1058,10 @@ public class TestUtils {
     public static void startMigration() throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
         CountDownLatch latch = new CountDownLatch(1);
-
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
+        AtomicReference<MigrationException> migrationExceptionAtomicReference =
+                new AtomicReference<>();
         service.startMigration(
                 Executors.newSingleThreadExecutor(),
                 new OutcomeReceiver<Void, MigrationException>() {
@@ -935,18 +1072,24 @@ public class TestUtils {
 
                     @Override
                     public void onError(MigrationException exception) {
+                        migrationExceptionAtomicReference.set(exception);
                         Log.e(TAG, exception.getMessage());
+                        latch.countDown();
                     }
                 });
         assertThat(latch.await(3, TimeUnit.SECONDS)).isTrue();
+        if (migrationExceptionAtomicReference.get() != null) {
+            throw migrationExceptionAtomicReference.get();
+        }
     }
 
     public static void finishMigration() throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
         CountDownLatch latch = new CountDownLatch(1);
-
         HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
         assertThat(service).isNotNull();
+        AtomicReference<MigrationException> migrationExceptionAtomicReference =
+                new AtomicReference<>();
         service.finishMigration(
                 Executors.newSingleThreadExecutor(),
                 new OutcomeReceiver<Void, MigrationException>() {
@@ -958,10 +1101,15 @@ public class TestUtils {
 
                     @Override
                     public void onError(MigrationException exception) {
+                        migrationExceptionAtomicReference.set(exception);
                         Log.e(TAG, exception.getMessage());
+                        latch.countDown();
                     }
                 });
         assertThat(latch.await(3, TimeUnit.SECONDS)).isTrue();
+        if (migrationExceptionAtomicReference.get() != null) {
+            throw migrationExceptionAtomicReference.get();
+        }
     }
 
     public static void insertMinDataMigrationSdkExtensionVersion(int version)
@@ -1076,7 +1224,7 @@ public class TestUtils {
         throw new AssertionError("Record not found with id: " + id);
     }
 
-    static Metadata generateMetadata() {
+    public static Metadata generateMetadata() {
         Context context = ApplicationProvider.getApplicationContext();
         return new Metadata.Builder()
                 .setDevice(buildDevice())
@@ -1086,6 +1234,69 @@ public class TestUtils {
                         new DataOrigin.Builder().setPackageName(context.getPackageName()).build())
                 .setDevice(buildDevice())
                 .setRecordingMethod(Metadata.RECORDING_METHOD_UNKNOWN)
+                .build();
+    }
+
+    public static HeartRateRecord getHugeHeartRateRecord() {
+        Device device =
+                new Device.Builder()
+                        .setManufacturer("google")
+                        .setModel("Pixel4a")
+                        .setType(2)
+                        .build();
+        DataOrigin dataOrigin =
+                new DataOrigin.Builder().setPackageName("android.healthconnect.cts").build();
+        Metadata.Builder testMetadataBuilder = new Metadata.Builder();
+        testMetadataBuilder.setDevice(device).setDataOrigin(dataOrigin);
+        testMetadataBuilder.setClientRecordId("HRR" + Math.random());
+        testMetadataBuilder.setRecordingMethod(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED);
+
+        HeartRateRecord.HeartRateSample heartRateRecord =
+                new HeartRateRecord.HeartRateSample(10, Instant.now().plusMillis(100));
+        ArrayList<HeartRateRecord.HeartRateSample> heartRateRecords =
+                new ArrayList<>(Collections.nCopies(85000, heartRateRecord));
+
+        return new HeartRateRecord.Builder(
+                        testMetadataBuilder.build(),
+                        Instant.now(),
+                        Instant.now().plusMillis(500),
+                        heartRateRecords)
+                .build();
+    }
+
+    public static StepsRecord getCompleteStepsRecord() {
+        Device device =
+                new Device.Builder().setManufacturer("google").setModel("Pixel").setType(1).build();
+        DataOrigin dataOrigin =
+                new DataOrigin.Builder().setPackageName("android.healthconnect.cts").build();
+
+        Metadata.Builder testMetadataBuilder = new Metadata.Builder();
+        testMetadataBuilder.setDevice(device).setDataOrigin(dataOrigin);
+        testMetadataBuilder.setClientRecordId("SR" + Math.random());
+        testMetadataBuilder.setRecordingMethod(RECORDING_METHOD_ACTIVELY_RECORDED);
+        Metadata testMetaData = testMetadataBuilder.build();
+        assertThat(testMetaData.getRecordingMethod()).isEqualTo(RECORDING_METHOD_ACTIVELY_RECORDED);
+        return new StepsRecord.Builder(
+                        testMetaData, Instant.now(), Instant.now().plusMillis(1000), 10)
+                .build();
+    }
+
+    public static StepsRecord getStepsRecord_update(
+            Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new StepsRecord.Builder(
+                        metadataWithId, Instant.now(), Instant.now().plusMillis(2000), 20)
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
     }
 
@@ -1128,7 +1339,7 @@ public class TestUtils {
                 .build();
     }
 
-    static void populateAndResetExpectedResponseMap(
+    public static void populateAndResetExpectedResponseMap(
             HashMap<Class<? extends Record>, RecordTypeInfoTestResponse> expectedResponseMap) {
         expectedResponseMap.put(
                 ElevationGainedRecord.class,
@@ -1300,25 +1511,189 @@ public class TestUtils {
                         BODY_MEASUREMENTS, BASAL_METABOLIC_RATE, new ArrayList<>()));
     }
 
-    static final class RecordAndIdentifier {
-        private final int id;
-        private final Record recordClass;
+    public static FetchDataOriginsPriorityOrderResponse fetchDataOriginsPriorityOrder(
+            int dataCategory) throws InterruptedException {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
+        assertThat(service).isNotNull();
 
-        public RecordAndIdentifier(int id, Record recordClass) {
-            this.id = id;
-            this.recordClass = recordClass;
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<FetchDataOriginsPriorityOrderResponse> response = new AtomicReference<>();
+        AtomicReference<HealthConnectException> exceptionAtomicReference = new AtomicReference<>();
+        service.fetchDataOriginsPriorityOrder(
+                dataCategory,
+                Executors.newSingleThreadExecutor(),
+                new OutcomeReceiver<>() {
+                    @Override
+                    public void onResult(FetchDataOriginsPriorityOrderResponse result) {
+                        response.set(result);
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(HealthConnectException exception) {
+                        exceptionAtomicReference.set(exception);
+                        latch.countDown();
+                    }
+                });
+        assertThat(latch.await(3, TimeUnit.SECONDS)).isTrue();
+        if (exceptionAtomicReference.get() != null) {
+            throw exceptionAtomicReference.get();
         }
+        return response.get();
+    }
 
-        public int getId() {
-            return id;
-        }
+    public static void updateDataOriginPriorityOrder(UpdateDataOriginPriorityOrderRequest request)
+            throws InterruptedException {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
+        assertThat(service).isNotNull();
 
-        public Record getRecordClass() {
-            return recordClass;
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<HealthConnectException> exceptionAtomicReference = new AtomicReference<>();
+        service.updateDataOriginPriorityOrder(
+                request,
+                Executors.newSingleThreadExecutor(),
+                new OutcomeReceiver<>() {
+                    @Override
+                    public void onResult(Void result) {
+                        latch.countDown();
+                    }
+
+                    @Override
+                    public void onError(HealthConnectException healthConnectException) {
+                        exceptionAtomicReference.set(healthConnectException);
+                        latch.countDown();
+                    }
+                });
+        assertThat(latch.await(3, TimeUnit.SECONDS)).isEqualTo(true);
+        if (exceptionAtomicReference.get() != null) {
+            throw exceptionAtomicReference.get();
         }
     }
 
-    static class RecordTypeInfoTestResponse {
+    public static void grantPermission(String pkgName, String permission) {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
+        assertThat(service).isNotNull();
+        runWithShellPermissionIdentity(
+                () ->
+                        service.getClass()
+                                .getMethod("grantHealthPermission", String.class, String.class)
+                                .invoke(service, pkgName, permission),
+                MANAGE_HEALTH_PERMISSION);
+    }
+
+    public static void revokePermission(String pkgName, String permission) {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager service = context.getSystemService(HealthConnectManager.class);
+        assertThat(service).isNotNull();
+        runWithShellPermissionIdentity(
+                () ->
+                        service.getClass()
+                                .getMethod(
+                                        "revokeHealthPermission",
+                                        String.class,
+                                        String.class,
+                                        String.class)
+                                .invoke(service, pkgName, permission, null),
+                MANAGE_HEALTH_PERMISSION);
+    }
+
+    public static void revokeHealthPermissions(String packageName) {
+        runWithShellPermissionIdentity(() -> revokeHealthPermissionsPrivileged(packageName));
+    }
+
+    private static void revokeHealthPermissionsPrivileged(String packageName)
+            throws PackageManager.NameNotFoundException {
+        final Context targetContext = androidx.test.InstrumentationRegistry.getTargetContext();
+        final PackageManager packageManager = targetContext.getPackageManager();
+        final UserHandle user = targetContext.getUser();
+
+        final PackageInfo packageInfo =
+                packageManager.getPackageInfo(
+                        packageName,
+                        PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS));
+
+        final String[] permissions = packageInfo.requestedPermissions;
+        if (permissions == null) {
+            return;
+        }
+
+        for (String permission : permissions) {
+            if (permission.startsWith(HEALTH_PERMISSION_PREFIX)) {
+                packageManager.revokeRuntimePermission(packageName, permission, user);
+            }
+        }
+    }
+
+    public static List<String> getGrantedHealthPermissions(String pkgName) {
+        final PackageInfo pi = getAppPackageInfo(pkgName);
+        final String[] requestedPermissions = pi.requestedPermissions;
+        final int[] requestedPermissionsFlags = pi.requestedPermissionsFlags;
+
+        if (requestedPermissions == null) {
+            return List.of();
+        }
+
+        final List<String> permissions = new ArrayList<>();
+
+        for (int i = 0; i < requestedPermissions.length; i++) {
+            if ((requestedPermissionsFlags[i] & PackageInfo.REQUESTED_PERMISSION_GRANTED) != 0) {
+                if (requestedPermissions[i].startsWith(HEALTH_PERMISSION_PREFIX)) {
+                    permissions.add(requestedPermissions[i]);
+                }
+            }
+        }
+
+        return permissions;
+    }
+
+    private static PackageInfo getAppPackageInfo(String pkgName) {
+        final Context targetContext = androidx.test.InstrumentationRegistry.getTargetContext();
+        return runWithShellPermissionIdentity(
+                () ->
+                        targetContext
+                                .getPackageManager()
+                                .getPackageInfo(
+                                        pkgName,
+                                        PackageManager.PackageInfoFlags.of(GET_PERMISSIONS)));
+    }
+
+    public static void deleteTestData() throws InterruptedException {
+        verifyDeleteRecords(
+                new DeleteUsingFiltersRequest.Builder()
+                        .setTimeRangeFilter(
+                                new TimeInstantRangeFilter.Builder()
+                                        .setStartTime(Instant.EPOCH)
+                                        .setEndTime(Instant.now().plus(10, ChronoUnit.DAYS))
+                                        .build())
+                        .addRecordType(ExerciseSessionRecord.class)
+                        .addRecordType(StepsRecord.class)
+                        .addRecordType(HeartRateRecord.class)
+                        .addRecordType(BasalMetabolicRateRecord.class)
+                        .build());
+    }
+
+    public static final class RecordAndIdentifier {
+        private final int mId;
+        private final Record mRecordClass;
+
+        public RecordAndIdentifier(int id, Record recordClass) {
+            this.mId = id;
+            this.mRecordClass = recordClass;
+        }
+
+        public int getId() {
+            return mId;
+        }
+
+        public Record getRecordClass() {
+            return mRecordClass;
+        }
+    }
+
+    public static class RecordTypeInfoTestResponse {
         private final int mRecordTypePermission;
         private final ArrayList<String> mContributingPackages;
         private final int mRecordTypeCategory;
@@ -1342,6 +1717,24 @@ public class TestUtils {
 
         public ArrayList<String> getContributingPackages() {
             return mContributingPackages;
+        }
+    }
+
+    public static class RecordTypeAndRecordIds implements Serializable {
+        private String mRecordType;
+        private List<String> mRecordIds;
+
+        public RecordTypeAndRecordIds(String recordType, List<String> ids) {
+            mRecordType = recordType;
+            mRecordIds = ids;
+        }
+
+        public String getRecordType() {
+            return mRecordType;
+        }
+
+        public List<String> getRecordIds() {
+            return mRecordIds;
         }
     }
 }

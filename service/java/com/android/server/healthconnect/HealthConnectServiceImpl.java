@@ -1442,8 +1442,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 });
     }
 
-    // TODO(b/265780725): Update javadocs and ensure that the caller handles SHOW_MIGRATION_INFO
-    // intent.
+    /**
+     * Changes migration state to {@link MIGRATION_STATE_IN_PROGRESS} if the current state allows
+     * migration to be started.
+     *
+     * @param packageName calling package name
+     * @param callback Callback to receive a result or an error encountered while performing this
+     *     operation.
+     */
     @Override
     public void startMigration(@NonNull String packageName, IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
@@ -1480,8 +1486,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 });
     }
 
-    // TODO(b/265780725): Update javadocs and ensure that the caller handles SHOW_MIGRATION_INFO
-    // intent.
+    /**
+     * Changes migration state to {@link MIGRATION_STATE_COMPLETE} if migration is not already
+     * complete.
+     *
+     * @param packageName calling package name
+     * @param callback Callback to receive a result or an error encountered while performing this
+     *     operation.
+     */
     @Override
     public void finishMigration(@NonNull String packageName, IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
@@ -1509,8 +1521,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 });
     }
 
-    // TODO(b/265780725): Update javadocs and ensure that the caller handles SHOW_MIGRATION_INFO
-    // intent.
+    /**
+     * Write data to module storage. The migration state must be {@link MIGRATION_STATE_IN_PROGRESS}
+     * to be able to write data.
+     *
+     * @param packageName calling package name
+     * @param parcel Migration entity containing the data being migrated.
+     * @param callback Callback to receive a result or an error encountered while performing this
+     *     operation.
+     */
     @Override
     public void writeMigrationData(
             @NonNull String packageName,
@@ -1548,6 +1567,13 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 });
     }
 
+    /**
+     * @param packageName calling package name
+     * @param requiredSdkExtension The minimum sdk extension version for module to be ready for data
+     *     migration from the apk.
+     * @param callback Callback to receive a result or an error encountered while performing this
+     *     operation.
+     */
     public void insertMinDataMigrationSdkExtensionVersion(
             @NonNull String packageName, int requiredSdkExtension, IMigrationCallback callback) {
         int uid = Binder.getCallingUid();
@@ -1629,14 +1655,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         } catch (SecurityException | IllegalStateException e) {
             Log.e(TAG, "Exception encountered while staging", e);
             try {
-                @HealthConnectException.ErrorCode int errorCode =
-                        (e instanceof SecurityException) ? ERROR_SECURITY : ERROR_INTERNAL;
-                exceptionsByFileName.put("", new HealthConnectException(
-                        errorCode,
-                        e.getMessage()));
+                @HealthConnectException.ErrorCode
+                int errorCode = (e instanceof SecurityException) ? ERROR_SECURITY : ERROR_INTERNAL;
+                exceptionsByFileName.put("", new HealthConnectException(errorCode, e.getMessage()));
 
-                callback.onError(
-                        new StageRemoteDataException(exceptionsByFileName));
+                callback.onError(new StageRemoteDataException(exceptionsByFileName));
             } catch (RemoteException remoteException) {
                 Log.e(TAG, "Restore permission response could not be sent to the caller.", e);
             }
@@ -1677,6 +1700,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         MigrationEntityHelper.getInstance().clearData(mTransactionManager);
         HealthDataCategoryPriorityHelper.getInstance().clearData(mTransactionManager);
         PriorityMigrationHelper.getInstance().clearData(mTransactionManager);
+        ChangeLogsHelper.getInstance().clearData(mTransactionManager);
+        ChangeLogsRequestHelper.getInstance().clearData(mTransactionManager);
+        AccessLogsHelper.getInstance().clearData(mTransactionManager);
         RateLimiter.clearCache();
         String[] packageNames = mContext.getPackageManager().getPackagesForUid(getCallingUid());
         for (String packageName : packageNames) {
@@ -1744,15 +1770,12 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     });
         } catch (SecurityException | IllegalStateException e) {
             Log.e(TAG, "getHealthConnectDataState: Exception encountered", e);
-            @HealthConnectException.ErrorCode int errorCode =
-                    (e instanceof SecurityException) ? ERROR_SECURITY
-                            : ERROR_INTERNAL;
+            @HealthConnectException.ErrorCode
+            int errorCode = (e instanceof SecurityException) ? ERROR_SECURITY : ERROR_INTERNAL;
             try {
                 callback.onError(
                         new HealthConnectExceptionParcel(
-                                new HealthConnectException(
-                                        errorCode,
-                                        e.getMessage())));
+                                new HealthConnectException(errorCode, e.getMessage())));
             } catch (RemoteException remoteException) {
                 Log.e(TAG, "getHealthConnectDataState error could not be sent", e);
             }

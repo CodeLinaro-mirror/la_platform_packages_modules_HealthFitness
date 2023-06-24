@@ -285,7 +285,7 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"Perché Connessione Salute rimuove le autorizzazioni app"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"Se un\'app viene sospesa o rimossa da Google Play, Connessione Salute rimuove automaticamente le relative autorizzazioni.\n\nCiò significa che l\'app non può più accedere ai dati archiviati in Connessione Salute. Se in precedenza aveva scritto dati, l\'app apparirà nell\'elenco di app non attive."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"OK"</string>
-    <string name="onboarding_title" msgid="7930941018430608076">"Inizia a usare Connessione Salute"</string>
+    <string name="onboarding_title" msgid="8550656211291180188">"Inizia a usare Connessione Salute"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Connessione Salute archivia i dati relativi alla salute e all\'attività fisica e ti consente di sincronizzare facilmente le varie app installate sul telefono"</string>
     <string name="share_data" msgid="3481932156368883946">"Condividi i dati con le tue app"</string>
     <string name="share_data_description" msgid="2919871301634375092">"Scegli i dati che ciascuna app può leggere o scrivere su Connessione Salute"</string>

@@ -44,6 +44,7 @@ import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.WeightRecord;
 import android.health.connect.datatypes.units.Mass;
+import android.healthconnect.cts.utils.TestUtils;
 import android.platform.test.annotations.AppModeFull;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -243,6 +244,60 @@ public class WeightRecordTest {
         for (DataOrigin itr : dataOrigins) {
             assertThat(itr.getPackageName()).isEqualTo("android.healthconnect.cts");
         }
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testAggregation_zeroDuration_throwsException() throws Exception {
+        TestUtils.getAggregateResponseGroupByDuration(
+                new AggregateRecordsRequest.Builder<Mass>(
+                                new TimeInstantRangeFilter.Builder()
+                                        .setStartTime(Instant.ofEpochMilli(0))
+                                        .setEndTime(Instant.now())
+                                        .build())
+                        .addAggregationType(WEIGHT_AVG)
+                        .build(),
+                Duration.ZERO);
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    public void testAggregation_zeroPeriod_throwsException() throws Exception {
+        TestUtils.getAggregateResponseGroupByPeriod(
+                new AggregateRecordsRequest.Builder<Mass>(
+                                new LocalTimeRangeFilter.Builder()
+                                        .setStartTime(
+                                                LocalDateTime.now(ZoneOffset.UTC).minusDays(1))
+                                        .setEndTime(LocalDateTime.now(ZoneOffset.UTC))
+                                        .build())
+                        .addAggregationType(WEIGHT_AVG)
+                        .build(),
+                Period.ZERO);
+    }
+
+    @Test(expected = HealthConnectException.class)
+    public void testAggregationPeriod_lotsOfGroups_throwsException() throws Exception {
+        TestUtils.getAggregateResponseGroupByPeriod(
+                new AggregateRecordsRequest.Builder<Mass>(
+                                new LocalTimeRangeFilter.Builder()
+                                        .setStartTime(
+                                                LocalDateTime.ofEpochSecond(0, 0, ZoneOffset.UTC))
+                                        .setEndTime(LocalDateTime.now(ZoneOffset.UTC))
+                                        .build())
+                        .addAggregationType(WEIGHT_AVG)
+                        .build(),
+                Period.ofDays(1));
+    }
+
+    @Test(expected = HealthConnectException.class)
+    public void testAggregation_hugeNumberOfGroups_throwsException() throws Exception {
+        TestUtils.getAggregateResponseGroupByDuration(
+                new AggregateRecordsRequest.Builder<Mass>(
+                                new TimeInstantRangeFilter.Builder()
+                                        .setStartTime(Instant.ofEpochMilli(0))
+                                        .setEndTime(Instant.now())
+                                        .build())
+                        .addAggregationType(WEIGHT_AVG)
+                        .build(),
+                Duration.ofSeconds(1));
     }
 
     @Test
@@ -563,6 +618,15 @@ public class WeightRecordTest {
             groupBoundary = groupBoundary.plus(1, ChronoUnit.DAYS);
             assertThat(responses.get(i).getEndTime().getDayOfYear())
                     .isEqualTo(groupBoundary.getDayOfYear());
+            assertThat(responses.get(i).getDataOrigins(WEIGHT_MIN)).hasSize(1);
+            assertThat(
+                            responses
+                                    .get(i)
+                                    .getDataOrigins(WEIGHT_MIN)
+                                    .iterator()
+                                    .next()
+                                    .getPackageName())
+                    .isEqualTo(ApplicationProvider.getApplicationContext().getPackageName());
         }
 
         tearDown();
@@ -605,6 +669,15 @@ public class WeightRecordTest {
             groupBoundary = groupBoundary.plus(1, ChronoUnit.DAYS);
             assertThat(responses.get(i).getEndTime().getEpochSecond())
                     .isEqualTo(groupBoundary.getEpochSecond());
+            assertThat(responses.get(i).getDataOrigins(WEIGHT_MAX)).hasSize(1);
+            assertThat(
+                            responses
+                                    .get(i)
+                                    .getDataOrigins(WEIGHT_MAX)
+                                    .iterator()
+                                    .next()
+                                    .getPackageName())
+                    .isEqualTo(ApplicationProvider.getApplicationContext().getPackageName());
         }
 
         tearDown();
