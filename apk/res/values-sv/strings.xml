@@ -495,8 +495,7 @@
     <string name="sleep_session_default" msgid="7376764686701487196">"<xliff:g id="DURATION"> %1$s</xliff:g> sömn"</string>
     <string name="sleep_stage_default" msgid="1539043695578480733">"<xliff:g id="DURATION">%1$s</xliff:g> <xliff:g id="NAME">%2$s</xliff:g>"</string>
     <string name="sleep_stage_awake" msgid="4526767634444460862">"vaken"</string>
-    <!-- no translation found for sleep_stage_awake_in_bed (5533385496857888503) -->
-    <skip />
+    <string name="sleep_stage_awake_in_bed" msgid="5533385496857888503">"vaken i sängen"</string>
     <string name="sleep_stage_sleeping" msgid="5122840110107303518">"sömn"</string>
     <string name="sleep_stage_out_of_bed" msgid="522297068981578046">"uppe"</string>
     <string name="sleep_stage_rem" msgid="1694477904067543104">"REM-sömn"</string>
@@ -681,7 +680,8 @@
     <string name="auto_delete_button" msgid="8536451792268513619">"Radera automatiskt"</string>
     <string name="auto_delete_title" msgid="8761742828224207826">"Radera automatiskt"</string>
     <string name="auto_delete_header" msgid="4258649705159293715">"Styr hur länge din data lagras i Health Connect genom att schemalägga att den ska raderas efter en viss tid"</string>
-    <string name="auto_delete_learn_more" msgid="2853655230440111557">"Läs mer"</string>
+    <!-- no translation found for auto_delete_learn_more (7416469042791307994) -->
+    <skip />
     <string name="auto_delete_section" msgid="7732381000331475082">"Radera data automatiskt"</string>
     <string name="range_after_x_months" msgid="3340127072680117121">"{count,plural, =1{Efter # månad}other{Efter # månader}}"</string>
     <string name="range_never" msgid="4429478261788361233">"Aldrig"</string>
@@ -743,7 +743,8 @@
     <string name="migration_paused_screen_details" msgid="5898311710030340187">"Health Connect-appen stängdes medan den integrerades med Android-systemet.\n\nKlicka på Fortsätt för att öppna appen igen och fortsätta att överföra data och behörigheter."</string>
     <string name="migration_paused_screen_details_timeout" msgid="353768000785837394">"Slutför detta inom <xliff:g id="TIME_NEEDED">%1$s</xliff:g> för att behålla din Health Connect-data"</string>
     <string name="resume_button" msgid="2255148549862208047">"Återuppta"</string>
-    <string name="migration_paused_notification_title" msgid="6020271090296330698">"Health Connect-integreringen har pausats"</string>
+    <string name="migration_paused_notification_title" msgid="4368414714202113077">"Integreringen har pausats"</string>
+    <string name="migration_paused_notification_content" msgid="1950511270109811771">"Health Connect integreras i Android-systemet. Tryck för att fortsätta"</string>
     <string name="resume_migration_banner_title" msgid="4443957114824045317">"Återuppta integreringen"</string>
     <string name="resume_migration_banner_description" msgid="6236230413670826036">"Tryck för att fortsätta att integrera Health Connect med Android-systemet. Slutför detta inom <xliff:g id="TIME_NEEDED">%1$s</xliff:g> för att behålla din data."</string>
     <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"Tryck för att fortsätta att integrera Health Connect med Android-systemet."</string>
@@ -758,6 +759,7 @@
     <string name="migration_pending_permissions_dialog_content" msgid="6350115816948005466">"Health Connect kan nu integreras med Android-systemet. Om du ger <xliff:g id="APP_NAME">%1$s</xliff:g> åtkomst nu kanske vissa funktioner inte fungerar förrän integreringen är slutförd."</string>
     <string name="migration_pending_permissions_dialog_content_apps" msgid="6417173899016940664">"Health Connect kan nu integreras med Android-systemet. Om du ger appar åtkomst nu kanske vissa funktioner inte fungerar förrän integreringen är slutförd."</string>
     <string name="migration_pending_permissions_dialog_button_continue" msgid="258571372365364506">"Fortsätt"</string>
+    <string name="migration_pending_permissions_dialog_button_start_integration" msgid="754910196871313049">"Starta integreringen"</string>
     <string name="migration_in_progress_permissions_dialog_title" msgid="2188354144857156984">"Health Connect-integreringen pågår"</string>
     <string name="migration_in_progress_permissions_dialog_content" msgid="2249793103623253693">"Health Connect integreras med Android-systemet.\n\nDu får en avisering när processen är slutförd och du kan använda <xliff:g id="APP_NAME">%1$s</xliff:g> med Health Connect."</string>
     <string name="migration_in_progress_permissions_dialog_content_apps" msgid="8653954808926889199">"Health Connect integreras med Android-systemet.\n\nDu får en avisering när processen är slutförd och du kan använda Health Connect."</string>
