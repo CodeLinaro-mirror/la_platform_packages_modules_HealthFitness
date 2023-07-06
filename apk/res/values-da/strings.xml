@@ -323,7 +323,7 @@
     <string name="confirming_question_app_remove_all_permissions" msgid="4170343072352701421">"Fjern også alle <xliff:g id="APP_WITH_PERMISSIONS">%s</xliff:g>-tilladelser fra Health Connect"</string>
     <string name="confirming_question_data_type_from_app_all" msgid="8361163993548510509">"Vil du slette alle data om <xliff:g id="DATA_TYPE">%1$s</xliff:g> permanent, der er tilføjet af <xliff:g id="APP_DATA">%2$s</xliff:g>?"</string>
     <string name="confirming_question_single_entry" msgid="330919962071369305">"Vil du slette denne post permanent?"</string>
-    <string name="confirming_question_message" msgid="2934249835529079545">"TIlknyttede apps vil ikke længere kunne tilgå disse data fra Health Connect"</string>
+    <string name="confirming_question_message" msgid="2934249835529079545">"Tilknyttede apps vil ikke længere kunne tilgå disse data fra Health Connect"</string>
     <string name="confirming_question_message_menstruation" msgid="5286956266565962430">"Denne handling vil slette alle menstruationsposter fra <xliff:g id="START_DATE">%1$s</xliff:g> til <xliff:g id="END_DATE">%2$s</xliff:g>."</string>
     <string name="confirming_question_delete_button" msgid="1999996759507959985">"Slet"</string>
     <string name="confirming_question_go_back_button" msgid="9037523726124648221">"Gå tilbage"</string>
