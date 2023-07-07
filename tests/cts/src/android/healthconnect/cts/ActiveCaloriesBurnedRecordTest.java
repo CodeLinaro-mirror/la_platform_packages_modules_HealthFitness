@@ -46,6 +46,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -57,11 +58,19 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
 public class ActiveCaloriesBurnedRecordTest {
     private static final String TAG = "ActiveCaloriesBurnedRecordTest";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -107,7 +116,7 @@ public class ActiveCaloriesBurnedRecordTest {
     public void testReadActiveCaloriesBurnedRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<ActiveCaloriesBurnedRecord> request =
                 new ReadRecordsRequestUsingIds.Builder<>(ActiveCaloriesBurnedRecord.class)
-                        .addId("abc")
+                        .addId(UUID.randomUUID().toString())
                         .build();
         List<ActiveCaloriesBurnedRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
@@ -455,10 +464,10 @@ public class ActiveCaloriesBurnedRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -552,13 +561,7 @@ public class ActiveCaloriesBurnedRecordTest {
                         .addRecordType(ActiveCaloriesBurnedRecord.class)
                         .build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     private void readActiveCaloriesBurnedRecordUsingClientId(List<Record> insertedRecords)
@@ -588,6 +591,28 @@ public class ActiveCaloriesBurnedRecordTest {
         assertThat(result).containsExactlyElementsIn(recordList);
     }
 
+    ActiveCaloriesBurnedRecord getActiveCaloriesBurnedRecord_update(
+            Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new ActiveCaloriesBurnedRecord.Builder(
+                        metadataWithId,
+                        Instant.now(),
+                        Instant.now().plusMillis(2000),
+                        Energy.fromCalories(20.0))
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
     static ActiveCaloriesBurnedRecord getBaseActiveCaloriesBurnedRecord() {
         return new ActiveCaloriesBurnedRecord.Builder(
                         new Metadata.Builder().build(),
@@ -597,12 +622,25 @@ public class ActiveCaloriesBurnedRecordTest {
                 .build();
     }
 
-    static ActiveCaloriesBurnedRecord getBaseActiveCaloriesBurnedRecord(double energy) {
+    static ActiveCaloriesBurnedRecord getBaseActiveCaloriesBurnedRecord(
+            Instant time, double energy) {
         return new ActiveCaloriesBurnedRecord.Builder(
                         new Metadata.Builder().build(),
-                        Instant.now(),
-                        Instant.now().plusMillis(1000),
+                        time,
+                        time.plus(1, ChronoUnit.DAYS),
                         Energy.fromCalories(energy))
+                .build();
+    }
+
+    static ActiveCaloriesBurnedRecord getBaseActiveCaloriesBurnedRecord(
+            Instant time, double energy, ZoneOffset offset) {
+        return new ActiveCaloriesBurnedRecord.Builder(
+                        new Metadata.Builder().build(),
+                        time,
+                        time.plus(1, ChronoUnit.DAYS),
+                        Energy.fromCalories(energy))
+                .setStartZoneOffset(offset)
+                .setEndZoneOffset(offset)
                 .build();
     }
 
@@ -634,28 +672,6 @@ public class ActiveCaloriesBurnedRecordTest {
                         Instant.now(),
                         Instant.now().plusMillis(1000),
                         Energy.fromCalories(10.0))
-                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .build();
-    }
-
-    ActiveCaloriesBurnedRecord getActiveCaloriesBurnedRecord_update(
-            Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-        return new ActiveCaloriesBurnedRecord.Builder(
-                        metadataWithId,
-                        Instant.now(),
-                        Instant.now().plusMillis(2000),
-                        Energy.fromCalories(20.0))
                 .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();

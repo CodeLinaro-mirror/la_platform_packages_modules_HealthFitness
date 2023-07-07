@@ -17,18 +17,11 @@
 package com.android.server.healthconnect.migration;
 
 import static android.health.connect.HealthConnectDataState.MIGRATION_STATE_ALLOWED;
-import static android.health.connect.HealthConnectDataState.MIGRATION_STATE_IDLE;
 import static android.health.connect.HealthConnectDataState.MIGRATION_STATE_IN_PROGRESS;
 
 import static com.android.server.healthconnect.migration.MigrationConstants.COUNT_DEFAULT;
-import static com.android.server.healthconnect.migration.MigrationConstants.COUNT_MIGRATION_STATE_ALLOWED;
-import static com.android.server.healthconnect.migration.MigrationConstants.COUNT_MIGRATION_STATE_IDLE;
-import static com.android.server.healthconnect.migration.MigrationConstants.COUNT_MIGRATION_STATE_IN_PROGRESS;
 import static com.android.server.healthconnect.migration.MigrationConstants.EXTRA_USER_ID;
 import static com.android.server.healthconnect.migration.MigrationConstants.INTERVAL_DEFAULT;
-import static com.android.server.healthconnect.migration.MigrationConstants.INTERVAL_MIGRATION_STATE_ALLOWED;
-import static com.android.server.healthconnect.migration.MigrationConstants.INTERVAL_MIGRATION_STATE_IDLE;
-import static com.android.server.healthconnect.migration.MigrationConstants.INTERVAL_MIGRATION_STATE_IN_PROGRESS;
 
 import android.app.job.JobInfo;
 import android.app.job.JobScheduler;
@@ -39,9 +32,10 @@ import android.os.PersistableBundle;
 import android.util.Slog;
 
 import com.android.internal.annotations.GuardedBy;
+import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.healthconnect.HealthConnectDeviceConfigManager;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -53,17 +47,19 @@ import java.util.UUID;
 public final class MigrationBroadcastScheduler {
 
     private static final String TAG = "MigrationBroadcastScheduler";
+
+    @VisibleForTesting
+    static final String MIGRATION_BROADCAST_NAMESPACE = "HEALTH_CONNECT_MIGRATION_BROADCAST";
+
     private final Object mLock = new Object();
+    private final HealthConnectDeviceConfigManager mHealthConnectDeviceConfigManager =
+            HealthConnectDeviceConfigManager.getInitialisedInstance();
 
     @GuardedBy("mLock")
     private int mUserId;
 
-    @GuardedBy("mLock")
-    private List<Integer> mJobIdArray;
-
     public MigrationBroadcastScheduler(int userId) {
         mUserId = userId;
-        mJobIdArray = new ArrayList<Integer>();
     }
 
     /** Sets userId. Invoked when the user is switched. */
@@ -76,9 +72,12 @@ public final class MigrationBroadcastScheduler {
     /***
      * Cancels all previously scheduled {@link MigrationBroadcastJobService} service jobs.
      * Retrieves the requiredCount and requiredInterval corresponding to the given migration
-     * state and pre-schedules a new set of {@link MigrationBroadcastJobService} service jobs.
+     * state.
+     * If the requiredInterval is greater than or equal to the minimum interval allowed for
+     * periodic jobs, a periodic job is scheduled, else a set of non-periodic jobs are
+     * pre-scheduled.
      */
-    public void prescheduleNewJobs(Context context) {
+    public void scheduleNewJobs(Context context) {
         synchronized (mLock) {
             int migrationState = MigrationStateManager.getInitialisedInstance().getMigrationState();
 
@@ -87,44 +86,55 @@ public final class MigrationBroadcastScheduler {
                 Slog.d(TAG, "Current user: " + mUserId);
             }
 
-            JobScheduler jobScheduler = context.getSystemService(JobScheduler.class);
-            Objects.requireNonNull(jobScheduler);
-            for (int jobId : mJobIdArray) {
-                if (Constants.DEBUG) {
-                    Slog.d(TAG, "Cancelling job : " + jobId);
-                }
-                jobScheduler.cancel(jobId);
-            }
-            mJobIdArray.clear();
+            Objects.requireNonNull(context.getSystemService(JobScheduler.class))
+                    .forNamespace(MIGRATION_BROADCAST_NAMESPACE)
+                    .cancelAll();
 
-            int scheduledCount = 0;
             int requiredCount = getRequiredCount(migrationState);
-            int requiredInterval = getRequiredInterval(migrationState);
+            long requiredInterval = getRequiredInterval(migrationState);
 
-            while (scheduledCount < requiredCount) {
-                try {
-                    createJobLocked(scheduledCount, requiredInterval, context);
-                    scheduledCount += 1;
-                } catch (Exception e) {
-                    Slog.e(TAG, "Exception while creating job : ", e);
-                    return;
+            try {
+                if ((requiredCount > 0) && (requiredInterval >= JobInfo.getMinPeriodMillis())) {
+                    createJobLocked(
+                            /* createPeriodic= */ true,
+                            /* scheduledCount= */ 0,
+                            requiredInterval,
+                            context);
+                } else {
+                    int scheduledCount = 0;
+                    while (scheduledCount < requiredCount) {
+                        createJobLocked(
+                                /* createPeriodic= */ false,
+                                scheduledCount,
+                                requiredInterval,
+                                context);
+                        scheduledCount += 1;
+                    }
                 }
+            } catch (Exception e) {
+                Slog.e(TAG, "Exception while creating job : ", e);
             }
         }
     }
 
     /***
-     * This method creates a new broadcast sending job, to which it passes the count,
-     * migration state, frequency and interval in a PersistableBundle object.
+     * Creates a new {@link MigrationBroadcastJobService} job, to which it passes the user id in a
+     * PersistableBundle object.
+     * If the requiredInterval is greater than the minimum interval allowed for periodic jobs, a
+     * periodic job is created.
      *
+     * @param createPeriodic Indicates whether to create a periodic job
      * @param scheduledCount Number of jobs that have already been scheduled for a particular
-     *                       migration state.
+     *                       migration state
      * @param requiredInterval Time interval between each successive job for that current
-     *                         migration state.
+     *                         migration state
+     * @param context Context
+     *
      * @throws Exception if migration broadcast job scheduling fails.
      */
     @GuardedBy("mLock")
-    private void createJobLocked(int scheduledCount, int requiredInterval, Context context)
+    private void createJobLocked(
+            boolean createPeriodic, int scheduledCount, long requiredInterval, Context context)
             throws Exception {
         ComponentName schedulerServiceComponent =
                 new ComponentName(context, MigrationBroadcastJobService.class);
@@ -132,25 +142,27 @@ public final class MigrationBroadcastScheduler {
         int uuid = UUID.randomUUID().toString().hashCode();
         int jobId = String.valueOf(mUserId + uuid).hashCode();
 
-        int interval = requiredInterval * scheduledCount;
-
         final PersistableBundle extras = new PersistableBundle();
         extras.putInt(EXTRA_USER_ID, mUserId);
 
         JobInfo.Builder builder =
-                new JobInfo.Builder(jobId, schedulerServiceComponent)
-                        .setExtras(extras)
-                        .setMinimumLatency(interval)
-                        .setOverrideDeadline(interval);
+                new JobInfo.Builder(jobId, schedulerServiceComponent).setExtras(extras);
 
-        JobScheduler jobScheduler = context.getSystemService(JobScheduler.class);
-        Objects.requireNonNull(jobScheduler);
+        if (createPeriodic) {
+            builder.setPeriodic(requiredInterval);
+        } else {
+            long interval = requiredInterval * scheduledCount;
+            builder.setMinimumLatency(interval).setOverrideDeadline(interval);
+        }
+
+        JobScheduler jobScheduler =
+                Objects.requireNonNull(context.getSystemService(JobScheduler.class))
+                        .forNamespace(MIGRATION_BROADCAST_NAMESPACE);
         int result = jobScheduler.schedule(builder.build());
         if (result == JobScheduler.RESULT_SUCCESS) {
             if (Constants.DEBUG) {
                 Slog.d(TAG, "Successfully scheduled migration broadcast job");
             }
-            mJobIdArray.add(jobId);
         } else {
             throw new Exception("Failed to schedule migration broadcast job");
         }
@@ -159,32 +171,36 @@ public final class MigrationBroadcastScheduler {
     /**
      * Returns the number of migration broadcast jobs to be scheduled for the given migration state.
      */
-    private static int getRequiredCount(int migrationState) {
+    @VisibleForTesting
+    int getRequiredCount(int migrationState) {
         switch (migrationState) {
-            case MIGRATION_STATE_IDLE:
-                return COUNT_MIGRATION_STATE_IDLE;
             case MIGRATION_STATE_IN_PROGRESS:
-                return COUNT_MIGRATION_STATE_IN_PROGRESS;
+                return mHealthConnectDeviceConfigManager.getMigrationStateInProgressCount();
             case MIGRATION_STATE_ALLOWED:
-                return COUNT_MIGRATION_STATE_ALLOWED;
+                return mHealthConnectDeviceConfigManager.getMigrationStateAllowedCount();
             default:
                 return COUNT_DEFAULT;
         }
     }
 
     /** Returns the interval between each migration broadcast job for the given migration state. */
-    private static int getRequiredInterval(int migrationState) {
-        // TODO(b/268043064): Automatic calculation of the interval using a combination of the
-        // fallback hours and requiredCount for each state
+    @VisibleForTesting
+    long getRequiredInterval(int migrationState) {
         switch (migrationState) {
-            case MIGRATION_STATE_IDLE:
-                return INTERVAL_MIGRATION_STATE_IDLE;
             case MIGRATION_STATE_IN_PROGRESS:
-                return INTERVAL_MIGRATION_STATE_IN_PROGRESS;
+                return calculateRequiredInterval(
+                        mHealthConnectDeviceConfigManager.getInProgressStateTimeoutPeriod(),
+                        getRequiredCount(MIGRATION_STATE_IN_PROGRESS));
             case MIGRATION_STATE_ALLOWED:
-                return INTERVAL_MIGRATION_STATE_ALLOWED;
+                return calculateRequiredInterval(
+                        mHealthConnectDeviceConfigManager.getNonIdleStateTimeoutPeriod(),
+                        getRequiredCount(MIGRATION_STATE_ALLOWED));
             default:
                 return INTERVAL_DEFAULT;
         }
+    }
+
+    private static long calculateRequiredInterval(Duration timeoutPeriod, int maxBroadcastCount) {
+        return timeoutPeriod.toMillis() / maxBroadcastCount;
     }
 }

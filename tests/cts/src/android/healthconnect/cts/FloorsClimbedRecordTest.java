@@ -43,6 +43,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -53,10 +54,18 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @RunWith(AndroidJUnit4.class)
 public class FloorsClimbedRecordTest {
     private static final String TAG = "FloorsClimbedRecordTest";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -85,10 +94,17 @@ public class FloorsClimbedRecordTest {
     }
 
     @Test
+    public void testCreateFloorsClimbedRecord_sameStartEndTime() {
+        Instant startTime = Instant.now();
+        new FloorsClimbedRecord.Builder(new Metadata.Builder().build(), startTime, startTime, 10)
+                .build();
+    }
+
+    @Test
     public void testReadFloorsClimbedRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<FloorsClimbedRecord> request =
                 new ReadRecordsRequestUsingIds.Builder<>(FloorsClimbedRecord.class)
-                        .addId("abc")
+                        .addId(UUID.randomUUID().toString())
                         .build();
         List<FloorsClimbedRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
@@ -194,6 +210,23 @@ public class FloorsClimbedRecordTest {
                                         new DataOrigin.Builder().setPackageName("abc").build())
                                 .build());
         assertThat(newFloorsClimbedRecords.size()).isEqualTo(0);
+    }
+
+    @Test
+    public void testTotalAggregation_oneRecord_returnsItsTotal() throws Exception {
+        List<Record> records = Arrays.asList(getBaseFloorsClimbedRecord(1));
+        AggregateRecordsResponse<Double> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Double>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(Instant.ofEpochMilli(0))
+                                                .setEndTime(Instant.now().plus(1, ChronoUnit.DAYS))
+                                                .build())
+                                .addAggregationType(FLOORS_CLIMBED_TOTAL)
+                                .build(),
+                        records);
+        assertThat(response.get(FLOORS_CLIMBED_TOTAL)).isNotNull();
+        assertThat(response.get(FLOORS_CLIMBED_TOTAL)).isEqualTo(10);
     }
 
     @Test
@@ -319,10 +352,10 @@ public class FloorsClimbedRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -428,13 +461,7 @@ public class FloorsClimbedRecordTest {
                         .addRecordType(FloorsClimbedRecord.class)
                         .build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     private void readFloorsClimbedRecordUsingIds(List<Record> recordList)
@@ -469,6 +496,25 @@ public class FloorsClimbedRecordTest {
                 .build();
     }
 
+    FloorsClimbedRecord getFloorsClimbedRecord_update(
+            Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new FloorsClimbedRecord.Builder(
+                        metadataWithId, Instant.now(), Instant.now().plusMillis(2000), 20)
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
     static FloorsClimbedRecord getBaseFloorsClimbedRecord(int days) {
         return new FloorsClimbedRecord.Builder(
                         new Metadata.Builder().build(),
@@ -496,25 +542,6 @@ public class FloorsClimbedRecordTest {
                         Instant.now(),
                         Instant.now().plusMillis(1000),
                         10)
-                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .build();
-    }
-
-    FloorsClimbedRecord getFloorsClimbedRecord_update(
-            Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-        return new FloorsClimbedRecord.Builder(
-                        metadataWithId, Instant.now(), Instant.now().plusMillis(2000), 20)
                 .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();

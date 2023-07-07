@@ -27,6 +27,10 @@ import android.health.connect.Constants;
 import android.health.connect.HealthConnectManager;
 import android.util.Slog;
 
+import libcore.util.HexEncoding;
+
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -74,6 +78,21 @@ public class MigrationUtils {
     @NonNull
     public static List<String> filterIntent(
             @NonNull Context context, @NonNull List<String> permissionFilteredPackages) {
+        return filterIntent(context, permissionFilteredPackages, PackageManager.MATCH_ALL);
+    }
+
+    /**
+     * Filters and returns the package names of applications which handle intent {@link
+     * android.health.connect.HealthConnectManager#ACTION_SHOW_MIGRATION_INFO}.
+     *
+     * @param permissionFilteredPackages List of app package names holding permission {@link
+     *     android.Manifest.permission#MIGRATE_HEALTH_CONNECT_DATA}
+     * @param flags Additional option flags to modify the data returned.
+     * @return List of filtered app package names which handle the specified intent action
+     */
+    @NonNull
+    public static List<String> filterIntent(
+            @NonNull Context context, @NonNull List<String> permissionFilteredPackages, int flags) {
         if (android.health.connect.Constants.DEBUG) {
             Slog.d(TAG, "Calling filterIntents()");
         }
@@ -93,8 +112,7 @@ public class MigrationUtils {
             ResolveInfo resolveResult =
                     context.getPackageManager()
                             .resolveActivity(
-                                    intentToCheck,
-                                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_ALL));
+                                    intentToCheck, PackageManager.ResolveInfoFlags.of(flags));
 
             if (resolveResult != null) {
                 filteredPackages.add(packageName);
@@ -104,5 +122,31 @@ public class MigrationUtils {
             Slog.d(TAG, "filteredPackages : " + filteredPackages);
         }
         return filteredPackages;
+    }
+
+    /** Computes the SHA256 digest of the input data. */
+    public static String computeSha256DigestBytes(@NonNull byte[] data) {
+        MessageDigest messageDigest;
+        try {
+            messageDigest = MessageDigest.getInstance("SHA256");
+        } catch (NoSuchAlgorithmException e) {
+            return null;
+        }
+        messageDigest.update(data);
+
+        return HexEncoding.encodeToString(messageDigest.digest(), /* uppercase= */ true);
+    }
+
+    /** Checks if the package is stub by checking if its installer source is not set. */
+    public static boolean isPackageStub(Context context, String packageName) {
+        try {
+            return context.getPackageManager()
+                            .getInstallSourceInfo(packageName)
+                            .getInstallingPackageName()
+                    == null;
+        } catch (PackageManager.NameNotFoundException e) {
+            Slog.w(TAG, "Package not found " + packageName);
+        }
+        return false;
     }
 }

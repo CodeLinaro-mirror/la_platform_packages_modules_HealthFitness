@@ -16,8 +16,6 @@
 
 package android.healthconnect.cts;
 
-import static android.Manifest.permission.WRITE_DEVICE_CONFIG;
-
 import static com.google.common.truth.Truth.assertThat;
 
 import android.app.UiAutomation;
@@ -31,14 +29,24 @@ import android.provider.DeviceConfig;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.modules.utils.build.SdkLevel;
+
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.time.Instant;
 import java.util.List;
 
 public class SessionDatatypeDisabledFeatureTest {
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
+
     private final UiAutomation mUiAutomation =
             InstrumentationRegistry.getInstrumentation().getUiAutomation();
 
@@ -110,10 +118,20 @@ public class SessionDatatypeDisabledFeatureTest {
         assertThat(readRecords).isEmpty();
     }
 
-    private void setSessionDatatypesFeatureEnabledFlag(boolean flag) {
-        mUiAutomation.adoptShellPermissionIdentity(WRITE_DEVICE_CONFIG);
+    private void setSessionDatatypesFeatureEnabledFlag(boolean flag) throws InterruptedException {
+        if (SdkLevel.isAtLeastU()) {
+            mUiAutomation.adoptShellPermissionIdentity(
+                    "android.permission.WRITE_ALLOWLISTED_DEVICE_CONFIG");
+        } else {
+            mUiAutomation.adoptShellPermissionIdentity("android.permission.WRITE_DEVICE_CONFIG");
+        }
+
         DeviceConfig.setProperty(
-                "health_connect", "session_types_enable", flag ? "true" : "false", false);
+                DeviceConfig.NAMESPACE_HEALTH_FITNESS,
+                "session_types_enable",
+                flag ? "true" : "false",
+                false);
         mUiAutomation.dropShellPermissionIdentity();
+        Thread.sleep(100);
     }
 }

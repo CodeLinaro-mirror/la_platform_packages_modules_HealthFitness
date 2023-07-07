@@ -43,6 +43,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 
 import java.time.Instant;
@@ -51,6 +52,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 public class SleepSessionRecordTest {
     private static final Instant START_TIME = Instant.ofEpochMilli((long) 1e10);
@@ -59,6 +61,13 @@ public class SleepSessionRecordTest {
     private static final Instant END_TIME = Instant.ofEpochMilli((long) 1e10 + 1000);
     private static final CharSequence NOTES = "felt sleepy";
     private static final CharSequence TITLE = "Afternoon nap";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -347,10 +356,10 @@ public class SleepSessionRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -440,19 +449,7 @@ public class SleepSessionRecordTest {
                         .addRecordType(SleepSessionRecord.class)
                         .build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
-    }
-
-    public static SleepSessionRecord buildSleepSessionMinimal() {
-        return new SleepSessionRecord.Builder(
-                        TestUtils.generateMetadata(), SESSION_START_TIME, SESSION_END_TIME)
-                .build();
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     private void assertRecordsAreEqual(List<Record> records, List<SleepSessionRecord> result) {
@@ -505,5 +502,11 @@ public class SleepSessionRecordTest {
                         new ReadRecordsRequestUsingFilters.Builder<>(SleepSessionRecord.class)
                                 .build());
         assertRecordsAreEqual(records, readRecords);
+    }
+
+    public static SleepSessionRecord buildSleepSessionMinimal() {
+        return new SleepSessionRecord.Builder(
+                        TestUtils.generateMetadata(), SESSION_START_TIME, SESSION_END_TIME)
+                .build();
     }
 }

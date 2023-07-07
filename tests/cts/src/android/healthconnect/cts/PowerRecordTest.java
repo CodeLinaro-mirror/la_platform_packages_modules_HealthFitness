@@ -48,6 +48,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -59,11 +60,19 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
 public class PowerRecordTest {
     private static final String TAG = "PowerRecordTest";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -89,7 +98,9 @@ public class PowerRecordTest {
     @Test
     public void testReadPowerRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<PowerRecord> request =
-                new ReadRecordsRequestUsingIds.Builder<>(PowerRecord.class).addId("abc").build();
+                new ReadRecordsRequestUsingIds.Builder<>(PowerRecord.class)
+                        .addId(UUID.randomUUID().toString())
+                        .build();
         List<PowerRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
     }
@@ -389,10 +400,10 @@ public class PowerRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -479,13 +490,7 @@ public class PowerRecordTest {
         TestUtils.verifyDeleteRecords(
                 new DeleteUsingFiltersRequest.Builder().addRecordType(PowerRecord.class).build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     private void testReadPowerRecordIds() throws InterruptedException {
@@ -525,6 +530,32 @@ public class PowerRecordTest {
         new PowerRecord.PowerRecordSample(Power.fromWatts(100001.0), Instant.now().plusMillis(100));
     }
 
+    PowerRecord getPowerRecord_update(Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+
+        PowerRecord.PowerRecordSample powerRecordSample =
+                new PowerRecord.PowerRecordSample(
+                        Power.fromWatts(8.0), Instant.now().plusMillis(100));
+
+        return new PowerRecord.Builder(
+                        metadataWithId,
+                        Instant.now(),
+                        Instant.now().plusMillis(2000),
+                        List.of(powerRecordSample, powerRecordSample))
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
     private static PowerRecord getBasePowerRecord() {
         PowerRecord.PowerRecordSample powerRecord =
                 new PowerRecord.PowerRecordSample(
@@ -550,7 +581,7 @@ public class PowerRecordTest {
         powerRecords.add(powerRecord);
 
         return new PowerRecord.Builder(
-                        new Metadata.Builder().build(),
+                        new Metadata.Builder().setClientRecordId("PR" + Math.random()).build(),
                         Instant.now(),
                         Instant.now().plusMillis(1000),
                         powerRecords)
@@ -585,32 +616,6 @@ public class PowerRecordTest {
                         Instant.now(),
                         Instant.now().plusMillis(1000),
                         powerRecords)
-                .build();
-    }
-
-    PowerRecord getPowerRecord_update(Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-
-        PowerRecord.PowerRecordSample powerRecordSample =
-                new PowerRecord.PowerRecordSample(
-                        Power.fromWatts(8.0), Instant.now().plusMillis(100));
-
-        return new PowerRecord.Builder(
-                        metadataWithId,
-                        Instant.now(),
-                        Instant.now().plusMillis(2000),
-                        List.of(powerRecordSample, powerRecordSample))
-                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
     }
 }

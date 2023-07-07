@@ -42,6 +42,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -51,11 +52,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
 public class BloodGlucoseRecordTest {
     private static final String TAG = "BloodGlucoseRecordTest";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -87,7 +96,7 @@ public class BloodGlucoseRecordTest {
     public void testReadBloodGlucoseRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<BloodGlucoseRecord> request =
                 new ReadRecordsRequestUsingIds.Builder<>(BloodGlucoseRecord.class)
-                        .addId("abc")
+                        .addId(UUID.randomUUID().toString())
                         .build();
         List<BloodGlucoseRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
@@ -385,10 +394,10 @@ public class BloodGlucoseRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -454,6 +463,18 @@ public class BloodGlucoseRecordTest {
                 .build();
     }
 
+    @Test(expected = IllegalArgumentException.class)
+    public void testCreateBloodGlucoseRecord_invalidMealTypeValue() {
+        new BloodGlucoseRecord.Builder(
+                        new Metadata.Builder().build(),
+                        Instant.now(),
+                        1,
+                        BloodGlucose.fromMillimolesPerLiter(20.0),
+                        1,
+                        5)
+                .build();
+    }
+
     @Test
     public void testInsertAndDeleteRecord_changelogs() throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
@@ -490,13 +511,30 @@ public class BloodGlucoseRecordTest {
                         .addRecordType(BloodGlucoseRecord.class)
                         .build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
+        assertThat(response.getDeletedLogs()).isEmpty();
+    }
+
+    BloodGlucoseRecord getBloodGlucoseRecord_update(
+            Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new BloodGlucoseRecord.Builder(
+                        metadataWithId,
+                        Instant.now(),
+                        2,
+                        BloodGlucose.fromMillimolesPerLiter(20.0),
+                        2,
+                        2)
+                .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
     }
 
     private static BloodGlucoseRecord getBaseBloodGlucoseRecord() {
@@ -531,29 +569,6 @@ public class BloodGlucoseRecordTest {
                         BloodGlucose.fromMillimolesPerLiter(10.0),
                         1,
                         1)
-                .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .build();
-    }
-
-    BloodGlucoseRecord getBloodGlucoseRecord_update(
-            Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-        return new BloodGlucoseRecord.Builder(
-                        metadataWithId,
-                        Instant.now(),
-                        2,
-                        BloodGlucose.fromMillimolesPerLiter(20.0),
-                        2,
-                        2)
                 .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
     }

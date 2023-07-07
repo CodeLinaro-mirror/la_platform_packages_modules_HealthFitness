@@ -21,10 +21,12 @@ import static android.health.connect.datatypes.BasalMetabolicRateRecord.BASAL_CA
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
+import android.health.connect.AggregateRecordsGroupedByDurationResponse;
 import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
 import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.HealthConnectException;
+import android.health.connect.LocalTimeRangeFilter;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsRequestUsingIds;
 import android.health.connect.RecordIdFilter;
@@ -47,10 +49,13 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -58,11 +63,19 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
 public class BasalMetabolicRateRecordTest {
     private static final String TAG = "BasalMetabolicRateRecordTest";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -97,7 +110,7 @@ public class BasalMetabolicRateRecordTest {
     public void testReadBasalMetabolicRateRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<BasalMetabolicRateRecord> request =
                 new ReadRecordsRequestUsingIds.Builder<>(BasalMetabolicRateRecord.class)
-                        .addId("abc")
+                        .addId(UUID.randomUUID().toString())
                         .build();
         List<BasalMetabolicRateRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
@@ -151,7 +164,7 @@ public class BasalMetabolicRateRecordTest {
             throws InterruptedException {
         TimeInstantRangeFilter filter =
                 new TimeInstantRangeFilter.Builder()
-                        .setStartTime(Instant.now())
+                        .setStartTime(Instant.now().minus(1, ChronoUnit.DAYS))
                         .setEndTime(Instant.now().plusMillis(3000))
                         .build();
         BasalMetabolicRateRecord testRecord = getCompleteBasalMetabolicRateRecord();
@@ -223,7 +236,7 @@ public class BasalMetabolicRateRecordTest {
     public void testDeleteBasalMetabolicRateRecord_time_filters() throws InterruptedException {
         TimeInstantRangeFilter timeRangeFilter =
                 new TimeInstantRangeFilter.Builder()
-                        .setStartTime(Instant.now())
+                        .setStartTime(Instant.now().minus(1, ChronoUnit.DAYS))
                         .setEndTime(Instant.now().plusMillis(1000))
                         .build();
         String id = TestUtils.insertRecordAndGetId(getCompleteBasalMetabolicRateRecord());
@@ -296,7 +309,7 @@ public class BasalMetabolicRateRecordTest {
     public void testDeleteBasalMetabolicRateRecord_time_range() throws InterruptedException {
         TimeInstantRangeFilter timeRangeFilter =
                 new TimeInstantRangeFilter.Builder()
-                        .setStartTime(Instant.now())
+                        .setStartTime(Instant.now().minus(1, ChronoUnit.DAYS))
                         .setEndTime(Instant.now().plusMillis(1000))
                         .build();
         String id = TestUtils.insertRecordAndGetId(getCompleteBasalMetabolicRateRecord());
@@ -304,27 +317,275 @@ public class BasalMetabolicRateRecordTest {
         TestUtils.assertRecordNotFound(id, BasalMetabolicRateRecord.class);
     }
 
+    static BasalMetabolicRateRecord getBasalMetabolicRateRecord(double power, Instant time) {
+        return new BasalMetabolicRateRecord.Builder(
+                        new Metadata.Builder().build(), time, Power.fromWatts(power))
+                .build();
+    }
+
+    static BasalMetabolicRateRecord getBasalMetabolicRateRecord(
+            double power, Instant time, ZoneOffset offset) {
+        return new BasalMetabolicRateRecord.Builder(
+                        new Metadata.Builder().build(), time, Power.fromWatts(power))
+                .setZoneOffset(offset)
+                .build();
+    }
+
     @Test
-    public void testAggregation_BasalCaloriesBurntTotal() throws Exception {
-        List<Record> records =
-                Arrays.asList(getBasalMetabolicRateRecord(25.5), getBasalMetabolicRateRecord(71.5));
-        AggregateRecordsResponse<Energy> oldResponse =
+    public void testAggregation_BasalCaloriesBurntTotal_noRecord() throws Exception {
+        AggregateRecordsResponse<Energy> response =
                 TestUtils.getAggregateResponse(
                         new AggregateRecordsRequest.Builder<Energy>(
                                         new TimeInstantRangeFilter.Builder()
-                                                .setStartTime(Instant.ofEpochMilli(0))
-                                                .setEndTime(Instant.now().plus(3, ChronoUnit.DAYS))
+                                                .setStartTime(
+                                                        Instant.now().minus(2, ChronoUnit.DAYS))
+                                                .setEndTime(Instant.now().minus(1, ChronoUnit.DAYS))
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        null);
+
+        assertThat(response.get(BASAL_CALORIES_TOTAL)).isNotNull();
+        Energy energy = response.get(BASAL_CALORIES_TOTAL);
+        assertThat(energy.getInCalories()).isWithin(1).of(1564500);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_lbm() throws Exception {
+        List<Record> records =
+                List.of(LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(Instant.now(), 50000));
+        AggregateRecordsResponse<Energy> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(
+                                                        Instant.now().minus(2, ChronoUnit.DAYS))
+                                                .setEndTime(Instant.now().minus(1, ChronoUnit.DAYS))
                                                 .build())
                                 .addAggregationType(BASAL_CALORIES_TOTAL)
                                 .build(),
                         records);
-        List<Record> recordNew = Arrays.asList(getBasalMetabolicRateRecord(45.5));
+        assertThat(response.get(BASAL_CALORIES_TOTAL)).isNotNull();
+        Energy energy = response.get(BASAL_CALORIES_TOTAL);
+        assertThat(energy.getInCalories()).isWithin(1).of(1564500);
+
+        records =
+                List.of(
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(
+                                Instant.now().minus(2, ChronoUnit.DAYS), 50000));
+        response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(
+                                                        Instant.now().minus(2, ChronoUnit.DAYS))
+                                                .setEndTime(Instant.now().minus(1, ChronoUnit.DAYS))
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        records);
+
+        assertThat(response.get(BASAL_CALORIES_TOTAL)).isNotNull();
+        energy = response.get(BASAL_CALORIES_TOTAL);
+        assertThat(energy.getInCalories()).isWithin(1).of(1450000);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_lbm_group() throws Exception {
+        Instant now = Instant.now();
+        List<Record> records =
+                List.of(
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(now, 50000),
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(
+                                now.minus(1, ChronoUnit.DAYS), 40000),
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(
+                                now.minus(2, ChronoUnit.DAYS), 30000),
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(
+                                now.minus(3, ChronoUnit.DAYS), 20000));
+        TestUtils.insertRecords(records);
+        List<AggregateRecordsGroupedByDurationResponse<Energy>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        Duration.ofDays(1));
+        assertThat(responses).isNotNull();
+        assertThat(responses.get(0).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(802000);
+        assertThat(responses.get(1).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1018000);
+        assertThat(responses.get(2).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1234000);
+
+        AggregateRecordsResponse<Energy> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        null);
+        assertThat(response).isNotNull();
+        assertThat(response.get(BASAL_CALORIES_TOTAL).getInCalories()).isWithin(1).of(3054000);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_groupByDuration_lbmDerived()
+            throws Exception {
+        Instant now = Instant.now();
+        List<Record> records =
+                List.of(
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(now, 50000),
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(
+                                now.minus(1, ChronoUnit.DAYS), 40000),
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(
+                                now.minus(2, ChronoUnit.DAYS), 30000),
+                        LeanBodyMassRecordTest.getBaseLeanBodyMassRecord(
+                                now.minus(3, ChronoUnit.DAYS), 20000));
+        TestUtils.insertRecords(records);
+        List<AggregateRecordsGroupedByDurationResponse<Energy>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        Duration.ofDays(1));
+        assertThat(responses).isNotNull();
+        assertThat(responses.get(0).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(802000);
+        assertThat(responses.get(1).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1018000);
+        assertThat(responses.get(2).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1234000);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_profile_group() throws Exception {
+        Instant now = Instant.now();
+        List<Record> records =
+                List.of(
+                        HeightRecordTest.getBaseHeightRecord(now, 1.8),
+                        WeightRecordTest.getBaseWeightRecord(now, 50000),
+                        HeightRecordTest.getBaseHeightRecord(now.minus(1, ChronoUnit.DAYS), 1.7),
+                        WeightRecordTest.getBaseWeightRecord(now.minus(1, ChronoUnit.DAYS), 40000),
+                        HeightRecordTest.getBaseHeightRecord(now.minus(2, ChronoUnit.DAYS), 1.6),
+                        WeightRecordTest.getBaseWeightRecord(now.minus(2, ChronoUnit.DAYS), 30000),
+                        HeightRecordTest.getBaseHeightRecord(now.minus(3, ChronoUnit.DAYS), 1.5),
+                        WeightRecordTest.getBaseWeightRecord(now.minus(3, ChronoUnit.DAYS), 20000));
+        TestUtils.insertRecords(records);
+        List<AggregateRecordsGroupedByDurationResponse<Energy>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        Duration.ofDays(1));
+        assertThat(responses).isNotNull();
+        assertThat(responses.get(0).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(909500);
+        assertThat(responses.get(1).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1072000);
+        assertThat(responses.get(2).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1234500);
+
+        AggregateRecordsResponse<Energy> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        null);
+        assertThat(response).isNotNull();
+        assertThat(response.get(BASAL_CALORIES_TOTAL).getInCalories()).isWithin(1).of(3216000);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_groupByDuration_profileDerived()
+            throws Exception {
+        Instant now = Instant.now();
+        List<Record> records =
+                List.of(
+                        HeightRecordTest.getBaseHeightRecord(now, 1.8),
+                        WeightRecordTest.getBaseWeightRecord(now, 50000),
+                        HeightRecordTest.getBaseHeightRecord(now.minus(1, ChronoUnit.DAYS), 1.7),
+                        WeightRecordTest.getBaseWeightRecord(now.minus(1, ChronoUnit.DAYS), 40000),
+                        HeightRecordTest.getBaseHeightRecord(now.minus(2, ChronoUnit.DAYS), 1.6),
+                        WeightRecordTest.getBaseWeightRecord(now.minus(2, ChronoUnit.DAYS), 30000),
+                        HeightRecordTest.getBaseHeightRecord(now.minus(3, ChronoUnit.DAYS), 1.5),
+                        WeightRecordTest.getBaseWeightRecord(now.minus(3, ChronoUnit.DAYS), 20000));
+        TestUtils.insertRecords(records);
+        List<AggregateRecordsGroupedByDurationResponse<Energy>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        Duration.ofDays(1));
+        assertThat(responses).isNotNull();
+        assertThat(responses.get(0).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(909500);
+        assertThat(responses.get(1).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1072000);
+        assertThat(responses.get(2).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(1234500);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal() throws Exception {
+        List<Record> records =
+                Arrays.asList(
+                        getBasalMetabolicRateRecord(30.0, Instant.now().minus(3, ChronoUnit.DAYS)),
+                        getBasalMetabolicRateRecord(75.0, Instant.now().minus(2, ChronoUnit.DAYS)));
+        AggregateRecordsResponse<Energy> oldResponse =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(
+                                                        Instant.now().minus(10, ChronoUnit.DAYS))
+                                                .setEndTime(Instant.now().minus(1, ChronoUnit.DAYS))
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        records);
+        List<Record> recordNew =
+                List.of(getBasalMetabolicRateRecord(46, Instant.now().minus(1, ChronoUnit.DAYS)));
         AggregateRecordsResponse<Energy> newResponse =
                 TestUtils.getAggregateResponse(
                         new AggregateRecordsRequest.Builder<Energy>(
                                         new TimeInstantRangeFilter.Builder()
-                                                .setStartTime(Instant.ofEpochMilli(0))
-                                                .setEndTime(Instant.now().plus(3, ChronoUnit.DAYS))
+                                                .setStartTime(
+                                                        Instant.now().minus(10, ChronoUnit.DAYS))
+                                                .setEndTime(Instant.now())
                                                 .build())
                                 .addAggregationType(BASAL_CALORIES_TOTAL)
                                 .build(),
@@ -332,7 +593,11 @@ public class BasalMetabolicRateRecordTest {
         assertThat(newResponse.get(BASAL_CALORIES_TOTAL)).isNotNull();
         Energy newEnergy = newResponse.get(BASAL_CALORIES_TOTAL);
         Energy oldEnergy = oldResponse.get(BASAL_CALORIES_TOTAL);
-        assertThat(newEnergy.getInCalories() - oldEnergy.getInCalories()).isEqualTo(45.5);
+        assertThat(oldEnergy.getInCalories() / 1000).isWithin(1).of(13118);
+        assertThat(newEnergy.getInCalories() / 1000).isGreaterThan(13118);
+        assertThat((double) Math.round(newEnergy.getInCalories() - oldEnergy.getInCalories()))
+                .isWithin(1)
+                .of(949440);
         Set<DataOrigin> newDataOrigin = newResponse.getDataOrigins(BASAL_CALORIES_TOTAL);
         for (DataOrigin itr : newDataOrigin) {
             assertThat(itr.getPackageName()).isEqualTo("android.healthconnect.cts");
@@ -341,6 +606,147 @@ public class BasalMetabolicRateRecordTest {
         for (DataOrigin itr : oldDataOrigin) {
             assertThat(itr.getPackageName()).isEqualTo("android.healthconnect.cts");
         }
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_groupDuration() throws Exception {
+        Instant now = Instant.now();
+        List<Record> records =
+                List.of(
+                        getBasalMetabolicRateRecord(50.0, now),
+                        getBasalMetabolicRateRecord(40.0, now.minus(1, ChronoUnit.DAYS)),
+                        getBasalMetabolicRateRecord(30.0, now.minus(2, ChronoUnit.DAYS)),
+                        getBasalMetabolicRateRecord(20.0, now.minus(3, ChronoUnit.DAYS)));
+        TestUtils.insertRecords(records);
+        List<AggregateRecordsGroupedByDurationResponse<Energy>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        Duration.ofDays(1));
+        assertThat(responses).isNotNull();
+        assertThat(responses.get(0).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(412800);
+        assertThat(responses.get(1).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(619200);
+        assertThat(responses.get(2).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(825600);
+        AggregateRecordsResponse<Energy> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        null);
+        assertThat(response).isNotNull();
+        assertThat(response.get(BASAL_CALORIES_TOTAL).getInCalories()).isWithin(1).of(1857600);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_groupDurationLocalFilter()
+            throws Exception {
+        Instant now = Instant.now();
+        ZoneOffset offset = ZoneOffset.MIN;
+        LocalDateTime nowLocal = LocalDateTime.ofInstant(now, offset);
+
+        List<Record> records =
+                List.of(
+                        getBasalMetabolicRateRecord(50.0, now, offset),
+                        getBasalMetabolicRateRecord(40.0, now.minus(1, ChronoUnit.DAYS), offset),
+                        getBasalMetabolicRateRecord(30.0, now.minus(2, ChronoUnit.DAYS), offset),
+                        getBasalMetabolicRateRecord(20.0, now.minus(3, ChronoUnit.DAYS), offset));
+        var request =
+                new AggregateRecordsRequest.Builder<Energy>(
+                                new LocalTimeRangeFilter.Builder()
+                                        .setStartTime(nowLocal.minusDays(3))
+                                        .setEndTime(nowLocal)
+                                        .build())
+                        .addAggregationType(BASAL_CALORIES_TOTAL)
+                        .build();
+
+        TestUtils.insertRecords(records);
+        List<AggregateRecordsGroupedByDurationResponse<Energy>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(request, Duration.ofDays(1));
+        assertThat(responses).isNotNull();
+        assertThat(responses.get(0).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(412800);
+        assertThat(responses.get(1).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(619200);
+        assertThat(responses.get(2).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(825600);
+
+        AggregateRecordsResponse<Energy> response = TestUtils.getAggregateResponse(request, null);
+        assertThat(response).isNotNull();
+        assertThat(response.get(BASAL_CALORIES_TOTAL).getInCalories()).isWithin(1).of(1857600);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_group() throws Exception {
+        Instant now = Instant.now();
+        List<Record> records =
+                List.of(
+                        getBasalMetabolicRateRecord(50.0, now),
+                        getBasalMetabolicRateRecord(40.0, now.minus(1, ChronoUnit.DAYS)),
+                        getBasalMetabolicRateRecord(30.0, now.minus(2, ChronoUnit.DAYS)),
+                        getBasalMetabolicRateRecord(20.0, now.minus(3, ChronoUnit.DAYS)));
+        TestUtils.insertRecords(records);
+        List<AggregateRecordsGroupedByDurationResponse<Energy>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(now.minus(3, ChronoUnit.DAYS))
+                                                .setEndTime(now)
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        Duration.ofDays(1));
+        assertThat(responses).isNotNull();
+        assertThat(responses.get(0).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(412800);
+        assertThat(responses.get(1).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(619200);
+        assertThat(responses.get(2).get(BASAL_CALORIES_TOTAL).getInCalories())
+                .isWithin(1)
+                .of(825600);
+    }
+
+    @Test
+    public void testAggregation_BasalCaloriesBurntTotal_profile() throws Exception {
+        List<Record> records =
+                List.of(
+                        HeightRecordTest.getBaseHeightRecord(
+                                Instant.now().minus(2, ChronoUnit.DAYS), 1.8),
+                        WeightRecordTest.getBaseWeightRecord(
+                                Instant.now().minus(2, ChronoUnit.DAYS), 50000));
+        AggregateRecordsResponse<Energy> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Energy>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(
+                                                        Instant.now().minus(2, ChronoUnit.DAYS))
+                                                .setEndTime(Instant.now().minus(1, ChronoUnit.DAYS))
+                                                .build())
+                                .addAggregationType(BASAL_CALORIES_TOTAL)
+                                .build(),
+                        records);
+        assertThat(response.get(BASAL_CALORIES_TOTAL)).isNotNull();
+        Energy energy = response.get(BASAL_CALORIES_TOTAL);
+        assertThat(energy.getInCalories()).isWithin(1).of(1397000);
     }
 
     @Test
@@ -419,10 +825,10 @@ public class BasalMetabolicRateRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -515,13 +921,7 @@ public class BasalMetabolicRateRecordTest {
                         .addRecordType(BasalMetabolicRateRecord.class)
                         .build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     private void readBasalMetabolicRateRecordUsingClientId(List<Record> insertedRecord)
@@ -558,15 +958,29 @@ public class BasalMetabolicRateRecordTest {
                 .build();
     }
 
-    static BasalMetabolicRateRecord getBaseBasalMetabolicRateRecord() {
+    BasalMetabolicRateRecord getBasalMetabolicRateRecord_update(
+            Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
         return new BasalMetabolicRateRecord.Builder(
-                        new Metadata.Builder().build(), Instant.now(), Power.fromWatts(100.0))
+                        metadataWithId, Instant.now(), Power.fromWatts(200.0))
+                .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
     }
 
-    static BasalMetabolicRateRecord getBasalMetabolicRateRecord(double power) {
+    static BasalMetabolicRateRecord getBaseBasalMetabolicRateRecord() {
         return new BasalMetabolicRateRecord.Builder(
-                        new Metadata.Builder().build(), Instant.now(), Power.fromWatts(power))
+                        new Metadata.Builder().build(),
+                        Instant.now().minus(1, ChronoUnit.DAYS),
+                        Power.fromWatts(100.0))
                 .build();
     }
 
@@ -585,25 +999,9 @@ public class BasalMetabolicRateRecordTest {
         testMetadataBuilder.setRecordingMethod(Metadata.RECORDING_METHOD_ACTIVELY_RECORDED);
 
         return new BasalMetabolicRateRecord.Builder(
-                        testMetadataBuilder.build(), Instant.now(), Power.fromWatts(100.0))
-                .build();
-    }
-
-    BasalMetabolicRateRecord getBasalMetabolicRateRecord_update(
-            Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-        return new BasalMetabolicRateRecord.Builder(
-                        metadataWithId, Instant.now(), Power.fromWatts(200.0))
-                .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                        testMetadataBuilder.build(),
+                        Instant.now().minus(1, ChronoUnit.DAYS),
+                        Power.fromWatts(100.0))
                 .build();
     }
 }

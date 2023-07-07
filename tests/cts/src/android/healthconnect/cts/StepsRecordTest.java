@@ -16,8 +16,10 @@
 
 package android.healthconnect.cts;
 
+import static android.health.connect.HealthConnectException.ERROR_INVALID_ARGUMENT;
 import static android.health.connect.datatypes.Metadata.RECORDING_METHOD_ACTIVELY_RECORDED;
 import static android.health.connect.datatypes.StepsRecord.STEPS_COUNT_TOTAL;
+import static android.healthconnect.cts.TestUtils.isHardwareAutomotive;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -28,6 +30,7 @@ import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
 import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.HealthConnectException;
+import android.health.connect.LocalTimeRangeFilter;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsRequestUsingIds;
 import android.health.connect.RecordIdFilter;
@@ -49,11 +52,14 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Assume;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.Period;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -62,11 +68,19 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
 public class StepsRecordTest {
     private static final String TAG = "StepsRecordTest";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -86,6 +100,26 @@ public class StepsRecordTest {
     }
 
     @Test
+    public void testUpdateStepsRecordToDuplicate() throws InterruptedException {
+        List<Record> records = List.of(getBaseStepsRecord(), getStepsRecord_minusDays(1));
+        records = TestUtils.insertRecords(records);
+
+        try {
+            TestUtils.updateRecords(
+                    Collections.singletonList(
+                            getStepsRecordDuplicateEntry(
+                                    (StepsRecord) records.get(1), (StepsRecord) records.get(0))));
+            Assert.fail();
+        } catch (HealthConnectException healthConnectException) {
+            assertThat(healthConnectException.getErrorCode()).isEqualTo(ERROR_INVALID_ARGUMENT);
+            assertThat(healthConnectException.getMessage())
+                    .contains(records.get(0).getMetadata().getId());
+            assertThat(healthConnectException.getMessage())
+                    .contains(records.get(1).getMetadata().getId());
+        }
+    }
+
+    @Test
     public void testReadStepsRecord_usingIds() throws InterruptedException {
         List<Record> recordList = Arrays.asList(getCompleteStepsRecord(), getCompleteStepsRecord());
         List<Record> insertedRecords = TestUtils.insertRecords(recordList);
@@ -95,7 +129,9 @@ public class StepsRecordTest {
     @Test
     public void testReadStepsRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<StepsRecord> request =
-                new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class).addId("abc").build();
+                new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class)
+                        .addId(UUID.randomUUID().toString())
+                        .build();
         assertThat(request.getRecordType()).isEqualTo(StepsRecord.class);
         assertThat(request.getRecordIdFilters()).isNotNull();
         List<StepsRecord> result = TestUtils.readRecords(request);
@@ -155,6 +191,17 @@ public class StepsRecordTest {
         assertThat(newStepsRecords.get(newStepsRecords.size() - 1).equals(testRecord)).isTrue();
     }
 
+    static StepsRecord getBaseStepsRecord(Instant time, ZoneOffset zoneOffset, int value) {
+        return new StepsRecord.Builder(
+                        new Metadata.Builder().build(),
+                        time,
+                        time.plus(1, ChronoUnit.SECONDS),
+                        value)
+                .setStartZoneOffset(zoneOffset)
+                .setEndZoneOffset(zoneOffset)
+                .build();
+    }
+
     @Test
     public void testReadStepsRecordUsingFilters_dataFilter_correct() throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
@@ -206,6 +253,48 @@ public class StepsRecordTest {
                                 .setPageSize(1)
                                 .build());
         assertThat(newStepsRecords.first.size()).isEqualTo(1);
+    }
+
+    @Test
+    public void testReadStepsRecordUsingFilters_timeFilterLocal() throws InterruptedException {
+        LocalDateTime recordTime = LocalDateTime.now(ZoneOffset.MIN);
+        LocalTimeRangeFilter filter =
+                new LocalTimeRangeFilter.Builder()
+                        .setStartTime(recordTime.minus(1, ChronoUnit.SECONDS))
+                        .setEndTime(recordTime.plus(1, ChronoUnit.SECONDS))
+                        .build();
+        StepsRecord testRecord =
+                getBaseStepsRecord(recordTime.toInstant(ZoneOffset.MIN), ZoneOffset.MIN, 50);
+        TestUtils.insertRecords(Collections.singletonList(testRecord));
+        List<StepsRecord> newStepsRecords =
+                TestUtils.readRecords(
+                        new ReadRecordsRequestUsingFilters.Builder<>(StepsRecord.class)
+                                .setTimeRangeFilter(filter)
+                                .build());
+        assertThat(newStepsRecords.size()).isEqualTo(1);
+        StepsRecord stepsRecord = newStepsRecords.get(newStepsRecords.size() - 1);
+        assertThat(stepsRecord.getCount()).isEqualTo(50);
+        assertThat(stepsRecord.getStartZoneOffset()).isEqualTo(ZoneOffset.MIN);
+        assertThat(stepsRecord.getEndZoneOffset()).isEqualTo(ZoneOffset.MIN);
+
+        TimeInstantRangeFilter timeInstantRangeFilter =
+                new TimeInstantRangeFilter.Builder()
+                        .setStartTime(
+                                recordTime.minus(1, ChronoUnit.SECONDS).toInstant(ZoneOffset.MIN))
+                        .setEndTime(
+                                recordTime.plus(1, ChronoUnit.SECONDS).toInstant(ZoneOffset.MIN))
+                        .build();
+
+        newStepsRecords =
+                TestUtils.readRecords(
+                        new ReadRecordsRequestUsingFilters.Builder<>(StepsRecord.class)
+                                .setTimeRangeFilter(timeInstantRangeFilter)
+                                .build());
+        stepsRecord = newStepsRecords.get(newStepsRecords.size() - 1);
+        assertThat(newStepsRecords.size()).isEqualTo(1);
+        assertThat(stepsRecord.getCount()).isEqualTo(50);
+        assertThat(stepsRecord.getStartZoneOffset()).isEqualTo(ZoneOffset.MIN);
+        assertThat(stepsRecord.getEndZoneOffset()).isEqualTo(ZoneOffset.MIN);
     }
 
     @Test
@@ -357,6 +446,7 @@ public class StepsRecordTest {
 
     @Test
     public void testReadStepsRecord_beforePermissionGrant() throws InterruptedException {
+        Assume.assumeFalse(isHardwareAutomotive());
         List<Record> recordList =
                 Arrays.asList(
                         getStepsRecord_minusDays(45),
@@ -390,6 +480,83 @@ public class StepsRecordTest {
                         .setTimeRangeFilter(timeRangeFilter)
                         .build());
         TestUtils.assertRecordNotFound(id, StepsRecord.class);
+    }
+
+    @Test
+    public void testReadStepsRecordUsingFiltersLocal_withPageSize() throws InterruptedException {
+        LocalDateTime recordTime = LocalDateTime.now(ZoneOffset.MIN).minus(10, ChronoUnit.SECONDS);
+        LocalTimeRangeFilter filter =
+                new LocalTimeRangeFilter.Builder()
+                        .setStartTime(recordTime.minus(2, ChronoUnit.SECONDS))
+                        .setEndTime(recordTime.plus(2, ChronoUnit.SECONDS))
+                        .build();
+        List<Record> testRecord =
+                List.of(
+                        getBaseStepsRecord(
+                                recordTime.plus(1, ChronoUnit.SECONDS).toInstant(ZoneOffset.MIN),
+                                ZoneOffset.MIN,
+                                20),
+                        getBaseStepsRecord(
+                                recordTime.toInstant(ZoneOffset.MIN), ZoneOffset.MIN, 50),
+                        getBaseStepsRecord(
+                                recordTime.minus(1, ChronoUnit.SECONDS).toInstant(ZoneOffset.MIN),
+                                ZoneOffset.MIN,
+                                70));
+        TestUtils.insertRecords(testRecord);
+        Pair<List<StepsRecord>, Long> newStepsRecords =
+                TestUtils.readRecordsWithPagination(
+                        new ReadRecordsRequestUsingFilters.Builder<>(StepsRecord.class)
+                                .setTimeRangeFilter(filter)
+                                .setPageSize(1)
+                                .build());
+        assertThat(newStepsRecords.first.size()).isEqualTo(1);
+        assertThat(newStepsRecords.first.get(0).getCount()).isEqualTo(70);
+        newStepsRecords =
+                TestUtils.readRecordsWithPagination(
+                        new ReadRecordsRequestUsingFilters.Builder<>(StepsRecord.class)
+                                .setTimeRangeFilter(filter)
+                                .setPageSize(1)
+                                .setPageToken(newStepsRecords.second)
+                                .build());
+        assertThat(newStepsRecords.first.size()).isEqualTo(1);
+        assertThat(newStepsRecords.first.get(0).getCount()).isEqualTo(50);
+        newStepsRecords =
+                TestUtils.readRecordsWithPagination(
+                        new ReadRecordsRequestUsingFilters.Builder<>(StepsRecord.class)
+                                .setTimeRangeFilter(filter)
+                                .setPageSize(1)
+                                .setPageToken(newStepsRecords.second)
+                                .build());
+        assertThat(newStepsRecords.first.size()).isEqualTo(1);
+        assertThat(newStepsRecords.first.get(0).getCount()).isEqualTo(20);
+        assertThat(newStepsRecords.second).isEqualTo(-1);
+    }
+
+    @Test
+    public void testDeleteStepsRecord_time_filters_local() throws InterruptedException {
+        LocalDateTime recordTime = LocalDateTime.now(ZoneOffset.MIN);
+        LocalTimeRangeFilter timeRangeFilter =
+                new LocalTimeRangeFilter.Builder()
+                        .setStartTime(recordTime.minus(1, ChronoUnit.SECONDS))
+                        .setEndTime(recordTime.plus(2, ChronoUnit.SECONDS))
+                        .build();
+        String id1 =
+                TestUtils.insertRecordAndGetId(
+                        getBaseStepsRecord(
+                                recordTime.toInstant(ZoneOffset.MIN), ZoneOffset.MIN, 50));
+        String id2 =
+                TestUtils.insertRecordAndGetId(
+                        getBaseStepsRecord(
+                                recordTime.toInstant(ZoneOffset.MAX), ZoneOffset.MAX, 50));
+        TestUtils.assertRecordFound(id1, StepsRecord.class);
+        TestUtils.assertRecordFound(id2, StepsRecord.class);
+        TestUtils.verifyDeleteRecords(
+                new DeleteUsingFiltersRequest.Builder()
+                        .addRecordType(StepsRecord.class)
+                        .setTimeRangeFilter(timeRangeFilter)
+                        .build());
+        TestUtils.assertRecordNotFound(id1, StepsRecord.class);
+        TestUtils.assertRecordNotFound(id2, StepsRecord.class);
     }
 
     @Test
@@ -438,10 +605,37 @@ public class StepsRecordTest {
         for (Record record : insertedRecord) {
             recordIds.add(RecordIdFilter.fromId(record.getClass(), record.getMetadata().getId()));
         }
+        for (RecordIdFilter recordIdFilter : recordIds) {
+            assertThat(recordIdFilter.getClientRecordId()).isNull();
+            assertThat(recordIdFilter.getId()).isNotNull();
+            assertThat(recordIdFilter.getRecordType()).isEqualTo(StepsRecord.class);
+        }
 
         TestUtils.verifyDeleteRecords(recordIds);
         for (Record record : records) {
             TestUtils.assertRecordNotFound(record.getMetadata().getId(), record.getClass());
+        }
+    }
+
+    @Test
+    public void testDeleteStepsRecord_usingInvalidClientIds() throws InterruptedException {
+        List<Record> records = List.of(getBaseStepsRecord(), getCompleteStepsRecord());
+        List<Record> insertedRecord = TestUtils.insertRecords(records);
+        List<RecordIdFilter> recordIds = new ArrayList<>(records.size());
+        for (Record record : insertedRecord) {
+            recordIds.add(
+                    RecordIdFilter.fromClientRecordId(
+                            record.getClass(), record.getMetadata().getId()));
+        }
+        for (RecordIdFilter recordIdFilter : recordIds) {
+            assertThat(recordIdFilter.getClientRecordId()).isNotNull();
+            assertThat(recordIdFilter.getId()).isNull();
+            assertThat(recordIdFilter.getRecordType()).isEqualTo(StepsRecord.class);
+        }
+
+        TestUtils.verifyDeleteRecords(recordIds);
+        for (Record record : records) {
+            TestUtils.assertRecordFound(record.getMetadata().getId(), record.getClass());
         }
     }
 
@@ -493,20 +687,6 @@ public class StepsRecordTest {
         List<StepsRecord> result = TestUtils.readRecords(readRequest);
         assertThat(result.size()).isEqualTo(insertedRecord.size());
         assertThat(result).containsExactlyElementsIn(insertedRecord);
-    }
-
-    private void readStepsRecordUsingIds(List<Record> recordList) throws InterruptedException {
-        ReadRecordsRequestUsingIds.Builder<StepsRecord> request =
-                new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class);
-        for (Record record : recordList) {
-            request.addId(record.getMetadata().getId());
-        }
-        ReadRecordsRequestUsingIds requestUsingIds = request.build();
-        assertThat(requestUsingIds.getRecordType()).isEqualTo(StepsRecord.class);
-        assertThat(requestUsingIds.getRecordIdFilters()).isNotNull();
-        List<StepsRecord> result = TestUtils.readRecords(requestUsingIds);
-        assertThat(result).hasSize(recordList.size());
-        assertThat(result).containsExactlyElementsIn(recordList);
     }
 
     @Test
@@ -567,18 +747,69 @@ public class StepsRecordTest {
     }
 
     @Test
-    public void testStepsCountAggregation_groupBy_Period() throws Exception {
-        Instant start = Instant.now().minus(10, ChronoUnit.DAYS);
-        Instant end = start.plus(10, ChronoUnit.DAYS);
+    public void testInsertWithClientVersion() throws InterruptedException {
+        List<Record> records = List.of(getStepsRecordWithClientVersion(10, 1, "testId"));
+        final String id = TestUtils.insertRecords(records).get(0).getMetadata().getId();
+        ReadRecordsRequestUsingIds<StepsRecord> request =
+                new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class)
+                        .addClientRecordId("testId")
+                        .build();
+        StepsRecord stepsRecord = TestUtils.readRecords(request).get(0);
+        assertThat(stepsRecord.getCount()).isEqualTo(10);
+        records = List.of(getStepsRecordWithClientVersion(20, 2, "testId"));
+        TestUtils.insertRecords(records);
+
+        stepsRecord = TestUtils.readRecords(request).get(0);
+        assertThat(stepsRecord.getMetadata().getId()).isEqualTo(id);
+        assertThat(stepsRecord.getCount()).isEqualTo(20);
+        records = List.of(getStepsRecordWithClientVersion(30, 1, "testId"));
+        TestUtils.insertRecords(records);
+        stepsRecord = TestUtils.readRecords(request).get(0);
+        assertThat(stepsRecord.getMetadata().getId()).isEqualTo(id);
+        assertThat(stepsRecord.getCount()).isEqualTo(20);
+    }
+
+    @Test
+    public void testAggregation_recordStartsBeforeAggWindow_returnsRescaledStepsCountInResult()
+            throws Exception {
+        Instant start = Instant.now().minus(1, ChronoUnit.DAYS);
+        List<Record> record =
+                Arrays.asList(
+                        new StepsRecord.Builder(
+                                        new Metadata.Builder().build(),
+                                        start,
+                                        start.plus(1, ChronoUnit.HOURS),
+                                        600)
+                                .build());
+        AggregateRecordsRequest<Long> request =
+                new AggregateRecordsRequest.Builder<Long>(
+                                new TimeInstantRangeFilter.Builder()
+                                        .setStartTime(start.plus(10, ChronoUnit.MINUTES))
+                                        .setEndTime(start.plus(1, ChronoUnit.DAYS))
+                                        .build())
+                        .addAggregationType(STEPS_COUNT_TOTAL)
+                        .build();
+
+        AggregateRecordsResponse<Long> response = TestUtils.getAggregateResponse(request, record);
+        assertThat(response.get(STEPS_COUNT_TOTAL)).isEqualTo(500);
+        assertThat(response.getZoneOffset(STEPS_COUNT_TOTAL))
+                .isEqualTo(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()));
+    }
+
+    @Test
+    public void testStepsCountAggregation_groupByDurationWithInstantFilter() throws Exception {
+        Instant end = Instant.now();
+        Instant start = end.minus(5, ChronoUnit.DAYS);
         List<Record> records =
                 Arrays.asList(
                         getStepsRecord(1000, 1, 1),
                         getStepsRecord(1000, 2, 1),
                         getStepsRecord(1000, 3, 1),
-                        getStepsRecord(1000, 4, 1));
+                        getStepsRecord(1000, 4, 1),
+                        getStepsRecord(1000, 5, 1));
         TestUtils.insertRecords(records);
-        List<AggregateRecordsGroupedByPeriodResponse<Long>> responses =
-                TestUtils.getAggregateResponseGroupByPeriod(
+        List<AggregateRecordsGroupedByDurationResponse<Long>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
                         new AggregateRecordsRequest.Builder<Long>(
                                         new TimeInstantRangeFilter.Builder()
                                                 .setStartTime(start)
@@ -586,56 +817,14 @@ public class StepsRecordTest {
                                                 .build())
                                 .addAggregationType(STEPS_COUNT_TOTAL)
                                 .build(),
-                        Period.ofDays(1));
-        assertThat(responses.size()).isAtLeast(3);
-        for (AggregateRecordsGroupedByPeriodResponse<Long> response : responses) {
-            if (start.toEpochMilli()
-                    < response.getStartTime()
-                            .atZone(ZoneOffset.systemDefault())
-                            .toInstant()
-                            .toEpochMilli()) {
-                Long count = response.get(STEPS_COUNT_TOTAL);
-                ZoneOffset zoneOffset = response.getZoneOffset(STEPS_COUNT_TOTAL);
-
-                if (count == null) {
-                    assertThat(zoneOffset).isNull();
-                } else {
-                    assertThat(zoneOffset).isNotNull();
-                }
-                // skip the check if our request doesn't fall with in the instant time we inserted
-                // the record
-                continue;
-            }
-
-            if (end.toEpochMilli()
-                    > response.getEndTime()
-                            .atZone(ZoneOffset.systemDefault())
-                            .toInstant()
-                            .toEpochMilli()) {
-                Long steps = response.get(STEPS_COUNT_TOTAL);
-                ZoneOffset zoneOffset = response.getZoneOffset(STEPS_COUNT_TOTAL);
-
-                if (steps == null) {
-                    assertThat(zoneOffset).isNull();
-                } else {
-                    assertThat(zoneOffset).isNotNull();
-                }
-                // skip the check if our request doesn't fall with in the instant time we inserted
-                // the record
-                continue;
-            }
-
-            assertThat(response.get(STEPS_COUNT_TOTAL)).isNotNull();
-            assertThat(response.get(STEPS_COUNT_TOTAL)).isEqualTo(4000);
-            assertThat(response.getZoneOffset(STEPS_COUNT_TOTAL))
-                    .isEqualTo(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()));
-        }
+                        Duration.ofDays(1));
+        assertThat(responses.size()).isEqualTo(5);
     }
 
     @Test
-    public void testAggregation_Count_groupBy_Duration() throws Exception {
-        Instant start = Instant.now().minus(3, ChronoUnit.DAYS);
+    public void testStepsCountAggregation_groupByDuration() throws Exception {
         Instant end = Instant.now();
+        Instant start = end.minus(3, ChronoUnit.DAYS);
         insertStepsRecordWithDelay(1000, 3);
 
         List<AggregateRecordsGroupedByDurationResponse<Long>> responses =
@@ -658,7 +847,8 @@ public class StepsRecordTest {
     }
 
     @Test
-    public void testAggregation_Count_groupBy_Duration_hours() throws Exception {
+    public void testAggregation_insertForEveryHour_returnsAggregateForHourAndHalfHours()
+            throws Exception {
         Instant start = Instant.now().minus(1, ChronoUnit.DAYS);
         Instant end = Instant.now();
         for (int i = 0; i < 10; i++) {
@@ -672,7 +862,7 @@ public class StepsRecordTest {
                                             1000)
                                     .build());
             TestUtils.insertRecords(records);
-            Thread.sleep(1000);
+            Thread.sleep(100);
         }
 
         start = start.plus(30, ChronoUnit.MINUTES);
@@ -686,18 +876,40 @@ public class StepsRecordTest {
                                 .addAggregationType(STEPS_COUNT_TOTAL)
                                 .build(),
                         Duration.ofHours(1));
-        assertThat(responses.size()).isEqualTo(23);
+        assertThat(responses.size()).isEqualTo(24);
         for (int i = 0; i < responses.size(); i++) {
             AggregateRecordsGroupedByDurationResponse<Long> response = responses.get(i);
-            assertThat(response.get(STEPS_COUNT_TOTAL)).isNotNull();
-            if (i == 0 || i == 9) {
+            if (i > 9) {
+                assertThat(response.get(STEPS_COUNT_TOTAL)).isNull();
+            } else if (i == 9) {
                 assertThat(response.get(STEPS_COUNT_TOTAL)).isEqualTo(500);
-            } else if (i > 0 && i < 9) {
-                assertThat(response.get(STEPS_COUNT_TOTAL)).isEqualTo(1000);
             } else {
-                assertThat(response.get(STEPS_COUNT_TOTAL)).isEqualTo(0);
+                assertThat(response.get(STEPS_COUNT_TOTAL)).isEqualTo(1000);
             }
         }
+    }
+
+    @Test
+    public void testAggregation_groupByDurationInstant_halfSizeGroupResultIsCorrect()
+            throws Exception {
+        Instant end = Instant.now();
+        TestUtils.insertRecords(List.of(getStepsRecord(end, 100, 1, 2)));
+
+        List<AggregateRecordsGroupedByDurationResponse<Long>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Long>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(end.minus(24, ChronoUnit.HOURS))
+                                                .setEndTime(
+                                                        end.minus(22, ChronoUnit.HOURS)
+                                                                .minus(30, ChronoUnit.MINUTES))
+                                                .build())
+                                .addAggregationType(STEPS_COUNT_TOTAL)
+                                .build(),
+                        Duration.ofHours(1));
+        assertThat(responses.size()).isEqualTo(2);
+        assertThat(responses.get(0).get(STEPS_COUNT_TOTAL)).isEqualTo(50);
+        assertThat(responses.get(1).get(STEPS_COUNT_TOTAL)).isEqualTo(25);
     }
 
     @Test
@@ -794,18 +1006,17 @@ public class StepsRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
             TestUtils.updateRecords(updateRecords);
             Assert.fail("Expected to fail due to invalid records ids.");
         } catch (HealthConnectException exception) {
-            assertThat(exception.getErrorCode())
-                    .isEqualTo(HealthConnectException.ERROR_INVALID_ARGUMENT);
+            assertThat(exception.getErrorCode()).isEqualTo(ERROR_INVALID_ARGUMENT);
         }
 
         // assert the inserted data has not been modified by reading the data.
@@ -884,13 +1095,7 @@ public class StepsRecordTest {
         TestUtils.verifyDeleteRecords(
                 new DeleteUsingFiltersRequest.Builder().addRecordType(StepsRecord.class).build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     private void insertStepsRecordWithDelay(long delayInMillis, int times)
@@ -916,6 +1121,213 @@ public class StepsRecordTest {
                 .build();
     }
 
+    @Test
+    public void testAggregatePeriod_withLocalDateTime() throws Exception {
+        testAggregationLocalTimeOffset(ZoneOffset.ofHours(-4));
+        testAggregationLocalTimeOffset(ZoneOffset.MIN);
+        testAggregationLocalTimeOffset(ZoneOffset.MAX);
+        testAggregationLocalTimeOffset(ZoneOffset.UTC);
+        testAggregationLocalTimeOffset(ZoneOffset.ofHours(4));
+    }
+
+    private void testAggregationLocalTimeOffset(ZoneOffset offset) throws InterruptedException {
+        LocalDateTime endTimeLocal = LocalDateTime.now(offset);
+        LocalDateTime startTimeLocal = endTimeLocal.minusDays(4);
+        Instant endTimeInstant = endTimeLocal.toInstant(offset);
+        insertFourStepsRecordsWithZoneOffset(endTimeInstant, offset);
+
+        List<AggregateRecordsGroupedByPeriodResponse<Long>> responses =
+                TestUtils.getAggregateResponseGroupByPeriod(
+                        new AggregateRecordsRequest.Builder<Long>(
+                                        new LocalTimeRangeFilter.Builder()
+                                                .setStartTime(startTimeLocal)
+                                                .setEndTime(endTimeLocal)
+                                                .build())
+                                .addAggregationType(STEPS_COUNT_TOTAL)
+                                .build(),
+                        Period.ofDays(1));
+
+        assertThat(responses).hasSize(4);
+        LocalDateTime groupBoundary = startTimeLocal;
+        for (int i = 0; i < 4; i++) {
+            assertThat(responses.get(i).get(STEPS_COUNT_TOTAL)).isEqualTo(10);
+            assertThat(responses.get(i).getZoneOffset(STEPS_COUNT_TOTAL)).isEqualTo(offset);
+            assertThat(responses.get(i).getStartTime().getDayOfYear())
+                    .isEqualTo(groupBoundary.getDayOfYear());
+            groupBoundary = groupBoundary.plusDays(1);
+            assertThat(responses.get(i).getEndTime().getDayOfYear())
+                    .isEqualTo(groupBoundary.getDayOfYear());
+        }
+
+        tearDown();
+    }
+
+    @Test
+    public void testAggregatePeriod_withLocalDateTime_halfSizeGroupResultIsCorrect()
+            throws Exception {
+        Instant end = Instant.now();
+        // Insert steps from -48 hours to -12 hours, 36 hours session
+        TestUtils.insertRecords(List.of(getStepsRecord(end, 2160, 2, 36, ZoneOffset.UTC)));
+
+        LocalDateTime endTimeLocal = LocalDateTime.ofInstant(end, ZoneOffset.UTC);
+        List<AggregateRecordsGroupedByPeriodResponse<Long>> responses =
+                TestUtils.getAggregateResponseGroupByPeriod(
+                        new AggregateRecordsRequest.Builder<Long>(
+                                        new LocalTimeRangeFilter.Builder()
+                                                .setStartTime(endTimeLocal.minusHours(60))
+                                                .setEndTime(endTimeLocal.minusHours(24))
+                                                .build())
+                                .addAggregationType(STEPS_COUNT_TOTAL)
+                                .build(),
+                        Period.ofDays(1));
+
+        assertThat(responses).hasSize(2);
+        // -60 hours to -36 hours, 12 hours intersection with the group
+        assertThat(responses.get(0).get(STEPS_COUNT_TOTAL)).isEqualTo(720);
+        // -36 hours to -24 hours, 12 hours intersection with the group
+        assertThat(responses.get(1).get(STEPS_COUNT_TOTAL)).isEqualTo(720);
+    }
+
+    @Test
+    public void testAggregateLocalFilter_minOffsetRecord() throws Exception {
+        LocalDateTime endTimeLocal = LocalDateTime.now(ZoneOffset.UTC);
+        Instant endTimeInstant = Instant.now();
+
+        AggregateRecordsResponse<Long> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Long>(
+                                        new LocalTimeRangeFilter.Builder()
+                                                .setStartTime(endTimeLocal.minusHours(25))
+                                                .setEndTime(endTimeLocal.minusHours(15))
+                                                .build())
+                                .addAggregationType(STEPS_COUNT_TOTAL)
+                                .build(),
+                        List.of(
+                                new StepsRecord.Builder(
+                                                TestUtils.generateMetadata(),
+                                                endTimeInstant.minusSeconds(500),
+                                                endTimeInstant.minusSeconds(100),
+                                                100)
+                                        .setStartZoneOffset(ZoneOffset.MIN)
+                                        .setEndZoneOffset(ZoneOffset.MIN)
+                                        .build(),
+                                new StepsRecord.Builder(
+                                                TestUtils.generateMetadata(),
+                                                endTimeInstant.minusSeconds(1000),
+                                                endTimeInstant.minusSeconds(800),
+                                                100)
+                                        .setStartZoneOffset(ZoneOffset.MIN)
+                                        .setEndZoneOffset(ZoneOffset.MIN)
+                                        .build()));
+
+        assertThat(response.get(STEPS_COUNT_TOTAL)).isEqualTo(200);
+    }
+
+    @Test
+    public void testAggregateDuration_withLocalDateTime() throws Exception {
+        testAggregateDurationWithLocalTimeForZoneOffset(ZoneOffset.MIN);
+        testAggregateDurationWithLocalTimeForZoneOffset(ZoneOffset.ofHours(-4));
+        testAggregateDurationWithLocalTimeForZoneOffset(ZoneOffset.UTC);
+        testAggregateDurationWithLocalTimeForZoneOffset(ZoneOffset.ofHours(4));
+        testAggregateDurationWithLocalTimeForZoneOffset(ZoneOffset.MAX);
+    }
+
+    private void testAggregateDurationWithLocalTimeForZoneOffset(ZoneOffset offset)
+            throws Exception {
+        Instant endTime = Instant.now();
+        LocalDateTime endTimeLocal = LocalDateTime.ofInstant(endTime, offset);
+        LocalDateTime startTimeLocal = endTimeLocal.minusDays(4);
+        insertFourStepsRecordsWithZoneOffset(endTime, offset);
+
+        List<AggregateRecordsGroupedByDurationResponse<Long>> responses =
+                TestUtils.getAggregateResponseGroupByDuration(
+                        new AggregateRecordsRequest.Builder<Long>(
+                                        new LocalTimeRangeFilter.Builder()
+                                                .setStartTime(startTimeLocal)
+                                                .setEndTime(endTimeLocal)
+                                                .build())
+                                .addAggregationType(STEPS_COUNT_TOTAL)
+                                .build(),
+                        Duration.ofDays(1));
+
+        assertThat(responses).hasSize(4);
+        Instant groupBoundary = startTimeLocal.toInstant(ZoneOffset.UTC);
+        for (int i = 0; i < 4; i++) {
+            assertThat(responses.get(i).get(STEPS_COUNT_TOTAL)).isEqualTo(10);
+            assertThat(responses.get(i).getZoneOffset(STEPS_COUNT_TOTAL)).isEqualTo(offset);
+            assertThat(responses.get(i).getStartTime().getEpochSecond())
+                    .isEqualTo(groupBoundary.getEpochSecond());
+            groupBoundary = groupBoundary.plus(1, ChronoUnit.DAYS);
+            assertThat(responses.get(i).getEndTime().getEpochSecond())
+                    .isEqualTo(groupBoundary.getEpochSecond());
+        }
+
+        tearDown();
+    }
+
+    private void insertFourStepsRecordsWithZoneOffset(Instant endTime, ZoneOffset offset)
+            throws InterruptedException {
+        TestUtils.insertRecords(
+                List.of(
+                        getStepsRecord(endTime, 10, 1, 1, offset),
+                        getStepsRecord(endTime, 10, 2, 1, offset),
+                        getStepsRecord(endTime, 10, 3, 1, offset),
+                        getStepsRecord(endTime, 10, 4, 1, offset)));
+    }
+
+    StepsRecord getStepsRecordDuplicateEntry(
+            StepsRecord recordToUpdate, StepsRecord duplicateRecord) {
+        Metadata metadata = recordToUpdate.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(metadata.getId())
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new StepsRecord.Builder(
+                        metadataWithId,
+                        duplicateRecord.getStartTime(),
+                        duplicateRecord.getEndTime(),
+                        20)
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
+    static void readStepsRecordUsingIds(List<Record> recordList) throws InterruptedException {
+        ReadRecordsRequestUsingIds.Builder<StepsRecord> request =
+                new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class);
+        for (Record record : recordList) {
+            request.addId(record.getMetadata().getId());
+        }
+        ReadRecordsRequestUsingIds requestUsingIds = request.build();
+        assertThat(requestUsingIds.getRecordType()).isEqualTo(StepsRecord.class);
+        assertThat(requestUsingIds.getRecordIdFilters()).isNotNull();
+        List<StepsRecord> result = TestUtils.readRecords(requestUsingIds);
+        assertThat(result).hasSize(recordList.size());
+        assertThat(result).containsExactlyElementsIn(recordList);
+    }
+
+    static StepsRecord getStepsRecord_update(Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new StepsRecord.Builder(
+                        metadataWithId, Instant.now(), Instant.now().plusMillis(2000), 20)
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
     static StepsRecord getBaseStepsRecord() {
         return new StepsRecord.Builder(
                         new Metadata.Builder().build(),
@@ -935,14 +1347,26 @@ public class StepsRecordTest {
     }
 
     static StepsRecord getStepsRecord(int count, int daysPast, int durationInHours) {
-        return new StepsRecord.Builder(
+        return getStepsRecord(Instant.now(), count, daysPast, durationInHours);
+    }
+
+    static StepsRecord getStepsRecord(Instant time, int count, int daysPast, int durationInHours) {
+        return getStepsRecord(time, count, daysPast, durationInHours, null);
+    }
+
+    static StepsRecord getStepsRecord(
+            Instant time, int count, int daysPast, int durationInHours, ZoneOffset offset) {
+        StepsRecord.Builder builder =
+                new StepsRecord.Builder(
                         new Metadata.Builder().build(),
-                        Instant.now().minus(daysPast, ChronoUnit.DAYS),
-                        Instant.now()
-                                .minus(daysPast, ChronoUnit.DAYS)
+                        time.minus(daysPast, ChronoUnit.DAYS),
+                        time.minus(daysPast, ChronoUnit.DAYS)
                                 .plus(durationInHours, ChronoUnit.HOURS),
-                        count)
-                .build();
+                        count);
+        if (offset != null) {
+            builder.setStartZoneOffset(offset).setEndZoneOffset(offset);
+        }
+        return builder.build();
     }
 
     static StepsRecord getCompleteStepsRecord() {
@@ -962,30 +1386,23 @@ public class StepsRecordTest {
                 .build();
     }
 
+    static StepsRecord getStepsRecordWithClientVersion(
+            int steps, int version, String clientRecordId) {
+        Metadata.Builder testMetadataBuilder = new Metadata.Builder();
+        testMetadataBuilder.setClientRecordId(clientRecordId);
+        testMetadataBuilder.setClientRecordVersion(version);
+        Metadata testMetaData = testMetadataBuilder.build();
+        return new StepsRecord.Builder(
+                        testMetaData, Instant.now(), Instant.now().plusMillis(1000), steps)
+                .build();
+    }
+
     static StepsRecord getStepsRecord_minusDays(int days) {
         return new StepsRecord.Builder(
                         new Metadata.Builder().build(),
                         Instant.now().minus(days, ChronoUnit.DAYS),
                         Instant.now().minus(days, ChronoUnit.DAYS).plusMillis(1000),
                         10)
-                .build();
-    }
-
-    StepsRecord getStepsRecord_update(Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-        return new StepsRecord.Builder(
-                        metadataWithId, Instant.now(), Instant.now().plusMillis(2000), 20)
-                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
     }
 }

@@ -28,7 +28,7 @@ import android.app.job.JobInfo;
 import android.app.job.JobParameters;
 import android.app.job.JobScheduler;
 import android.app.job.JobService;
-import android.content.Context;
+import android.health.connect.Constants;
 import android.util.Slog;
 
 import com.android.server.healthconnect.migration.MigrationStateChangeJob;
@@ -41,26 +41,10 @@ import java.util.Objects;
  * @hide
  */
 public class HealthConnectDailyService extends JobService {
-    private static final String TAG = "HealthConnectDailyService";
     public static final String EXTRA_USER_ID = "user_id";
     public static final String EXTRA_JOB_NAME_KEY = "job_name";
-    @UserIdInt private static int sCurrentUserId;
-
-    /** Start periodically scheduling this service for {@code userId}. */
-    public static void schedule(
-            @NonNull Context context, @UserIdInt int userId, @NonNull JobInfo jobInfo) {
-        JobScheduler jobScheduler = context.getSystemService(JobScheduler.class);
-        Objects.requireNonNull(jobScheduler);
-        sCurrentUserId = userId;
-
-        int result = jobScheduler.schedule(jobInfo);
-        if (result != JobScheduler.RESULT_SUCCESS) {
-            Slog.e(
-                    TAG,
-                    "Failed to schedule the job: "
-                            + jobInfo.getExtras().getLong(EXTRA_JOB_NAME_KEY));
-        }
-    }
+    private static final String TAG = "HealthConnectDailyService";
+    @UserIdInt private static volatile int sCurrentUserId;
 
     /**
      * Called everytime when the operation corresponding to this service is to be performed,
@@ -71,46 +55,49 @@ public class HealthConnectDailyService extends JobService {
     @Override
     public boolean onStartJob(@NonNull JobParameters params) {
         int userId = params.getExtras().getInt(EXTRA_USER_ID, /* defaultValue= */ DEFAULT_INT);
+        String jobName = params.getExtras().getString(EXTRA_JOB_NAME_KEY);
         if (userId == DEFAULT_INT || userId != sCurrentUserId) {
-            // This job is no longer valid, the service should have been stopped. Just ignore
-            // this request in case we still got the request.
+            // This job is no longer valid, the service for this user should have been stopped.
+            // Just ignore this request in case we still got the request.
+            return false;
+        }
+
+        if (Objects.isNull(jobName)) {
             return false;
         }
 
         // This service executes each incoming job on a Handler running on the application's
         // main thread. This means that we must offload the execution logic to background executor.
-        switch (params.getExtras().getString(EXTRA_JOB_NAME_KEY)) {
-            case HC_DAILY_JOB:
-                {
-                    HealthConnectThreadScheduler.scheduleInternalTask(
-                            () -> {
-                                HealthConnectDailyJobs.execute(getApplicationContext(), params);
-                                jobFinished(params, false);
-                            });
-                    return true;
-                }
-
-            case MIGRATION_COMPLETE_JOB_NAME:
-                {
-                    HealthConnectThreadScheduler.scheduleInternalTask(
-                            () -> {
-                                MigrationStateChangeJob.executeMigrationCompletionJob(
-                                        getApplicationContext(), params);
-                                jobFinished(params, false);
-                            });
-                    return true;
-                }
-
-            case MIGRATION_PAUSE_JOB_NAME:
-                {
-                    HealthConnectThreadScheduler.scheduleInternalTask(
-                            () -> {
-                                MigrationStateChangeJob.executeMigrationPauseJob(
-                                        getApplicationContext(), params);
-                                jobFinished(params, false);
-                            });
-                    return true;
-                }
+        switch (jobName) {
+            case HC_DAILY_JOB -> {
+                HealthConnectThreadScheduler.scheduleInternalTask(
+                        () -> {
+                            HealthConnectDailyJobs.execute(getApplicationContext(), params);
+                            jobFinished(params, false);
+                        });
+                return true;
+            }
+            case MIGRATION_COMPLETE_JOB_NAME -> {
+                HealthConnectThreadScheduler.scheduleInternalTask(
+                        () -> {
+                            MigrationStateChangeJob.executeMigrationCompletionJob(
+                                    getApplicationContext());
+                            jobFinished(params, false);
+                        });
+                return true;
+            }
+            case MIGRATION_PAUSE_JOB_NAME -> {
+                HealthConnectThreadScheduler.scheduleInternalTask(
+                        () -> {
+                            MigrationStateChangeJob.executeMigrationPauseJob(
+                                    getApplicationContext());
+                            jobFinished(params, false);
+                        });
+                return true;
+            }
+            default -> {
+                Slog.w(TAG, "Job name " + jobName + " is not supported.");
+            }
         }
         return false;
     }
@@ -119,5 +106,25 @@ public class HealthConnectDailyService extends JobService {
     @Override
     public boolean onStopJob(@NonNull JobParameters params) {
         return false;
+    }
+
+    /** Start periodically scheduling this service for {@code userId}. */
+    public static void schedule(
+            @NonNull JobScheduler jobScheduler, @UserIdInt int userId, @NonNull JobInfo jobInfo) {
+        Objects.requireNonNull(jobScheduler);
+        sCurrentUserId = userId;
+
+        int result = jobScheduler.schedule(jobInfo);
+        if (result != JobScheduler.RESULT_SUCCESS) {
+            Slog.e(
+                    TAG,
+                    "Failed to schedule the job: "
+                            + jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY));
+        } else if (Constants.DEBUG) {
+            Slog.d(
+                    TAG,
+                    "Scheduled a job successfully: "
+                            + jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY));
+        }
     }
 }

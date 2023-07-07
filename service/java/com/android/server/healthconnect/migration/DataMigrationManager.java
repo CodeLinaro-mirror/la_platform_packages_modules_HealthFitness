@@ -16,14 +16,9 @@
 
 package com.android.server.healthconnect.migration;
 
-import static android.os.UserHandle.getUserHandleForUid;
-
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
-import android.content.pm.PackageManager;
-import android.content.pm.PackageManager.PackageInfoFlags;
 import android.database.sqlite.SQLiteDatabase;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.migration.AppInfoMigrationPayload;
@@ -40,6 +35,7 @@ import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
 import com.android.server.healthconnect.storage.AutoDeleteService;
 import com.android.server.healthconnect.storage.TransactionManager;
+import com.android.server.healthconnect.storage.datatypehelpers.ActivityDateHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
@@ -48,6 +44,7 @@ import com.android.server.healthconnect.storage.request.UpsertTableRequest;
 import com.android.server.healthconnect.storage.utils.RecordHelperProvider;
 import com.android.server.healthconnect.storage.utils.StorageUtils;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -72,6 +69,7 @@ public final class DataMigrationManager {
     private final RecordHelperProvider mRecordHelperProvider;
     private final PriorityMigrationHelper mPriorityMigrationHelper;
     private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
+    private final ActivityDateHelper mActivityDateHelper;
 
     public DataMigrationManager(
             @NonNull Context userContext,
@@ -83,7 +81,8 @@ public final class DataMigrationManager {
             @NonNull MigrationEntityHelper migrationEntityHelper,
             @NonNull RecordHelperProvider recordHelperProvider,
             @NonNull HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
-            @NonNull PriorityMigrationHelper priorityMigrationHelper) {
+            @NonNull PriorityMigrationHelper priorityMigrationHelper,
+            @NonNull ActivityDateHelper activityDateHelper) {
         mUserContext = userContext;
         mTransactionManager = transactionManager;
         mPermissionHelper = permissionHelper;
@@ -94,6 +93,7 @@ public final class DataMigrationManager {
         mRecordHelperProvider = recordHelperProvider;
         mHealthDataCategoryPriorityHelper = healthDataCategoryPriorityHelper;
         mPriorityMigrationHelper = priorityMigrationHelper;
+        mActivityDateHelper = activityDateHelper;
     }
 
     /**
@@ -121,7 +121,7 @@ public final class DataMigrationManager {
     private void migrateEntity(@NonNull SQLiteDatabase db, @NonNull MigrationEntity entity)
             throws EntityWriteException {
         try {
-            if (!insertEntityIdIfNotPresent(db, entity.getEntityId())) {
+            if (checkEntityForDuplicates(db, entity)) {
                 return;
             }
 
@@ -147,7 +147,11 @@ public final class DataMigrationManager {
     @GuardedBy("sLock")
     private void migrateRecord(
             @NonNull SQLiteDatabase db, @NonNull RecordMigrationPayload payload) {
-        mTransactionManager.insertRecord(db, parseRecord(payload));
+        long recordRowId = mTransactionManager.insertOrIgnore(db, parseRecord(payload));
+        if (recordRowId != -1) {
+            mTransactionManager.insertOrIgnore(
+                    db, mActivityDateHelper.getUpsertTableRequest(payload.getRecordInternal()));
+        }
     }
 
     @NonNull
@@ -165,41 +169,72 @@ public final class DataMigrationManager {
     @GuardedBy("sLock")
     private void migratePermissions(@NonNull PermissionMigrationPayload payload) {
         final String packageName = payload.getHoldingPackageName();
-        final UserHandle appUserHandle = getUserHandle(packageName);
-        if ((appUserHandle != null)
-                && !mPermissionHelper.hasGrantedHealthPermissions(packageName, appUserHandle)) {
-            for (String permissionName : payload.getPermissions()) {
-                mPermissionHelper.grantHealthPermission(packageName, permissionName, appUserHandle);
-            }
+        final List<String> permissions = payload.getPermissions();
+        final UserHandle userHandle = mUserContext.getUser();
 
-            mFirstGrantTimeManager.setFirstGrantTime(
-                    packageName, payload.getFirstGrantTime(), mUserContext.getUser());
+        if (permissions.isEmpty()
+                || mPermissionHelper.hasGrantedHealthPermissions(packageName, userHandle)) {
+            return;
         }
+
+        final List<Exception> errors = new ArrayList<>();
+
+        for (String permissionName : permissions) {
+            try {
+                mPermissionHelper.grantHealthPermission(packageName, permissionName, userHandle);
+            } catch (Exception e) {
+                errors.add(e);
+            }
+        }
+
+        // Throw if no permissions were migrated
+        if (errors.size() == permissions.size()) {
+            final RuntimeException error =
+                    new RuntimeException(
+                            "Error migrating permissions for "
+                                    + packageName
+                                    + ": "
+                                    + String.join(", ", payload.getPermissions()));
+            for (Exception e : errors) {
+                error.addSuppressed(e);
+            }
+            throw error;
+        }
+
+        mFirstGrantTimeManager.setFirstGrantTime(
+                packageName, payload.getFirstGrantTime(), userHandle);
     }
 
     @GuardedBy("sLock")
     private void migrateAppInfo(@NonNull AppInfoMigrationPayload payload) {
-        mAppInfoHelper.updateAppInfoIfNotInstalled(
-                mUserContext, payload.getPackageName(), payload.getAppName(), payload.getAppIcon());
+        mAppInfoHelper.addOrUpdateAppInfoIfNotInstalled(
+                mUserContext,
+                payload.getPackageName(),
+                payload.getAppName(),
+                payload.getAppIcon(),
+                true /* onlyReplace */);
     }
 
-    @Nullable
-    private UserHandle getUserHandle(@NonNull String packageName) {
-        final ApplicationInfo ai = getApplicationInfo(packageName);
+    /**
+     * Checks the provided entity for duplicates by {@code entityId}. Modifies {@link
+     * MigrationEntityHelper} table as a side effect.
+     *
+     * <p>Entities with the following payload types are exempt from deduplication checks (the result
+     * is always {@code false}): {@link RecordMigrationPayload}.
+     *
+     * @return {@code true} if the entity is duplicated and thus should be ignored, {@code false}
+     *     otherwise.
+     */
+    @GuardedBy("sLock")
+    private boolean checkEntityForDuplicates(
+            @NonNull SQLiteDatabase db, @NonNull MigrationEntity entity) {
+        final MigrationPayload payload = entity.getPayload();
 
-        return ai != null ? getUserHandleForUid(ai.uid) : null;
-    }
-
-    @Nullable
-    private ApplicationInfo getApplicationInfo(@NonNull String packageName) {
-        try {
-            return mUserContext
-                    .getPackageManager()
-                    .getPackageInfo(packageName, PackageInfoFlags.of(0L))
-                    .applicationInfo;
-        } catch (PackageManager.NameNotFoundException e) {
-            return null;
+        if (payload instanceof RecordMigrationPayload) {
+            return false; // Do not deduplicate records by entityId
         }
+
+        return !insertEntityIdIfNotPresent(db, entity.getEntityId());
     }
 
     /**

@@ -48,6 +48,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -59,11 +60,19 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
 public class HeightRecordTest {
     private static final String TAG = "HeightRecordTest";
+
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
 
     @After
     public void tearDown() throws InterruptedException {
@@ -93,7 +102,9 @@ public class HeightRecordTest {
     @Test
     public void testReadHeightRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<HeightRecord> request =
-                new ReadRecordsRequestUsingIds.Builder<>(HeightRecord.class).addId("abc").build();
+                new ReadRecordsRequestUsingIds.Builder<>(HeightRecord.class)
+                        .addId(UUID.randomUUID().toString())
+                        .build();
         List<HeightRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
     }
@@ -409,10 +420,10 @@ public class HeightRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -499,19 +510,7 @@ public class HeightRecordTest {
         TestUtils.verifyDeleteRecords(
                 new DeleteUsingFiltersRequest.Builder().addRecordType(HeightRecord.class).build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
-    }
-
-    private static HeightRecord getBaseHeightRecord() {
-        return new HeightRecord.Builder(
-                        new Metadata.Builder().build(), Instant.now(), Length.fromMeters(1.0))
-                .build();
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -521,9 +520,41 @@ public class HeightRecordTest {
                 .build();
     }
 
+    HeightRecord getHeightRecord_update(Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new HeightRecord.Builder(metadataWithId, Instant.now(), Length.fromMeters(2.0))
+                .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
+    private static HeightRecord getBaseHeightRecord() {
+        return new HeightRecord.Builder(
+                        new Metadata.Builder().build(), Instant.now(), Length.fromMeters(1.0))
+                .build();
+    }
+
     static HeightRecord getBaseHeightRecord(double height) {
         return new HeightRecord.Builder(
-                        new Metadata.Builder().build(), Instant.now(), Length.fromMeters(height))
+                        new Metadata.Builder().setClientRecordId("HR" + Math.random()).build(),
+                        Instant.now(),
+                        Length.fromMeters(height))
+                .build();
+    }
+
+    static HeightRecord getBaseHeightRecord(Instant time, double height) {
+        return new HeightRecord.Builder(
+                        new Metadata.Builder().setClientRecordId("HR" + Math.random()).build(),
+                        time,
+                        Length.fromMeters(height))
                 .build();
     }
 
@@ -543,22 +574,6 @@ public class HeightRecordTest {
 
         return new HeightRecord.Builder(
                         testMetadataBuilder.build(), Instant.now(), Length.fromMeters(1.0))
-                .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .build();
-    }
-
-    HeightRecord getHeightRecord_update(Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-        return new HeightRecord.Builder(metadataWithId, Instant.now(), Length.fromMeters(2.0))
                 .setZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
     }

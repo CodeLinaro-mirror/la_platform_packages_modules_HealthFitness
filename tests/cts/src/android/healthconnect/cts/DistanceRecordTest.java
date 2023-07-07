@@ -46,6 +46,8 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Assert;
+import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -57,14 +59,33 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
 @RunWith(AndroidJUnit4.class)
 public class DistanceRecordTest {
     private static final String TAG = "DistanceRecordTest";
 
+    @Before
+    public void setUp() {
+        // TODO(b/283737434): Update the HC code to use user aware context on permission change.
+        // Temporary fix to set firstGrantTime for the correct user in HSUM.
+        TestUtils.deleteAllStagedRemoteData();
+    }
+
     @After
     public void tearDown() throws InterruptedException {
+        TestUtils.verifyDeleteRecords(
+                DistanceRecord.class,
+                new TimeInstantRangeFilter.Builder()
+                        .setStartTime(Instant.EPOCH)
+                        .setEndTime(Instant.now())
+                        .build());
+        TestUtils.deleteAllStagedRemoteData();
+    }
+
+    @BeforeClass
+    public static void setup() throws InterruptedException {
         TestUtils.verifyDeleteRecords(
                 DistanceRecord.class,
                 new TimeInstantRangeFilter.Builder()
@@ -91,7 +112,9 @@ public class DistanceRecordTest {
     @Test
     public void testReadDistanceRecord_invalidIds() throws InterruptedException {
         ReadRecordsRequestUsingIds<DistanceRecord> request =
-                new ReadRecordsRequestUsingIds.Builder<>(DistanceRecord.class).addId("abc").build();
+                new ReadRecordsRequestUsingIds.Builder<>(DistanceRecord.class)
+                        .addId(UUID.randomUUID().toString())
+                        .build();
         List<DistanceRecord> result = TestUtils.readRecords(request);
         assertThat(result.size()).isEqualTo(0);
     }
@@ -303,6 +326,16 @@ public class DistanceRecordTest {
         assertThat(result).containsExactlyElementsIn(recordList);
     }
 
+    private DistanceRecord getBaseDistanceRecordWithSameStartAndEndTime(
+            double distance, Instant instant) {
+        return new DistanceRecord.Builder(
+                        new Metadata.Builder().build(),
+                        instant,
+                        instant,
+                        Length.fromMeters(distance))
+                .build();
+    }
+
     @Test
     public void testAggregation_DistanceTotal() throws Exception {
         List<Record> records =
@@ -423,10 +456,10 @@ public class DistanceRecordTest {
                             updateRecords.get(itr),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random()),
+                                    : UUID.randomUUID().toString(),
                             itr % 2 == 0
                                     ? insertedRecords.get(itr).getMetadata().getId()
-                                    : String.valueOf(Math.random())));
+                                    : UUID.randomUUID().toString()));
         }
 
         try {
@@ -515,13 +548,7 @@ public class DistanceRecordTest {
                         .addRecordType(DistanceRecord.class)
                         .build());
         response = TestUtils.getChangeLogs(changeLogsRequest);
-        assertThat(response.getDeletedLogs().size()).isEqualTo(testRecord.size());
-        assertThat(
-                        response.getDeletedLogs().stream()
-                                .map(ChangeLogsResponse.DeletedLog::getDeletedRecordId)
-                                .toList())
-                .containsExactlyElementsIn(
-                        testRecord.stream().map(Record::getMetadata).map(Metadata::getId).toList());
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     @Test(expected = IllegalArgumentException.class)
@@ -534,21 +561,53 @@ public class DistanceRecordTest {
                 .build();
     }
 
+    DistanceRecord getDistanceRecord_update(Record record, String id, String clientRecordId) {
+        Metadata metadata = record.getMetadata();
+        Metadata metadataWithId =
+                new Metadata.Builder()
+                        .setId(id)
+                        .setClientRecordId(clientRecordId)
+                        .setClientRecordVersion(metadata.getClientRecordVersion())
+                        .setDataOrigin(metadata.getDataOrigin())
+                        .setDevice(metadata.getDevice())
+                        .setLastModifiedTime(metadata.getLastModifiedTime())
+                        .build();
+        return new DistanceRecord.Builder(
+                        metadataWithId,
+                        Instant.now(),
+                        Instant.now().plusMillis(2000),
+                        Length.fromMeters(20.0))
+                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
+                .build();
+    }
+
+    @Test
+    public void testAggregation_DistanceTotal_AtOverlapStartAndEndTime() throws Exception {
+        List<Record> records =
+                Arrays.asList(
+                        getBaseDistanceRecordWithSameStartAndEndTime(74.0, Instant.now()),
+                        getBaseDistanceRecordWithSameStartAndEndTime(
+                                100.5, Instant.now().minus(1, ChronoUnit.SECONDS)));
+        AggregateRecordsResponse<Length> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Length>(
+                                        new TimeInstantRangeFilter.Builder()
+                                                .setStartTime(Instant.ofEpochMilli(0))
+                                                .setEndTime(Instant.now().plus(1, ChronoUnit.DAYS))
+                                                .build())
+                                .addAggregationType(DISTANCE_TOTAL)
+                                .build(),
+                        records);
+        assertThat(response.get(DISTANCE_TOTAL).getInMeters()).isEqualTo(174.5);
+    }
+
     static DistanceRecord getBaseDistanceRecord() {
         return new DistanceRecord.Builder(
                         new Metadata.Builder().build(),
                         Instant.now(),
                         Instant.now().plusMillis(1000),
                         Length.fromMeters(10.0))
-                .build();
-    }
-
-    static DistanceRecord getBaseDistanceRecord(double distance) {
-        return new DistanceRecord.Builder(
-                        new Metadata.Builder().build(),
-                        Instant.now(),
-                        Instant.now().plusMillis(1000),
-                        Length.fromMeters(distance))
                 .build();
     }
 
@@ -581,27 +640,6 @@ public class DistanceRecordTest {
                         Instant.now(),
                         Instant.now().plusMillis(1000),
                         Length.fromMeters(10.0))
-                .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
-                .build();
-    }
-
-    DistanceRecord getDistanceRecord_update(Record record, String id, String clientRecordId) {
-        Metadata metadata = record.getMetadata();
-        Metadata metadataWithId =
-                new Metadata.Builder()
-                        .setId(id)
-                        .setClientRecordId(clientRecordId)
-                        .setClientRecordVersion(metadata.getClientRecordVersion())
-                        .setDataOrigin(metadata.getDataOrigin())
-                        .setDevice(metadata.getDevice())
-                        .setLastModifiedTime(metadata.getLastModifiedTime())
-                        .build();
-        return new DistanceRecord.Builder(
-                        metadataWithId,
-                        Instant.now(),
-                        Instant.now().plusMillis(2000),
-                        Length.fromMeters(20.0))
                 .setStartZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .setEndZoneOffset(ZoneOffset.systemDefault().getRules().getOffset(Instant.now()))
                 .build();
