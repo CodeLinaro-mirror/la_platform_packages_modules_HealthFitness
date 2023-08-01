@@ -18,7 +18,6 @@ package android.healthconnect.cts.ratelimiter;
 
 import static android.health.connect.datatypes.StepsRecord.STEPS_COUNT_TOTAL;
 
-
 import static org.hamcrest.CoreMatchers.containsString;
 
 import android.app.UiAutomation;
@@ -43,6 +42,7 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
+import com.android.compatibility.common.util.ApiTest;
 import com.android.modules.utils.build.SdkLevel;
 
 import org.junit.After;
@@ -101,6 +101,7 @@ public class RateLimiterTest {
     }
 
     @Test
+    @ApiTest(apis = {"android.health.connect#insertRecords"})
     public void testTryAcquireApiCallQuota_writeLimitExceeded_flagEnabled()
             throws InterruptedException {
         exception.expect(HealthConnectException.class);
@@ -109,6 +110,7 @@ public class RateLimiterTest {
     }
 
     @Test
+    @ApiTest(apis = {"android.health.connect#insertRecords"})
     public void testTryAcquireApiCallQuota_writeLimitExceeded_flagDisabled()
             throws InterruptedException {
         setEnableRateLimiterFlag(false);
@@ -116,6 +118,7 @@ public class RateLimiterTest {
     }
 
     @Test
+    @ApiTest(apis = {"android.health.connect#readRecords"})
     public void testTryAcquireApiCallQuota_readLimitExceeded_flagEnabled()
             throws InterruptedException {
         exception.expect(HealthConnectException.class);
@@ -124,6 +127,7 @@ public class RateLimiterTest {
     }
 
     @Test
+    @ApiTest(apis = {"android.health.connect#readRecords"})
     public void testTryAcquireApiCallQuota_readLimitExceeded_flagDisabled()
             throws InterruptedException {
         setEnableRateLimiterFlag(false);
@@ -145,6 +149,14 @@ public class RateLimiterTest {
         exceedRecordMemoryQuota();
     }
 
+    @Test
+    @ApiTest(apis = {"android.health.connect#insertRecords"})
+    public void testRecordMemoryRollingQuota_foregroundCall_exceedBackgroundLimit()
+            throws InterruptedException {
+        // No exception expected.
+        exceedRecordMemoryRollingQuotaBackgroundLimit();
+    }
+
     private void exceedChunkMemoryQuota() throws InterruptedException {
         List<Record> testRecord = Collections.nCopies(30000, TestUtils.getCompleteStepsRecord());
 
@@ -153,6 +165,13 @@ public class RateLimiterTest {
 
     private void exceedRecordMemoryQuota() throws InterruptedException {
         TestUtils.insertRecords(List.of(TestUtils.getHugeHeartRateRecord()));
+    }
+
+    private void exceedRecordMemoryRollingQuotaBackgroundLimit() throws InterruptedException {
+        List<Record> testRecord = Collections.nCopies(350, TestUtils.getCompleteStepsRecord());
+        for (int i = 0; i < 1000; i++) {
+            TestUtils.insertRecords(testRecord);
+        }
     }
 
     private void exceedWriteQuota() throws InterruptedException {
