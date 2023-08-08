@@ -18,7 +18,7 @@
 <resources xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4768580772453324183">"Health Connect"</string>
-    <string name="health_connect_summary" msgid="6401520186678972547">"Spravovat přístup aplikací ke zdravotním údajům"</string>
+    <string name="health_connect_summary" msgid="6401520186678972547">"Správa přístupu aplikací ke zdravotním údajům"</string>
     <string name="permissions_and_data_header" msgid="4406105506837487805">"Oprávnění a data"</string>
     <string name="home_subtitle" msgid="1750033322147357163">"Spravujte údaje o zdraví a kondici v telefonu a určete, které aplikace k nim mají přístup"</string>
     <string name="data_title" msgid="4456619761533380816">"Data a přístup"</string>
@@ -680,7 +680,8 @@
     <string name="auto_delete_button" msgid="8536451792268513619">"Automatické mazání"</string>
     <string name="auto_delete_title" msgid="8761742828224207826">"Automatické mazání"</string>
     <string name="auto_delete_header" msgid="4258649705159293715">"Naplánujete smazání svých dat ze služby Health Connect a tím určete, jak dlouho budou uložena"</string>
-    <string name="auto_delete_learn_more" msgid="2853655230440111557">"Další informace"</string>
+    <!-- no translation found for auto_delete_learn_more (7416469042791307994) -->
+    <skip />
     <string name="auto_delete_section" msgid="7732381000331475082">"Automatické mazání dat"</string>
     <string name="range_after_x_months" msgid="3340127072680117121">"{count,plural, =1{Po # měsíci}few{Po # měsících}many{Po # měsíce}other{Po # měsících}}"</string>
     <string name="range_never" msgid="4429478261788361233">"Nikdy"</string>
@@ -742,7 +743,8 @@
     <string name="migration_paused_screen_details" msgid="5898311710030340187">"Aplikace Health Connect byla během integrace se systémem Android zavřena.\n\nKliknutím na Pokračovat aplikaci znovu otevřete a budete pokračovat v přenosu dat a oprávnění."</string>
     <string name="migration_paused_screen_details_timeout" msgid="353768000785837394">"Aby data Health Connect zůstala zachována, proveďte tuto akci do <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
     <string name="resume_button" msgid="2255148549862208047">"Obnovit"</string>
-    <string name="migration_paused_notification_title" msgid="6020271090296330698">"Integrace Health Connect byla pozastavena"</string>
+    <string name="migration_paused_notification_title" msgid="4368414714202113077">"Integrace byla pozastavena"</string>
+    <string name="migration_paused_notification_content" msgid="1950511270109811771">"Health Connect se integruje se systémem Android. Pokračujte klepnutím."</string>
     <string name="resume_migration_banner_title" msgid="4443957114824045317">"Pokračovat v integraci"</string>
     <string name="resume_migration_banner_description" msgid="6236230413670826036">"Klepnutím pokračujte v integraci Health Connect se systémem Android. Aby data zůstala zachována, proveďte tuto akci do <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
     <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"Klepnutím pokračujte v integraci Health Connect se systémem Android."</string>
@@ -757,6 +759,7 @@
     <string name="migration_pending_permissions_dialog_content" msgid="6350115816948005466">"Služba Health Connect je připravena na integraci se systémem Android. Pokud aplikaci <xliff:g id="APP_NAME">%1$s</xliff:g> dáte přístup teď, některé funkce budou k dispozici až po dokončení integrace."</string>
     <string name="migration_pending_permissions_dialog_content_apps" msgid="6417173899016940664">"Služba Health Connect je připravena na integraci se systémem Android. Pokud aplikacím dáte přístup teď, některé funkce budou k dispozici až po dokončení integrace."</string>
     <string name="migration_pending_permissions_dialog_button_continue" msgid="258571372365364506">"Pokračovat"</string>
+    <string name="migration_pending_permissions_dialog_button_start_integration" msgid="754910196871313049">"Zahájit integraci"</string>
     <string name="migration_in_progress_permissions_dialog_title" msgid="2188354144857156984">"Integrace Health Connect probíhá"</string>
     <string name="migration_in_progress_permissions_dialog_content" msgid="2249793103623253693">"Health Connect se integruje se systémem Android.\n\nPo dokončení dostanete oznámení a budete moct používat aplikaci <xliff:g id="APP_NAME">%1$s</xliff:g> se službou Health Connect."</string>
     <string name="migration_in_progress_permissions_dialog_content_apps" msgid="8653954808926889199">"Health Connect se integruje se systémem Android.\n\nPo dokončení dostanete oznámení a budete moct používat službu Health Connect."</string>

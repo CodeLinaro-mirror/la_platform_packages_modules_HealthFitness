@@ -495,8 +495,7 @@
     <string name="sleep_session_default" msgid="7376764686701487196">"<xliff:g id="DURATION"> %1$s</xliff:g> na natutulog"</string>
     <string name="sleep_stage_default" msgid="1539043695578480733">"<xliff:g id="DURATION">%1$s</xliff:g> <xliff:g id="NAME">%2$s</xliff:g>⁠"</string>
     <string name="sleep_stage_awake" msgid="4526767634444460862">"gising"</string>
-    <!-- no translation found for sleep_stage_awake_in_bed (5533385496857888503) -->
-    <skip />
+    <string name="sleep_stage_awake_in_bed" msgid="5533385496857888503">"gising nang nasa kama"</string>
     <string name="sleep_stage_sleeping" msgid="5122840110107303518">"natutulog"</string>
     <string name="sleep_stage_out_of_bed" msgid="522297068981578046">"bumangon"</string>
     <string name="sleep_stage_rem" msgid="1694477904067543104">"REM sleep"</string>
@@ -681,7 +680,8 @@
     <string name="auto_delete_button" msgid="8536451792268513619">"Awtomatikong i-delete"</string>
     <string name="auto_delete_title" msgid="8761742828224207826">"Awtomatikong i-delete"</string>
     <string name="auto_delete_header" msgid="4258649705159293715">"Kontrolin kung gaano katagal iso-store ang iyong data sa Health Connect sa pamamagitan ng pag-iskedyul na i-delete ito pagkalipas ng takdang panahon"</string>
-    <string name="auto_delete_learn_more" msgid="2853655230440111557">"Matuto pa"</string>
+    <!-- no translation found for auto_delete_learn_more (7416469042791307994) -->
+    <skip />
     <string name="auto_delete_section" msgid="7732381000331475082">"Awtomatikong i-delete ang data"</string>
     <string name="range_after_x_months" msgid="3340127072680117121">"{count,plural, =1{Pagkalipas ng # buwan}one{Pagkalipas ng # buwan}other{Pagkalipas ng # na buwan}}"</string>
     <string name="range_never" msgid="4429478261788361233">"Hindi kailanman"</string>
@@ -743,7 +743,8 @@
     <string name="migration_paused_screen_details" msgid="5898311710030340187">"Nagsara ang Health Connect app habang ini-integrate ito sa Android system.\n\nI-click ang ituloy para buksan ulit ang app at ipagpatuloy ang paglilipat ng iyong data at mga pahintulot."</string>
     <string name="migration_paused_screen_details_timeout" msgid="353768000785837394">"Para mapanatili ang iyong data ng Health Connect, tapusin ito sa loob ng <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
     <string name="resume_button" msgid="2255148549862208047">"Ituloy"</string>
-    <string name="migration_paused_notification_title" msgid="6020271090296330698">"Na-pause ang pag-integrate ng Health Connect"</string>
+    <string name="migration_paused_notification_title" msgid="4368414714202113077">"Na-pause ang pag-integrate"</string>
+    <string name="migration_paused_notification_content" msgid="1950511270109811771">"Ini-integrate ang Health Connect sa Android system. I-tap para magpatuloy"</string>
     <string name="resume_migration_banner_title" msgid="4443957114824045317">"Ituloy ang pag-integrate"</string>
     <string name="resume_migration_banner_description" msgid="6236230413670826036">"I-tap para magpatuloy sa pag-integrate ng Health Connect sa Android system. Para mapanatili ang iyong data, tapusin ito sa loob ng <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
     <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"I-tap para magpatuloy sa pag-integrate ng Health Connect sa Android system."</string>
@@ -758,6 +759,7 @@
     <string name="migration_pending_permissions_dialog_content" msgid="6350115816948005466">"Handa nang ma-integrate sa iyong Android system ang Health Connect. Kung bibigyan mo ngayon ng access ang <xliff:g id="APP_NAME">%1$s</xliff:g>, puwedeng hindi gumana ang ilang feature hanggang sa matapos ang pag-integrate."</string>
     <string name="migration_pending_permissions_dialog_content_apps" msgid="6417173899016940664">"Handa nang ma-integrate sa iyong Android system ang Health Connect. Kung bibigyan mo ngayon ng access ang mga app, posibleng hindi gumana ang ilang feature hanggang sa matapos ang pag-integrate."</string>
     <string name="migration_pending_permissions_dialog_button_continue" msgid="258571372365364506">"Magpatuloy"</string>
+    <string name="migration_pending_permissions_dialog_button_start_integration" msgid="754910196871313049">"Simulan ang pag-integrate"</string>
     <string name="migration_in_progress_permissions_dialog_title" msgid="2188354144857156984">"Isinasagawa ang pag-integrate ng Health Connect"</string>
     <string name="migration_in_progress_permissions_dialog_content" msgid="2249793103623253693">"Ini-integrate sa Android system ang Health Connect.\n\nMakakatanggap ka ng notification kapag tapos na ang proseso at magagamit mo na ang <xliff:g id="APP_NAME">%1$s</xliff:g> sa Health Connect."</string>
     <string name="migration_in_progress_permissions_dialog_content_apps" msgid="8653954808926889199">"Ini-integrate sa Android system ang Health Connect.\n\nMakakatanggap ka ng notification kapag tapos na ang proseso at magagamit mo na ang Health Connect."</string>
