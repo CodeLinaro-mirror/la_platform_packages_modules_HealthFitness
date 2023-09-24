@@ -71,7 +71,7 @@
     <string name="inactive_apps" msgid="8956546286760797760">"Neaktivní aplikace"</string>
     <string name="inactive_apps_message" msgid="4666501359079362486">"Tyto aplikace již nemohou zapisovat data typu <xliff:g id="DATA_TYPE">%s</xliff:g>, ale stále mají data uložená ve službě Health Connect"</string>
     <string name="data_access_empty_message" msgid="9084350402254264452">"Aplikace už nemohou číst ani zapisovat typ dat <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> a v aplikaci Health Connect nejsou uložena žádná data typu <xliff:g id="DATA_TYPE_2">%2$s</xliff:g>"</string>
-    <string name="data_access_exercise_description" msgid="6868583522699443570">"Tato data zahrnují informace jako čas aktivity, typ cvičení, počet kol, počet sérií nebo počet plaveckých temp"</string>
+    <string name="data_access_exercise_description" msgid="6868583522699443570">"Tato data zahrnují informace jako čas aktivity, druh cvičení, počet kol, počet sérií nebo počet plaveckých temp"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"Tato data zahrnují informace jako fáze spánku a období spánku"</string>
     <string name="all_entries_button" msgid="5109091107239135235">"Zobrazit všechny záznamy"</string>
     <string name="delete_permission_type_data_button" msgid="2270819954943391797">"Smazat tato data"</string>
@@ -780,6 +780,7 @@
     <string name="data_totals_header" msgid="8316977153276216025">"Celková data"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"Zdroje aplikací"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"Přidejte na seznam zdroje aplikací, abyste zjistili, jak se mohou měnit celková data. Když aplikaci odstraníte ze seznamu, přestane přispívat k celkovým údajům, ale nadále bude mít oprávnění k zápisu."</string>
-    <string name="data_sources_empty_state" msgid="8943473963067037305">"Žádné zdroje aplikací.\nJakmile aplikacím udělíte oprávnění k zápisu dat z kategorie <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, zdroje se zde zobrazí."</string>
+    <string name="data_sources_empty_state" msgid="1899652759274805556">"Žádné zdroje aplikací"</string>
+    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Jakmile aplikacím udělíte oprávnění k zápisu dat z kategorie <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, zobrazí se zde zdroje."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Jak fungují zdroje a určování priorit"</string>
 </resources>
