@@ -23,6 +23,7 @@ import static android.health.connect.Constants.READ;
 import static android.health.connect.HealthConnectException.ERROR_INTERNAL;
 import static android.health.connect.HealthConnectException.ERROR_SECURITY;
 import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
+import static android.health.connect.HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND;
 
 import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
 import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES;
@@ -145,6 +146,8 @@ import com.android.server.healthconnect.storage.request.AggregateTransactionRequ
 import com.android.server.healthconnect.storage.request.DeleteTransactionRequest;
 import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
 import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
+import com.android.server.healthconnect.storage.utils.PageTokenUtil;
+import com.android.server.healthconnect.storage.utils.PageTokenWrapper;
 import com.android.server.healthconnect.storage.utils.RecordHelperProvider;
 
 import java.io.IOException;
@@ -158,7 +161,6 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Collectors;
 
 /**
@@ -192,6 +194,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private static final int TRACE_TAG_READ_SUBTASKS = TAG_READ_SUBTASKS.hashCode();
 
     private final TransactionManager mTransactionManager;
+    private final HealthConnectDeviceConfigManager mDeviceConfigManager;
     private final HealthConnectPermissionHelper mPermissionHelper;
     private final FirstGrantTimeManager mFirstGrantTimeManager;
     private final Context mContext;
@@ -209,6 +212,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     HealthConnectServiceImpl(
             TransactionManager transactionManager,
+            HealthConnectDeviceConfigManager deviceConfigManager,
             HealthConnectPermissionHelper permissionHelper,
             MigrationCleaner migrationCleaner,
             FirstGrantTimeManager firstGrantTimeManager,
@@ -216,13 +220,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             MigrationUiStateManager migrationUiStateManager,
             Context context) {
         mTransactionManager = transactionManager;
+        mDeviceConfigManager = deviceConfigManager;
         mPermissionHelper = permissionHelper;
         mFirstGrantTimeManager = firstGrantTimeManager;
         mContext = context;
         mCurrentForegroundUser = context.getUser();
         mPermissionManager = mContext.getSystemService(PermissionManager.class);
         mMigrationStateManager = migrationStateManager;
-        mDataPermissionEnforcer = new DataPermissionEnforcer(mPermissionManager, mContext);
+        mDataPermissionEnforcer =
+                new DataPermissionEnforcer(mPermissionManager, mContext, deviceConfigManager);
         mAppOpsManagerLocal = LocalManagerRegistry.getManager(AppOpsManagerLocal.class);
         mBackupRestore =
                 new BackupRestore(mFirstGrantTimeManager, mMigrationStateManager, mContext);
@@ -454,8 +460,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         if (!holdsDataManagementPermission) {
                             boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                             if (!isInForeground) {
-                                throwSecurityException(
-                                        attributionSource.getPackageName()
+                                mDataPermissionEnforcer.enforceBackgroundReadRestrictions(
+                                        uid,
+                                        pid,
+                                        /*errorMessage=*/ attributionSource.getPackageName()
                                                 + "must be in foreground to call aggregate method");
                             }
                             mDataPermissionEnforcer.enforceRecordIdsReadPermissions(
@@ -532,9 +540,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
+        final String callerPackageName = Objects.requireNonNull(attributionSource.getPackageName());
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, READ_DATA)
-                        .setPackageName(attributionSource.getPackageName());
+                        .setPackageName(callerPackageName);
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
@@ -543,24 +552,34 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         enforceIsForegroundUser(userHandle);
                         verifyPackageNameFromUid(uid, attributionSource);
                         throwExceptionIfDataSyncInProgress();
-                        AtomicBoolean enforceSelfRead = new AtomicBoolean();
+
+                        boolean enforceSelfRead = false;
+
                         if (!holdsDataManagementPermission) {
-                            boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
-                            // If requesting app has only write permission allowed but no read
-                            // permission for the record type or if app is not in foreground then
-                            // allow to read its own records.
-                            enforceSelfRead.set(
-                                    mDataPermissionEnforcer.enforceReadAccessAndGetEnforceSelfRead(
-                                                    request.getRecordType(), attributionSource)
-                                            || !isInForeground);
+                            final boolean isInForeground =
+                                    mAppOpsManagerLocal.isUidInForeground(uid);
+
+                            if (mDataPermissionEnforcer.enforceReadAccessAndGetEnforceSelfRead(
+                                    request.getRecordType(), attributionSource)) {
+                                // If read permission is missing but write permission is granted,
+                                // then enforce self read
+                                enforceSelfRead = true;
+                            } else if (!isInForeground) {
+                                // If Background Read feature is disabled
+                                // or READ_HEALTH_DATA_IN_BACKGROUND permission is not granted,
+                                // then enforce self read
+                                enforceSelfRead = isOnlySelfReadInBackgroundAllowed(uid, pid);
+                            }
+
                             if (Constants.DEBUG) {
                                 Slog.d(
                                         TAG,
                                         "Enforce self read for package "
-                                                + attributionSource.getPackageName()
+                                                + callerPackageName
                                                 + ":"
-                                                + enforceSelfRead.get());
+                                                + enforceSelfRead);
                             }
+
                             tryAcquireApiCallQuota(
                                     uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
                         }
@@ -577,7 +596,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             if (!holdsDataManagementPermission) {
                                 Instant startDateAccessInstant =
                                         mPermissionHelper.getHealthDataStartDateAccessOrThrow(
-                                                attributionSource.getPackageName(), userHandle);
+                                                callerPackageName, userHandle);
 
                                 // Always set the startDateAccess for local time filter, as for
                                 // local date time we use it in conjunction with the time filter
@@ -589,57 +608,74 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                             startDateAccessInstant.toEpochMilli();
                                 }
                             }
-                            Pair<List<RecordInternal<?>>, Long> readRecordsResponse =
-                                    mTransactionManager.readRecordsAndGetNextToken(
-                                            new ReadTransactionRequest(
-                                                    attributionSource.getPackageName(),
-                                                    request,
-                                                    startDateAccessEpochMilli,
-                                                    enforceSelfRead.get(),
-                                                    extraReadPermsToGrantState));
-                            logger.setNumberOfRecords(readRecordsResponse.first.size());
-                            long pageToken =
-                                    request.getRecordIdFiltersParcel() == null
-                                            ? readRecordsResponse.second
-                                            : DEFAULT_LONG;
-                            if (pageToken != DEFAULT_LONG) {
-                                // pagetoken is used here to store sorting order of the result.
-                                // An even pagetoken indicate ascending and Odd page token indicate
-                                // descending sort order. This detail from page token will be used
-                                // in next read request to have same sort order.
-                                pageToken =
-                                        request.isAscending() ? pageToken * 2 : pageToken * 2 + 1;
+
+                            ReadTransactionRequest readTransactionRequest =
+                                    new ReadTransactionRequest(
+                                            callerPackageName,
+                                            request,
+                                            startDateAccessEpochMilli,
+                                            enforceSelfRead,
+                                            extraReadPermsToGrantState);
+                            // throw an exception if read requested is not for a single record type
+                            // i.e. size of read table request is not equal to 1.
+                            if (readTransactionRequest.getReadRequests().size() != 1) {
+                                throw new IllegalArgumentException(
+                                        "Read requested is not for a single record type");
                             }
+
+                            List<RecordInternal<?>> records;
+                            long pageToken = DEFAULT_LONG;
+                            if (request.getRecordIdFiltersParcel() != null) {
+                                records =
+                                        mTransactionManager.readRecordsByIds(
+                                                readTransactionRequest);
+                            } else {
+                                Pair<List<RecordInternal<?>>, Long> readRecordsResponse =
+                                        mTransactionManager.readRecordsAndNextRecordStartTime(
+                                                readTransactionRequest);
+                                records = readRecordsResponse.first;
+                                long timestamp = readRecordsResponse.second;
+                                if (timestamp != DEFAULT_LONG) {
+                                    boolean isAscending =
+                                            PageTokenUtil.decode(
+                                                            request.getPageToken(),
+                                                            request.isAscending())
+                                                    .isAscending();
+
+                                    PageTokenWrapper wrapper =
+                                            PageTokenWrapper.of(
+                                                    isAscending, timestamp, /* offset= */ 0);
+                                    pageToken = PageTokenUtil.encode(wrapper);
+                                }
+                            }
+                            logger.setNumberOfRecords(records.size());
 
                             if (Constants.DEBUG) {
                                 Slog.d(TAG, "pageToken: " + pageToken);
                             }
 
-                            final String packageName = attributionSource.getPackageName();
                             final List<Integer> recordTypes =
                                     Collections.singletonList(request.getRecordType());
                             // Calls from controller APK should not be recorded in access logs
                             // If an app is reading only its own data then it is not recorded in
                             // access logs.
                             boolean requiresLogging =
-                                    !holdsDataManagementPermission && !enforceSelfRead.get();
+                                    !holdsDataManagementPermission && !enforceSelfRead;
                             if (requiresLogging) {
                                 Trace.traceBegin(
                                         TRACE_TAG_READ_SUBTASKS, TAG_READ.concat("AddAccessLog"));
                                 AccessLogsHelper.getInstance()
-                                        .addAccessLog(packageName, recordTypes, READ);
+                                        .addAccessLog(callerPackageName, recordTypes, READ);
                                 Trace.traceEnd(TRACE_TAG_READ_SUBTASKS);
                             }
                             callback.onResult(
                                     new ReadRecordsResponseParcel(
-                                            new RecordsParcel(readRecordsResponse.first),
-                                            pageToken));
+                                            new RecordsParcel(records), pageToken));
                             finishDataDeliveryRead(request.getRecordType(), attributionSource);
                             if (requiresLogging) {
-                                logRecordTypeSpecificReadMetrics(
-                                        readRecordsResponse.first, packageName);
+                                logRecordTypeSpecificReadMetrics(records, callerPackageName);
                             }
-                            logger.setDataTypesFromRecordInternals(readRecordsResponse.first)
+                            logger.setDataTypesFromRecordInternals(records)
                                     .setHealthDataServiceApiStatusSuccess();
                         } catch (TypeNotPresentException exception) {
                             // All the requested package names are not present, so simply
@@ -647,10 +683,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             if (ReadTransactionRequest.TYPE_NOT_PRESENT_PACKAGE_NAME.equals(
                                     exception.typeName())) {
                                 if (Constants.DEBUG) {
-                                    Slog.d(
-                                            TAG,
-                                            "No app info recorded for "
-                                                    + attributionSource.getPackageName());
+                                    Slog.d(TAG, "No app info recorded for " + callerPackageName);
                                 }
                                 callback.onResult(
                                         new ReadRecordsResponseParcel(
@@ -881,6 +914,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         checkParamsNonNull(attributionSource, request, callback);
 
         final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(false, GET_CHANGES)
@@ -893,17 +927,21 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         enforceIsForegroundUser(userHandle);
                         verifyPackageNameFromUid(uid, attributionSource);
                         throwExceptionIfDataSyncInProgress();
+
+                        boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
+                        if (!isInForeground) {
+                            mDataPermissionEnforcer.enforceBackgroundReadRestrictions(
+                                    uid,
+                                    pid,
+                                    /*errorMessage=*/ attributionSource.getPackageName()
+                                            + "must be in foreground to call getChangeLogs method");
+                        }
+
                         ChangeLogsRequestHelper.TokenRequest changeLogsTokenRequest =
                                 ChangeLogsRequestHelper.getRequest(
                                         attributionSource.getPackageName(), request.getToken());
                         mDataPermissionEnforcer.enforceRecordIdsReadPermissions(
                                 changeLogsTokenRequest.getRecordTypes(), attributionSource);
-                        boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
-                        if (!isInForeground) {
-                            throwSecurityException(
-                                    attributionSource.getPackageName()
-                                            + " must be in foreground to read the change logs");
-                        }
                         tryAcquireApiCallQuota(
                                 uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
                         Instant startDateAccessInstant =
@@ -915,7 +953,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                         .getChangeLogs(changeLogsTokenRequest, request);
 
                         List<RecordInternal<?>> recordInternals =
-                                mTransactionManager.readRecords(
+                                mTransactionManager.readRecordsByIds(
                                         new ReadTransactionRequest(
                                                 ChangeLogsHelper.getRecordTypeToInsertedUuids(
                                                         changeLogsResponse.getChangeLogsMap()),
@@ -1573,7 +1611,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         callback.onSuccess();
                     } catch (Exception e) {
                         Slog.e(TAG, "Exception: ", e);
-                        // TODO(b/263897830): Verify migration state and send errors properly
                         tryAndThrowException(callback, e, MigrationException.ERROR_INTERNAL, null);
                     }
                 });
@@ -2100,12 +2137,25 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     private boolean hasDataManagementPermission(int uid, int pid) {
-        return mContext.checkPermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid)
-                == PERMISSION_GRANTED;
+        return isPermissionGranted(MANAGE_HEALTH_DATA_PERMISSION, uid, pid);
+    }
+
+    /**
+     * Returns true if Background Read feature is disabled or {@link
+     * HealthPermissions#READ_HEALTH_DATA_IN_BACKGROUND} permission is not granted for the provided
+     * uid and pid, false otherwise.
+     */
+    private boolean isOnlySelfReadInBackgroundAllowed(int uid, int pid) {
+        return !mDeviceConfigManager.isBackgroundReadFeatureEnabled()
+                || !isPermissionGranted(READ_HEALTH_DATA_IN_BACKGROUND, uid, pid);
     }
 
     private void finishDataDeliveryRead(int recordTypeId, AttributionSource attributionSource) {
         finishDataDeliveryRead(Collections.singletonList(recordTypeId), attributionSource);
+    }
+
+    private boolean isPermissionGranted(String permission, int uid, int pid) {
+        return mContext.checkPermission(permission, pid, uid) == PERMISSION_GRANTED;
     }
 
     private void finishDataDeliveryRead(
