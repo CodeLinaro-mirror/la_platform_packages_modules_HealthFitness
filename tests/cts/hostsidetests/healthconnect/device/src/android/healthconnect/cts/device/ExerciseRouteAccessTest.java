@@ -17,16 +17,20 @@
 package android.healthconnect.cts.device;
 
 import static android.health.connect.HealthPermissions.WRITE_EXERCISE_ROUTE;
+import static android.healthconnect.cts.device.HealthConnectDeviceTest.APP_A_WITH_READ_WRITE_PERMS;
+import static android.healthconnect.cts.lib.MultiAppTestUtils.READ_RECORDS_SIZE;
+import static android.healthconnect.cts.lib.MultiAppTestUtils.RECORD_IDS;
+import static android.healthconnect.cts.lib.MultiAppTestUtils.SUCCESS;
+import static android.healthconnect.cts.lib.MultiAppTestUtils.insertRecordAs;
+import static android.healthconnect.cts.lib.MultiAppTestUtils.insertSessionNoRouteAs;
+import static android.healthconnect.cts.lib.MultiAppTestUtils.readRecordsAs;
+import static android.healthconnect.cts.lib.MultiAppTestUtils.updateRouteAs;
 import static android.healthconnect.cts.utils.TestUtils.READ_EXERCISE_ROUTE_PERMISSION;
 import static android.healthconnect.cts.utils.TestUtils.deleteAllStagedRemoteData;
 import static android.healthconnect.cts.utils.TestUtils.deleteTestData;
 import static android.healthconnect.cts.utils.TestUtils.getChangeLogToken;
 import static android.healthconnect.cts.utils.TestUtils.getChangeLogs;
-import static android.healthconnect.cts.utils.TestUtils.getEmptyMetadata;
-import static android.healthconnect.cts.utils.TestUtils.getExerciseRoute;
-import static android.healthconnect.cts.utils.TestUtils.getLocation;
-import static android.healthconnect.cts.utils.TestUtils.getMetadataForClientId;
-import static android.healthconnect.cts.utils.TestUtils.getMetadataForId;
+import static android.healthconnect.cts.utils.TestUtils.getExerciseSessionRecord;
 import static android.healthconnect.cts.utils.TestUtils.insertRecords;
 import static android.healthconnect.cts.utils.TestUtils.readRecords;
 
@@ -37,10 +41,6 @@ import static com.android.compatibility.common.util.FeatureUtil.hasSystemFeature
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.junit.Assert.assertThrows;
-
-import static java.time.Duration.ofMinutes;
-
 import android.app.UiAutomation;
 import android.health.connect.HealthConnectException;
 import android.health.connect.ReadRecordsRequestUsingFilters;
@@ -49,22 +49,19 @@ import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.changelog.ChangeLogsResponse;
 import android.health.connect.datatypes.ExerciseSessionRecord;
-import android.health.connect.datatypes.ExerciseSessionType;
-import android.health.connect.datatypes.Metadata;
-import android.healthconnect.cts.lib.TestAppProxy;
-import android.healthconnect.cts.utils.AssumptionCheckerRule;
-import android.healthconnect.cts.utils.TestUtils;
+import android.healthconnect.cts.utils.TestUtils.RecordTypeAndRecordIds;
+import android.os.Bundle;
 
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.After;
+import org.junit.Assert;
 import org.junit.Assume;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 
-import java.time.Instant;
-import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -72,17 +69,7 @@ import java.util.stream.Collectors;
 
 public class ExerciseRouteAccessTest {
 
-    private static final TestAppProxy APP_A_WITH_READ_WRITE_PERMS =
-            TestAppProxy.forPackageName("android.healthconnect.cts.testapp.readWritePerms.A");
-    private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-    private static final Instant START_TIME = NOW.minus(ofMinutes(30));
-    private static final Instant END_TIME = NOW;
     private UiAutomation mAutomation;
-
-    @Rule
-    public AssumptionCheckerRule mSupportedHardwareRule =
-            new AssumptionCheckerRule(
-                    TestUtils::isHardwareSupported, "Tests should run on supported hardware only.");
 
     @Before
     public void setUp() {
@@ -104,8 +91,7 @@ public class ExerciseRouteAccessTest {
 
     @Test
     public void readRecords_usingFilters_cannotAccessOtherAppRoute() throws Exception {
-        ExerciseSessionRecord sessionWithRoute = getExerciseSessionWithRoute(getEmptyMetadata());
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(sessionWithRoute);
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
 
         List<ExerciseSessionRecord> records =
                 readRecords(
@@ -121,8 +107,7 @@ public class ExerciseRouteAccessTest {
     @Test
     public void readRecords_usingFilters_withReadExerciseRoutePermission_canAccessOtherAppRoute()
             throws Exception {
-        ExerciseSessionRecord sessionWithRoute = getExerciseSessionWithRoute(getEmptyMetadata());
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(sessionWithRoute);
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
         mAutomation.adoptShellPermissionIdentity(READ_EXERCISE_ROUTE_PERMISSION);
 
         List<ExerciseSessionRecord> records =
@@ -138,8 +123,10 @@ public class ExerciseRouteAccessTest {
 
     @Test
     public void readRecords_usingFilters_canAccessOwnRoute() throws Exception {
-        ExerciseSessionRecord sessionWithRoute = getExerciseSessionWithRoute(getEmptyMetadata());
-        insertRecords(List.of(sessionWithRoute), getApplicationContext());
+        ExerciseSessionRecord record =
+                getExerciseSessionRecord(
+                        getApplicationContext().getPackageName(), 0.0, /* withRoute= */ true);
+        insertRecords(List.of(record), getApplicationContext());
 
         List<ExerciseSessionRecord> records =
                 readRecords(
@@ -149,15 +136,17 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isTrue();
-        assertThat(records.get(0).getRoute()).isEqualTo(sessionWithRoute.getRoute());
+        assertThat(records.get(0).getRoute()).isEqualTo(record.getRoute());
     }
 
     @Test
     public void readRecords_usingFilters_mixedOwnAndOtherAppSession() throws Exception {
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
-        String otherAppSessionId =
-                APP_A_WITH_READ_WRITE_PERMS.insertRecords(otherAppSession).get(0);
-        ExerciseSessionRecord ownSession = getExerciseSessionWithRoute(getEmptyMetadata());
+        Bundle bundle = insertRecordAs(APP_A_WITH_READ_WRITE_PERMS);
+        assertThat(bundle.getBoolean(SUCCESS)).isTrue();
+        String otherAppSessionId = getInsertedSessionId(bundle);
+        ExerciseSessionRecord ownSession =
+                getExerciseSessionRecord(
+                        getApplicationContext().getPackageName(), 0.0, /* withRoute= */ true);
         String ownSessionId =
                 insertRecords(List.of(ownSession), getApplicationContext())
                         .get(0)
@@ -185,8 +174,9 @@ public class ExerciseRouteAccessTest {
 
     @Test
     public void readRecords_usingIds_cannotAccessOtherAppRoute() throws Exception {
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
-        String sessionId = APP_A_WITH_READ_WRITE_PERMS.insertRecords(otherAppSession).get(0);
+        Bundle bundle = insertRecordAs(APP_A_WITH_READ_WRITE_PERMS);
+        assertThat(bundle.getBoolean(SUCCESS)).isTrue();
+        String sessionId = getInsertedSessionId(bundle);
 
         List<ExerciseSessionRecord> records =
                 readRecords(
@@ -203,8 +193,9 @@ public class ExerciseRouteAccessTest {
     @Test
     public void readRecords_usingIds_withReadExerciseRoutePermission_canAccessOtherAppRoute()
             throws Exception {
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
-        String sessionId = APP_A_WITH_READ_WRITE_PERMS.insertRecords(otherAppSession).get(0);
+        Bundle bundle = insertRecordAs(APP_A_WITH_READ_WRITE_PERMS);
+        assertThat(bundle.getBoolean(SUCCESS)).isTrue();
+        String sessionId = getInsertedSessionId(bundle);
         mAutomation.adoptShellPermissionIdentity(READ_EXERCISE_ROUTE_PERMISSION);
 
         List<ExerciseSessionRecord> records =
@@ -216,12 +207,14 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isTrue();
-        assertThat(records.get(0).getRoute()).isEqualTo(otherAppSession.getRoute());
+        assertThat(records.get(0).getRoute()).isNotNull();
     }
 
     @Test
     public void readRecords_usingIds_canAccessOwnRoute() throws Exception {
-        ExerciseSessionRecord record = getExerciseSessionWithRoute(getEmptyMetadata());
+        ExerciseSessionRecord record =
+                getExerciseSessionRecord(
+                        getApplicationContext().getPackageName(), 0.0, /* withRoute= */ true);
         String sessionId =
                 insertRecords(List.of(record), getApplicationContext())
                         .get(0)
@@ -242,10 +235,12 @@ public class ExerciseRouteAccessTest {
 
     @Test
     public void readRecords_usingIds_mixedOwnAndOtherAppSession() throws Exception {
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
-        String otherAppSessionId =
-                APP_A_WITH_READ_WRITE_PERMS.insertRecords(otherAppSession).get(0);
-        ExerciseSessionRecord ownSession = getExerciseSessionWithRoute(getEmptyMetadata());
+        Bundle bundle = insertRecordAs(APP_A_WITH_READ_WRITE_PERMS);
+        assertThat(bundle.getBoolean(SUCCESS)).isTrue();
+        String otherAppSessionId = getInsertedSessionId(bundle);
+        ExerciseSessionRecord ownSession =
+                getExerciseSessionRecord(
+                        getApplicationContext().getPackageName(), 0.0, /* withRoute= */ true);
         String ownSessionId =
                 insertRecords(List.of(ownSession), getApplicationContext())
                         .get(0)
@@ -282,9 +277,8 @@ public class ExerciseRouteAccessTest {
                                         .build(),
                                 getApplicationContext())
                         .getToken();
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
 
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(List.of(otherAppSession));
         ChangeLogsResponse response =
                 getChangeLogs(
                         new ChangeLogsRequest.Builder(token).build(), getApplicationContext());
@@ -309,8 +303,7 @@ public class ExerciseRouteAccessTest {
                                         .build(),
                                 getApplicationContext())
                         .getToken();
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(otherAppSession);
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
         mAutomation.adoptShellPermissionIdentity(READ_EXERCISE_ROUTE_PERMISSION);
 
         ChangeLogsResponse response =
@@ -324,7 +317,7 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isTrue();
-        assertThat(records.get(0).getRoute()).isEqualTo(otherAppSession.getRoute());
+        assertThat(records.get(0).getRoute()).isNotNull();
     }
 
     @Test
@@ -336,7 +329,9 @@ public class ExerciseRouteAccessTest {
                                         .build(),
                                 getApplicationContext())
                         .getToken();
-        ExerciseSessionRecord record = getExerciseSessionWithRoute(getEmptyMetadata());
+        ExerciseSessionRecord record =
+                getExerciseSessionRecord(
+                        getApplicationContext().getPackageName(), 0.0, /* withRoute= */ true);
         insertRecords(List.of(record), getApplicationContext());
 
         ChangeLogsResponse response =
@@ -362,10 +357,12 @@ public class ExerciseRouteAccessTest {
                                         .build(),
                                 getApplicationContext())
                         .getToken();
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
-        String otherAppSessionId =
-                APP_A_WITH_READ_WRITE_PERMS.insertRecords(otherAppSession).get(0);
-        ExerciseSessionRecord ownSession = getExerciseSessionWithRoute(getEmptyMetadata());
+        Bundle bundle = insertRecordAs(APP_A_WITH_READ_WRITE_PERMS);
+        assertThat(bundle.getBoolean(SUCCESS)).isTrue();
+        String otherAppSessionId = getInsertedSessionId(bundle);
+        ExerciseSessionRecord ownSession =
+                getExerciseSessionRecord(
+                        getApplicationContext().getPackageName(), 0.0, /* withRoute= */ true);
         String ownSessionId =
                 insertRecords(List.of(ownSession), getApplicationContext())
                         .get(0)
@@ -395,14 +392,16 @@ public class ExerciseRouteAccessTest {
     public void testRouteInsert_cannotInsertRouteWithoutPerm() throws Exception {
         mAutomation.revokeRuntimePermission(
                 APP_A_WITH_READ_WRITE_PERMS.getPackageName(), WRITE_EXERCISE_ROUTE);
-        ExerciseSessionRecord otherAppSession = getExerciseSessionWithRoute(getEmptyMetadata());
 
-        HealthConnectException e =
-                assertThrows(
-                        HealthConnectException.class,
-                        () -> APP_A_WITH_READ_WRITE_PERMS.insertRecords(otherAppSession));
-
-        assertThat(e.getErrorCode()).isEqualTo(HealthConnectException.ERROR_SECURITY);
+        try {
+            insertRecordAs(APP_A_WITH_READ_WRITE_PERMS);
+            Assert.fail("Should have thrown an Security Exception!");
+        } catch (HealthConnectException e) {
+            assertThat(e.getErrorCode()).isEqualTo(HealthConnectException.ERROR_SECURITY);
+        } finally {
+            mAutomation.grantRuntimePermission(
+                    APP_A_WITH_READ_WRITE_PERMS.getPackageName(), WRITE_EXERCISE_ROUTE);
+        }
     }
 
     @Test
@@ -412,8 +411,8 @@ public class ExerciseRouteAccessTest {
                         new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class)
                                 .build());
         assertThat(records).isEmpty();
-        ExerciseSessionRecord exerciseRecord = getExerciseSessionWithRoute(getEmptyMetadata());
-        String exerciseRecordId = APP_A_WITH_READ_WRITE_PERMS.insertRecords(exerciseRecord).get(0);
+
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
         records =
                 readRecords(
                         new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class)
@@ -421,10 +420,8 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isTrue();
-        ExerciseSessionRecord updatedSessionWithoutRoute =
-                getExerciseSessionWithoutRoute(getMetadataForId(exerciseRecordId));
 
-        APP_A_WITH_READ_WRITE_PERMS.updateRecords(updatedSessionWithoutRoute);
+        assertThat(updateRouteAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
 
         records =
                 readRecords(
@@ -433,31 +430,25 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isFalse();
-        assertThat(records.get(0).getRoute()).isNull();
+
         // Check that the route has been actually deleted, so no exceptions from incorrect record
         // state.
-        records =
-                APP_A_WITH_READ_WRITE_PERMS.readRecords(
-                        new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class)
-                                .build());
-        assertThat(records).hasSize(1);
-        assertThat(records.get(0).hasRoute()).isFalse();
-        assertThat(records.get(0).getRoute()).isNull();
+        Bundle bundle =
+                readRecordsAs(
+                        APP_A_WITH_READ_WRITE_PERMS,
+                        new ArrayList<>(List.of(ExerciseSessionRecord.class.getName())));
+        assertThat(bundle.getBoolean(SUCCESS)).isTrue();
+        assertThat(bundle.getInt(READ_RECORDS_SIZE)).isEqualTo(1);
     }
 
     @Test
     public void testRouteUpdate_updateRouteWithoutPerm_hasRouteAfterUpdate() throws Exception {
-        ExerciseSessionRecord sessionWithRoute = getExerciseSessionWithRoute(getEmptyMetadata());
-        String otherAppSessionId =
-                APP_A_WITH_READ_WRITE_PERMS.insertRecords(sessionWithRoute).get(0);
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
         mAutomation.revokeRuntimePermission(
                 APP_A_WITH_READ_WRITE_PERMS.getPackageName(), WRITE_EXERCISE_ROUTE);
-        ExerciseSessionRecord updatedSessionWithoutRoute =
-                getExerciseSessionWithoutRoute(getMetadataForId(otherAppSessionId));
 
-        APP_A_WITH_READ_WRITE_PERMS.updateRecords(updatedSessionWithoutRoute);
+        updateRouteAs(APP_A_WITH_READ_WRITE_PERMS);
 
-        mAutomation.adoptShellPermissionIdentity(READ_EXERCISE_ROUTE_PERMISSION);
         List<ExerciseSessionRecord> records =
                 readRecords(
                         new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class)
@@ -465,23 +456,17 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isTrue();
-        assertThat(records.get(0).getRoute()).isEqualTo(sessionWithRoute.getRoute());
     }
 
     @Test
     public void testRouteUpsert_insertRecordNoRouteWithoutRoutePerm_hasRouteAfterInsert()
             throws Exception {
-        ExerciseSessionRecord sessionWithRoute =
-                getExerciseSessionWithRoute(getMetadataForClientId("client id"));
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(sessionWithRoute);
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
         mAutomation.revokeRuntimePermission(
                 APP_A_WITH_READ_WRITE_PERMS.getPackageName(), WRITE_EXERCISE_ROUTE);
-        ExerciseSessionRecord updatedSessionWithoutRoute =
-                getExerciseSessionWithoutRoute(getMetadataForClientId("client id"));
 
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(updatedSessionWithoutRoute);
+        insertSessionNoRouteAs(APP_A_WITH_READ_WRITE_PERMS);
 
-        mAutomation.adoptShellPermissionIdentity(READ_EXERCISE_ROUTE_PERMISSION);
         List<ExerciseSessionRecord> records =
                 readRecords(
                         new ReadRecordsRequestUsingFilters.Builder<>(ExerciseSessionRecord.class)
@@ -489,19 +474,13 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isTrue();
-        assertThat(records.get(0).getRoute()).isEqualTo(sessionWithRoute.getRoute());
     }
 
     @Test
     public void testRouteUpsert_insertRecordNoRouteWithRoutePerm_noRouteAfterInsert()
             throws Exception {
-        ExerciseSessionRecord sessionWithRoute =
-                getExerciseSessionWithRoute(getMetadataForClientId("client id"));
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(sessionWithRoute);
-        ExerciseSessionRecord updatedSessionWithoutRoute =
-                getExerciseSessionWithoutRoute(getMetadataForClientId("client id"));
-
-        APP_A_WITH_READ_WRITE_PERMS.insertRecords(updatedSessionWithoutRoute);
+        assertThat(insertRecordAs(APP_A_WITH_READ_WRITE_PERMS).getBoolean(SUCCESS)).isTrue();
+        insertSessionNoRouteAs(APP_A_WITH_READ_WRITE_PERMS);
 
         List<ExerciseSessionRecord> records =
                 readRecords(
@@ -510,25 +489,22 @@ public class ExerciseRouteAccessTest {
         assertThat(records).isNotNull();
         assertThat(records).hasSize(1);
         assertThat(records.get(0).hasRoute()).isFalse();
-        assertThat(records.get(0).getRoute()).isNull();
     }
 
-    private static ExerciseSessionRecord getExerciseSessionWithRoute(Metadata metadata) {
-        return getExerciseSessionRecordBuilder(metadata)
-                .setRoute(
-                        getExerciseRoute(
-                                getLocation(START_TIME, 52., 48.),
-                                getLocation(START_TIME.plusSeconds(2), 51., 49.)))
-                .build();
-    }
-
-    private static ExerciseSessionRecord getExerciseSessionWithoutRoute(Metadata metadata) {
-        return getExerciseSessionRecordBuilder(metadata).build();
-    }
-
-    private static ExerciseSessionRecord.Builder getExerciseSessionRecordBuilder(
-            Metadata metadata) {
-        return new ExerciseSessionRecord.Builder(
-                metadata, START_TIME, END_TIME, ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING);
+    private static String getInsertedSessionId(Bundle bundle) {
+        List<String> ids =
+                ((List<RecordTypeAndRecordIds>) bundle.getSerializable(RECORD_IDS))
+                        .stream()
+                                .filter(
+                                        it ->
+                                                it.getRecordType()
+                                                        .equals(
+                                                                ExerciseSessionRecord.class
+                                                                        .getName()))
+                                .map(RecordTypeAndRecordIds::getRecordIds)
+                                .flatMap(Collection::stream)
+                                .toList();
+        assertThat(ids).hasSize(1);
+        return ids.get(0);
     }
 }

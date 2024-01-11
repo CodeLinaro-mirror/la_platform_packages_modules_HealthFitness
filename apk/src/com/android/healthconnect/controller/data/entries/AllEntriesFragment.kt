@@ -197,7 +197,6 @@ class AllEntriesFragment : Hilt_AllEntriesFragment() {
                 is With -> {
                     entriesRecyclerView.isVisible = true
                     adapter.updateData(state.entries)
-                    entriesRecyclerView.scrollToPosition(0)
                     errorView.isVisible = false
                     noDataView.isVisible = false
                     loadingView.isVisible = false

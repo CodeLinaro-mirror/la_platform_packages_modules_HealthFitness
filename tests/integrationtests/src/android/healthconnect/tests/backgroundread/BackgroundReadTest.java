@@ -42,9 +42,7 @@ import android.health.connect.InsertRecordsResponse;
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.units.Energy;
-import android.healthconnect.cts.utils.AssumptionCheckerRule;
 import android.healthconnect.cts.utils.TestReceiver;
-import android.healthconnect.cts.utils.TestUtils;
 import android.healthconnect.test.app.BlockingOutcomeReceiver;
 import android.os.Bundle;
 
@@ -53,7 +51,6 @@ import androidx.test.runner.AndroidJUnit4;
 
 import org.junit.After;
 import org.junit.Before;
-import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -71,11 +68,6 @@ public class BackgroundReadTest {
     private PackageManager mPackageManager;
     private HealthConnectManager mManager;
     private String mInitialFeatureFlagValue;
-
-    @Rule
-    public AssumptionCheckerRule mSupportedHardwareRule =
-            new AssumptionCheckerRule(
-                    TestUtils::isHardwareSupported, "Tests should run on supported hardware only.");
 
     @Before
     public void setUp() throws Exception {
