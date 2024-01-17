@@ -150,6 +150,7 @@ import java.io.IOException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -243,7 +244,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     public void onUserSwitching(UserHandle currentForegroundUser) {
         mCurrentForegroundUser = currentForegroundUser;
         mBackupRestore.setupForUser(currentForegroundUser);
-        HealthDataCategoryPriorityHelper.getInstance().maybeAddInactiveAppsToPriorityList(mContext);
+        HealthConnectThreadScheduler.scheduleInternalTask(
+                () -> {
+                    HealthDataCategoryPriorityHelper.getInstance()
+                            .maybeAddInactiveAppsToPriorityList(mContext);
+                });
     }
 
     @Override
@@ -488,6 +493,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         }
 
                         long startDateAccess;
+                        // TODO(b/309776578): Consider making background reads possible for
+                        // aggregations when only using own data
                         if (!holdsDataManagementPermission) {
                             boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                             logger.setCallerForegroundState(isInForeground);
@@ -504,13 +511,24 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     RateLimiter.QuotaCategory.QUOTA_CATEGORY_READ,
                                     isInForeground,
                                     logger);
-                            mDataPermissionEnforcer.enforceRecordIdsReadPermissions(
-                                    recordTypesToTest, attributionSource);
+                            boolean enforceSelfRead =
+                                    mDataPermissionEnforcer.enforceReadAccessAndGetEnforceSelfRead(
+                                            recordTypesToTest, attributionSource);
                             startDateAccess =
                                     mPermissionHelper
                                             .getHealthDataStartDateAccessOrThrow(
                                                     attributionSource.getPackageName(), userHandle)
                                             .toEpochMilli();
+                            maybeEnforceOnlyCallingPackageDataRequested(
+                                    request.getPackageFilters(),
+                                    attributionSource.getPackageName(),
+                                    enforceSelfRead,
+                                    "aggregationTypes: "
+                                            + Arrays.stream(request.getAggregateIds())
+                                                    .mapToObj(
+                                                            AggregationTypeIdMapper.getInstance()
+                                                                    ::getAggregationTypeFor)
+                                                    .collect(Collectors.toList()));
                         } else {
                             startDateAccess = request.getStartTime();
                         }
@@ -572,10 +590,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
-        final String callerPackageName = Objects.requireNonNull(attributionSource.getPackageName());
+        final String callingPackageName =
+                Objects.requireNonNull(attributionSource.getPackageName());
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, READ_DATA)
-                        .setPackageName(callerPackageName);
+                        .setPackageName(callingPackageName);
 
         HealthConnectThreadScheduler.schedule(
                 mContext,
@@ -607,12 +626,26 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 // then enforce self read
                                 enforceSelfRead = isOnlySelfReadInBackgroundAllowed(uid, pid);
                             }
+                            if (request.getRecordIdFiltersParcel() == null) {
+                                // Only enforce requested packages if this is a
+                                // ReadRecordsByRequest using filters. Reading by IDs does not have
+                                // data origins specified.
+                                // TODO(b/309778116): Consider throwing an error when reading by Id
+                                maybeEnforceOnlyCallingPackageDataRequested(
+                                        request.getPackageFilters(),
+                                        callingPackageName,
+                                        enforceSelfRead,
+                                        "recordType: "
+                                                + RecordMapper.getInstance()
+                                                        .getRecordIdToExternalRecordClassMap()
+                                                        .get(request.getRecordType()));
+                            }
 
                             if (Constants.DEBUG) {
                                 Slog.d(
                                         TAG,
                                         "Enforce self read for package "
-                                                + callerPackageName
+                                                + callingPackageName
                                                 + ":"
                                                 + enforceSelfRead);
                             }
@@ -630,7 +663,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             if (!holdsDataManagementPermission) {
                                 Instant startDateAccessInstant =
                                         mPermissionHelper.getHealthDataStartDateAccessOrThrow(
-                                                callerPackageName, userHandle);
+                                                callingPackageName, userHandle);
 
                                 // Always set the startDateAccess for local time filter, as for
                                 // local date time we use it in conjunction with the time filter
@@ -645,7 +678,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                             ReadTransactionRequest readTransactionRequest =
                                     new ReadTransactionRequest(
-                                            callerPackageName,
+                                            callingPackageName,
                                             request,
                                             startDateAccessEpochMilli,
                                             enforceSelfRead,
@@ -688,14 +721,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 Trace.traceBegin(
                                         TRACE_TAG_READ_SUBTASKS, TAG_READ.concat("AddAccessLog"));
                                 AccessLogsHelper.getInstance()
-                                        .addAccessLog(callerPackageName, recordTypes, READ);
+                                        .addAccessLog(callingPackageName, recordTypes, READ);
                                 Trace.traceEnd(TRACE_TAG_READ_SUBTASKS);
                             }
                             callback.onResult(
                                     new ReadRecordsResponseParcel(
                                             new RecordsParcel(records), pageToken));
                             if (requiresLogging) {
-                                logRecordTypeSpecificReadMetrics(records, callerPackageName);
+                                logRecordTypeSpecificReadMetrics(records, callingPackageName);
                             }
                             logger.setDataTypesFromRecordInternals(records)
                                     .setHealthDataServiceApiStatusSuccess();
@@ -705,7 +738,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             if (ReadTransactionRequest.TYPE_NOT_PRESENT_PACKAGE_NAME.equals(
                                     exception.typeName())) {
                                 if (Constants.DEBUG) {
-                                    Slog.d(TAG, "No app info recorded for " + callerPackageName);
+                                    Slog.d(TAG, "No app info recorded for " + callingPackageName);
                                 }
                                 callback.onResult(
                                         new ReadRecordsResponseParcel(
@@ -750,6 +783,21 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 },
                 uid,
                 holdsDataManagementPermission);
+    }
+
+    private void maybeEnforceOnlyCallingPackageDataRequested(
+            List<String> packageFilters,
+            String callingPackageName,
+            boolean enforceSelfRead,
+            String entityFailureMessage) {
+        if (enforceSelfRead
+                && (packageFilters.size() != 1
+                        || !packageFilters.get(0).equals(callingPackageName))) {
+            throwSecurityException(
+                    "Caller does not have permission to read data for the following ("
+                            + entityFailureMessage
+                            + ") from other applications.");
+        }
     }
 
     /**

@@ -33,6 +33,7 @@ import com.android.healthconnect.controller.shared.HealthDataCategoryExtensions.
 import com.android.healthconnect.controller.shared.HealthDataCategoryExtensions.uppercaseTitle
 import com.android.healthconnect.controller.shared.HealthDataCategoryInt
 import com.android.healthconnect.controller.shared.app.AppMetadata
+import com.android.healthconnect.controller.shared.app.AppUtils
 import com.android.healthconnect.controller.shared.preference.CardContainerPreference
 import com.android.healthconnect.controller.shared.preference.HeaderPreference
 import com.android.healthconnect.controller.shared.preference.HealthPreference
@@ -40,7 +41,9 @@ import com.android.healthconnect.controller.shared.preference.HealthPreferenceFr
 import com.android.healthconnect.controller.utils.AttributeResolver
 import com.android.healthconnect.controller.utils.DeviceInfoUtilsImpl
 import com.android.healthconnect.controller.utils.TimeSource
+import com.android.healthconnect.controller.utils.logging.DataSourcesElement
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
+import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.setupMenu
 import com.android.healthconnect.controller.utils.setupSharedMenu
 import com.android.settingslib.widget.FooterPreference
@@ -50,8 +53,8 @@ import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 @AndroidEntryPoint(HealthPreferenceFragment::class)
-class DataSourcesFragment : Hilt_DataSourcesFragment(),
-    AppSourcesAdapter.OnAppRemovedFromPriorityListListener {
+class DataSourcesFragment :
+    Hilt_DataSourcesFragment(), AppSourcesAdapter.OnAppRemovedFromPriorityListListener {
 
     companion object {
         private const val DATA_TOTALS_PREFERENCE_GROUP = "data_totals_group"
@@ -68,11 +71,11 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
     }
 
     init {
-        // TODO (b/292270118) update to correct name
-//        this.setPageName(PageName.MANAGE_DATA_PAGE)
+        this.setPageName(PageName.DATA_SOURCES_PAGE)
     }
 
     @Inject lateinit var logger: HealthConnectLogger
+    @Inject lateinit var appUtils: AppUtils
 
     private val dataSourcesViewModel: DataSourcesViewModel by activityViewModels()
     private lateinit var spinnerPreference: SettingsSpinnerPreference
@@ -114,23 +117,32 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
         dataSourcesCategoriesStrings =
             dataSourcesCategories.map { category -> getString(category.uppercaseTitle()) }
 
-        setupSpinnerPreference()
-    }
+        if (requireArguments().containsKey(CATEGORY_KEY) && savedInstanceState == null) {
 
-    override fun onResume() {
-        super.onResume()
-        dataSourcesViewModel.loadData(currentCategorySelection)
+            // Only require this from the HealthPermissionTypes screen
+            // When navigating here from the Manage Data screen we pass Unknown
+            // so that going back and forth to this screen does not restrict users to just one
+            // category
+            val argCategory = requireArguments().getInt(CATEGORY_KEY)
+            if (argCategory != HealthDataCategory.UNKNOWN) {
+                currentCategorySelection = argCategory
+                dataSourcesViewModel.setCurrentSelection(currentCategorySelection)
+            }
+        }
+
+        setupSpinnerPreference()
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setLoading(true)
         val currentStringSelection = spinnerPreference.selectedItem
         currentCategorySelection =
             dataSourcesCategories[dataSourcesCategoriesStrings.indexOf(currentStringSelection)]
-
         dataSourcesViewModel.loadData(currentCategorySelection)
 
-        dataSourcesViewModel.dataSourcesAndAggregationsInfo.observe(viewLifecycleOwner) { dataSourcesInfo ->
+        dataSourcesViewModel.dataSourcesAndAggregationsInfo.observe(viewLifecycleOwner) {
+            dataSourcesInfo ->
             if (dataSourcesInfo.isLoading()) {
                 setLoading(true)
             } else if (dataSourcesInfo.isLoadingFailed()) {
@@ -139,23 +151,27 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
             } else if (dataSourcesInfo.isWithData()) {
                 setLoading(false)
 
-                val priorityList = (dataSourcesInfo.priorityListState as PriorityListState.WithData).priorityList
-                val potentialAppSources = (dataSourcesInfo.potentialAppSourcesState as PotentialAppSourcesState.WithData).appSources
-                val cardInfos = (dataSourcesInfo.aggregationCardsState as AggregationCardsState.WithData).dataTotals
+                val priorityList =
+                    (dataSourcesInfo.priorityListState as PriorityListState.WithData).priorityList
+                val potentialAppSources =
+                    (dataSourcesInfo.potentialAppSourcesState as PotentialAppSourcesState.WithData)
+                        .appSources
+                val cardInfos =
+                    (dataSourcesInfo.aggregationCardsState as AggregationCardsState.WithData)
+                        .dataTotals
 
                 if (priorityList.isEmpty() && potentialAppSources.isEmpty()) {
                     addEmptyState()
                 } else {
-                    updateMenu(priorityList.size > 1)
+                    updateMenu(priorityList.size > 1 && !dataSourcesViewModel.isEditMode)
                     updateAppSourcesSection(priorityList, potentialAppSources)
                     updateDataTotalsSection(cardInfos)
                 }
-
             }
-
         }
 
-        dataSourcesViewModel.updatedAggregationCardsData.observe(viewLifecycleOwner) { aggregationCardsData ->
+        dataSourcesViewModel.updatedAggregationCardsData.observe(viewLifecycleOwner) {
+            aggregationCardsData ->
             when (aggregationCardsData) {
                 is AggregationCardsState.Loading -> {
                     updateAggregations(listOf(), true)
@@ -170,6 +186,11 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        dataSourcesViewModel.loadData(currentCategorySelection)
+    }
+
     private fun updateMenu(shouldShowEditButton: Boolean) {
         if (shouldShowEditButton) {
             setupMenu(R.menu.data_sources, viewLifecycleOwner, logger, onEditMenuItemSelected)
@@ -179,6 +200,7 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
     }
 
     private fun editPriorityList() {
+        dataSourcesViewModel.isEditMode = true
         updateMenu(shouldShowEditButton = false)
         appSourcesPreferenceGroup?.removePreferenceRecursively(ADD_AN_APP_PREFERENCE_KEY)
         val appSourcesPreference =
@@ -187,17 +209,19 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
     }
 
     private fun exitEditMode() {
-        appSourcesPreferenceGroup?.findPreference<AppSourcesPreference>(
-            APP_SOURCES_PREFERENCE_KEY)
+        appSourcesPreferenceGroup
+            ?.findPreference<AppSourcesPreference>(APP_SOURCES_PREFERENCE_KEY)
             ?.toggleEditMode(false)
         updateMenu(dataSourcesViewModel.getEditedPriorityList().size > 1)
         updateAddApp(dataSourcesViewModel.getEditedPotentialAppSources().isNotEmpty())
+        dataSourcesViewModel.isEditMode = false
     }
 
-    /**
-     * Updates the priority list preference.
-     */
-    private fun updateAppSourcesSection(priorityList: List<AppMetadata>, potentialAppSources: List<AppMetadata>) {
+    /** Updates the priority list preference. */
+    private fun updateAppSourcesSection(
+        priorityList: List<AppMetadata>,
+        potentialAppSources: List<AppMetadata>
+    ) {
         removeEmptyState()
         appSourcesPreferenceGroup?.isVisible = true
         appSourcesPreferenceGroup?.removePreferenceRecursively(APP_SOURCES_PREFERENCE_KEY)
@@ -205,13 +229,17 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
         dataSourcesViewModel.setEditedPriorityList(priorityList)
         appSourcesPreferenceGroup?.addPreference(
             AppSourcesPreference(
-                requireContext(),
-                dataSourcesViewModel,
-                currentCategorySelection,
-                this)
-                .also { it.key = APP_SOURCES_PREFERENCE_KEY })
+                    requireContext(),
+                    appUtils,
+                    dataSourcesViewModel,
+                    currentCategorySelection,
+                    this)
+                .also {
+                    it.key = APP_SOURCES_PREFERENCE_KEY
+                    it.setEditMode(dataSourcesViewModel.isEditMode)
+                })
 
-        updateAddApp(potentialAppSources.isNotEmpty())
+        updateAddApp(potentialAppSources.isNotEmpty() && !dataSourcesViewModel.isEditMode)
         nonEmptyFooterPreference?.isVisible = true
     }
 
@@ -232,10 +260,10 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
             HealthPreference(requireContext()).also {
                 it.icon = AttributeResolver.getDrawable(requireContext(), R.attr.addIcon)
                 it.title = getString(R.string.data_sources_add_app)
+                it.logName = DataSourcesElement.ADD_AN_APP_BUTTON
                 it.key = ADD_AN_APP_PREFERENCE_KEY
-                it.order =
-                    100 // Arbitrary number to ensure the button is added at the end of the
-                        // priority list
+                it.order = 100 // Arbitrary number to ensure the button is added at the end of the
+                // priority list
                 it.setOnPreferenceClickListener {
                     findNavController()
                         .navigate(
@@ -244,12 +272,9 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
                     true
                 }
             })
-
     }
 
-    /**
-     * Populates the data totals section with aggregation cards if needed.
-     */
+    /** Populates the data totals section with aggregation cards if needed. */
     private fun updateDataTotalsSection(cardInfos: List<AggregationCardInfo>) {
         dataTotalsPreferenceGroup?.removePreferenceRecursively(DATA_TOTALS_PREFERENCE_KEY)
         // Do not show data cards when there are no apps on the priority list
@@ -257,21 +282,21 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
             return
         }
 
-        if (cardInfos.isEmpty() || currentCategorySelection == HealthDataCategory.SLEEP) {
+        if (cardInfos.isEmpty()) {
             dataTotalsPreferenceGroup?.isVisible = false
         } else {
             dataTotalsPreferenceGroup?.isVisible = true
-            cardContainerPreference = CardContainerPreference(requireContext(), timeSource).also {
-                it.setAggregationCardInfo(cardInfos)
-                it.key = DATA_TOTALS_PREFERENCE_KEY
-            }
-            dataTotalsPreferenceGroup?.addPreference((cardContainerPreference as CardContainerPreference))
+            cardContainerPreference =
+                CardContainerPreference(requireContext(), timeSource).also {
+                    it.setAggregationCardInfo(cardInfos)
+                    it.key = DATA_TOTALS_PREFERENCE_KEY
+                }
+            dataTotalsPreferenceGroup?.addPreference(
+                (cardContainerPreference as CardContainerPreference))
         }
     }
 
-    /**
-     * Updates the aggregation cards after a priority list change.
-     */
+    /** Updates the aggregation cards after a priority list change. */
     private fun updateAggregations(cardInfos: List<AggregationCardInfo>, isLoading: Boolean) {
         if (isLoading) {
             cardContainerPreference?.setLoading(true)
@@ -280,8 +305,8 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
                 dataTotalsPreferenceGroup?.isVisible = false
             } else {
                 dataTotalsPreferenceGroup?.isVisible = true
-                cardContainerPreference?.setLoading(false)
                 cardContainerPreference?.setAggregationCardInfo(cardInfos)
+                cardContainerPreference?.setLoading(false)
             }
         }
     }
@@ -349,13 +374,14 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
                     position: Int,
                     id: Long
                 ) {
+                    logger.logInteraction(DataSourcesElement.DATA_TYPE_SPINNER)
+
                     val currentCategory = dataSourcesCategories[position]
                     currentCategorySelection = dataSourcesCategories[position]
 
                     // Reload the data sources information when a new category has been selected
                     dataSourcesViewModel.loadData(currentCategory)
                     dataSourcesViewModel.setCurrentSelection(currentCategory)
-                    dataTotalsPreferenceGroup?.isVisible = currentCategory == HealthDataCategory.ACTIVITY
                 }
 
                 override fun onNothingSelected(p0: AdapterView<*>?) {}
@@ -365,6 +391,6 @@ class DataSourcesFragment : Hilt_DataSourcesFragment(),
             dataSourcesCategories.indexOf(dataSourcesViewModel.getCurrentSelection()))
 
         preferenceScreen.addPreference(spinnerPreference)
+        logger.logImpression(DataSourcesElement.DATA_TYPE_SPINNER)
     }
-
 }
