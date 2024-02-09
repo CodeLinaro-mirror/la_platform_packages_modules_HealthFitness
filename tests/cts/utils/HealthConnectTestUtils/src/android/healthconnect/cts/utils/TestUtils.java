@@ -37,6 +37,7 @@ import static com.android.compatibility.common.util.FeatureUtil.AUTOMOTIVE_FEATU
 import static com.android.compatibility.common.util.FeatureUtil.hasSystemFeature;
 import static com.android.compatibility.common.util.SystemUtil.runWithShellPermissionIdentity;
 
+import static com.google.common.base.Preconditions.checkArgument;
 import static com.google.common.truth.Truth.assertThat;
 
 import static java.util.Collections.unmodifiableList;
@@ -138,7 +139,10 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.platform.app.InstrumentationRegistry;
 
 import com.android.compatibility.common.util.SystemUtil;
-import com.android.cts.install.lib.TestApp;
+import com.android.compatibility.common.util.ThrowingRunnable;
+import com.android.compatibility.common.util.ThrowingSupplier;
+
+import com.google.common.collect.Sets;
 
 import java.io.BufferedReader;
 import java.io.FileInputStream;
@@ -150,6 +154,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.Period;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -162,18 +167,28 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public final class TestUtils {
     public static final String MANAGE_HEALTH_PERMISSIONS =
             HealthPermissions.MANAGE_HEALTH_PERMISSIONS;
     public static final String READ_EXERCISE_ROUTE_PERMISSION =
             "android.permission.health.READ_EXERCISE_ROUTE";
+
+    public static final String READ_HEALTH_DATA_IN_BACKGROUND =
+            "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
+
+    public static final String READ_EXERCISE_ROUTES_ALL =
+            "android.permission.health.READ_EXERCISE_ROUTES_ALL";
     private static final String HEALTH_PERMISSION_PREFIX = "android.permission.health.";
     public static final String MANAGE_HEALTH_DATA = HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
     public static final Instant SESSION_START_TIME = Instant.now().minus(10, ChronoUnit.DAYS);
@@ -266,15 +281,29 @@ public final class TestUtils {
         return recordTypeAndRecordIdsList;
     }
 
+    /**
+     * Returns all records from the `records` list in their original order, but distinct by UUID.
+     */
+    public static <T extends Record> List<T> distinctByUuid(List<T> records) {
+        return records.stream().filter(distinctByUuid()).toList();
+    }
+
+    private static Predicate<? super Record> distinctByUuid() {
+        Set<String> seen = ConcurrentHashMap.newKeySet();
+        return record -> seen.add(record.getMetadata().getId());
+    }
+
     public static void updateRecords(List<Record> records) throws InterruptedException {
         updateRecords(records, ApplicationProvider.getApplicationContext());
     }
 
-    public static void updateRecords(List<Record> records, Context context)
+    /** Synchronously updates records in HC. */
+    public static void updateRecords(List<? extends Record> records, Context context)
             throws InterruptedException {
         HealthConnectReceiver<Void> receiver = new HealthConnectReceiver<>();
         getHealthConnectManager(context)
-                .updateRecords(records, Executors.newSingleThreadExecutor(), receiver);
+                .updateRecords(
+                        unmodifiableList(records), Executors.newSingleThreadExecutor(), receiver);
         receiver.verifyNoExceptionOrThrow();
     }
 
@@ -316,11 +345,6 @@ public final class TestUtils {
                 getHeartRateRecord(),
                 getBasalMetabolicRateRecord(),
                 buildExerciseSession());
-    }
-
-    public static List<Record> getTestRecords(String packageName) {
-        double clientId = Math.random();
-        return getTestRecords(packageName, clientId);
     }
 
     public static List<Record> getTestRecords(String packageName, Double clientId) {
@@ -943,7 +967,17 @@ public final class TestUtils {
                 .build();
     }
 
+    /** Creates and returns a {@link StepsRecord} with default arguments. */
     public static StepsRecord getCompleteStepsRecord() {
+        return getCompleteStepsRecord(
+                Instant.now(),
+                Instant.now().plusMillis(1000),
+                /* clientRecordId= */ "SR" + Math.random());
+    }
+
+    /** Creates and returns a {@link StepsRecord} with the specified arguments. */
+    public static StepsRecord getCompleteStepsRecord(
+            Instant startTime, Instant endTime, String clientRecordId) {
         Device device =
                 new Device.Builder().setManufacturer("google").setModel("Pixel").setType(1).build();
         DataOrigin dataOrigin =
@@ -951,13 +985,11 @@ public final class TestUtils {
 
         Metadata.Builder testMetadataBuilder = new Metadata.Builder();
         testMetadataBuilder.setDevice(device).setDataOrigin(dataOrigin);
-        testMetadataBuilder.setClientRecordId("SR" + Math.random());
+        testMetadataBuilder.setClientRecordId(clientRecordId);
         testMetadataBuilder.setRecordingMethod(RECORDING_METHOD_ACTIVELY_RECORDED);
         Metadata testMetaData = testMetadataBuilder.build();
         assertThat(testMetaData.getRecordingMethod()).isEqualTo(RECORDING_METHOD_ACTIVELY_RECORDED);
-        return new StepsRecord.Builder(
-                        testMetaData, Instant.now(), Instant.now().plusMillis(1000), 10)
-                .build();
+        return new StepsRecord.Builder(testMetaData, startTime, endTime, 10).build();
     }
 
     public static StepsRecord getStepsRecord_update(
@@ -1274,6 +1306,46 @@ public final class TestUtils {
                         MANAGE_HEALTH_PERMISSIONS);
     }
 
+    /** Revokes permission for the package for the duration of the runnable. */
+    public static void runWithRevokedPermissions(
+            String packageName, String permission, ThrowingRunnable runnable) throws Exception {
+        runWithRevokedPermissions(
+                (ThrowingSupplier<Void>)
+                        () -> {
+                            runnable.run();
+                            return null;
+                        },
+                packageName,
+                permission);
+    }
+
+    /** Revokes permission for the package for the duration of the supplier. */
+    public static <T> T runWithRevokedPermissions(
+            ThrowingSupplier<T> supplier, String packageName, String... permissions)
+            throws Exception {
+        Context context = androidx.test.InstrumentationRegistry.getTargetContext();
+        checkArgument(
+                !context.getPackageName().equals(packageName),
+                "Can not be called on self, only on other apps");
+
+        UiAutomation uiAutomation =
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                        .getUiAutomation();
+
+        var grantedPermissions =
+                Sets.intersection(
+                        Set.copyOf(getGrantedHealthPermissions(packageName)), Set.of(permissions));
+
+        try {
+            grantedPermissions.forEach(
+                    permission -> uiAutomation.revokeRuntimePermission(packageName, permission));
+            return supplier.get();
+        } finally {
+            grantedPermissions.forEach(
+                    permission -> uiAutomation.grantRuntimePermission(packageName, permission));
+        }
+    }
+
     public static void revokeHealthPermissions(String packageName) {
         runWithShellPermissionIdentity(() -> revokeHealthPermissionsPrivileged(packageName));
     }
@@ -1349,13 +1421,14 @@ public final class TestUtils {
                         .build());
     }
 
-    public static void revokeAndThenGrantHealthPermissions(TestApp testApp) {
-        List<String> healthPerms = getGrantedHealthPermissions(testApp.getPackageName());
+    /** Revokes all granted Health permissions and re-grants them back. */
+    public static void revokeAndThenGrantHealthPermissions(String packageName) {
+        List<String> healthPerms = getGrantedHealthPermissions(packageName);
 
-        revokeHealthPermissions(testApp.getPackageName());
+        revokeHealthPermissions(packageName);
 
         for (String perm : healthPerms) {
-            grantPermission(testApp.getPackageName(), perm);
+            grantPermission(packageName, perm);
         }
     }
 
@@ -1510,6 +1583,19 @@ public final class TestUtils {
         }
     }
 
+    public static boolean isHardwareSupported() {
+        return isHardwareSupported(ApplicationProvider.getApplicationContext());
+    }
+
+    /** returns true if the hardware is supported by HealthConnect. */
+    public static boolean isHardwareSupported(Context context) {
+        PackageManager pm = context.getPackageManager();
+        return (!pm.hasSystemFeature(PackageManager.FEATURE_EMBEDDED)
+                && !pm.hasSystemFeature(PackageManager.FEATURE_WATCH)
+                && !pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+                && !pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE));
+    }
+
     /** Gets the priority list after getting the MANAGE_HEALTH_DATA permission. */
     public static FetchDataOriginsPriorityOrderResponse getPriorityWithManageHealthDataPermission(
             int permissionCategory) throws InterruptedException {
@@ -1562,6 +1648,102 @@ public final class TestUtils {
         }
 
         return response.get();
+    }
+
+    /**
+     * Marks apps with any granted health permissions as connected to HC.
+     *
+     * <p>Test apps in CTS get their permissions auto granted without going through the HC
+     * connection flow which prevents the HC service from recording the app info in the database.
+     *
+     * <p>This method calls "getCurrentPriority" API behind the scenes which has a side effect of
+     * adding all the apps on the device with at least one health permission granted to the
+     * database.
+     */
+    public static void connectAppsWithGrantedPermissions() {
+        try {
+            getPriorityWithManageHealthDataPermission(1);
+        } catch (InterruptedException e) {
+            throw new IllegalArgumentException(e);
+        }
+    }
+
+    /** Zips given id and records lists to create a list of {@link RecordIdFilter}. */
+    public static List<RecordIdFilter> getRecordIdFilters(
+            List<String> recordIds, List<Record> records) {
+        return IntStream.range(0, recordIds.size())
+                .mapToObj(
+                        i -> {
+                            Class<? extends Record> recordClass = records.get(i).getClass();
+                            String id = recordIds.get(i);
+                            return RecordIdFilter.fromId(recordClass, id);
+                        })
+                .toList();
+    }
+
+    public static Metadata getEmptyMetadata() {
+        return new Metadata.Builder().build();
+    }
+
+    /** Creates a {@link Metadata} with the given record id. */
+    public static Metadata getMetadataForId(String id) {
+        return new Metadata.Builder().setId(id).build();
+    }
+
+    /** Creates a {@link Metadata} with the given record id and data origin. */
+    public static Metadata getMetadataForId(String id, DataOrigin dataOrigin) {
+        return new Metadata.Builder().setId(id).setDataOrigin(dataOrigin).build();
+    }
+
+    /** Creates a {@link Metadata} with the given client record id. */
+    public static Metadata getMetadataForClientId(String clientId) {
+        return new Metadata.Builder().setClientRecordId(clientId).build();
+    }
+
+    /** Creates a {@link Metadata} with the given client record id. */
+    public static Metadata getMetadataForClientIdAndVersion(String clientId, long clientVersion) {
+        return new Metadata.Builder()
+                .setClientRecordId(clientId)
+                .setClientRecordVersion(clientVersion)
+                .build();
+    }
+
+    /** Creates a {@link Metadata} with the given client record id and data origin. */
+    public static Metadata getMetadataForClientId(String clientId, DataOrigin dataOrigin) {
+        return new Metadata.Builder().setClientRecordId(clientId).setDataOrigin(dataOrigin).build();
+    }
+
+    /** Creates a {@link Metadata} with the given data origin. */
+    public static Metadata getMetadata(DataOrigin dataOrigin) {
+        return new Metadata.Builder().setDataOrigin(dataOrigin).build();
+    }
+
+    /** Creates a {@link DataOrigin} with the given package name. */
+    public static DataOrigin getDataOrigin(String packageName) {
+        return new DataOrigin.Builder().setPackageName(packageName).build();
+    }
+
+    /** Creates a list of {@link DataOrigin} from a list of package names. */
+    public static List<DataOrigin> getDataOrigins(String... packageNames) {
+        return Arrays.stream(packageNames).map(TestUtils::getDataOrigin).toList();
+    }
+
+    /** Creates a {@link ExerciseRoute.Location}. */
+    public static ExerciseRoute.Location getLocation(
+            Instant time, double latitude, double longitude) {
+        return new ExerciseRoute.Location.Builder(time, latitude, longitude).build();
+    }
+
+    /** Creates a {@link ExerciseRoute} with given locations. */
+    public static ExerciseRoute getExerciseRoute(ExerciseRoute.Location... locations) {
+        return new ExerciseRoute(Arrays.asList(locations));
+    }
+
+    /** Creates an {@link Instant} representing the given local time yesterday at UTC. */
+    public static Instant yesterdayAt(String localTime) {
+        return LocalTime.parse(localTime)
+                .atDate(LocalDate.now().minusDays(1))
+                .toInstant(ZoneOffset.UTC);
     }
 
     public static final class RecordAndIdentifier {

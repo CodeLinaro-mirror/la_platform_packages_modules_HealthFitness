@@ -91,7 +91,8 @@ class RecentAccessFragment : Hilt_RecentAccessFragment() {
         fab = contentParent.findViewById(R.id.extended_fab)
         fab.isVisible = true
 
-        recyclerView = rootView?.findViewById(R.id.recycler_view)
+        recyclerView = rootView?.findViewById(
+            androidx.preference.R.id.recycler_view)
         val bottomPadding =
             resources.getDimensionPixelSize(R.dimen.recent_access_fab_bottom_padding)
         recyclerView?.setPadding(0, 0, 0, bottomPadding)
@@ -169,13 +170,18 @@ class RecentAccessFragment : Hilt_RecentAccessFragment() {
                         if (!recentApp.isInactive) {
                             // Do not set click listeners for inactive apps
                             it.setOnPreferenceClickListener {
-                                findNavController()
-                                    .navigate(
-                                        R.id.action_recentAccessFragment_to_connectedAppFragment,
-                                        bundleOf(
-                                            Intent.EXTRA_PACKAGE_NAME to
-                                                recentApp.metadata.packageName,
-                                            Constants.EXTRA_APP_NAME to recentApp.metadata.appName))
+                                if (findNavController().currentDestination?.id ==
+                                    R.id.recentAccessFragment) {
+                                    findNavController()
+                                        .navigate(
+                                            R.id
+                                                .action_recentAccessFragment_to_connectedAppFragment,
+                                            bundleOf(
+                                                Intent.EXTRA_PACKAGE_NAME to
+                                                    recentApp.metadata.packageName,
+                                                Constants.EXTRA_APP_NAME to
+                                                    recentApp.metadata.appName))
+                                }
                                 true
                             }
                         }
