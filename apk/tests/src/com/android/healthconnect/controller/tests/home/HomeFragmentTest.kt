@@ -19,6 +19,8 @@ import android.content.Context
 import android.health.connect.HealthDataCategory
 import android.os.Bundle
 import androidx.lifecycle.MutableLiveData
+import androidx.navigation.Navigation
+import androidx.navigation.testing.TestNavHostController
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
@@ -50,27 +52,36 @@ import com.android.healthconnect.controller.tests.utils.TestTimeSource
 import com.android.healthconnect.controller.tests.utils.di.FakeFeatureUtils
 import com.android.healthconnect.controller.tests.utils.launchFragment
 import com.android.healthconnect.controller.tests.utils.setLocale
+import com.android.healthconnect.controller.tests.utils.toggleAnimation
 import com.android.healthconnect.controller.tests.utils.whenever
 import com.android.healthconnect.controller.utils.FeatureUtils
 import com.android.healthconnect.controller.utils.NavigationUtils
+import com.android.healthconnect.controller.utils.logging.DataRestoreElement
+import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
+import com.android.healthconnect.controller.utils.logging.HomePageElement
+import com.android.healthconnect.controller.utils.logging.MigrationElement
+import com.android.healthconnect.controller.utils.logging.PageName
+import com.android.healthconnect.controller.utils.logging.RecentAccessElement
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Locale
-import java.util.TimeZone
-import javax.inject.Inject
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.Mockito
 import org.mockito.kotlin.any
-import org.mockito.kotlin.eq
+import org.mockito.kotlin.atLeast
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.reset
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
+import java.time.Instant
+import java.time.ZoneId
+import java.util.Locale
+import java.util.TimeZone
+import javax.inject.Inject
 
 @HiltAndroidTest
 class HomeFragmentTest {
@@ -90,8 +101,10 @@ class HomeFragmentTest {
     val migrationViewModel: MigrationViewModel = Mockito.mock(MigrationViewModel::class.java)
 
     @BindValue val timeSource = TestTimeSource
+    @BindValue val healthConnectLogger: HealthConnectLogger = mock()
 
     @Inject lateinit var fakeFeatureUtils: FeatureUtils
+    private lateinit var navHostController: TestNavHostController
     @BindValue val navigationUtils: NavigationUtils = Mockito.mock(NavigationUtils::class.java)
 
     @Before
@@ -109,11 +122,93 @@ class HomeFragmentTest {
                         dataRestoreError = DataRestoreUiError.ERROR_NONE)))
         }
         (fakeFeatureUtils as FakeFeatureUtils).setIsNewAppPriorityEnabled(false)
+        navHostController = TestNavHostController(context)
+
+        // disable animations
+        toggleAnimation(false)
     }
 
     @After
     fun teardown() {
         timeSource.reset()
+        // enable animations
+        toggleAnimation(true)
+        reset(healthConnectLogger)
+    }
+
+    @Test
+    fun appPermissions_navigatesToConnectedApps() {
+        setupFragmentForNavigation()
+        onView(withText("App permissions")).check(matches(isDisplayed()))
+        onView(withText("App permissions")).perform(click())
+        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.connectedAppsFragment)
+    }
+
+    @Test
+    fun dataAndAccess_navigatesToDataAndAccess() {
+        setupFragmentForNavigation()
+        onView(withText("Data and access")).check(matches(isDisplayed()))
+        onView(withText("Data and access")).perform(click())
+        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.data_activity)
+    }
+
+    @Test
+    fun seeAllRecentAccess_navigatesToRecentAccess() {
+        setupFragmentForNavigation()
+        onView(withText("See all recent access")).check(matches(isDisplayed()))
+        onView(withText("See all recent access")).perform(click())
+        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.recentAccessFragment)
+    }
+
+    @Test
+    fun recentAccessApp_navigatesToConnectedAppFragment() {
+        setupFragmentForNavigation()
+        onView(withText(TEST_APP_NAME)).check(matches(isDisplayed()))
+        onView(withText(TEST_APP_NAME)).perform(click())
+        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.connectedAppFragment)
+    }
+
+    @Test
+    fun manageData_navigatesToManageData() {
+        setupFragmentForNavigation()
+        onView(withText("Manage data")).check(matches(isDisplayed()))
+        onView(withText("Manage data")).perform(click())
+        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.manageDataFragment)
+    }
+
+    @Test
+    fun homeFragmentLogging_impressionsLogged() {
+        val recentApp =
+            RecentAccessEntry(
+                metadata = TEST_APP,
+                instantTime = Instant.parse("2022-10-20T18:40:13.00Z"),
+                isToday = true,
+                dataTypesWritten =
+                    mutableSetOf(
+                        HealthDataCategory.ACTIVITY.uppercaseTitle(),
+                        HealthDataCategory.VITALS.uppercaseTitle()),
+                dataTypesRead =
+                    mutableSetOf(
+                        HealthDataCategory.SLEEP.uppercaseTitle(),
+                        HealthDataCategory.NUTRITION.uppercaseTitle()))
+
+        timeSource.setIs24Hour(true)
+
+        whenever(recentAccessViewModel.recentAccessApps).then {
+            MutableLiveData<RecentAccessState>(RecentAccessState.WithData(listOf(recentApp)))
+        }
+        whenever(homeFragmentViewModel.connectedApps).then {
+            MutableLiveData(listOf<ConnectedAppMetadata>())
+        }
+
+        launchFragment<HomeFragment>(Bundle())
+
+        verify(healthConnectLogger, atLeast(1)).setPageId(PageName.HOME_PAGE)
+        verify(healthConnectLogger).logPageImpression()
+        verify(healthConnectLogger).logImpression(HomePageElement.APP_PERMISSIONS_BUTTON)
+        verify(healthConnectLogger).logImpression(HomePageElement.DATA_AND_ACCESS_BUTTON)
+        verify(healthConnectLogger).logImpression(HomePageElement.SEE_ALL_RECENT_ACCESS_BUTTON)
+        verify(healthConnectLogger).logImpression(RecentAccessElement.RECENT_ACCESS_ENTRY_BUTTON)
     }
 
     @Test
@@ -193,7 +288,7 @@ class HomeFragmentTest {
     }
 
     @Test
-    fun whenNoRecentAccessApps_showsEmptyRecentAccess() {
+    fun test_HomeFragment_withNoRecentAccessApps() {
         whenever(recentAccessViewModel.recentAccessApps).then {
             MutableLiveData<RecentAccessState>(RecentAccessState.WithData(emptyList()))
         }
@@ -340,17 +435,23 @@ class HomeFragmentTest {
                     ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.ALLOWED),
                     ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED)))
         }
-        launchFragment<HomeFragment>(Bundle())
+        launchFragment<HomeFragment>(Bundle()) {
+            navHostController.setGraph(R.navigation.nav_graph)
+            Navigation.setViewNavController(this.requireView(), navHostController)
+        }
 
         onView(withText("Resume integration")).check(matches(isDisplayed()))
         onView(withText("Tap to continue integrating Health Connect with the Android system."))
             .check(matches(isDisplayed()))
         onView(withText("Continue")).check(matches(isDisplayed()))
-        // TODO (b/322495982) replace with idling resource
-        Thread.sleep(2000)
+
+        verify(healthConnectLogger).logImpression(MigrationElement.MIGRATION_RESUME_BANNER)
+        verify(healthConnectLogger).logImpression(MigrationElement.MIGRATION_RESUME_BANNER_BUTTON)
+
         onView(withText("Continue")).perform(click())
-        verify(navigationUtils, times(1))
-            .navigate(any(), eq(R.id.action_homeFragment_to_migrationActivity))
+        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.migrationActivity)
+        verify(healthConnectLogger, atLeast(1))
+            .logInteraction(MigrationElement.MIGRATION_RESUME_BANNER_BUTTON)
     }
 
     @Test
@@ -373,18 +474,24 @@ class HomeFragmentTest {
                     ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.ALLOWED),
                     ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED)))
         }
-        launchFragment<HomeFragment>(Bundle())
+        launchFragment<HomeFragment>(Bundle()) {
+            navHostController.setGraph(R.navigation.nav_graph)
+            Navigation.setViewNavController(this.requireView(), navHostController)
+        }
 
         onView(withText("Update needed")).check(matches(isDisplayed()))
         onView(withText("Before continuing restoring your data, update your phone system."))
             .check(matches(isDisplayed()))
         onView(withText("Update now")).check(matches(isDisplayed()))
-        // TODO (b/322495982) replace with idling resource
-        Thread.sleep(2000)
+        verify(healthConnectLogger).logImpression(DataRestoreElement.RESTORE_PENDING_BANNER)
+        verify(healthConnectLogger)
+            .logImpression(DataRestoreElement.RESTORE_PENDING_BANNER_UPDATE_BUTTON)
+
         onView(withText("Update now")).perform(click())
 
-        verify(navigationUtils, times(1))
-            .navigate(any(), eq(R.id.action_homeFragment_to_systemUpdateActivity))
+        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.systemUpdateActivity)
+        verify(healthConnectLogger)
+            .logInteraction(DataRestoreElement.RESTORE_PENDING_BANNER_UPDATE_BUTTON)
     }
 
     @Test
@@ -421,8 +528,11 @@ class HomeFragmentTest {
             .inRoot(RootMatchers.isDialog())
             .check(matches(isDisplayed()))
         onView(withText("Got it")).inRoot(RootMatchers.isDialog()).check(matches(isDisplayed()))
+        verify(healthConnectLogger).logImpression(MigrationElement.MIGRATION_DONE_DIALOG_CONTAINER)
+        verify(healthConnectLogger).logImpression(MigrationElement.MIGRATION_DONE_DIALOG_BUTTON)
 
         onView(withText("Got it")).inRoot(RootMatchers.isDialog()).perform(click())
+        verify(healthConnectLogger).logInteraction(MigrationElement.MIGRATION_DONE_DIALOG_BUTTON)
 
         scenario.onActivity { activity ->
             val preferences =
@@ -465,13 +575,50 @@ class HomeFragmentTest {
             .inRoot(RootMatchers.isDialog())
             .check(matches(isDisplayed()))
         onView(withText("Got it")).inRoot(RootMatchers.isDialog()).check(matches(isDisplayed()))
+        verify(healthConnectLogger)
+            .logImpression(MigrationElement.MIGRATION_NOT_COMPLETE_DIALOG_CONTAINER)
+        verify(healthConnectLogger)
+            .logImpression(MigrationElement.MIGRATION_NOT_COMPLETE_DIALOG_BUTTON)
 
         onView(withText("Got it")).inRoot(RootMatchers.isDialog()).perform(click())
+        verify(healthConnectLogger)
+            .logInteraction(MigrationElement.MIGRATION_NOT_COMPLETE_DIALOG_BUTTON)
 
         scenario.onActivity { activity ->
             val preferences =
                 activity.getSharedPreferences("USER_ACTIVITY_TRACKER", Context.MODE_PRIVATE)
             assertThat(preferences.getBoolean("Migration Not Complete Seen", false)).isTrue()
+        }
+    }
+
+    private fun setupFragmentForNavigation() {
+        (fakeFeatureUtils as FakeFeatureUtils).setIsNewInformationArchitectureEnabled(true)
+        val recentApp =
+            RecentAccessEntry(
+                metadata = TEST_APP,
+                instantTime = Instant.parse("2022-10-20T18:40:13.00Z"),
+                isToday = true,
+                dataTypesWritten =
+                mutableSetOf(
+                    HealthDataCategory.ACTIVITY.uppercaseTitle(),
+                    HealthDataCategory.VITALS.uppercaseTitle()),
+                dataTypesRead =
+                mutableSetOf(
+                    HealthDataCategory.SLEEP.uppercaseTitle(),
+                    HealthDataCategory.NUTRITION.uppercaseTitle()))
+
+        timeSource.setIs24Hour(true)
+
+        whenever(recentAccessViewModel.recentAccessApps).then {
+            MutableLiveData<RecentAccessState>(RecentAccessState.WithData(listOf(recentApp)))
+        }
+        whenever(homeFragmentViewModel.connectedApps).then {
+            MutableLiveData(listOf<ConnectedAppMetadata>())
+        }
+
+        launchFragment<HomeFragment>(Bundle()) {
+            navHostController.setGraph(R.navigation.nav_graph)
+            Navigation.setViewNavController(this.requireView(), navHostController)
         }
     }
 }
