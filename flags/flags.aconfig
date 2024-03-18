@@ -1,4 +1,5 @@
 package: "com.android.healthconnect.flags"
+container: "com.android.healthconnect"
 
 flag {
     name: "read_exercise_routes_all_enabled"
@@ -13,4 +14,10 @@ flag {
     namespace: "healthconnect"
     description: "Flag for adding the new data type skin temperature."
     bug: "319602927"
+}
+flag {
+    name: "training_plans"
+    namespace: "healthconnect"
+    description: "Flag for adding the new data type planned exercise sessions."
+    bug: "319604661"
 }

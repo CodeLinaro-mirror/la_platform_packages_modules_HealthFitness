@@ -17,10 +17,12 @@
 package android.healthconnect.cts.lib;
 
 import static android.healthconnect.cts.lib.BundleHelper.INTENT_EXCEPTION;
+import static android.healthconnect.cts.lib.BundleHelper.KILL_SELF_REQUEST;
 import static android.healthconnect.cts.lib.BundleHelper.QUERY_TYPE;
 
 import static androidx.test.InstrumentationRegistry.getContext;
 
+import android.app.Instrumentation;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -32,11 +34,13 @@ import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.changelog.ChangeLogsResponse;
 import android.health.connect.datatypes.Record;
+import android.healthconnect.cts.utils.ProxyActivity;
 import android.os.Bundle;
 
 import com.android.cts.install.lib.TestApp;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -78,6 +82,11 @@ public class TestAppProxy {
     /** Returns the package name of the app. */
     public String getPackageName() {
         return mPackageName;
+    }
+
+    /** Inserts a record to HC on behalf of the app. */
+    public String insertRecord(Record record) throws Exception {
+        return insertRecords(Collections.singletonList(record)).get(0);
     }
 
     /** Inserts records to HC on behalf of the app. */
@@ -144,6 +153,47 @@ public class TestAppProxy {
         return BundleHelper.toChangeLogTokenResponse(responseBundle);
     }
 
+    /** Instructs the app to self-revokes the specified permission. */
+    public void selfRevokePermission(String permission) throws Exception {
+        Bundle requestBundle = BundleHelper.forSelfRevokePermissionRequest(permission);
+        getFromTestApp(requestBundle);
+    }
+
+    /** Instructs the app to kill itself. */
+    public void kill() throws Exception {
+        Bundle requestBundle = BundleHelper.forKillSelfRequest();
+        getFromTestApp(requestBundle);
+    }
+
+    /** Starts an activity on behalf of the app and returns the result. */
+    public Instrumentation.ActivityResult startActivityForResult(Intent intent) throws Exception {
+        return startActivityForResult(intent, () -> {});
+    }
+
+    /**
+     * Starts an activity on behalf of the app, executes the runnable and returns the result.
+     *
+     * <p>The corresponding test app must have the following activity declared in the Manifest.
+     *
+     * <pre>{@code
+     * <activity android:name="android.healthconnect.cts.utils.ProxyActivity"
+     *           android:exported="true">
+     *   <intent-filter>
+     *      <action android:name="android.healthconnect.cts.ACTION_START_ACTIVITY_FOR_RESULT"/>
+     *      <category android:name="android.intent.category.DEFAULT"/>
+     *   </intent-filter>
+     * </activity>
+     * }</pre>
+     */
+    public Instrumentation.ActivityResult startActivityForResult(Intent intent, Runnable runnable)
+            throws Exception {
+        Intent testAppIntent = new Intent(ProxyActivity.PROXY_ACTIVITY_ACTION);
+        testAppIntent.setPackage(mPackageName);
+        testAppIntent.putExtra(Intent.EXTRA_INTENT, intent);
+
+        return ProxyActivity.launchActivityForResult(testAppIntent, runnable);
+    }
+
     private Bundle getFromTestApp(Bundle bundleToCreateIntent) throws Exception {
         final CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<Bundle> response = new AtomicReference<>();
@@ -202,7 +252,11 @@ public class TestAppProxy {
             getContext().startActivity(intent);
         }
 
-        if (!latch.await(POLLING_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
+        // We don't wait for responses to kill requests. These kill the app & there is no easy or
+        // reliable way for the app to return a broadcast before being killed.
+        boolean isKillRequest =
+                bundleToCreateIntent.getString(QUERY_TYPE).equals(KILL_SELF_REQUEST);
+        if (!isKillRequest && !latch.await(POLLING_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)) {
             final String errorMessage =
                     "Timed out while waiting to receive "
                             + bundleToCreateIntent.getString(QUERY_TYPE)
