@@ -239,6 +239,8 @@ class ConnectedAppFragment : Hilt_ConnectedAppFragment() {
                     }
                 manageDataCategory.addPreference(additionalAccessPref)
             }
+            manageDataCategory.children.find { it.key == KEY_ADDITIONAL_ACCESS }?.isVisible =
+                state.isValid()
         }
     }
 
