@@ -19,6 +19,7 @@ package android.healthconnect.cts.changelogs;
 import static android.healthconnect.cts.utils.DataFactory.buildExerciseSession;
 import static android.healthconnect.cts.utils.DataFactory.generateMetadata;
 import static android.healthconnect.cts.utils.DataFactory.getBasalMetabolicRateRecord;
+import static android.healthconnect.cts.utils.DataFactory.getChangeLogTokenRequestForTestRecordTypes;
 import static android.healthconnect.cts.utils.DataFactory.getDataOrigin;
 import static android.healthconnect.cts.utils.DataFactory.getDistanceRecord;
 import static android.healthconnect.cts.utils.DataFactory.getHeartRateRecord;
@@ -37,6 +38,8 @@ import static android.healthconnect.cts.utils.TestUtils.updateRecords;
 import static android.healthconnect.cts.utils.TestUtils.verifyDeleteRecords;
 
 import static com.google.common.truth.Truth.assertThat;
+
+import static org.junit.Assert.assertThrows;
 
 import static java.time.temporal.ChronoUnit.HOURS;
 import static java.time.temporal.ChronoUnit.MILLIS;
@@ -94,11 +97,11 @@ public class HealthConnectChangeLogsTests {
                             "has matching id");
 
     private static final Correspondence<ChangeLogsResponse.DeletedLog, String>
-            DELETED_LOG_TO_STRING_CORRESPONDENCE =
+            DELETED_LOG_TO_STRING_ID_CORRESPONDENCE =
                     Correspondence.from(
-                            (deletedLog, stringValue) ->
-                                    deletedLog.getDeletedRecordId().equals(stringValue),
-                            "has matching string");
+                            (deletedLog, stringId) ->
+                                    deletedLog.getDeletedRecordId().equals(stringId),
+                            "has matching string id");
 
     private static final Correspondence<StepsRecord, StepsRecord> STEPS_RECORD_CORRESPONDENCE =
             Correspondence.from(
@@ -127,16 +130,17 @@ public class HealthConnectChangeLogsTests {
 
     @Test
     public void testBuildChangeLogTokenRequest_hasFieldsSet() {
-        ChangeLogTokenRequest changeLogTokenRequest = new ChangeLogTokenRequest.Builder().build();
+        ChangeLogTokenRequest changeLogTokenRequest =
+                new ChangeLogTokenRequest.Builder().addRecordType(StepsRecord.class).build();
 
-        assertThat(changeLogTokenRequest.getRecordTypes()).isEmpty();
+        assertThat(changeLogTokenRequest.getRecordTypes()).containsExactly(StepsRecord.class);
         assertThat(changeLogTokenRequest.getDataOriginFilters()).isEmpty();
     }
 
     @Test
     public void testBuildChangeLogsRequest_hasFieldsSet() throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -147,7 +151,7 @@ public class HealthConnectChangeLogsTests {
     @Test
     public void testChangeLogs_noOperations_returnsEmptyChangelogs() throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -160,7 +164,7 @@ public class HealthConnectChangeLogsTests {
     @Test
     public void testChangeLogs_insert_returnsUpsertedLogsOnly() throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -172,11 +176,11 @@ public class HealthConnectChangeLogsTests {
     }
 
     @Test
-    public void testChangeLogs_insert_filterWithNonExistingDataOrigin_returnsEmptyLogs()
+    public void testChangeLogs_insert_filterNonExistingDataOrigin_returnsEmptyLogs()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
                 getChangeLogToken(
-                        new ChangeLogTokenRequest.Builder()
+                        getChangeLogTokenRequestForTestRecordTypes()
                                 .addDataOriginFilter(
                                         new DataOrigin.Builder().setPackageName("random").build())
                                 .build());
@@ -189,30 +193,29 @@ public class HealthConnectChangeLogsTests {
         assertThat(response.getUpsertedRecords()).isEmpty();
     }
 
-    // TODO(b/322305654): insert data from other apps
     @Test
-    public void testChangeLogs_insert_filterWithExistingDataOrigin_returnsUpsertedLogs()
+    public void testChangeLogs_insertAndDelete_filterNonExistingDataOrigin_returnsEmptyLogs()
             throws InterruptedException {
-        Context context = ApplicationProvider.getApplicationContext();
         ChangeLogTokenResponse tokenResponse =
                 getChangeLogToken(
-                        new ChangeLogTokenRequest.Builder()
+                        getChangeLogTokenRequestForTestRecordTypes()
                                 .addDataOriginFilter(
-                                        new DataOrigin.Builder()
-                                                .setPackageName(context.getPackageName())
-                                                .build())
+                                        new DataOrigin.Builder().setPackageName("random").build())
                                 .build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
-        List<Record> testRecords = insertRecords(getTestRecords());
+        List<Record> testRecords = getTestRecords();
+        insertRecords(testRecords);
+        deleteRecords(testRecords);
         ChangeLogsResponse response = getChangeLogs(changeLogsRequest);
 
-        assertThat(response.getUpsertedRecords()).containsExactlyElementsIn(testRecords);
+        assertThat(response.getUpsertedRecords()).isEmpty();
+        assertThat(response.getDeletedLogs()).isEmpty();
     }
 
     @Test
-    public void testChangeLogs_insert_filterRecordType_returnsOnlyUpsertedLogForRecordType()
+    public void testChangeLogs_insert_filterRecordType_returnsUpsertedLogs()
             throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
         ChangeLogTokenResponse tokenResponse =
@@ -238,7 +241,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertAndDeleteDataById_returnsDeletedLogsOnly()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -256,7 +259,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertAndDeleteByClientId_returnsDeletedLogsOnly()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -276,7 +279,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertOldRecords_onlyReturnsUpsertedLogsAfterHistoricalAccess()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -302,7 +305,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertAndDeleteOldRecords_returnsAllDeletedLogs()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -325,7 +328,7 @@ public class HealthConnectChangeLogsTests {
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
                 getChangeLogToken(
-                        new ChangeLogTokenRequest.Builder()
+                        getChangeLogTokenRequestForTestRecordTypes()
                                 .addDataOriginFilter(
                                         new DataOrigin.Builder().setPackageName("random").build())
                                 .build());
@@ -341,36 +344,9 @@ public class HealthConnectChangeLogsTests {
         assertThat(response.getDeletedLogs()).isEmpty();
     }
 
-    // TODO(b/322305654): insert data from other apps
     @Test
-    public void testChangeLogs_insertAndDelete_existingDataOriginFilter_onlyReturnsDeletedLogs()
+    public void testChangeLogs_insertAndDelete_recordFilter_onlyReturnsDeletedLogsForRecordType()
             throws InterruptedException {
-        Context context = ApplicationProvider.getApplicationContext();
-        ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(
-                        new ChangeLogTokenRequest.Builder()
-                                .addDataOriginFilter(
-                                        new DataOrigin.Builder()
-                                                .setPackageName(context.getPackageName())
-                                                .build())
-                                .build());
-        ChangeLogsRequest changeLogsRequest =
-                new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
-
-        List<Record> testRecords = insertRecords(getTestRecords());
-        deleteRecords(testRecords);
-        ChangeLogsResponse response = getChangeLogs(changeLogsRequest);
-
-        assertThat(response.getUpsertedRecords()).isEmpty();
-        assertThat(response.getDeletedLogs())
-                .comparingElementsUsing(DELETED_LOG_TO_RECORD_CORRESPONDENCE)
-                .containsExactlyElementsIn(testRecords);
-    }
-
-    @Test
-    public void
-            testChangeLogs_insertAndDelete_recordFilter_onlyReturnsDeletedLogsForFilteredRecord()
-                    throws InterruptedException {
         Context context = ApplicationProvider.getApplicationContext();
         ChangeLogTokenResponse tokenResponse =
                 getChangeLogToken(
@@ -400,7 +376,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertAndUpdateById_returnsUpdateChangeLogOnly()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -425,7 +401,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertAndUpdateByClientId_returnsUpdateChangeLogOnly()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -446,7 +422,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertUpdateAndDeleteById_returnsDeleteChangeLogOnly()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -464,7 +440,7 @@ public class HealthConnectChangeLogsTests {
 
         assertThat(response.getUpsertedRecords()).isEmpty();
         assertThat(response.getDeletedLogs())
-                .comparingElementsUsing(DELETED_LOG_TO_STRING_CORRESPONDENCE)
+                .comparingElementsUsing(DELETED_LOG_TO_STRING_ID_CORRESPONDENCE)
                 .containsExactly(insertedRecordMetadata.getId());
     }
 
@@ -472,7 +448,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insertUpdateAndDeleteByClientId_returnsDeleteChangeLogOnly()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -484,7 +460,7 @@ public class HealthConnectChangeLogsTests {
 
         assertThat(response.getUpsertedRecords()).isEmpty();
         assertThat(response.getDeletedLogs())
-                .comparingElementsUsing(DELETED_LOG_TO_STRING_CORRESPONDENCE)
+                .comparingElementsUsing(DELETED_LOG_TO_STRING_ID_CORRESPONDENCE)
                 .containsExactly(insertedRecordId);
     }
 
@@ -492,7 +468,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_noOperations_withPageSize_returnsEmptyChangeLogs()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).setPageSize(1).build();
 
@@ -505,7 +481,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insert_withPageSize_doesNotExceedPageSize()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).setPageSize(1).build();
 
@@ -519,7 +495,7 @@ public class HealthConnectChangeLogsTests {
     public void testChangeLogs_insert_withPageSize_paginatesThroughAllChangeLogs()
             throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).setPageSize(1).build();
 
@@ -543,8 +519,7 @@ public class HealthConnectChangeLogsTests {
 
         assertThat(response.getUpsertedRecords()).hasSize(1);
         assertThat(nextResponse.hasMorePages()).isTrue();
-        assertThat(nextResponse.getNextChangesToken())
-                .isGreaterThan(response.getNextChangesToken());
+        assertThat(nextResponse.getNextChangesToken()).isNotEqualTo(response.getNextChangesToken());
 
         nextChangeLogsRequest =
                 new ChangeLogsRequest.Builder(nextResponse.getNextChangesToken()).build();
@@ -560,7 +535,7 @@ public class HealthConnectChangeLogsTests {
     @Test
     public void testChangeLogs_checkToken_hasMorePages_False() throws InterruptedException {
         ChangeLogTokenResponse tokenResponse =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build());
+                getChangeLogToken(getChangeLogTokenRequestForTestRecordTypes().build());
         ChangeLogsRequest changeLogsRequest =
                 new ChangeLogsRequest.Builder(tokenResponse.getToken()).build();
 
@@ -580,6 +555,15 @@ public class HealthConnectChangeLogsTests {
         assertThat(newResponse.getUpsertedRecords()).isEmpty();
         assertThat(newResponse.hasMorePages()).isFalse();
         assertThat(newResponse.getNextChangesToken()).isEqualTo(newChangeLogsRequest.getToken());
+    }
+
+    @Test
+    public void testGetChangeLogToken_emptyRecordTypes_throwsException() throws Exception {
+        Throwable thrown =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () -> getChangeLogToken(new ChangeLogTokenRequest.Builder().build()));
+        assertThat(thrown).hasMessageThat().contains("Requested record types must not be empty");
     }
 
     @Test
@@ -605,7 +589,11 @@ public class HealthConnectChangeLogsTests {
         String preExistingRecordId = insertRecordAndGetId(getDistanceRecord());
         // then get changes token. The above records shouldn't be included in the change logs.
         String changeToken =
-                getChangeLogToken(new ChangeLogTokenRequest.Builder().build()).getToken();
+                getChangeLogToken(
+                                getChangeLogTokenRequestForTestRecordTypes()
+                                        .addRecordType(DistanceRecord.class)
+                                        .build())
+                        .getToken();
 
         ImmutableList.Builder<Record> recordBuilder = ImmutableList.builder();
         for (int i = 0; i < 50; i++) {

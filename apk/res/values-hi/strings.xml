@@ -84,6 +84,8 @@
     <string name="background_read_uppercase_label" msgid="5727643918930403320">"बैकग्राउंड में पढ़ने की सुविधा"</string>
     <string name="background_read_lowercase_label" msgid="2490218479761177680">"बैकग्राउंड में पढ़ने की सुविधा"</string>
     <string name="background_read_description" msgid="5263745158443722174">"बैकग्राउंड में स्वास्थ्य की जानकारी का डेटा पढें"</string>
+    <!-- no translation found for history_read_description (7347109472601749963) -->
+    <skip />
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"शारीरिक गतिविधि के दौरान खर्च हुई कैलोरी का डेटा"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"शारीरिक गतिविधि के दौरान खर्च हुई कैलोरी का डेटा"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"शारीरिक गतिविधि के दौरान खर्च हुई कैलोरी का डेटा पढ़ने की अनुमति दें"</string>
@@ -97,14 +99,10 @@
     <string name="exercise_route_write_content_description" msgid="257809942953352611">"कसरत का रूट बनाएं"</string>
     <string name="exercise_route_read_content_description" msgid="8394028537674463440">"कसरत का रूट पढ़ें"</string>
     <string name="exercise_routes_read_content_description" msgid="9001690141308870706">"कसरत के रूट देखें"</string>
-    <!-- no translation found for planned_exercise_uppercase_label (3315909901236811375) -->
-    <skip />
-    <!-- no translation found for planned_exercise_lowercase_label (7642993032791009809) -->
-    <skip />
-    <!-- no translation found for planned_exercise_read_content_description (3240286968325192534) -->
-    <skip />
-    <!-- no translation found for planned_exercise_write_content_description (8146488636094126823) -->
-    <skip />
+    <string name="planned_exercise_uppercase_label" msgid="3315909901236811375">"ट्रेनिंग के प्लान"</string>
+    <string name="planned_exercise_lowercase_label" msgid="7642993032791009809">"ट्रेनिंग के प्लान"</string>
+    <string name="planned_exercise_read_content_description" msgid="3240286968325192534">"ट्रेनिंग के प्लान देखें"</string>
+    <string name="planned_exercise_write_content_description" msgid="8146488636094126823">"ट्रेनिंग के प्लान में बदलाव करने की अनुमति दें"</string>
     <string name="distance_uppercase_label" msgid="1420705424462077174">"दूरी का डेटा"</string>
     <string name="distance_lowercase_label" msgid="2287154001209381379">"दूरी का डेटा"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"तय की गई दूरी का डेटा पढ़ने की अनुमति दें"</string>
@@ -299,6 +297,7 @@
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"पिछले 24 घंटे में ऐक्सेस किया गया"</string>
     <string name="app_access_title" msgid="7137018424885371763">"ऐप्लिकेशन को दिया गया ऐक्सेस"</string>
     <string name="connected_apps_empty_list_section_title" msgid="6821215432694207342">"फ़िलहाल, आपके डिवाइस में कोई ऐसा ऐप्लिकेशन इंस्टॉल नहीं है जो Health Connect के साथ काम करता हो"</string>
+    <string name="additional_access_label" msgid="4645249249222528341">"अन्य ऐक्सेस"</string>
     <string name="denied_apps_banner_title" msgid="1997745063608657965">"ऐप्लिकेशन को मिली अनुमतियां हटा दी गई हैं"</string>
     <string name="denied_apps_banner_message_one_app" msgid="17659513485678315">"Health Connect ने <xliff:g id="APP_DATA">%s</xliff:g> को मिली अनुमतियां हटा दी हैं"</string>
     <string name="denied_apps_banner_message_two_apps" msgid="1147216810892373640">"Health Connect ने <xliff:g id="APP_DATA_0">%1$s</xliff:g> और <xliff:g id="APP_DATA_TWO">%2$s</xliff:g> को मिली अनुमतियां हटा दी हैं"</string>
@@ -308,6 +307,26 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"Health Connect, ऐप्लिकेशन को मिली अनुमतियां क्यों हटाता है"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"अगर Google Play में किसी ऐप्लिकेशन पर रोक लगा दी गई है या उसे हटा दिया गया है, तो Health Connect उस ऐप्लिकेशन को मिली अनुमतियों को अपने-आप हटा देता है.\n\nइसका यह मतलब है कि अब वह ऐप्लिकेशन, Health Connect में सेव किए गए आपके डेटा को ऐक्सेस नहीं कर पाएगा. अगर इस ऐप्लिकेशन में पहले से डेटा सेव है, तो यह बंद किए गए ऐप्लिकेशन की सूची में दिखेगा."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"ठीक है"</string>
+    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"बैकअप लेने और डेटा वापस पाने की सुविधा"</string>
+    <string name="export_and_import_title" msgid="3241901922222465397">"डेटा एक्सपोर्ट और इंपोर्ट करें"</string>
+    <string name="recurring_export" msgid="111638340692746218">"डेटा बार-बार एक्सपोर्ट करें"</string>
+    <string name="restore_data" msgid="3401173690437871417">"डेटा वापस पाएं"</string>
+    <string name="restore_data_description" msgid="6505730490741240861">"एक्सपोर्ट किए गए पिछले डेटा को लोड करें"</string>
+    <string name="choose_frequency" msgid="1077467424225083246">"फ़्रीक्वेंसी चुनें"</string>
+    <string name="choose_frequency_description" msgid="752601326653048254">"डेटा एक बार सेव करने का विकल्प चुनें या इसे समय-समय पर अपने-आप सेव होने वाली सुविधा पर सेट करें."</string>
+    <string name="frequency_daily" msgid="3596412357416125727">"हर दिन"</string>
+    <string name="frequency_weekly" msgid="7302587625019573393">"हर हफ़्ते"</string>
+    <string name="frequency_monthly" msgid="729674398053825938">"हर महीने"</string>
+    <!-- no translation found for export_location_title (9016990510649325641) -->
+    <skip />
+    <string name="export_encryption_title" msgid="8910343790595514359">"एन्क्रिप्ट करने की सुविधा चालू करें"</string>
+    <string name="export_encryption_safety_description" msgid="7873719607220791312">"डेटा सेव करने से पहले इसे एन्क्रिप्ट करना ज़रूरी है. इस डेटा को कोई ऐक्सेस नहीं कर सकेगा, चाहे Google हो या Health Connect."</string>
+    <string name="export_encryption_instruction_description" msgid="1479999086015040099">"अपना एन्क्रिप्ट किया गया डेटा सुरक्षित रखने के लिए पासवर्ड बनाएं. अपना डेटा इंपोर्ट करने और वापस लाने के लिए, आपको इस पासवर्ड की ज़रूरत पड़ेगी."</string>
+    <string name="export_password_hint" msgid="7095895042846772342">"पासवर्ड"</string>
+    <string name="export_repeat_password_hint" msgid="6928833895602183194">"पासवर्ड दोहराएं"</string>
+    <string name="export_encryption_warning" msgid="664340221905199521">"अगर आपका फ़ोन खो जाता है और आपको पासवर्ड याद नहीं है, तो Health Connect सेव किया गया आपका डेटा वापस लाने में आपकी मदद नहीं कर सकेगा."</string>
+    <string name="export_back_button" msgid="3550795479165524982">"वापस जाएं"</string>
+    <string name="export_next_button" msgid="657930567137105172">"आगे बढ़ें"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Health Connect का इस्तेमाल शुरू करें"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect में, सेहत और फ़िटनेस से जुड़ा आपका डेटा सेव किया जाता है. इससे, अपने फ़ोन में अलग-अलग ऐप्लिकेशन को आसानी से सिंक करने में मदद मिलती है"</string>
     <string name="share_data" msgid="3481932156368883946">"ऐप्लिकेशन के साथ डेटा शेयर करें"</string>
@@ -643,6 +662,30 @@
     <string name="temperature_kelvin_long" msgid="6078037481989090665">"{value,plural, =1{1 केल्विन}one{# केल्विन}other{# केल्विन}}"</string>
     <string name="temperature_fahrenheit" msgid="8288674479506567057">"{value,plural, =1{1 ℉}one{# ℉}other{# ℉}}"</string>
     <string name="temperature_fahrenheit_long" msgid="1668948424411289521">"{value,plural, =1{1 डिग्री फ़ैरनहाइट}one{# डिग्री फ़ैरनहाइट}other{# डिग्री फ़ैरनहाइट}}"</string>
+    <!-- no translation found for temperatureDelta_celsius (4027139004654243248) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_celsius_long (2696479973655631256) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit (3958333818549407912) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit_long (6245718323010730238) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin (8956765298317364018) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin_long (2778664973816301780) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius (4396290848174994509) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius_long (2706133487120358878) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit (2033143518773987747) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit_long (4931676720311048821) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin (6068752736609778866) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin_long (9202084701113373151) -->
+    <skip />
     <string name="temperature_location_armpit" msgid="8359661261125563155">"कांख"</string>
     <string name="temperature_location_finger" msgid="4915449065770967487">"उंगली"</string>
     <string name="temperature_location_forehead" msgid="8603219464757434635">"माथा"</string>
@@ -653,6 +696,12 @@
     <string name="temperature_location_ear" msgid="7024374111156026034">"कान"</string>
     <string name="temperature_location_wrist" msgid="5290446688282752346">"कलाई"</string>
     <string name="temperature_location_vagina" msgid="1689485374825231749">"योनि"</string>
+    <!-- no translation found for skin_temperature_measurement_location_title (3801036455392782236) -->
+    <skip />
+    <!-- no translation found for skin_temperature_baseline_title (1883615483694543696) -->
+    <skip />
+    <!-- no translation found for skin_temperature_delta_details_heading (7789483766417087430) -->
+    <skip />
     <string name="distance_miles" msgid="5419172432458896478">"{dist,plural, =1{1 मील}one{# मील}other{# मील}}"</string>
     <string name="distance_km" msgid="6383736895665100602">"{dist,plural, =1{1 कि॰मी॰}one{# कि॰मी॰}other{# कि॰मी॰}}"</string>
     <string name="distance_miles_long" msgid="1830844568614100885">"{dist,plural, =1{1 मील}one{# मील}other{# मील}}"</string>
@@ -745,6 +794,17 @@
     <string name="request_route_allow" msgid="4427372851821847274">"इस रूट का ऐक्सेस दें"</string>
     <string name="request_route_allow_all" msgid="314830698958736916">"सभी रूट का ऐक्सेस दें"</string>
     <string name="request_route_dont_allow" msgid="1186236234664957228">"ऐक्सेस न दें"</string>
+    <string name="route_permissions_always_allow" msgid="1383816362804293137">"हमेशा इस्तेमाल की अनुमति"</string>
+    <string name="route_permissions_label" msgid="5201501195020295860">"कसरत का रूट शेयर करें"</string>
+    <string name="route_permissions_summary" msgid="4670908225783213910">"कंट्रोल करें कि यह ऐप्लिकेशन, जुड़े हुए ऐप्लिकेशन के कसरत के रूट को कैसे ऐक्सेस करता है"</string>
+    <string name="route_permissions_ask" msgid="3927020960754781917">"हर बार पूछें"</string>
+    <string name="route_permissions_deny" msgid="4263802925221258853">"अनुमति न दें"</string>
+    <string name="exercise_permission_dialog_enable_title" msgid="4310997044811843391">"क्या आपको दोनों टाइप के डेटा को ऐक्सेस करने की अनुमति देनी करनी है?"</string>
+    <string name="exercise_permission_dialog_disable_title" msgid="1011777519918396883">"क्या आपको दोनों टाइप के डेटा को ऐक्सेस करने की अनुमति रोकनी है?"</string>
+    <string name="exercise_permission_dialog_enabled_summary" msgid="3404390796688813585">"कसरत के रूट की सुविधा को चालू करने के लिए, <xliff:g id="APP_NAME">%1$s</xliff:g> को कसरत से जुड़ा डेटा देखने का ऐक्सेस देना ज़रूरी है"</string>
+    <string name="exercise_permission_dialog_disable_summary" msgid="397599718182778347">"कसरत के रूट की सुविधा को चालू करने के लिए, <xliff:g id="APP_NAME">%1$s</xliff:g> को कसरत से जुड़े डेटा का ऐक्सेस देना ज़रूरी है"</string>
+    <string name="exercise_permission_dialog_positive_button" msgid="4545939654888655556">"हां"</string>
+    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"नहीं"</string>
     <string name="back_button" msgid="780519527385993407">"वापस जाएं"</string>
     <string name="loading" msgid="2526615755685950317">"लोड हो रहा है…"</string>
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"इंटिग्रेट किया जा रहा है"</string>
@@ -803,6 +863,13 @@
     <string name="migration_whats_new_dialog_title" msgid="2349465358457105228">"नया क्या है"</string>
     <string name="migration_whats_new_dialog_content" msgid="1271560399054864488">"Health Connect को अब सीधे अपने डिवाइस की सेटिंग से ऐक्सेस किया जा सकता है. स्टोरेज की जगह खाली करने के लिए, Health Connect ऐप्लिकेशन को कभी भी अनइंस्टॉल किया जा सकता है."</string>
     <string name="migration_whats_new_dialog_button" msgid="642575552457587805">"ठीक है"</string>
+    <string name="data_restore_in_progress_screen_title" msgid="2516161353003274764">"डेटा वापस लाने की प्रोसेस जारी है"</string>
+    <string name="data_restore_in_progress_content" msgid="2684897189974069361">"Health Connect, डेटा और अनुमतियों को वापस ला रहा है. इस प्रोसेस को पूरा होने में कुछ समय लग सकता है."</string>
+    <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect की, डेटा वापस लाने की प्रोसेस जारी है"</string>
+    <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"ठीक है"</string>
+    <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"अपडेट करना ज़रूरी है"</string>
+    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"अपना डेटा वापस लाने की प्रोसेस जारी रखने से पहले, अपने फ़ोन का सिस्टम अपडेट करें."</string>
+    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"अभी अपडेट करें"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"डेटा सोर्स की कुल संख्या"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"ऐप्लिकेशन सोर्स"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"सूची में सोर्स के तौर पर कोई ऐप्लिकेशन जोड़ें, ताकि देखा जा सके कि डेटा सोर्स की कुल संख्या में कैसे बदलाव होता है. सूची से किसी भी ऐप्लिकेशन को हटाने पर, डेटा के कुल सोर्स में कोई डेटा नहीं जाएगा. हालांकि, ऐप्लिकेशन के पास अब भी डेटा में बदलाव करने की अनुमति होगी."</string>

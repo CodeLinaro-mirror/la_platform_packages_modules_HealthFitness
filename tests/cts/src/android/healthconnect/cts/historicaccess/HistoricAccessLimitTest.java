@@ -21,6 +21,8 @@ import static android.health.connect.datatypes.WeightRecord.WEIGHT_AVG;
 import static android.healthconnect.cts.utils.DataFactory.getStepsRecord;
 import static android.healthconnect.cts.utils.DataFactory.getWeightRecord;
 import static android.healthconnect.cts.utils.TestUtils.deleteAllStagedRemoteData;
+import static android.healthconnect.cts.utils.TestUtils.getChangeLogToken;
+import static android.healthconnect.cts.utils.TestUtils.getChangeLogs;
 import static android.healthconnect.cts.utils.TestUtils.getRecordIds;
 import static android.healthconnect.cts.utils.TestUtils.insertRecordAndGetId;
 
@@ -35,6 +37,8 @@ import android.health.connect.HealthDataCategory;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsRequestUsingIds;
 import android.health.connect.TimeInstantRangeFilter;
+import android.health.connect.changelog.ChangeLogTokenRequest;
+import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.datatypes.WeightRecord;
 import android.health.connect.datatypes.units.Mass;
@@ -203,7 +207,7 @@ public class HistoricAccessLimitTest {
         insertStepsRecordViaTestApp(
                 daysBeforeNow(2), daysBeforeNow(1), otherAppsRecordValueAfterHistoricLimit);
         insertStepsRecordViaTestApp(
-                daysBeforeNow(50), daysBeforeNow(40), otherAppsRecordValueBeforeHistoricLimit);
+                daysBeforeNow(60), daysBeforeNow(50), otherAppsRecordValueBeforeHistoricLimit);
         // Add the other app to the priority list
         TestUtils.updatePriorityWithManageHealthDataPermission(
                 HealthDataCategory.ACTIVITY,
@@ -230,14 +234,14 @@ public class HistoricAccessLimitTest {
     @Test
     public void testAggregateInstantRecords_expectCorrectResponse() throws InterruptedException {
         TestUtils.setupAggregation(PACKAGE_NAME, HealthDataCategory.BODY_MEASUREMENTS);
-        long ownRecordValueAfterHistoricLimit = 20;
-        long ownRecordValueBeforeHistoricLimit = 300;
-        long otherAppsRecordValueAfterHistoricLimit = 4_000;
-        long otherAppsRecordValueBeforeHistoricLimit = 50_000;
+        double ownRecordValueAfterHistoricLimit = 20;
+        double ownRecordValueBeforeHistoricLimit = 300;
+        double otherAppsRecordValueAfterHistoricLimit = 4_000;
+        double otherAppsRecordValueBeforeHistoricLimit = 50_000;
         insertWeightRecord(daysBeforeNow(10), ownRecordValueAfterHistoricLimit);
         insertWeightRecord(daysBeforeNow(50), ownRecordValueBeforeHistoricLimit);
         insertWeightRecordViaTestApp(daysBeforeNow(2), otherAppsRecordValueAfterHistoricLimit);
-        insertWeightRecordViaTestApp(daysBeforeNow(50), otherAppsRecordValueBeforeHistoricLimit);
+        insertWeightRecordViaTestApp(daysBeforeNow(60), otherAppsRecordValueBeforeHistoricLimit);
         TimeInstantRangeFilter timeFilter =
                 new TimeInstantRangeFilter.Builder()
                         .setStartTime(daysBeforeNow(1000))
@@ -258,6 +262,184 @@ public class HistoricAccessLimitTest {
                                 / 3d);
     }
 
+    @Test
+    public void testGetChangeLogs_expectCorrectResponse() throws InterruptedException {
+        String token =
+                getChangeLogToken(
+                                new ChangeLogTokenRequest.Builder()
+                                        .addRecordType(WeightRecord.class)
+                                        .build())
+                        .getToken();
+        List<String> insertedRecentRecordIds =
+                List.of(
+                        insertWeightRecord(daysBeforeNow(10), 10),
+                        insertWeightRecord(daysBeforeNow(11), 11),
+                        insertWeightRecordViaTestApp(daysBeforeNow(2), 13));
+        insertWeightRecord(daysBeforeNow(50), 12);
+        insertWeightRecordViaTestApp(daysBeforeNow(60), 14);
+
+        List<String> logsRecordIds =
+                getRecordIds(
+                        getChangeLogs(new ChangeLogsRequest.Builder(token).build())
+                                .getUpsertedRecords());
+
+        assertThat(logsRecordIds).containsExactlyElementsIn(insertedRecentRecordIds);
+    }
+
+    @Test
+    public void testReadAnotherAppsRecordsByIds_recordsAreAfterCutOff_expectAllRecordsReturned()
+            throws InterruptedException {
+        String ownRecordId1 = insertWeightRecordViaTestApp(daysBeforeNow(29), 10);
+        String ownRecordId2 = insertWeightRecordViaTestApp(daysBeforeNow(11), 11);
+        String ownRecordId3 = insertWeightRecordViaTestApp(daysBeforeNow(1), 12);
+
+        List<String> readIds =
+                getRecordIds(
+                        TestUtils.readRecords(
+                                new ReadRecordsRequestUsingIds.Builder<>(WeightRecord.class)
+                                        .addId(ownRecordId1)
+                                        .addId(ownRecordId2)
+                                        .addId(ownRecordId3)
+                                        .build()));
+
+        assertThat(readIds).containsExactly(ownRecordId1, ownRecordId2, ownRecordId3);
+    }
+
+    @Test
+    public void testReadAnotherAppsRecordsByIds_recordsAreBeforeCutOff_expectNoRecordsReturned()
+            throws InterruptedException {
+        String ownRecordId1 = insertWeightRecordViaTestApp(daysBeforeNow(31), 10);
+        String ownRecordId2 = insertWeightRecordViaTestApp(daysBeforeNow(60), 11);
+        String ownRecordId3 = insertWeightRecordViaTestApp(daysBeforeNow(100), 12);
+
+        List<String> readIds =
+                getRecordIds(
+                        TestUtils.readRecords(
+                                new ReadRecordsRequestUsingIds.Builder<>(WeightRecord.class)
+                                        .addId(ownRecordId1)
+                                        .addId(ownRecordId2)
+                                        .addId(ownRecordId3)
+                                        .build()));
+
+        assertThat(readIds).isEmpty();
+    }
+
+    @Test
+    public void testReadAnotherAppsRecordsByFilters_recordsAreAfterCutOff_expectAllRecordsReturned()
+            throws InterruptedException {
+        String ownRecordId1 = insertWeightRecordViaTestApp(daysBeforeNow(29), 10);
+        String ownRecordId2 = insertWeightRecordViaTestApp(daysBeforeNow(11), 11);
+        String ownRecordId3 = insertWeightRecordViaTestApp(daysBeforeNow(1), 12);
+
+        List<String> readIds =
+                getRecordIds(
+                        TestUtils.readRecords(
+                                new ReadRecordsRequestUsingFilters.Builder<>(WeightRecord.class)
+                                        .build()));
+
+        assertThat(readIds).containsExactly(ownRecordId1, ownRecordId2, ownRecordId3);
+    }
+
+    @Test
+    public void testReadAnotherAppsRecordsByFilters_recordsAreBeforeCutOff_expectNoRecordsReturned()
+            throws InterruptedException {
+        insertWeightRecordViaTestApp(daysBeforeNow(31), 10);
+        insertWeightRecordViaTestApp(daysBeforeNow(60), 11);
+        insertWeightRecordViaTestApp(daysBeforeNow(100), 12);
+
+        List<String> readIds =
+                getRecordIds(
+                        TestUtils.readRecords(
+                                new ReadRecordsRequestUsingFilters.Builder<>(WeightRecord.class)
+                                        .build()));
+
+        assertThat(readIds).isEmpty();
+    }
+
+    @Test
+    public void testAggregateAnotherAppsRecords_recordsAreAfterCutOff_expectCorrectAggregation()
+            throws InterruptedException {
+        insertWeightRecordViaTestApp(daysBeforeNow(29), 10);
+        insertWeightRecordViaTestApp(daysBeforeNow(11), 11);
+        insertWeightRecordViaTestApp(daysBeforeNow(1), 12);
+        TimeInstantRangeFilter timeFilter =
+                new TimeInstantRangeFilter.Builder()
+                        .setStartTime(daysBeforeNow(1000))
+                        .setEndTime(mNow.plus(1000, DAYS))
+                        .build();
+
+        AggregateRecordsResponse<Mass> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Mass>(timeFilter)
+                                .addAggregationType(WEIGHT_AVG)
+                                .build());
+
+        assertThat(response.get(WEIGHT_AVG).getInGrams()).isEqualTo(11.0d);
+    }
+
+    @Test
+    public void testAggregateAnotherAppsRecords_recordsAreBeforeCutOff_expectNoAggregation()
+            throws InterruptedException {
+        insertWeightRecordViaTestApp(daysBeforeNow(31), 10);
+        insertWeightRecordViaTestApp(daysBeforeNow(60), 11);
+        insertWeightRecordViaTestApp(daysBeforeNow(100), 12);
+        TimeInstantRangeFilter timeFilter =
+                new TimeInstantRangeFilter.Builder()
+                        .setStartTime(daysBeforeNow(1000))
+                        .setEndTime(mNow.plus(1000, DAYS))
+                        .build();
+
+        AggregateRecordsResponse<Mass> response =
+                TestUtils.getAggregateResponse(
+                        new AggregateRecordsRequest.Builder<Mass>(timeFilter)
+                                .addAggregationType(WEIGHT_AVG)
+                                .build());
+
+        assertThat(response.get(WEIGHT_AVG)).isNull();
+    }
+
+    @Test
+    public void testGetAnotherAppsChangeLogs_recordsAreAfterCutOff_expectAllRecordsReturned()
+            throws InterruptedException {
+        String token =
+                getChangeLogToken(
+                                new ChangeLogTokenRequest.Builder()
+                                        .addRecordType(WeightRecord.class)
+                                        .build())
+                        .getToken();
+        String ownRecordId1 = insertWeightRecordViaTestApp(daysBeforeNow(29), 10);
+        String ownRecordId2 = insertWeightRecordViaTestApp(daysBeforeNow(11), 11);
+        String ownRecordId3 = insertWeightRecordViaTestApp(daysBeforeNow(1), 12);
+
+        List<String> logsRecordIds =
+                getRecordIds(
+                        getChangeLogs(new ChangeLogsRequest.Builder(token).build())
+                                .getUpsertedRecords());
+
+        assertThat(logsRecordIds).containsExactly(ownRecordId1, ownRecordId2, ownRecordId3);
+    }
+
+    @Test
+    public void testGetAnotherAppsChangeLogs_recordsAreBeforeCutOff_expectNoRecordsReturned()
+            throws InterruptedException {
+        String token =
+                getChangeLogToken(
+                                new ChangeLogTokenRequest.Builder()
+                                        .addRecordType(WeightRecord.class)
+                                        .build())
+                        .getToken();
+        insertWeightRecordViaTestApp(daysBeforeNow(31), 10);
+        insertWeightRecordViaTestApp(daysBeforeNow(60), 11);
+        insertWeightRecordViaTestApp(daysBeforeNow(100), 12);
+
+        List<String> logsRecordIds =
+                getRecordIds(
+                        getChangeLogs(new ChangeLogsRequest.Builder(token).build())
+                                .getUpsertedRecords());
+
+        assertThat(logsRecordIds).isEmpty();
+    }
+
     private String insertStepsRecord(Instant startTime, Instant endTime, long value)
             throws InterruptedException {
         return insertRecordAndGetId(getStepsRecord(value, startTime, endTime));
@@ -268,11 +450,11 @@ public class HistoricAccessLimitTest {
     }
 
     private String insertStepsRecordViaTestApp(Instant startTime, Instant endTime, long value) {
-        return TestUtils.insertStepsRecordViaTestApp(mContext, startTime, endTime, value).get(0);
+        return TestUtils.insertStepsRecordViaTestApp(mContext, startTime, endTime, value);
     }
 
     private String insertWeightRecordViaTestApp(Instant startTime, double value) {
-        return TestUtils.insertWeightRecordViaTestApp(mContext, startTime, value).get(0);
+        return TestUtils.insertWeightRecordViaTestApp(mContext, startTime, value);
     }
 
     private Instant daysBeforeNow(int days) {

@@ -84,6 +84,8 @@
     <string name="background_read_uppercase_label" msgid="5727643918930403320">"Branje v ozadju"</string>
     <string name="background_read_lowercase_label" msgid="2490218479761177680">"branje v ozadju"</string>
     <string name="background_read_description" msgid="5263745158443722174">"Branje podatkov o zdravju v ozadju"</string>
+    <!-- no translation found for history_read_description (7347109472601749963) -->
+    <skip />
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Porabljene kalorije med dejavnostjo"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"porabljene kalorije med dejavnostjo"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Branje porabljenih kalorij med dejavnostjo"</string>
@@ -97,14 +99,10 @@
     <string name="exercise_route_write_content_description" msgid="257809942953352611">"Zapisovanje vadbene poti"</string>
     <string name="exercise_route_read_content_description" msgid="8394028537674463440">"Branje vadbene poti"</string>
     <string name="exercise_routes_read_content_description" msgid="9001690141308870706">"Branje vadbenih poti"</string>
-    <!-- no translation found for planned_exercise_uppercase_label (3315909901236811375) -->
-    <skip />
-    <!-- no translation found for planned_exercise_lowercase_label (7642993032791009809) -->
-    <skip />
-    <!-- no translation found for planned_exercise_read_content_description (3240286968325192534) -->
-    <skip />
-    <!-- no translation found for planned_exercise_write_content_description (8146488636094126823) -->
-    <skip />
+    <string name="planned_exercise_uppercase_label" msgid="3315909901236811375">"Vadbeni programi"</string>
+    <string name="planned_exercise_lowercase_label" msgid="7642993032791009809">"vadbeni programi"</string>
+    <string name="planned_exercise_read_content_description" msgid="3240286968325192534">"Branje vadbenih programov"</string>
+    <string name="planned_exercise_write_content_description" msgid="8146488636094126823">"Zapisovanje vadbenih programov"</string>
     <string name="distance_uppercase_label" msgid="1420705424462077174">"Razdalja"</string>
     <string name="distance_lowercase_label" msgid="2287154001209381379">"razdalja"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"Branje razdalje"</string>
@@ -299,6 +297,7 @@
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"Dostop v zadnjih 24 urah"</string>
     <string name="app_access_title" msgid="7137018424885371763">"Dostop aplikacije"</string>
     <string name="connected_apps_empty_list_section_title" msgid="6821215432694207342">"Trenutno nimate nameščene nobene združljive aplikacije."</string>
+    <string name="additional_access_label" msgid="4645249249222528341">"Dodatni dostop"</string>
     <string name="denied_apps_banner_title" msgid="1997745063608657965">"Odstranjena dovoljenja za aplikacije"</string>
     <string name="denied_apps_banner_message_one_app" msgid="17659513485678315">"Storitev Health Connect je odstranila dovoljenja za aplikacijo <xliff:g id="APP_DATA">%s</xliff:g>."</string>
     <string name="denied_apps_banner_message_two_apps" msgid="1147216810892373640">"Storitev Health Connect je odstranila dovoljenja za aplikaciji <xliff:g id="APP_DATA_0">%1$s</xliff:g> in <xliff:g id="APP_DATA_TWO">%2$s</xliff:g>."</string>
@@ -308,6 +307,26 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"Zakaj Health Connect odstrani dovoljenja za aplikacije"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"Če je aplikacija blokirana ali odstranjena iz Googla Play, Health Connect samodejno odstrani njena dovoljenja.\n\nTo pomeni, da aplikacija ne more več dostopati do podatkov, shranjenih v storitvi Health Connect. Če je ta aplikacija pred tem zapisovala podatke, je prikazana na seznamu neaktivnih aplikacij."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Razumem"</string>
+    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Varnostno kopiranje in obnovitev"</string>
+    <string name="export_and_import_title" msgid="3241901922222465397">"Izvoz in uvoz"</string>
+    <string name="recurring_export" msgid="111638340692746218">"Ponavljajoč se izvoz"</string>
+    <string name="restore_data" msgid="3401173690437871417">"Obnovitev podatkov"</string>
+    <string name="restore_data_description" msgid="6505730490741240861">"Nalaganje predhodno izvoženih podatkov"</string>
+    <string name="choose_frequency" msgid="1077467424225083246">"Izbira pogostosti"</string>
+    <string name="choose_frequency_description" msgid="752601326653048254">"Izberite enkratno shranjevanje podatkov ali samodejno shranjevanje ob rednih urah."</string>
+    <string name="frequency_daily" msgid="3596412357416125727">"Dnevno"</string>
+    <string name="frequency_weekly" msgid="7302587625019573393">"Tedensko"</string>
+    <string name="frequency_monthly" msgid="729674398053825938">"Mesečno"</string>
+    <!-- no translation found for export_location_title (9016990510649325641) -->
+    <skip />
+    <string name="export_encryption_title" msgid="8910343790595514359">"Vklopite šifriranje"</string>
+    <string name="export_encryption_safety_description" msgid="7873719607220791312">"Podatke morate šifrirati, preden jih shranite. Nihče, niti Google ali Health Connect, ne bo imel dostopa do njih."</string>
+    <string name="export_encryption_instruction_description" msgid="1479999086015040099">"Ustvarite geslo za zaščito šifriranih podatkov. To geslo boste potrebovali za uvoz in obnovitev podatkov."</string>
+    <string name="export_password_hint" msgid="7095895042846772342">"Geslo"</string>
+    <string name="export_repeat_password_hint" msgid="6928833895602183194">"Ponovite geslo"</string>
+    <string name="export_encryption_warning" msgid="664340221905199521">"Če pozabite geslo ali izgubite telefon, vam Health Connect ne more pomagati obnoviti shranjenih podatkov."</string>
+    <string name="export_back_button" msgid="3550795479165524982">"Nazaj"</string>
+    <string name="export_next_button" msgid="657930567137105172">"Naprej"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Začetek uporabe storitve Health Connect"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect shranjuje vaše podatke o zdravju in telesni pripravljenosti ter vam omogoča, da na preprost način sinhronizirate različne aplikacije v telefonu."</string>
     <string name="share_data" msgid="3481932156368883946">"Deljenje podatkov z aplikacijami"</string>
@@ -643,6 +662,30 @@
     <string name="temperature_kelvin_long" msgid="6078037481989090665">"{value,plural, =1{1 kelvin}one{# kelvin}two{# kelvina}few{# kelvine}other{# kelvinov}}"</string>
     <string name="temperature_fahrenheit" msgid="8288674479506567057">"{value,plural, =1{1 ℉}one{# ℉}two{# ℉}few{# ℉}other{# ℉}}"</string>
     <string name="temperature_fahrenheit_long" msgid="1668948424411289521">"{value,plural, =1{1 stopinja Fahrenheita}one{# stopinja Fahrenheita}two{# stopinji Fahrenheita}few{# stopinje Fahrenheita}other{# stopinj Fahrenheita}}"</string>
+    <!-- no translation found for temperatureDelta_celsius (4027139004654243248) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_celsius_long (2696479973655631256) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit (3958333818549407912) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit_long (6245718323010730238) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin (8956765298317364018) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin_long (2778664973816301780) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius (4396290848174994509) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius_long (2706133487120358878) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit (2033143518773987747) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit_long (4931676720311048821) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin (6068752736609778866) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin_long (9202084701113373151) -->
+    <skip />
     <string name="temperature_location_armpit" msgid="8359661261125563155">"Pazduha"</string>
     <string name="temperature_location_finger" msgid="4915449065770967487">"Prst"</string>
     <string name="temperature_location_forehead" msgid="8603219464757434635">"Čelo"</string>
@@ -653,6 +696,12 @@
     <string name="temperature_location_ear" msgid="7024374111156026034">"Uho"</string>
     <string name="temperature_location_wrist" msgid="5290446688282752346">"Zapestje"</string>
     <string name="temperature_location_vagina" msgid="1689485374825231749">"Nožnica"</string>
+    <!-- no translation found for skin_temperature_measurement_location_title (3801036455392782236) -->
+    <skip />
+    <!-- no translation found for skin_temperature_baseline_title (1883615483694543696) -->
+    <skip />
+    <!-- no translation found for skin_temperature_delta_details_heading (7789483766417087430) -->
+    <skip />
     <string name="distance_miles" msgid="5419172432458896478">"{dist,plural, =1{1 milja}one{# milja}two{# milji}few{# milje}other{# milj}}"</string>
     <string name="distance_km" msgid="6383736895665100602">"{dist,plural, =1{1 km}one{# km}two{# km}few{# km}other{# km}}"</string>
     <string name="distance_miles_long" msgid="1830844568614100885">"{dist,plural, =1{1 milja}one{# milja}two{# milji}few{# milje}other{# milj}}"</string>
@@ -745,6 +794,17 @@
     <string name="request_route_allow" msgid="4427372851821847274">"Dovoli to pot"</string>
     <string name="request_route_allow_all" msgid="314830698958736916">"Dovoli vse poti"</string>
     <string name="request_route_dont_allow" msgid="1186236234664957228">"Ne dovoli"</string>
+    <string name="route_permissions_always_allow" msgid="1383816362804293137">"Vedno dovoli"</string>
+    <string name="route_permissions_label" msgid="5201501195020295860">"Deljenje vadbenih poti"</string>
+    <string name="route_permissions_summary" msgid="4670908225783213910">"Nadzorujte, kako ta aplikacija dostopa do vadbenih poti iz povezanih aplikacij"</string>
+    <string name="route_permissions_ask" msgid="3927020960754781917">"Vedno vprašaj"</string>
+    <string name="route_permissions_deny" msgid="4263802925221258853">"Ne dovoli"</string>
+    <string name="exercise_permission_dialog_enable_title" msgid="4310997044811843391">"Želite omogočiti obe vrsti podatkov?"</string>
+    <string name="exercise_permission_dialog_disable_title" msgid="1011777519918396883">"Želite onemogočiti obe vrsti podatkov?"</string>
+    <string name="exercise_permission_dialog_enabled_summary" msgid="3404390796688813585">"Za omogočanje vadbenih poti potrebuje aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> dostop za branje vadbe"</string>
+    <string name="exercise_permission_dialog_disable_summary" msgid="397599718182778347">"Za omogočanje vadbenih poti potrebuje aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> dostop do vadb"</string>
+    <string name="exercise_permission_dialog_positive_button" msgid="4545939654888655556">"Da"</string>
+    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"Ne"</string>
     <string name="back_button" msgid="780519527385993407">"Nazaj"</string>
     <string name="loading" msgid="2526615755685950317">"Nalaganje …"</string>
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"Integracija je v teku"</string>
@@ -803,6 +863,13 @@
     <string name="migration_whats_new_dialog_title" msgid="2349465358457105228">"Novosti"</string>
     <string name="migration_whats_new_dialog_content" msgid="1271560399054864488">"Do aplikacije Health Connect lahko zdaj dostopate neposredno v nastavitvah. Aplikacijo Health Connect lahko kadar koli odmestite, da sprostite prostor za shranjevanje."</string>
     <string name="migration_whats_new_dialog_button" msgid="642575552457587805">"Razumem"</string>
+    <string name="data_restore_in_progress_screen_title" msgid="2516161353003274764">"Poteka obnavljanje"</string>
+    <string name="data_restore_in_progress_content" msgid="2684897189974069361">"Health Connect obnavlja podatke in dovoljenja. Traja lahko nekaj časa, da bo postopek dokončan."</string>
+    <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Poteka obnavljanje aplikacije Health Connect"</string>
+    <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Razumem"</string>
+    <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Potrebna je posodobitev"</string>
+    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Pred nadaljevanjem obnavljanja podatkov posodobite sistem telefona."</string>
+    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Posodobi zdaj"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Skupne količine podatkov"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"Aplikacijski viri"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"Dodajte aplikacijske vire na seznam, da boste videli, kako se skupne količine podatkov lahko spreminjajo. Če aplikacijo odstranite s seznama, ne bo več prispevala k skupnim količinam podatkov, vendar bo še naprej imela dovoljenja za zapisovanje."</string>

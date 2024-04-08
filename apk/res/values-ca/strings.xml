@@ -84,6 +84,8 @@
     <string name="background_read_uppercase_label" msgid="5727643918930403320">"Lectura en segon pla"</string>
     <string name="background_read_lowercase_label" msgid="2490218479761177680">"lectura en segon pla"</string>
     <string name="background_read_description" msgid="5263745158443722174">"Llegeix dades de salut en segon pla"</string>
+    <!-- no translation found for history_read_description (7347109472601749963) -->
+    <skip />
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Calories actives cremades"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"calories actives cremades"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Llegir calories actives cremades"</string>
@@ -97,14 +99,10 @@
     <string name="exercise_route_write_content_description" msgid="257809942953352611">"Escriu la ruta d\'exercici"</string>
     <string name="exercise_route_read_content_description" msgid="8394028537674463440">"Llegeix la ruta d\'exercici"</string>
     <string name="exercise_routes_read_content_description" msgid="9001690141308870706">"Llegir les rutes d\'exercici"</string>
-    <!-- no translation found for planned_exercise_uppercase_label (3315909901236811375) -->
-    <skip />
-    <!-- no translation found for planned_exercise_lowercase_label (7642993032791009809) -->
-    <skip />
-    <!-- no translation found for planned_exercise_read_content_description (3240286968325192534) -->
-    <skip />
-    <!-- no translation found for planned_exercise_write_content_description (8146488636094126823) -->
-    <skip />
+    <string name="planned_exercise_uppercase_label" msgid="3315909901236811375">"Plans d\'entrenament"</string>
+    <string name="planned_exercise_lowercase_label" msgid="7642993032791009809">"plans d\'entrenament"</string>
+    <string name="planned_exercise_read_content_description" msgid="3240286968325192534">"Llegeix els plans d\'entrenament"</string>
+    <string name="planned_exercise_write_content_description" msgid="8146488636094126823">"Escriu els plans d\'entrenament"</string>
     <string name="distance_uppercase_label" msgid="1420705424462077174">"Distància"</string>
     <string name="distance_lowercase_label" msgid="2287154001209381379">"distància"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"Llegir la distància"</string>
@@ -299,6 +297,7 @@
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"S\'hi ha accedit durant les 24 darreres hores"</string>
     <string name="app_access_title" msgid="7137018424885371763">"Accés de l\'aplicació"</string>
     <string name="connected_apps_empty_list_section_title" msgid="6821215432694207342">"Actualment no tens cap aplicació compatible instal·lada"</string>
+    <string name="additional_access_label" msgid="4645249249222528341">"Accés addicional"</string>
     <string name="denied_apps_banner_title" msgid="1997745063608657965">"Aplicacions amb permisos suprimits"</string>
     <string name="denied_apps_banner_message_one_app" msgid="17659513485678315">"Salut connectada ha suprimit els permisos de <xliff:g id="APP_DATA">%s</xliff:g>"</string>
     <string name="denied_apps_banner_message_two_apps" msgid="1147216810892373640">"Salut connectada ha suprimit els permisos de <xliff:g id="APP_DATA_0">%1$s</xliff:g> i <xliff:g id="APP_DATA_TWO">%2$s</xliff:g>"</string>
@@ -308,6 +307,26 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"Per què Salut connectada suprimeix els permisos d\'aplicacions"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"Si una aplicació se suspèn o suprimeix de Google Play, Salut connectada en suprimeix els permisos automàticament.\n\nAixò significa que l\'aplicació ja no podrà accedir a les dades emmagatzemades a Salut Connectada. Si aquesta aplicació ha escrit dades anteriorment, apareixerà a la llista d\'aplicacions inactives."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Entesos"</string>
+    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Còpia de seguretat i restauració"</string>
+    <string name="export_and_import_title" msgid="3241901922222465397">"Exporta i importa"</string>
+    <string name="recurring_export" msgid="111638340692746218">"Exportació recurrent"</string>
+    <string name="restore_data" msgid="3401173690437871417">"Restaura les dades"</string>
+    <string name="restore_data_description" msgid="6505730490741240861">"Carrega les dades exportades anteriorment"</string>
+    <string name="choose_frequency" msgid="1077467424225083246">"Tria la freqüència"</string>
+    <string name="choose_frequency_description" msgid="752601326653048254">"Tria si vols desar les dades una vegada o configura que es desin automàticament en intervals regulars."</string>
+    <string name="frequency_daily" msgid="3596412357416125727">"Cada dia"</string>
+    <string name="frequency_weekly" msgid="7302587625019573393">"Cada setmana"</string>
+    <string name="frequency_monthly" msgid="729674398053825938">"Cada mes"</string>
+    <!-- no translation found for export_location_title (9016990510649325641) -->
+    <skip />
+    <string name="export_encryption_title" msgid="8910343790595514359">"Activa l\'encriptació"</string>
+    <string name="export_encryption_safety_description" msgid="7873719607220791312">"Cal encriptar les dades abans de desar-les. Ningú, ni tan sols Salut connectada o Google, hi podrà accedir."</string>
+    <string name="export_encryption_instruction_description" msgid="1479999086015040099">"Crea una contrasenya per protegir les teves dades encriptades. Necessitaràs aquesta contrasenya per importar i restaurar les dades."</string>
+    <string name="export_password_hint" msgid="7095895042846772342">"Contrasenya"</string>
+    <string name="export_repeat_password_hint" msgid="6928833895602183194">"Repeteix la contrasenya"</string>
+    <string name="export_encryption_warning" msgid="664340221905199521">"Si oblides la contrasenya o perds el telèfon, Salut connectada no podrà ajudar-te a recuperar les teves dades desades."</string>
+    <string name="export_back_button" msgid="3550795479165524982">"Enrere"</string>
+    <string name="export_next_button" msgid="657930567137105172">"Següent"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Comença amb Salut connectada"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Salut connectada emmagatzema les teves dades de salut i fitnes, i t\'ofereix una manera senzilla de sincronitzar les diverses aplicacions del telèfon"</string>
     <string name="share_data" msgid="3481932156368883946">"Comparteix dades amb les aplicacions"</string>
@@ -643,6 +662,30 @@
     <string name="temperature_kelvin_long" msgid="6078037481989090665">"{value,plural, =1{1 kelvin}other{# kèlvins}}"</string>
     <string name="temperature_fahrenheit" msgid="8288674479506567057">"{value,plural, =1{1 ℉}other{# ℉}}"</string>
     <string name="temperature_fahrenheit_long" msgid="1668948424411289521">"{value,plural, =1{1 grau Fahrenheit}other{# graus Fahrenheit}}"</string>
+    <!-- no translation found for temperatureDelta_celsius (4027139004654243248) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_celsius_long (2696479973655631256) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit (3958333818549407912) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit_long (6245718323010730238) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin (8956765298317364018) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin_long (2778664973816301780) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius (4396290848174994509) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius_long (2706133487120358878) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit (2033143518773987747) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit_long (4931676720311048821) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin (6068752736609778866) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin_long (9202084701113373151) -->
+    <skip />
     <string name="temperature_location_armpit" msgid="8359661261125563155">"Aixella"</string>
     <string name="temperature_location_finger" msgid="4915449065770967487">"Dit de la mà"</string>
     <string name="temperature_location_forehead" msgid="8603219464757434635">"Front"</string>
@@ -653,6 +696,12 @@
     <string name="temperature_location_ear" msgid="7024374111156026034">"Orella"</string>
     <string name="temperature_location_wrist" msgid="5290446688282752346">"Canell"</string>
     <string name="temperature_location_vagina" msgid="1689485374825231749">"Vagina"</string>
+    <!-- no translation found for skin_temperature_measurement_location_title (3801036455392782236) -->
+    <skip />
+    <!-- no translation found for skin_temperature_baseline_title (1883615483694543696) -->
+    <skip />
+    <!-- no translation found for skin_temperature_delta_details_heading (7789483766417087430) -->
+    <skip />
     <string name="distance_miles" msgid="5419172432458896478">"{dist,plural, =1{1 milla}other{# milles}}"</string>
     <string name="distance_km" msgid="6383736895665100602">"{dist,plural, =1{1 km}other{# km}}"</string>
     <string name="distance_miles_long" msgid="1830844568614100885">"{dist,plural, =1{1 milla}other{# milles}}"</string>
@@ -745,6 +794,17 @@
     <string name="request_route_allow" msgid="4427372851821847274">"Permet aquesta ruta"</string>
     <string name="request_route_allow_all" msgid="314830698958736916">"Permet totes les rutes"</string>
     <string name="request_route_dont_allow" msgid="1186236234664957228">"No permetis"</string>
+    <string name="route_permissions_always_allow" msgid="1383816362804293137">"Permet sempre"</string>
+    <string name="route_permissions_label" msgid="5201501195020295860">"Compartició de la ruta d\'exercici"</string>
+    <string name="route_permissions_summary" msgid="4670908225783213910">"Controla la manera com accedeix aquesta aplicació a les rutes d\'exercici d\'aplicacions connectades"</string>
+    <string name="route_permissions_ask" msgid="3927020960754781917">"Pregunta sempre"</string>
+    <string name="route_permissions_deny" msgid="4263802925221258853">"No permetis"</string>
+    <string name="exercise_permission_dialog_enable_title" msgid="4310997044811843391">"Vols activar els dos tipus de dades?"</string>
+    <string name="exercise_permission_dialog_disable_title" msgid="1011777519918396883">"Vols desactivar els dos tipus de dades?"</string>
+    <string name="exercise_permission_dialog_enabled_summary" msgid="3404390796688813585">"<xliff:g id="APP_NAME">%1$s</xliff:g> necessita accés de lectura a l\'exercici per poder activar les rutes d\'exercici"</string>
+    <string name="exercise_permission_dialog_disable_summary" msgid="397599718182778347">"<xliff:g id="APP_NAME">%1$s</xliff:g> necessita accés a l\'exercici per poder activar les rutes d\'exercici"</string>
+    <string name="exercise_permission_dialog_positive_button" msgid="4545939654888655556">"Sí"</string>
+    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"No"</string>
     <string name="back_button" msgid="780519527385993407">"Enrere"</string>
     <string name="loading" msgid="2526615755685950317">"S\'està carregant…"</string>
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"Integració en curs"</string>
@@ -803,6 +863,13 @@
     <string name="migration_whats_new_dialog_title" msgid="2349465358457105228">"Novetats"</string>
     <string name="migration_whats_new_dialog_content" msgid="1271560399054864488">"Ara pots accedir a Salut connectada directament des de la configuració. Desinstal·la l\'aplicació Salut connectada en qualsevol moment per alliberar espai d\'emmagatzematge."</string>
     <string name="migration_whats_new_dialog_button" msgid="642575552457587805">"Entesos"</string>
+    <string name="data_restore_in_progress_screen_title" msgid="2516161353003274764">"Restauració en curs"</string>
+    <string name="data_restore_in_progress_content" msgid="2684897189974069361">"Salut connectada està restaurant dades i permisos. Aquest procés pot tardar una estona a completar-se."</string>
+    <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Restauració de Salut connectada en curs"</string>
+    <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Entesos"</string>
+    <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Actualització necessària"</string>
+    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Abans de continuar restaurant les dades, actualitza el sistema del telèfon."</string>
+    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Actualitza ara"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Totals de dades"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"Fonts d\'aplicacions"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"Afegeix fonts d\'aplicacions a la llista per veure com canvien els totals de dades. Si suprimeixes una aplicació de la llista, deixarà de contribuir als totals, però continuarà tenint permisos d\'escriptura."</string>

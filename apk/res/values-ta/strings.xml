@@ -84,6 +84,8 @@
     <string name="background_read_uppercase_label" msgid="5727643918930403320">"பின்னணி வாசிப்பு"</string>
     <string name="background_read_lowercase_label" msgid="2490218479761177680">"பின்னணி வாசிப்பு"</string>
     <string name="background_read_description" msgid="5263745158443722174">"பின்னணியில் உடல்நலம் தொடர்பான தரவை வாசிக்கும்"</string>
+    <!-- no translation found for history_read_description (7347109472601749963) -->
+    <skip />
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"செயல்பாட்டின்போது எரிக்கப்பட்ட கலோரிகள்"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"செயல்பாட்டின் மூலம் எரிக்கப்பட்ட கலோரிகள்"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"செயல்பாட்டின்போது எரிக்கப்பட்ட கலோரிகள் தொடர்பான தரவை வாசிக்கும்"</string>
@@ -97,14 +99,10 @@
     <string name="exercise_route_write_content_description" msgid="257809942953352611">"உடற்பயிற்சிப் பாதை தொடர்பான தரவை எழுதும்"</string>
     <string name="exercise_route_read_content_description" msgid="8394028537674463440">"உடற்பயிற்சிப் பாதையைப் படியுங்கள்"</string>
     <string name="exercise_routes_read_content_description" msgid="9001690141308870706">"உடற்பயிற்சி வழிமுறைகளைப் படிக்கும்"</string>
-    <!-- no translation found for planned_exercise_uppercase_label (3315909901236811375) -->
-    <skip />
-    <!-- no translation found for planned_exercise_lowercase_label (7642993032791009809) -->
-    <skip />
-    <!-- no translation found for planned_exercise_read_content_description (3240286968325192534) -->
-    <skip />
-    <!-- no translation found for planned_exercise_write_content_description (8146488636094126823) -->
-    <skip />
+    <string name="planned_exercise_uppercase_label" msgid="3315909901236811375">"பயிற்சிக்கான திட்டங்கள்"</string>
+    <string name="planned_exercise_lowercase_label" msgid="7642993032791009809">"பயிற்சிக்கான திட்டங்கள்"</string>
+    <string name="planned_exercise_read_content_description" msgid="3240286968325192534">"பயிற்சிக்கான திட்டங்களை வாசிக்கும்"</string>
+    <string name="planned_exercise_write_content_description" msgid="8146488636094126823">"பயிற்சிக்கான திட்டங்களை எழுதும்"</string>
     <string name="distance_uppercase_label" msgid="1420705424462077174">"தொலைவு"</string>
     <string name="distance_lowercase_label" msgid="2287154001209381379">"தொலைவு"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"தொலைவு தொடர்பான தரவை வாசிக்கும்"</string>
@@ -299,6 +297,7 @@
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"கடந்த 24 மணிநேரத்தில் அணுகியது"</string>
     <string name="app_access_title" msgid="7137018424885371763">"ஆப்ஸ் அணுகல்"</string>
     <string name="connected_apps_empty_list_section_title" msgid="6821215432694207342">"தற்போது இணக்கமான ஆப்ஸ் எதுவும் நிறுவப்பட்டிருக்கவில்லை"</string>
+    <string name="additional_access_label" msgid="4645249249222528341">"கூடுதல் அணுகல்"</string>
     <string name="denied_apps_banner_title" msgid="1997745063608657965">"அகற்றப்பட்ட ஆப்ஸ் அனுமதிகள்"</string>
     <string name="denied_apps_banner_message_one_app" msgid="17659513485678315">"<xliff:g id="APP_DATA">%s</xliff:g> ஆப்ஸுக்கான அனுமதிகளை Health Connect அகற்றியுள்ளது"</string>
     <string name="denied_apps_banner_message_two_apps" msgid="1147216810892373640">"<xliff:g id="APP_DATA_0">%1$s</xliff:g>, <xliff:g id="APP_DATA_TWO">%2$s</xliff:g> ஆகிய ஆப்ஸுக்கான அனுமதிகளை Health Connect அகற்றியுள்ளது"</string>
@@ -308,6 +307,26 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"Health Connect ஏன் ஆப்ஸ் அனுமதிகளை அகற்றுகிறது?"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"Google Playயில் இருந்து ஓர் ஆப்ஸ் இடைநிறுத்தப்பட்டாலோ அகற்றப்பட்டாலோ அதன் அனுமதிகளை Health Connect தானாக அகற்றிவிடும்.\n\nஅதாவது Health Connectடில் சேமிக்கப்பட்டிருக்கும் தரவை அந்த ஆப்ஸால் அணுக முடியாது. ஏற்கெனவே இந்த ஆப்ஸில் ஏதேனும் தரவு பதிவாகியிருந்தால், இது செயலற்ற ஆப்ஸ் பட்டியலில் காட்டப்படும்."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"சரி"</string>
+    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"காப்புப் பிரதி மற்றும் மீட்டெடுத்தல்"</string>
+    <string name="export_and_import_title" msgid="3241901922222465397">"ஏற்றுதல் மற்றும் இறக்குதல்"</string>
+    <string name="recurring_export" msgid="111638340692746218">"தொடர்ச்சியான ஏற்றுதல்"</string>
+    <string name="restore_data" msgid="3401173690437871417">"தரவை மீட்டெடுத்தல்"</string>
+    <string name="restore_data_description" msgid="6505730490741240861">"முன்பு ஏற்றிய தரவைக் காட்டும்"</string>
+    <string name="choose_frequency" msgid="1077467424225083246">"கால அளவைத் தேர்வுசெய்யுங்கள்"</string>
+    <string name="choose_frequency_description" msgid="752601326653048254">"தரவை ஒருமுறை சேமிக்கத் தேர்வுசெய்யலாம்/குறிப்பிட்ட நேரங்களில் தானாகச் சேமிக்கும்படி அதை அமைக்கலாம்."</string>
+    <string name="frequency_daily" msgid="3596412357416125727">"தினமும்"</string>
+    <string name="frequency_weekly" msgid="7302587625019573393">"வாரந்தோறும்"</string>
+    <string name="frequency_monthly" msgid="729674398053825938">"மாதந்தோறும்"</string>
+    <!-- no translation found for export_location_title (9016990510649325641) -->
+    <skip />
+    <string name="export_encryption_title" msgid="8910343790595514359">"என்க்ரிப்ஷனை இயக்குதல்"</string>
+    <string name="export_encryption_safety_description" msgid="7873719607220791312">"தரவு சேமிக்கப்படுவதற்கு முன்பு என்க்ரிப்ஷன் செய்யப்பட்டிருக்க வேண்டும். Google, Health Connect உட்பட யாராலும் அதை அணுக முடியாது."</string>
+    <string name="export_encryption_instruction_description" msgid="1479999086015040099">"என்க்ரிப்ஷன் செய்யப்பட்ட உங்கள் தரவைப் பாதுகாக்க கடவுச்சொல்லை உருவாக்கவும். உங்கள் தரவை பதிவிறக்குவதற்கும் மீட்டெடுப்பதற்கும் இந்தக் கடவுச்சொல் உங்களுக்குத் தேவைப்படும்."</string>
+    <string name="export_password_hint" msgid="7095895042846772342">"கடவுச்சொல்"</string>
+    <string name="export_repeat_password_hint" msgid="6928833895602183194">"கடவுச்சொல்லை மீண்டும் டைப் செய்யவும்"</string>
+    <string name="export_encryption_warning" msgid="664340221905199521">"உங்கள் கடவுச்சொல்லை மறந்துவிட்டாலோ மொபைலைத் தொலைத்துவிட்டாலோ, சேமிக்கப்பட்ட உங்கள் தரவை மீட்டெடுக்க Health Connect உதவாது."</string>
+    <string name="export_back_button" msgid="3550795479165524982">"பின்செல்"</string>
+    <string name="export_next_button" msgid="657930567137105172">"அடுத்து"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Health Connect ஆப்ஸைப் பயன்படுத்தத் தொடங்குங்கள்"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect ஆப்ஸ் உங்கள் ஆரோக்கியம் மற்றும் உடற்பயிற்சி தொடர்பான தரவைச் சேமிக்கிறது. இந்த ஆப்ஸ் மூலம் மொபைலிலுள்ள வெவ்வேறு ஆப்ஸை நீங்கள் எளிதாக ஒத்திசைக்கலாம்."</string>
     <string name="share_data" msgid="3481932156368883946">"ஆப்ஸுடன் தரவைப் பகிர்தல்"</string>
@@ -643,6 +662,30 @@
     <string name="temperature_kelvin_long" msgid="6078037481989090665">"{value,plural, =1{1 கெல்வின்}other{# கெல்வின்}}"</string>
     <string name="temperature_fahrenheit" msgid="8288674479506567057">"{value,plural, =1{1 ℉}other{# ℉}}"</string>
     <string name="temperature_fahrenheit_long" msgid="1668948424411289521">"{value,plural, =1{1 டிகிரி ஃபாரன்ஹீட்}other{# டிகிரி ஃபாரன்ஹீட்}}"</string>
+    <!-- no translation found for temperatureDelta_celsius (4027139004654243248) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_celsius_long (2696479973655631256) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit (3958333818549407912) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit_long (6245718323010730238) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin (8956765298317364018) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin_long (2778664973816301780) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius (4396290848174994509) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius_long (2706133487120358878) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit (2033143518773987747) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit_long (4931676720311048821) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin (6068752736609778866) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin_long (9202084701113373151) -->
+    <skip />
     <string name="temperature_location_armpit" msgid="8359661261125563155">"அக்குள்"</string>
     <string name="temperature_location_finger" msgid="4915449065770967487">"விரல்"</string>
     <string name="temperature_location_forehead" msgid="8603219464757434635">"நெற்றி"</string>
@@ -653,6 +696,12 @@
     <string name="temperature_location_ear" msgid="7024374111156026034">"காது"</string>
     <string name="temperature_location_wrist" msgid="5290446688282752346">"மணிக்கட்டு"</string>
     <string name="temperature_location_vagina" msgid="1689485374825231749">"பெண்ணுறுப்பு"</string>
+    <!-- no translation found for skin_temperature_measurement_location_title (3801036455392782236) -->
+    <skip />
+    <!-- no translation found for skin_temperature_baseline_title (1883615483694543696) -->
+    <skip />
+    <!-- no translation found for skin_temperature_delta_details_heading (7789483766417087430) -->
+    <skip />
     <string name="distance_miles" msgid="5419172432458896478">"{dist,plural, =1{1 மைல்}other{# மைல்கள்}}"</string>
     <string name="distance_km" msgid="6383736895665100602">"{dist,plural, =1{1 கிமீ}other{# கிமீ}}"</string>
     <string name="distance_miles_long" msgid="1830844568614100885">"{dist,plural, =1{1 மைல்}other{# மைல்கள்}}"</string>
@@ -745,6 +794,17 @@
     <string name="request_route_allow" msgid="4427372851821847274">"இந்த வழிமுறையை அனுமதி"</string>
     <string name="request_route_allow_all" msgid="314830698958736916">"அனைத்து வழிமுறைகளையும் அனுமதி"</string>
     <string name="request_route_dont_allow" msgid="1186236234664957228">"அனுமதிக்க வேண்டாம்"</string>
+    <string name="route_permissions_always_allow" msgid="1383816362804293137">"எப்போதும் அனுமதி"</string>
+    <string name="route_permissions_label" msgid="5201501195020295860">"உடற்பயிற்சிப் பாதையைப் பகிர்தல்"</string>
+    <string name="route_permissions_summary" msgid="4670908225783213910">"இணைக்கப்பட்ட ஆப்ஸிடம் இருந்து பெற்ற உடற்பயிற்சிப் பாதைகளை இந்த ஆப்ஸ் அணுகும் விதத்தைக் கட்டுப்படுத்தலாம்"</string>
+    <string name="route_permissions_ask" msgid="3927020960754781917">"ஒவ்வொரு முறையும் கேள்"</string>
+    <string name="route_permissions_deny" msgid="4263802925221258853">"அனுமதிக்க வேண்டாம்"</string>
+    <string name="exercise_permission_dialog_enable_title" msgid="4310997044811843391">"இரண்டு தரவு வகைகளையும் இயக்கவா?"</string>
+    <string name="exercise_permission_dialog_disable_title" msgid="1011777519918396883">"இரண்டு தரவு வகைகளையும் முடக்கவா?"</string>
+    <string name="exercise_permission_dialog_enabled_summary" msgid="3404390796688813585">"உடற்பயிற்சி வழக்கங்களை இயக்க வேண்டுமெனில் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கு உடற்பயிற்சியைப் படிப்பதற்கான அணுகல் தேவை"</string>
+    <string name="exercise_permission_dialog_disable_summary" msgid="397599718182778347">"உடற்பயிற்சி வழக்கங்களை இயக்க வேண்டுமெனில் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸுக்கு உடற்பயிற்சிக்கான அணுகல் தேவை"</string>
+    <string name="exercise_permission_dialog_positive_button" msgid="4545939654888655556">"ஆம்"</string>
+    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"இல்லை"</string>
     <string name="back_button" msgid="780519527385993407">"பின்செல்"</string>
     <string name="loading" msgid="2526615755685950317">"ஏற்றுகிறது…"</string>
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"ஒருங்கிணைப்பு செயலிலுள்ளது"</string>
@@ -803,6 +863,13 @@
     <string name="migration_whats_new_dialog_title" msgid="2349465358457105228">"புதிதாக உள்ளவை"</string>
     <string name="migration_whats_new_dialog_content" msgid="1271560399054864488">"இப்போது உங்கள் அமைப்புகளில் இருந்து நேரடியாக Health Connect ஆப்ஸை அணுகலாம். சேமிப்பிடத்தைக் காலியாக்க எப்போது வேண்டுமானாலும் Health Connect ஆப்ஸை நிறுவல் நீக்கலாம்."</string>
     <string name="migration_whats_new_dialog_button" msgid="642575552457587805">"சரி"</string>
+    <string name="data_restore_in_progress_screen_title" msgid="2516161353003274764">"மீட்டெடுக்கும் செயல்பாட்டில் உள்ளது"</string>
+    <string name="data_restore_in_progress_content" msgid="2684897189974069361">"தரவு மற்றும் அனுமதிகளை Health Connect மீட்டெடுக்கிறது. இதை நிறைவுசெய்ய சிறிது நேரம் ஆகலாம்."</string>
+    <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect மீட்டெடுக்கும் செயல்பாட்டில் உள்ளது"</string>
+    <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"சரி"</string>
+    <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"புதுப்பிப்பு தேவை"</string>
+    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"தரவை மீட்டெடுப்பதைத் தொடருவதற்கு முன்பு, உங்கள் மொபைல் சிஸ்டத்தைப் புதுப்பியுங்கள்."</string>
+    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"இப்போதே புதுப்பி"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"மொத்தத் தரவு"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"ஆப்ஸ்"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"மொத்தத் தரவையும் எப்படி மாற்றலாம் என்பதைப் பார்க்க பட்டியலில் ஆப்ஸைச் சேர்க்கவும். இந்தப் பட்டியலிலிருந்து ஓர் ஆப்ஸை அகற்றினால் அதன் பங்களிப்பை நிறுத்தும். ஆனால் ரைட் பர்மிஷனை ஆப்ஸ் கொண்டிருக்கும்."</string>

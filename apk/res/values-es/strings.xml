@@ -84,6 +84,8 @@
     <string name="background_read_uppercase_label" msgid="5727643918930403320">"Leer en segundo plano"</string>
     <string name="background_read_lowercase_label" msgid="2490218479761177680">"leer en segundo plano"</string>
     <string name="background_read_description" msgid="5263745158443722174">"Leer datos de salud en segundo plano"</string>
+    <!-- no translation found for history_read_description (7347109472601749963) -->
+    <skip />
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Calorías quemadas en actividad"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"calorías quemadas en actividad"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Leer calorías quemadas en actividad"</string>
@@ -97,14 +99,10 @@
     <string name="exercise_route_write_content_description" msgid="257809942953352611">"Escribir ruta de ejercicio"</string>
     <string name="exercise_route_read_content_description" msgid="8394028537674463440">"Leer ruta de ejercicio"</string>
     <string name="exercise_routes_read_content_description" msgid="9001690141308870706">"Leer rutas de ejercicio"</string>
-    <!-- no translation found for planned_exercise_uppercase_label (3315909901236811375) -->
-    <skip />
-    <!-- no translation found for planned_exercise_lowercase_label (7642993032791009809) -->
-    <skip />
-    <!-- no translation found for planned_exercise_read_content_description (3240286968325192534) -->
-    <skip />
-    <!-- no translation found for planned_exercise_write_content_description (8146488636094126823) -->
-    <skip />
+    <string name="planned_exercise_uppercase_label" msgid="3315909901236811375">"Planes de entrenamiento"</string>
+    <string name="planned_exercise_lowercase_label" msgid="7642993032791009809">"planes de entrenamiento"</string>
+    <string name="planned_exercise_read_content_description" msgid="3240286968325192534">"Leer planes de entrenamiento"</string>
+    <string name="planned_exercise_write_content_description" msgid="8146488636094126823">"Escribir planes de entrenamiento"</string>
     <string name="distance_uppercase_label" msgid="1420705424462077174">"Distancia"</string>
     <string name="distance_lowercase_label" msgid="2287154001209381379">"distancia"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"Leer distancia"</string>
@@ -299,6 +297,7 @@
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"Acceso realizado en las últimas 24 horas"</string>
     <string name="app_access_title" msgid="7137018424885371763">"Acceso de la aplicación"</string>
     <string name="connected_apps_empty_list_section_title" msgid="6821215432694207342">"Por ahora no tienes instalada ninguna aplicación compatible"</string>
+    <string name="additional_access_label" msgid="4645249249222528341">"Acceso adicional"</string>
     <string name="denied_apps_banner_title" msgid="1997745063608657965">"Permisos de aplicaciones quitados"</string>
     <string name="denied_apps_banner_message_one_app" msgid="17659513485678315">"Salud conectada ha quitado los permisos de <xliff:g id="APP_DATA">%s</xliff:g>"</string>
     <string name="denied_apps_banner_message_two_apps" msgid="1147216810892373640">"Salud conectada ha quitado los permisos de <xliff:g id="APP_DATA_0">%1$s</xliff:g> y <xliff:g id="APP_DATA_TWO">%2$s</xliff:g>"</string>
@@ -308,6 +307,26 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"Por qué Salud conectada quita los permisos de las aplicaciones"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"Si una aplicación se suspende o se elimina de Google Play, Salud conectada quita automáticamente sus permisos.\n\nPor lo tanto, la aplicación ya no podrá acceder a tus datos almacenados en Salud conectada. Si la aplicación ya había escrito datos, aparecerá en la lista de aplicaciones inactivas."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Entendido"</string>
+    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Copia de seguridad y restauración"</string>
+    <string name="export_and_import_title" msgid="3241901922222465397">"Exportar e importar"</string>
+    <string name="recurring_export" msgid="111638340692746218">"Exportación periódica"</string>
+    <string name="restore_data" msgid="3401173690437871417">"Restaurar datos"</string>
+    <string name="restore_data_description" msgid="6505730490741240861">"Cargar datos exportados previamente"</string>
+    <string name="choose_frequency" msgid="1077467424225083246">"Elegir frecuencia"</string>
+    <string name="choose_frequency_description" msgid="752601326653048254">"Decide si guardar los datos una vez o guardarlos automáticamente en intervalos regulares."</string>
+    <string name="frequency_daily" msgid="3596412357416125727">"Cada día"</string>
+    <string name="frequency_weekly" msgid="7302587625019573393">"Cada semana"</string>
+    <string name="frequency_monthly" msgid="729674398053825938">"Cada mes"</string>
+    <!-- no translation found for export_location_title (9016990510649325641) -->
+    <skip />
+    <string name="export_encryption_title" msgid="8910343790595514359">"Activar cifrado"</string>
+    <string name="export_encryption_safety_description" msgid="7873719607220791312">"Los datos deben cifrarse antes de guardarse. Nadie, ni siquiera Google o Salud conectada, podrá acceder a ellos."</string>
+    <string name="export_encryption_instruction_description" msgid="1479999086015040099">"Crea una contraseña para proteger tus datos cifrados. Necesitarás esta contraseña para importar y restaurar tus datos."</string>
+    <string name="export_password_hint" msgid="7095895042846772342">"Contraseña"</string>
+    <string name="export_repeat_password_hint" msgid="6928833895602183194">"Repite la contraseña"</string>
+    <string name="export_encryption_warning" msgid="664340221905199521">"Si olvidas la contraseña y pierdes el teléfono, Salud conectada no podrá ayudarte a recuperar los datos guardados."</string>
+    <string name="export_back_button" msgid="3550795479165524982">"Atrás"</string>
+    <string name="export_next_button" msgid="657930567137105172">"Siguiente"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Empezar a usar Salud conectada"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Salud conectada almacena tus datos de salud y actividad física, y te ofrece una forma sencilla de sincronizar las diferentes aplicaciones de tu teléfono"</string>
     <string name="share_data" msgid="3481932156368883946">"Comparte datos con tus aplicaciones"</string>
@@ -643,6 +662,30 @@
     <string name="temperature_kelvin_long" msgid="6078037481989090665">"{value,plural, =1{1 kelvin}other{# kelvins}}"</string>
     <string name="temperature_fahrenheit" msgid="8288674479506567057">"{value,plural, =1{1 ℉}other{# ℉}}"</string>
     <string name="temperature_fahrenheit_long" msgid="1668948424411289521">"{value,plural, =1{1 grado Fahrenheit}other{# grados Fahrenheit}}"</string>
+    <!-- no translation found for temperatureDelta_celsius (4027139004654243248) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_celsius_long (2696479973655631256) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit (3958333818549407912) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_fahrenheit_long (6245718323010730238) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin (8956765298317364018) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_kelvin_long (2778664973816301780) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius (4396290848174994509) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_celsius_long (2706133487120358878) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit (2033143518773987747) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_fahrenheit_long (4931676720311048821) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin (6068752736609778866) -->
+    <skip />
+    <!-- no translation found for temperatureDelta_average_kelvin_long (9202084701113373151) -->
+    <skip />
     <string name="temperature_location_armpit" msgid="8359661261125563155">"Axila"</string>
     <string name="temperature_location_finger" msgid="4915449065770967487">"Dedo"</string>
     <string name="temperature_location_forehead" msgid="8603219464757434635">"Frente"</string>
@@ -653,6 +696,12 @@
     <string name="temperature_location_ear" msgid="7024374111156026034">"Oreja"</string>
     <string name="temperature_location_wrist" msgid="5290446688282752346">"Muñeca"</string>
     <string name="temperature_location_vagina" msgid="1689485374825231749">"Vagina"</string>
+    <!-- no translation found for skin_temperature_measurement_location_title (3801036455392782236) -->
+    <skip />
+    <!-- no translation found for skin_temperature_baseline_title (1883615483694543696) -->
+    <skip />
+    <!-- no translation found for skin_temperature_delta_details_heading (7789483766417087430) -->
+    <skip />
     <string name="distance_miles" msgid="5419172432458896478">"{dist,plural, =1{1 milla}other{# millas}}"</string>
     <string name="distance_km" msgid="6383736895665100602">"{dist,plural, =1{1 km}other{# km}}"</string>
     <string name="distance_miles_long" msgid="1830844568614100885">"{dist,plural, =1{1 milla}other{# millas}}"</string>
@@ -745,6 +794,17 @@
     <string name="request_route_allow" msgid="4427372851821847274">"Permitir esta ruta"</string>
     <string name="request_route_allow_all" msgid="314830698958736916">"Permitir todas las rutas"</string>
     <string name="request_route_dont_allow" msgid="1186236234664957228">"No permitir"</string>
+    <string name="route_permissions_always_allow" msgid="1383816362804293137">"Permitir siempre"</string>
+    <string name="route_permissions_label" msgid="5201501195020295860">"Compartir ruta de ejercicio"</string>
+    <string name="route_permissions_summary" msgid="4670908225783213910">"Controla la forma en la que esta aplicación accede a las rutas de ejercicio de aplicaciones conectadas"</string>
+    <string name="route_permissions_ask" msgid="3927020960754781917">"Preguntar siempre"</string>
+    <string name="route_permissions_deny" msgid="4263802925221258853">"No permitir"</string>
+    <string name="exercise_permission_dialog_enable_title" msgid="4310997044811843391">"¿Habilitar ambos tipos de datos?"</string>
+    <string name="exercise_permission_dialog_disable_title" msgid="1011777519918396883">"¿Inhabilitar ambos tipos de datos?"</string>
+    <string name="exercise_permission_dialog_enabled_summary" msgid="3404390796688813585">"<xliff:g id="APP_NAME">%1$s</xliff:g> necesita acceso de lectura al ejercicio para habilitar rutas de ejercicio"</string>
+    <string name="exercise_permission_dialog_disable_summary" msgid="397599718182778347">"<xliff:g id="APP_NAME">%1$s</xliff:g> necesita acceder al ejercicio para poder habilitar rutas de ejercicio"</string>
+    <string name="exercise_permission_dialog_positive_button" msgid="4545939654888655556">"Sí"</string>
+    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"No"</string>
     <string name="back_button" msgid="780519527385993407">"Atrás"</string>
     <string name="loading" msgid="2526615755685950317">"Cargando…"</string>
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"Integración en curso"</string>
@@ -803,6 +863,13 @@
     <string name="migration_whats_new_dialog_title" msgid="2349465358457105228">"Novedades"</string>
     <string name="migration_whats_new_dialog_content" msgid="1271560399054864488">"Ya puedes acceder a Salud conectada directamente desde los ajustes. Desinstala la aplicación Salud conectada cuando quieras para liberar espacio de almacenamiento."</string>
     <string name="migration_whats_new_dialog_button" msgid="642575552457587805">"Entendido"</string>
+    <string name="data_restore_in_progress_screen_title" msgid="2516161353003274764">"Restauración en curso"</string>
+    <string name="data_restore_in_progress_content" msgid="2684897189974069361">"Salud conectada está restaurando datos y permisos. Puede tardar un tiempo en completarse."</string>
+    <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Restauración de Salud conectada en curso"</string>
+    <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Entendido"</string>
+    <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Necesita actualizarse"</string>
+    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Antes de seguir restaurando tus datos, actualiza el sistema de tu teléfono."</string>
+    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Actualizar ahora"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Totales de datos"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"Fuentes de aplicaciones"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"Añade fuentes de aplicaciones a la lista para ver cómo pueden cambiar los totales de datos. Si eliminas una aplicación de esta lista, dejará de contribuir a los totales, pero seguirá teniendo permisos de escritura."</string>

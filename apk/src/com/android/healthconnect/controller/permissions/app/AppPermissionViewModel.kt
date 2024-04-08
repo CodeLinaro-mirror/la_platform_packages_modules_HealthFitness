@@ -13,6 +13,8 @@
  */
 package com.android.healthconnect.controller.permissions.app
 
+import android.health.connect.HealthPermissions.READ_EXERCISE
+import android.health.connect.HealthPermissions.READ_EXERCISE_ROUTES
 import android.health.connect.TimeInstantRangeFilter
 import android.util.Log
 import androidx.lifecycle.LiveData
@@ -22,22 +24,27 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.healthconnect.controller.deletion.DeletionType
 import com.android.healthconnect.controller.deletion.api.DeleteAppDataUseCase
+import com.android.healthconnect.controller.permissions.additionalaccess.LoadExerciseRoutePermissionUseCase
+import com.android.healthconnect.controller.permissions.additionalaccess.PermissionUiState.ALWAYS_ALLOW
 import com.android.healthconnect.controller.permissions.api.GrantHealthPermissionUseCase
 import com.android.healthconnect.controller.permissions.api.IGetGrantedHealthPermissionsUseCase
 import com.android.healthconnect.controller.permissions.api.LoadAccessDateUseCase
 import com.android.healthconnect.controller.permissions.api.RevokeAllHealthPermissionsUseCase
 import com.android.healthconnect.controller.permissions.api.RevokeHealthPermissionUseCase
-import com.android.healthconnect.controller.permissions.data.HealthPermission
-import com.android.healthconnect.controller.permissions.data.HealthPermission.Companion.fromPermissionString
+import com.android.healthconnect.controller.permissions.data.DataTypePermission
+import com.android.healthconnect.controller.permissions.data.DataTypePermission.Companion.fromPermissionString
 import com.android.healthconnect.controller.service.IoDispatcher
 import com.android.healthconnect.controller.shared.HealthPermissionReader
 import com.android.healthconnect.controller.shared.app.AppInfoReader
 import com.android.healthconnect.controller.shared.app.AppMetadata
+import com.android.healthconnect.controller.shared.usecase.UseCaseResults
+import com.android.healthconnect.controller.utils.FeatureUtils
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 
 /** View model for {@link ConnectedAppFragment} and {SettingsManageAppPermissionsFragment} . */
 @HiltViewModel
@@ -52,7 +59,9 @@ constructor(
     private val deleteAppDataUseCase: DeleteAppDataUseCase,
     private val loadAccessDateUseCase: LoadAccessDateUseCase,
     private val loadGrantedHealthPermissionsUseCase: IGetGrantedHealthPermissionsUseCase,
+    private val loadExerciseRoutePermissionUseCase: LoadExerciseRoutePermissionUseCase,
     private val healthPermissionReader: HealthPermissionReader,
+    private val featureUtils: FeatureUtils,
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
@@ -60,12 +69,12 @@ constructor(
         private const val TAG = "AppPermissionViewModel"
     }
 
-    private val _appPermissions = MutableLiveData<List<HealthPermission>>(emptyList())
-    val appPermissions: LiveData<List<HealthPermission>>
+    private val _appPermissions = MutableLiveData<List<DataTypePermission>>(emptyList())
+    val appPermissions: LiveData<List<DataTypePermission>>
         get() = _appPermissions
 
-    private val _grantedPermissions = MutableLiveData<Set<HealthPermission>>(emptySet())
-    val grantedPermissions: LiveData<Set<HealthPermission>>
+    private val _grantedPermissions = MutableLiveData<Set<DataTypePermission>>(emptySet())
+    val grantedPermissions: LiveData<Set<DataTypePermission>>
         get() = _grantedPermissions
 
     val allAppPermissionsGranted =
@@ -102,7 +111,28 @@ constructor(
      */
     private var shouldLoadGrantedPermissions = true
 
+    private val _showDisableExerciseRouteEvent = MutableLiveData(false)
+    val showDisableExerciseRouteEvent =
+        MediatorLiveData(DisableExerciseRouteDialogEvent()).apply {
+            addSource(_showDisableExerciseRouteEvent) {
+                postValue(
+                    DisableExerciseRouteDialogEvent(
+                        shouldShowDialog = _showDisableExerciseRouteEvent.value ?: false,
+                        appName = _appInfo.value?.appName ?: ""))
+            }
+            addSource(_appInfo) {
+                postValue(
+                    DisableExerciseRouteDialogEvent(
+                        shouldShowDialog = _showDisableExerciseRouteEvent.value ?: false,
+                        appName = _appInfo.value?.appName ?: ""))
+            }
+        }
+
     fun loadPermissionsForPackage(packageName: String) {
+        // clear app permissions
+        _appPermissions.postValue(emptyList())
+        _grantedPermissions.postValue(emptySet())
+
         viewModelScope.launch { _appInfo.postValue(appInfoReader.getAppMetadata(packageName)) }
         if (isPackageSupported(packageName)) {
             loadAllPermissions(packageName)
@@ -116,9 +146,9 @@ constructor(
     private fun loadAllPermissions(packageName: String) {
         viewModelScope.launch {
             permissionsList = loadAppPermissionsStatusUseCase.invoke(packageName)
-            _appPermissions.postValue(permissionsList.map { it.healthPermission })
+            _appPermissions.postValue(permissionsList.map { it.dataTypePermission })
             _grantedPermissions.postValue(
-                permissionsList.filter { it.isGranted }.map { it.healthPermission }.toSet())
+                permissionsList.filter { it.isGranted }.map { it.dataTypePermission }.toSet())
         }
     }
 
@@ -131,9 +161,9 @@ constructor(
                 permissionsList = grantedPermissions
 
                 // Only show app permissions that are granted
-                _appPermissions.postValue(grantedPermissions.map { it.healthPermission })
+                _appPermissions.postValue(grantedPermissions.map { it.dataTypePermission })
                 _grantedPermissions.postValue(
-                    grantedPermissions.map { it.healthPermission }.toSet())
+                    grantedPermissions.map { it.dataTypePermission }.toSet())
             }
             shouldLoadGrantedPermissions = false
         }
@@ -145,19 +175,17 @@ constructor(
 
     fun updatePermission(
         packageName: String,
-        healthPermission: HealthPermission,
+        dataTypePermission: DataTypePermission,
         grant: Boolean
     ): Boolean {
-        val grantedPermissions = _grantedPermissions.value.orEmpty().toMutableSet()
         try {
             if (grant) {
-                grantPermissionsStatusUseCase.invoke(packageName, healthPermission.toString())
-                grantedPermissions.add(healthPermission)
-                _grantedPermissions.postValue(grantedPermissions)
+                grantPermission(packageName, dataTypePermission)
             } else {
-                grantedPermissions.remove(healthPermission)
-                _grantedPermissions.postValue(grantedPermissions)
-                revokePermissionsStatusUseCase.invoke(packageName, healthPermission.toString())
+                revokePermission(dataTypePermission, packageName)
+                if (shouldDisplayExerciseRouteDialog(packageName, dataTypePermission)) {
+                    _showDisableExerciseRouteEvent.postValue(true)
+                }
             }
 
             return true
@@ -165,6 +193,39 @@ constructor(
             Log.e(TAG, "Failed to update permissions!", ex)
         }
         return false
+    }
+
+    private fun grantPermission(packageName: String, dataTypePermission: DataTypePermission) {
+        val grantedPermissions = _grantedPermissions.value.orEmpty().toMutableSet()
+        grantPermissionsStatusUseCase.invoke(packageName, dataTypePermission.toString())
+        grantedPermissions.add(dataTypePermission)
+        _grantedPermissions.postValue(grantedPermissions)
+    }
+
+    private fun revokePermission(dataTypePermission: DataTypePermission, packageName: String) {
+        val grantedPermissions = _grantedPermissions.value.orEmpty().toMutableSet()
+        grantedPermissions.remove(dataTypePermission)
+        _grantedPermissions.postValue(grantedPermissions)
+        revokePermissionsStatusUseCase.invoke(packageName, dataTypePermission.toString())
+    }
+
+    private fun shouldDisplayExerciseRouteDialog(
+        packageName: String,
+        dataTypePermission: DataTypePermission
+    ): Boolean {
+        if (!featureUtils.isExerciseRouteReadAllEnabled() ||
+            dataTypePermission.toString() != READ_EXERCISE) {
+            return false
+        }
+
+        return runBlocking {
+            when (val exerciseRouteState = loadExerciseRoutePermissionUseCase(packageName)) {
+                is UseCaseResults.Success -> {
+                    exerciseRouteState.data.exerciseRoutePermissionState == ALWAYS_ALLOW
+                }
+                else -> false
+            }
+        }
     }
 
     fun grantAllPermissions(packageName: String): Boolean {
@@ -180,6 +241,11 @@ constructor(
             Log.e(TAG, "Failed to update permissions!", ex)
         }
         return false
+    }
+
+    fun disableExerciseRoutePermission(packageName: String) {
+        revokePermission(fromPermissionString(READ_EXERCISE), packageName)
+        revokePermissionsStatusUseCase(packageName, READ_EXERCISE_ROUTES)
     }
 
     fun revokeAllPermissions(packageName: String): Boolean {
@@ -225,8 +291,8 @@ constructor(
     }
 
     private fun isAllPermissionsGranted(
-        permissionsListLiveData: LiveData<List<HealthPermission>>,
-        grantedPermissionsLiveData: LiveData<Set<HealthPermission>>
+        permissionsListLiveData: LiveData<List<DataTypePermission>>,
+        grantedPermissionsLiveData: LiveData<Set<DataTypePermission>>
     ): Boolean {
         val permissionsList = permissionsListLiveData.value.orEmpty()
         val grantedPermissions = grantedPermissionsLiveData.value.orEmpty()
@@ -242,6 +308,10 @@ constructor(
         return healthPermissionReader.isRationalIntentDeclared(packageName)
     }
 
+    fun hideExerciseRoutePermissionDialog() {
+        _showDisableExerciseRouteEvent.postValue(false)
+    }
+
     sealed class RevokeAllState {
         object NotStarted : RevokeAllState()
 
@@ -249,4 +319,9 @@ constructor(
 
         object Updated : RevokeAllState()
     }
+
+    data class DisableExerciseRouteDialogEvent(
+        val shouldShowDialog: Boolean = false,
+        val appName: String = ""
+    )
 }

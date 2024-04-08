@@ -84,6 +84,7 @@
     <string name="background_read_uppercase_label" msgid="5727643918930403320">"Odczytywanie w tle"</string>
     <string name="background_read_lowercase_label" msgid="2490218479761177680">"odczytywanie w tle"</string>
     <string name="background_read_description" msgid="5263745158443722174">"Odczytuj dane dotyczące zdrowia w tle"</string>
+    <string name="history_read_description" msgid="7347109472601749963">"Odczytuj wcześniejsze dane dotyczące zdrowia"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Kalorie spalone podczas aktywności"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"kalorie spalone podczas aktywności"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Odczytuj informacje o kaloriach spalonych podczas aktywności"</string>
@@ -97,14 +98,10 @@
     <string name="exercise_route_write_content_description" msgid="257809942953352611">"Zapisz trasę ćwiczeń"</string>
     <string name="exercise_route_read_content_description" msgid="8394028537674463440">"Odczyt trasy ćwiczeń"</string>
     <string name="exercise_routes_read_content_description" msgid="9001690141308870706">"Odczytuj trasy ćwiczeń"</string>
-    <!-- no translation found for planned_exercise_uppercase_label (3315909901236811375) -->
-    <skip />
-    <!-- no translation found for planned_exercise_lowercase_label (7642993032791009809) -->
-    <skip />
-    <!-- no translation found for planned_exercise_read_content_description (3240286968325192534) -->
-    <skip />
-    <!-- no translation found for planned_exercise_write_content_description (8146488636094126823) -->
-    <skip />
+    <string name="planned_exercise_uppercase_label" msgid="3315909901236811375">"Plany treningowe"</string>
+    <string name="planned_exercise_lowercase_label" msgid="7642993032791009809">"plany treningowe"</string>
+    <string name="planned_exercise_read_content_description" msgid="3240286968325192534">"Odczytywanie planów treningowych"</string>
+    <string name="planned_exercise_write_content_description" msgid="8146488636094126823">"Sporządzanie planów treningowych"</string>
     <string name="distance_uppercase_label" msgid="1420705424462077174">"Odległość"</string>
     <string name="distance_lowercase_label" msgid="2287154001209381379">"odległość"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"Odczytuj dane o odległości"</string>
@@ -299,6 +296,7 @@
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"Dostęp w ciągu ostatnich 24 godzin"</string>
     <string name="app_access_title" msgid="7137018424885371763">"Dostęp aplikacji"</string>
     <string name="connected_apps_empty_list_section_title" msgid="6821215432694207342">"Nie masz obecnie zainstalowanych żadnych zgodnych aplikacji"</string>
+    <string name="additional_access_label" msgid="4645249249222528341">"Dodatkowy dostęp"</string>
     <string name="denied_apps_banner_title" msgid="1997745063608657965">"Uprawnienia aplikacji zostały usunięte"</string>
     <string name="denied_apps_banner_message_one_app" msgid="17659513485678315">"Aplikacja Health Connect usunęła uprawnienia aplikacji <xliff:g id="APP_DATA">%s</xliff:g>"</string>
     <string name="denied_apps_banner_message_two_apps" msgid="1147216810892373640">"Aplikacja Health Connect usunęła uprawnienia aplikacji <xliff:g id="APP_DATA_0">%1$s</xliff:g> i <xliff:g id="APP_DATA_TWO">%2$s</xliff:g>"</string>
@@ -308,6 +306,26 @@
     <string name="denied_apps_dialog_title" msgid="7470227827315635099">"Dlaczego Health Connect usuwa uprawnienia aplikacji"</string>
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"Jeśli aplikacja zostanie zawieszona lub usunięta z Google Play, Health Connect automatycznie usunie jej uprawnienia.\n\nOznacza to, że aplikacja utraci dostęp do informacji przechowywanych w Health Connect. Jeśli aplikacja zapisywała wcześniej dane, pojawi się na liście nieaktywnych aplikacji."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"OK"</string>
+    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Tworzenie i przywracanie kopii zapasowej"</string>
+    <string name="export_and_import_title" msgid="3241901922222465397">"Eksportowanie i importowanie"</string>
+    <string name="recurring_export" msgid="111638340692746218">"Eksport cykliczny"</string>
+    <string name="restore_data" msgid="3401173690437871417">"Przywróć dane"</string>
+    <string name="restore_data_description" msgid="6505730490741240861">"Wczytaj wyeksportowane wcześniej dane"</string>
+    <string name="choose_frequency" msgid="1077467424225083246">"Wybierz częstotliwość"</string>
+    <string name="choose_frequency_description" msgid="752601326653048254">"Wybierz, czy chcesz zapisać dane raz, czy zapisywać je automatycznie w regularnych odstępach czasu."</string>
+    <string name="frequency_daily" msgid="3596412357416125727">"Codziennie"</string>
+    <string name="frequency_weekly" msgid="7302587625019573393">"Co tydzień"</string>
+    <string name="frequency_monthly" msgid="729674398053825938">"Co miesiąc"</string>
+    <!-- no translation found for export_location_title (9016990510649325641) -->
+    <skip />
+    <string name="export_encryption_title" msgid="8910343790595514359">"Włącz szyfrowanie"</string>
+    <string name="export_encryption_safety_description" msgid="7873719607220791312">"Przed zapisaniem dane trzeba zaszyfrować. Nikt nie będzie mieć do nich dostępu, nawet Google i Health Connect."</string>
+    <string name="export_encryption_instruction_description" msgid="1479999086015040099">"Utwórz hasło, aby chronić swoje zaszyfrowane dane. Będziesz go potrzebować do zaimportowania i przywrócenia danych."</string>
+    <string name="export_password_hint" msgid="7095895042846772342">"Hasło"</string>
+    <string name="export_repeat_password_hint" msgid="6928833895602183194">"Powtórz hasło"</string>
+    <string name="export_encryption_warning" msgid="664340221905199521">"Jeśli zapomnisz hasło lub zgubisz telefon, Health Connect nie będzie w stanie Ci pomóc odzyskać zapisanych danych."</string>
+    <string name="export_back_button" msgid="3550795479165524982">"Wstecz"</string>
+    <string name="export_next_button" msgid="657930567137105172">"Dalej"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Pierwsze kroki w Health Connect"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect przechowuje Twoje dane o zdrowiu i aktywności fizycznej oraz ułatwia synchronizację danych z różnych aplikacji na telefonie"</string>
     <string name="share_data" msgid="3481932156368883946">"Udostępniaj dane aplikacjom"</string>
@@ -643,6 +661,18 @@
     <string name="temperature_kelvin_long" msgid="6078037481989090665">"{value,plural, =1{1 kelwin}few{# kelwiny}many{# kelwinów}other{# kelwina}}"</string>
     <string name="temperature_fahrenheit" msgid="8288674479506567057">"{value,plural, =1{1℉}few{#℉}many{#℉}other{#℉}}"</string>
     <string name="temperature_fahrenheit_long" msgid="1668948424411289521">"{value,plural, =1{1 stopień Fahrenheita}few{# stopnie Fahrenheita}many{# stopni Fahrenheita}other{# stopnia Fahrenheita}}"</string>
+    <string name="temperatureDelta_celsius" msgid="4027139004654243248">"{value,plural, =1{{formattedValue}℃}few{{formattedValue}℃}many{{formattedValue}℃}other{{formattedValue}℃}}"</string>
+    <string name="temperatureDelta_celsius_long" msgid="2696479973655631256">"{value,plural, =1{{formattedValue} stopień Celsjusza}few{{formattedValue} stopnie Celsjusza}many{{formattedValue} stopni Celsjusza}other{{formattedValue} stopnia Celsjusza}}"</string>
+    <string name="temperatureDelta_fahrenheit" msgid="3958333818549407912">"{value,plural, =1{{formattedValue}℉}few{{formattedValue}℉}many{{formattedValue}℉}other{{formattedValue}℉}}"</string>
+    <string name="temperatureDelta_fahrenheit_long" msgid="6245718323010730238">"{value,plural, =1{{formattedValue} stopień Fahrenheita}few{{formattedValue} stopnie Fahrenheita}many{{formattedValue} stopni Fahrenheita}other{{formattedValue} stopnia Fahrenheita}}"</string>
+    <string name="temperatureDelta_kelvin" msgid="8956765298317364018">"{value,plural, =1{{formattedValue} K}few{{formattedValue} K}many{{formattedValue} K}other{{formattedValue} K}}"</string>
+    <string name="temperatureDelta_kelvin_long" msgid="2778664973816301780">"{value,plural, =1{{formattedValue} kelwin}few{{formattedValue} kelwiny}many{{formattedValue} kelwinów}other{{formattedValue} kelwina}}"</string>
+    <string name="temperatureDelta_average_celsius" msgid="4396290848174994509">"{value,plural, =1{{formattedValue}℃ (śr. odchylenie)}few{{formattedValue}℃ (śr. odchylenie)}many{{formattedValue}℃ (śr. odchylenie)}other{{formattedValue}℃ (śr. odchylenie)}}"</string>
+    <string name="temperatureDelta_average_celsius_long" msgid="2706133487120358878">"{value,plural, =1{{formattedValue} stopień Celsjusza (średnie odchylenie)}few{{formattedValue} stopnie Celsjusza (średnie odchylenie)}many{{formattedValue} stopni Celsjusza (średnie odchylenie)}other{{formattedValue} stopnia Celsjusza (średnie odchylenie)}}"</string>
+    <string name="temperatureDelta_average_fahrenheit" msgid="2033143518773987747">"{value,plural, =1{{formattedValue}℉ (śr. odchylenie)}few{{formattedValue}℉ (śr. odchylenie)}many{{formattedValue}℉ (śr. odchylenie)}other{{formattedValue}℉ (śr. odchylenie)}}"</string>
+    <string name="temperatureDelta_average_fahrenheit_long" msgid="4931676720311048821">"{value,plural, =1{{formattedValue} stopień Fahrenheita (średnie odchylenie)}few{{formattedValue} stopnie Fahrenheita (średnie odchylenie)}many{{formattedValue} stopni Fahrenheita (średnie odchylenie)}other{{formattedValue} stopnia Fahrenheita (średnie odchylenie)}}"</string>
+    <string name="temperatureDelta_average_kelvin" msgid="6068752736609778866">"{value,plural, =1{{formattedValue} K (śr. odchylenie)}few{{formattedValue} K (śr. odchylenie)}many{{formattedValue} K (śr. odchylenie)}other{{formattedValue} K (śr. odchylenie)}}"</string>
+    <string name="temperatureDelta_average_kelvin_long" msgid="9202084701113373151">"{value,plural, =1{{formattedValue} kelwin (średnie odchylenie)}few{{formattedValue} kelwiny (średnie odchylenie)}many{{formattedValue} kelwinów (średnie odchylenie)}other{{formattedValue} kelwina (średnie odchylenie)}}"</string>
     <string name="temperature_location_armpit" msgid="8359661261125563155">"Pacha"</string>
     <string name="temperature_location_finger" msgid="4915449065770967487">"Palec"</string>
     <string name="temperature_location_forehead" msgid="8603219464757434635">"Czoło"</string>
@@ -653,6 +683,9 @@
     <string name="temperature_location_ear" msgid="7024374111156026034">"Ucho"</string>
     <string name="temperature_location_wrist" msgid="5290446688282752346">"Nadgarstek"</string>
     <string name="temperature_location_vagina" msgid="1689485374825231749">"Pochwa"</string>
+    <string name="skin_temperature_measurement_location_title" msgid="3801036455392782236">"Miejsce pomiaru"</string>
+    <string name="skin_temperature_baseline_title" msgid="1883615483694543696">"Wartość bazowa"</string>
+    <string name="skin_temperature_delta_details_heading" msgid="7789483766417087430">"Odchylenie od wartości bazowej"</string>
     <string name="distance_miles" msgid="5419172432458896478">"{dist,plural, =1{1 mila}few{# mile}many{# mil}other{# mili}}"</string>
     <string name="distance_km" msgid="6383736895665100602">"{dist,plural, =1{1 km}few{# km}many{# km}other{# km}}"</string>
     <string name="distance_miles_long" msgid="1830844568614100885">"{dist,plural, =1{1 mila}few{# mile}many{# mil}other{# mili}}"</string>
@@ -745,6 +778,17 @@
     <string name="request_route_allow" msgid="4427372851821847274">"Zezwalaj na tę trasę"</string>
     <string name="request_route_allow_all" msgid="314830698958736916">"Zezwalaj na wszystkie trasy"</string>
     <string name="request_route_dont_allow" msgid="1186236234664957228">"Nie zezwalaj"</string>
+    <string name="route_permissions_always_allow" msgid="1383816362804293137">"Zawsze zezwalaj"</string>
+    <string name="route_permissions_label" msgid="5201501195020295860">"Udostępnianie trasy ćwiczeń"</string>
+    <string name="route_permissions_summary" msgid="4670908225783213910">"Określ, jak aplikacja ma uzyskiwać dostęp do tras ćwiczeń z połączonych aplikacji"</string>
+    <string name="route_permissions_ask" msgid="3927020960754781917">"Zawsze pytaj"</string>
+    <string name="route_permissions_deny" msgid="4263802925221258853">"Nie zezwalaj"</string>
+    <string name="exercise_permission_dialog_enable_title" msgid="4310997044811843391">"Włączyć oba typy danych?"</string>
+    <string name="exercise_permission_dialog_disable_title" msgid="1011777519918396883">"Wyłączyć oba typy danych?"</string>
+    <string name="exercise_permission_dialog_enabled_summary" msgid="3404390796688813585">"Aby można było korzystać z tras ćwiczeń, <xliff:g id="APP_NAME">%1$s</xliff:g> wymaga dostępu do odczytywania ćwiczeń"</string>
+    <string name="exercise_permission_dialog_disable_summary" msgid="397599718182778347">"Aby można było korzystać z tras ćwiczeń, <xliff:g id="APP_NAME">%1$s</xliff:g> wymaga dostępu do ćwiczeń"</string>
+    <string name="exercise_permission_dialog_positive_button" msgid="4545939654888655556">"Tak"</string>
+    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"Nie"</string>
     <string name="back_button" msgid="780519527385993407">"Wstecz"</string>
     <string name="loading" msgid="2526615755685950317">"Ładuję…"</string>
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"Trwa integracja"</string>
@@ -803,6 +847,13 @@
     <string name="migration_whats_new_dialog_title" msgid="2349465358457105228">"Nowości"</string>
     <string name="migration_whats_new_dialog_content" msgid="1271560399054864488">"Możesz teraz korzystać z Health Connect bezpośrednio przez ustawienia. Aplikację Health Connect możesz odinstalować w dowolnym momencie, aby zwolnić dostępne miejsce."</string>
     <string name="migration_whats_new_dialog_button" msgid="642575552457587805">"OK"</string>
+    <string name="data_restore_in_progress_screen_title" msgid="2516161353003274764">"Przywracanie w toku"</string>
+    <string name="data_restore_in_progress_content" msgid="2684897189974069361">"Health Connect przywraca dane i uprawnienia. Może to zająć trochę czasu."</string>
+    <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Trwa przywracanie Health Connect"</string>
+    <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"OK"</string>
+    <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Wymagana aktualizacja"</string>
+    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Zaktualizuj system telefonu, aby kontynuować przywracanie danych."</string>
+    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Aktualizuj teraz"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Suma danych"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"Źródła aplikacji"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"Dodawaj źródła aplikacji do listy, aby widzieć, jak zmieniają się sumy danych. Usunięcie aplikacji z tej listy zatrzyma jej podliczanie w sumie danych, ale wciąż będzie mieć uprawnienia do zapisu."</string>

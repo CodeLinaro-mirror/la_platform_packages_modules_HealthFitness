@@ -15,7 +15,8 @@
 -->
 
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-  package="com.android.healthconnect.testapps.toolbox">
+          xmlns:tools="http://schemas.android.com/tools"
+          package="com.android.healthconnect.testapps.toolbox">
 
   <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
   <uses-permission android:name="android.permission.health.READ_BASAL_BODY_TEMPERATURE" />
@@ -46,6 +47,7 @@
   <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
   <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
   <uses-permission android:name="android.permission.health.READ_SEXUAL_ACTIVITY" />
+  <uses-permission android:name="android.permission.health.READ_SKIN_TEMPERATURE" />
   <uses-permission android:name="android.permission.health.READ_SLEEP" />
   <uses-permission android:name="android.permission.health.READ_SPEED" />
   <uses-permission android:name="android.permission.health.READ_STEPS" />
@@ -82,6 +84,7 @@
   <uses-permission android:name="android.permission.health.WRITE_RESPIRATORY_RATE" />
   <uses-permission android:name="android.permission.health.WRITE_RESTING_HEART_RATE" />
   <uses-permission android:name="android.permission.health.WRITE_SEXUAL_ACTIVITY" />
+  <uses-permission android:name="android.permission.health.WRITE_SKIN_TEMPERATURE" />
   <uses-permission android:name="android.permission.health.WRITE_SLEEP" />
   <uses-permission android:name="android.permission.health.WRITE_SPEED" />
   <uses-permission android:name="android.permission.health.WRITE_STEPS" />
@@ -117,6 +120,11 @@
       </intent-filter>
     </activity-alias>
 
+    <!-- Remove "androidx-startup" provider to avoid conflict between different Toolbox app. -->
+    <provider
+        android:name="androidx.startup.InitializationProvider"
+        android:authorities="${applicationId}.androidx-startup"
+        tools:node="remove" />
   </application>
 
 </manifest>
