@@ -7,7 +7,8 @@ import android.health.connect.HealthPermissions.READ_SKIN_TEMPERATURE
 import android.health.connect.HealthPermissions.WRITE_PLANNED_EXERCISE
 import android.health.connect.HealthPermissions.WRITE_SKIN_TEMPERATURE
 import androidx.test.platform.app.InstrumentationRegistry
-import com.android.healthconnect.controller.permissions.data.DataTypePermission
+import com.android.healthconnect.controller.permissions.data.HealthPermission
+import com.android.healthconnect.controller.permissions.data.HealthPermission.DataTypePermission
 import com.android.healthconnect.controller.shared.HealthPermissionReader
 import com.android.healthconnect.controller.tests.utils.OLD_PERMISSIONS_TEST_APP_PACKAGE_NAME
 import com.android.healthconnect.controller.tests.utils.TEST_APP_PACKAGE_NAME
@@ -40,22 +41,23 @@ class HealthPermissionReaderTest {
     }
 
     @Test
-    fun getDeclaredPermissions_hidesSessionTypesIfDisabled() = runTest {
+    fun getValidHealthPermissions_hidesSessionTypesIfDisabled() = runTest {
         (fakeFeatureUtils as FakeFeatureUtils).setIsSessionTypesEnabled(false)
 
-        assertThat(permissionReader.getDeclaredHealthPermissions(TEST_APP_PACKAGE_NAME))
+        assertThat(permissionReader.getValidHealthPermissions(TEST_APP_PACKAGE_NAME))
             .containsExactly(
                 HealthPermissions.WRITE_EXERCISE_ROUTE.toHealthPermission(),
                 HealthPermissions.READ_ACTIVE_CALORIES_BURNED.toHealthPermission(),
-                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED.toHealthPermission())
+                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED.toHealthPermission(),
+                HealthPermission.AdditionalPermission.READ_EXERCISE_ROUTES)
     }
 
     @Test
-    fun getDeclaredPermissions_filtersOutAdditionalPermissions() = runTest {
+    fun getValidHealthPermissions_returnsDataTypeAndAdditionalPermissions() = runTest {
         (fakeFeatureUtils as FakeFeatureUtils).setIsBackgroundReadEnabled(true)
         (fakeFeatureUtils as FakeFeatureUtils).setIsHistoryReadEnabled(true)
 
-        assertThat(permissionReader.getDeclaredHealthPermissions(TEST_APP_PACKAGE_NAME))
+        assertThat(permissionReader.getValidHealthPermissions(TEST_APP_PACKAGE_NAME))
             .containsExactly(
                 HealthPermissions.WRITE_EXERCISE_ROUTE.toHealthPermission(),
                 HealthPermissions.READ_EXERCISE.toHealthPermission(),
@@ -63,12 +65,14 @@ class HealthPermissionReaderTest {
                 HealthPermissions.WRITE_SLEEP.toHealthPermission(),
                 HealthPermissions.READ_SLEEP.toHealthPermission(),
                 HealthPermissions.READ_ACTIVE_CALORIES_BURNED.toHealthPermission(),
-                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED.toHealthPermission())
+                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED.toHealthPermission(),
+                HealthPermission.AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND,
+                HealthPermission.AdditionalPermission.READ_EXERCISE_ROUTES)
     }
 
     @Test
-    fun getDeclaredPermissions_returnsAllPermissions_exceptHiddenPermissions() = runTest {
-        assertThat(permissionReader.getDeclaredHealthPermissions(TEST_APP_PACKAGE_NAME))
+    fun getValidHealthPermissions_returnsAllPermissions_exceptHiddenPermissions() = runTest {
+        assertThat(permissionReader.getValidHealthPermissions(TEST_APP_PACKAGE_NAME))
             .containsExactly(
                 HealthPermissions.WRITE_EXERCISE_ROUTE.toHealthPermission(),
                 HealthPermissions.READ_EXERCISE.toHealthPermission(),
@@ -76,31 +80,34 @@ class HealthPermissionReaderTest {
                 HealthPermissions.WRITE_SLEEP.toHealthPermission(),
                 HealthPermissions.READ_SLEEP.toHealthPermission(),
                 HealthPermissions.READ_ACTIVE_CALORIES_BURNED.toHealthPermission(),
-                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED.toHealthPermission())
+                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED.toHealthPermission(),
+                HealthPermission.AdditionalPermission.READ_EXERCISE_ROUTES)
     }
 
     @Test
-    fun getHealthPermissions_returnsAllPermissions() {
-        assertThat(permissionReader.getHealthPermissions(TEST_APP_PACKAGE_NAME))
+    fun getDeclaredHealthPermissions_returnsAllPermissions() {
+        (fakeFeatureUtils as FakeFeatureUtils).setIsBackgroundReadEnabled(true)
+        assertThat(permissionReader.getDeclaredHealthPermissions(TEST_APP_PACKAGE_NAME))
             .containsExactly(
-                HealthPermissions.WRITE_EXERCISE_ROUTE,
-                HealthPermissions.READ_EXERCISE,
-                HealthPermissions.READ_EXERCISE_ROUTES,
-                HealthPermissions.WRITE_EXERCISE,
-                HealthPermissions.WRITE_SLEEP,
-                HealthPermissions.READ_SLEEP,
                 HealthPermissions.READ_ACTIVE_CALORIES_BURNED,
-                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED)
+                HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED,
+                HealthPermissions.READ_EXERCISE,
+                HealthPermissions.WRITE_EXERCISE,
+                HealthPermissions.READ_SLEEP,
+                HealthPermissions.WRITE_SLEEP,
+                HealthPermissions.READ_EXERCISE_ROUTES,
+                HealthPermissions.WRITE_EXERCISE_ROUTE,
+                HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND)
     }
 
     @Test
     fun isRationalIntentDeclared_withIntent_returnsTrue() {
-        assertThat(permissionReader.isRationalIntentDeclared(TEST_APP_PACKAGE_NAME)).isTrue()
+        assertThat(permissionReader.isRationaleIntentDeclared(TEST_APP_PACKAGE_NAME)).isTrue()
     }
 
     @Test
     fun isRationalIntentDeclared_noIntent_returnsTrue() {
-        assertThat(permissionReader.isRationalIntentDeclared(UNSUPPORTED_TEST_APP_PACKAGE_NAME))
+        assertThat(permissionReader.isRationaleIntentDeclared(UNSUPPORTED_TEST_APP_PACKAGE_NAME))
             .isFalse()
     }
 
@@ -154,6 +161,12 @@ class HealthPermissionReaderTest {
 
         assertThat(permissionReader.shouldHidePermission(READ_PLANNED_EXERCISE)).isFalse()
         assertThat(permissionReader.shouldHidePermission(WRITE_PLANNED_EXERCISE)).isFalse()
+    }
+
+    @Test
+    fun isAdditionalPermission_returnsTrue() = runTest {
+        val perm = HealthPermission.AdditionalPermission(HealthPermissions.READ_EXERCISE_ROUTES)
+        assertThat(permissionReader.isAdditionalPermission(perm.toString())).isTrue()
     }
 
     private fun String.toHealthPermission(): DataTypePermission {
