@@ -30,8 +30,7 @@
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g>/<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> ta ilovaga ruxsat berilgan"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ta ilovaga ruxsat berilgan"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ta ilovaga ruxsat berilgan"</string>
-    <!-- no translation found for connected_apps_connected_subtitle (7412413366085718583) -->
-    <skip />
+    <string name="connected_apps_connected_subtitle" msgid="7412413366085718583">"{count,plural, =1{1 ta ilovaga ruxsat berilgan}other{# ta ilovaga ruxsat berilgan}}"</string>
     <string name="connected_apps_button_no_permissions_subtitle" msgid="1651994862419752908">"Hech biri"</string>
     <string name="entry_details_title" msgid="590184849040247850">"Qayd tafsilotlari"</string>
     <string name="backup_title" msgid="211503191266235085">"Zaxiralash"</string>
@@ -47,7 +46,7 @@
     <string name="write_data_access_label" msgid="105976369853871061">"Yozildi: <xliff:g id="DATA_TYPE">%s</xliff:g>"</string>
     <string name="data_type_separator" msgid="1299848322898210658">", "</string>
     <string name="manage_permissions" msgid="8394221950712608160">"Ruxsatlarni boshqarish"</string>
-    <string name="recent_access_time_content_descritption" msgid="1709675393952226273">"Vaqt: %s"</string>
+    <string name="recent_access_time_content_descritption" msgid="1137471676075811472">"Vaqt: <xliff:g id="RECENT_ACCESS_TIME">%1$s</xliff:g>"</string>
     <string name="activity_category_uppercase" msgid="136628843341377088">"Faollik"</string>
     <string name="activity_category_lowercase" msgid="3007220578865400601">"faollik"</string>
     <string name="body_measurements_category_uppercase" msgid="422923782603313038">"Jismoniy koʻrsatkichlar"</string>
@@ -272,8 +271,7 @@
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"maxfiylik siyosati"</string>
     <string name="permissions_disconnect_dialog_title" msgid="7355211540619034695">"Barcha ruxsatlar taqiqlansinmi?"</string>
     <string name="permissions_disconnect_dialog_disconnect" msgid="8854787587948224752">"Hammasini tozalash"</string>
-    <!-- no translation found for permissions_disconnect_dialog_message (7961269838207365478) -->
-    <skip />
+    <string name="permissions_disconnect_dialog_message" msgid="7961269838207365478">"Endi <xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi Health Connect xizmatidagi axborotlarni oʻqishi yoki yozishi imkonsiz.\n\nBu mazkur ilova oladigan joylashuv, kamera yoki mikrofon kabi boshqa ruxsatlarga taʼsir qilmaydi."</string>
     <string name="permissions_disconnect_dialog_message_background" msgid="8655975996293893596">"Endi <xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi Health Connect maʼlumotlarini, jumladan, fondagi maʼlumotlarni oʻqiy olmaydi yoki yoza olmaydi\n\nBu ushbu ilova oladigan joylashuv, kamera yoki mikrofon kabi boshqa ruxsatlarga taʼsir qilmaydi."</string>
     <string name="permissions_disconnect_dialog_message_history" msgid="3793206180295111081">"Endi <xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi Health Connect maʼlumotlarini, jumladan, oldingi maʼlumotlarni oʻqiy olmaydi yoki yoza olmaydi.\n\nBu ushbu ilova oladigan joylashuv, kamera yoki mikrofon kabi boshqa ruxsatlarga taʼsir qilmaydi."</string>
     <string name="permissions_disconnect_dialog_message_combined" msgid="4163369526932602203">"Endi <xliff:g id="APP_NAME">%1$s</xliff:g> ilovasi Health Connect maʼlumotlarini, jumladan, fondagi va oldingi maʼlumotlarni oʻqiy olmaydi yoki yoza olmaydi.\n\nBu ushbu ilova oladigan joylashuv, kamera yoki mikrofon kabi boshqa ruxsatlarga taʼsir qilmaydi."</string>
@@ -332,8 +330,7 @@
     <string name="frequency_daily" msgid="3596412357416125727">"Kunlik"</string>
     <string name="frequency_weekly" msgid="7302587625019573393">"Har hafta"</string>
     <string name="frequency_monthly" msgid="729674398053825938">"Oylik"</string>
-    <!-- no translation found for export_destination_title (1434632545224158402) -->
-    <skip />
+    <string name="export_destination_title" msgid="1434632545224158402">"Qayerga eksport qilishni tanlang"</string>
     <string name="export_encryption_title" msgid="8910343790595514359">"Shifrlashni yoqish"</string>
     <string name="export_encryption_safety_description" msgid="7873719607220791312">"Maʼlumotlar saqlanishidan oldin shifrlanishi kerak. Ular hech kimga koʻrinmaydi, hatto Google yoki Health Connect xizmatiga ham."</string>
     <string name="export_encryption_instruction_description" msgid="1479999086015040099">"Shifrlangan maʼlumotlarni himoyalash uchun parol yarating. Bu parol maʼlumotlarni import qilish va tiklashda kerak boʻladi."</string>
@@ -343,6 +340,10 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"Parolni unutsangiz yoki telefonni yoʻqotsangiz, Health Connect saqlangan maʼlumotlarni tiklashda yordam bera olmaydi."</string>
     <string name="export_back_button" msgid="3550795479165524982">"Orqaga"</string>
     <string name="export_next_button" msgid="657930567137105172">"Keyingisi"</string>
+    <!-- no translation found for import_cancel_button (2191598074422096715) -->
+    <skip />
+    <!-- no translation found for import_next_button (5706322508691854289) -->
+    <skip />
     <string name="onboarding_title" msgid="8550656211291180188">"Health Connect bilan ishlashni boshlash"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect salomatlik va fitnes maʼlumotlaringizni xavfsiz saqlaydi va telefondagi boshqa ilovalarga oson sinxronlash imkonini beradi"</string>
     <string name="share_data" msgid="3481932156368883946">"Ilovalarga axborot ulashish"</string>
@@ -410,22 +411,14 @@
     <string name="velocity_speed_km" msgid="2807705003203399350">"{value,plural, =1{1 km/st}other{# km/st}}"</string>
     <string name="velocity_speed_miles_long" msgid="7945167764392834498">"{value,plural, =1{Soatiga 1 mil}other{Soatiga # mil}}"</string>
     <string name="velocity_speed_km_long" msgid="3962310367408338322">"{value,plural, =1{Soatiga 1 kilometr}other{Soatiga # kilometr}}"</string>
-    <!-- no translation found for velocity_minute_miles (7700413725988014667) -->
-    <skip />
-    <!-- no translation found for velocity_minute_km (4772380313506015301) -->
-    <skip />
-    <!-- no translation found for velocity_minute_miles_long (6889048307278340076) -->
-    <skip />
-    <!-- no translation found for velocity_minute_km_long (4037299863590066470) -->
-    <skip />
-    <!-- no translation found for velocity_minute_per_one_hundred_yards (647561643828842315) -->
-    <skip />
-    <!-- no translation found for velocity_minute_per_one_hundred_meters (4636956099725561607) -->
-    <skip />
-    <!-- no translation found for velocity_minute_per_one_hundred_yards_long (3005945921657283386) -->
-    <skip />
-    <!-- no translation found for velocity_minute_per_one_hundred_meters_long (6806485527680697198) -->
-    <skip />
+    <string name="velocity_minute_miles" msgid="7700413725988014667">"<xliff:g id="MINUTE">%1$s</xliff:g> daq/mil"</string>
+    <string name="velocity_minute_km" msgid="4772380313506015301">"<xliff:g id="MINUTE">%1$s</xliff:g> daq/km"</string>
+    <string name="velocity_minute_miles_long" msgid="6889048307278340076">"miliga <xliff:g id="MINUTE">%1$s</xliff:g> daqiqa"</string>
+    <string name="velocity_minute_km_long" msgid="4037299863590066470">"kilometriga <xliff:g id="MINUTE">%1$s</xliff:g> daqiqa"</string>
+    <string name="velocity_minute_per_one_hundred_yards" msgid="647561643828842315">"<xliff:g id="MINUTE">%1$s</xliff:g> daq/100 yard"</string>
+    <string name="velocity_minute_per_one_hundred_meters" msgid="4636956099725561607">"<xliff:g id="MINUTE">%1$s</xliff:g> daq/100 metr"</string>
+    <string name="velocity_minute_per_one_hundred_yards_long" msgid="3005945921657283386">"har 100 yardga <xliff:g id="MINUTE">%1$s</xliff:g> daqiqa"</string>
+    <string name="velocity_minute_per_one_hundred_meters_long" msgid="6806485527680697198">"har 100 metrga <xliff:g id="MINUTE">%1$s</xliff:g> daqiqa"</string>
     <string name="time_range_long" msgid="5067423945245490288">"<xliff:g id="START_TIME">%1$s</xliff:g> – <xliff:g id="END_TIME">%2$s</xliff:g>"</string>
     <string name="date_range_long" msgid="6022190423982451176">"<xliff:g id="START_TIME">%1$s</xliff:g> – <xliff:g id="END_TIME">%2$s</xliff:g>"</string>
     <string name="wheelchair_pushes" msgid="5807293867148465190">"{count,plural, =1{nogironlar aravasini 1 marta itarish}other{nogironlar aravasini # marta itarish}}"</string>
@@ -457,8 +450,7 @@
     <string name="total_calories_burned" msgid="1674210345283541450">"Jami: <xliff:g id="TOTAL_CALORIES">%1$s</xliff:g>"</string>
     <string name="amrap_performance_goal" msgid="2225285957050151025">"Iloji boricha koʻproq takrorlash"</string>
     <string name="rate_of_perceived_exertion_goal" msgid="7025839991503747361">"Harakat darajasi: <xliff:g id="VALUE">%1$d</xliff:g>/10"</string>
-    <!-- no translation found for elapsed_time_placeholder (5154979833935704302) -->
-    <skip />
+    <string name="elapsed_time_placeholder" msgid="5154979833935704302">"--:--"</string>
     <string name="repetitions" msgid="5092687490665962229">"{count,plural, =1{1 marta}other{# marta}}"</string>
     <string name="repetitions_long" msgid="9056502282298182438">"{count,plural, =1{1 marta}other{# marta}}"</string>
     <string name="exercise_segments_header" msgid="2992953017179406012">"Mashq segmentlari"</string>
