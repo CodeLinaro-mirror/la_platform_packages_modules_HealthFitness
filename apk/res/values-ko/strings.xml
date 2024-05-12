@@ -340,10 +340,8 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"비밀번호를 잊어버리고 휴대전화를 분실한 경우 헬스 커넥트는 저장된 데이터를 복구하는 데 도움을 줄 수 없습니다."</string>
     <string name="export_back_button" msgid="3550795479165524982">"뒤로"</string>
     <string name="export_next_button" msgid="657930567137105172">"다음"</string>
-    <!-- no translation found for import_cancel_button (2191598074422096715) -->
-    <skip />
-    <!-- no translation found for import_next_button (5706322508691854289) -->
-    <skip />
+    <string name="import_cancel_button" msgid="2191598074422096715">"취소"</string>
+    <string name="import_next_button" msgid="5706322508691854289">"다음"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"헬스 커넥트 시작하기"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"헬스 커넥트는 건강 및 피트니스 데이터를 저장하므로 휴대전화에 설치된 여러 앱을 간편하게 동기화할 수 있습니다."</string>
     <string name="share_data" msgid="3481932156368883946">"앱과 데이터 공유"</string>
@@ -444,7 +442,7 @@
     <string name="ovulation_inconclusive" msgid="3447066667631538756">"무효"</string>
     <string name="milliseconds" msgid="284845884516037268">"{count,plural, =1{1ms}other{#ms}}"</string>
     <string name="milliseconds_long" msgid="93246373745977286">"{count,plural, =1{1밀리초}other{#밀리초}}"</string>
-    <string name="planned_exercise_session_notes_title" msgid="5398114870366766242">"노트"</string>
+    <string name="planned_exercise_session_notes_title" msgid="5398114870366766242">"메모"</string>
     <string name="planned_exercise_block_repetitions" msgid="230530785149273276">"{count,plural, =1{1회}other{#회}}"</string>
     <string name="active_calories_burned" msgid="1164230083046893828">"활동 칼로리 소모량: <xliff:g id="ACTIVE_CALORIES">%1$s</xliff:g>"</string>
     <string name="total_calories_burned" msgid="1674210345283541450">"총 칼로리 소모량: <xliff:g id="TOTAL_CALORIES">%1$s</xliff:g>"</string>
