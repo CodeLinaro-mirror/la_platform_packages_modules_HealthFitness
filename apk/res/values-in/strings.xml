@@ -30,6 +30,7 @@
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> dari <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> aplikasi memiliki akses"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> aplikasi memiliki akses"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> aplikasi memiliki akses"</string>
+    <string name="connected_apps_connected_subtitle" msgid="7412413366085718583">"{count,plural, =1{1 aplikasi memiliki akses}other{# aplikasi memiliki akses}}"</string>
     <string name="connected_apps_button_no_permissions_subtitle" msgid="1651994862419752908">"Tidak ada"</string>
     <string name="entry_details_title" msgid="590184849040247850">"Detail entri"</string>
     <string name="backup_title" msgid="211503191266235085">"Pencadangan"</string>
@@ -45,7 +46,7 @@
     <string name="write_data_access_label" msgid="105976369853871061">"Menulis: <xliff:g id="DATA_TYPE">%s</xliff:g>"</string>
     <string name="data_type_separator" msgid="1299848322898210658">", "</string>
     <string name="manage_permissions" msgid="8394221950712608160">"Kelola izin"</string>
-    <string name="recent_access_time_content_descritption" msgid="1709675393952226273">"Waktu: %dtk"</string>
+    <string name="recent_access_time_content_descritption" msgid="1137471676075811472">"Waktu: <xliff:g id="RECENT_ACCESS_TIME">%1$s</xliff:g>"</string>
     <string name="activity_category_uppercase" msgid="136628843341377088">"Aktivitas"</string>
     <string name="activity_category_lowercase" msgid="3007220578865400601">"aktivitas"</string>
     <string name="body_measurements_category_uppercase" msgid="422923782603313038">"Pengukuran tubuh"</string>
@@ -81,13 +82,13 @@
     <string name="permgroupdesc_health" msgid="252080476917407273">"mengakses data kesehatan Anda"</string>
     <string name="permlab_readCaloriesBurned" msgid="8998140381590624692">"Membaca kalori yang dibakar"</string>
     <string name="permdesc_readCaloriesBurned" msgid="9012595355389868570">"Mengizinkan aplikasi membaca kalori yang dibakar"</string>
-    <string name="background_read_title" msgid="5061383169517186234">"Akses data di latar belakang"</string>
+    <string name="background_read_title" msgid="5061383169517186234">"Mengakses data di latar belakang"</string>
     <string name="background_read_request_title" msgid="8492898140120977977">"Izinkan <xliff:g id="APP_NAME">%1$s</xliff:g> untuk mengakses data di latar belakang?"</string>
-    <string name="background_read_description" msgid="3203594555849969283">"Mengizinkan aplikasi ini untuk mengakses data Health Connect saat Anda tidak menggunakan aplikasi"</string>
+    <string name="background_read_description" msgid="3203594555849969283">"Izinkan aplikasi ini untuk mengakses data Health Connect saat Anda tidak menggunakan aplikasi"</string>
     <string name="background_read_request_description" msgid="1664402237648709581">"Jika Anda mengizinkan, aplikasi ini dapat mengakses data Health Connect saat Anda tidak menggunakan aplikasi."</string>
-    <string name="historic_access_title" msgid="3584594624937737030">"Akses data lama"</string>
+    <string name="historic_access_title" msgid="3584594624937737030">"Mengakses data lama"</string>
     <string name="historic_access_request_title" msgid="4645920231853414742">"Izinkan <xliff:g id="APP_NAME">%1$s</xliff:g> untuk mengakses data lama?"</string>
-    <string name="historic_access_description" msgid="2616669701088141765">"Mengizinkan aplikasi ini untuk mengakses data Health Connect yang ditambahkan sebelum <xliff:g id="DATA_ACCESS_DATE">%1$s</xliff:g>"</string>
+    <string name="historic_access_description" msgid="2616669701088141765">"Izinkan aplikasi ini untuk mengakses data Health Connect yang ditambahkan sebelum <xliff:g id="DATA_ACCESS_DATE">%1$s</xliff:g>"</string>
     <string name="historic_access_description_fallback" msgid="3361696143557784403">"Mengizinkan aplikasi ini untuk mengakses semua data lama Health Connect"</string>
     <string name="historic_access_request_description" msgid="136335743939253358">"Jika Anda mengizinkan, aplikasi ini dapat mengakses data Health Connect yang ditambahkan sebelum <xliff:g id="DATA_ACCESS_DATE">%1$s</xliff:g>."</string>
     <string name="historic_access_request_description_fallback" msgid="8519401358044984479">"Jika Anda mengizinkan, aplikasi ini dapat mengakses semua data lama Health Connect."</string>
@@ -270,7 +271,7 @@
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"kebijakan privasi"</string>
     <string name="permissions_disconnect_dialog_title" msgid="7355211540619034695">"Hapus semua izin?"</string>
     <string name="permissions_disconnect_dialog_disconnect" msgid="8854787587948224752">"Hapus semua"</string>
-    <string name="permissions_disconnect_dialog_message" msgid="8679363015400954541">"<xliff:g id="APP_NAME">%1$s</xliff:g> tidak dapat lagi membaca atau menulis data dari Health Connect.\n\nHal ini tidak memengaruhi izin lain yang mungkin dimiliki aplikasi ini, seperti lokasi, kamera, atau mikrofon."</string>
+    <string name="permissions_disconnect_dialog_message" msgid="7961269838207365478">"<xliff:g id="APP_NAME">%1$s</xliff:g> tidak dapat lagi membaca atau menulis data dari Health Connect.\n\nHal ini tidak memengaruhi izin lain yang mungkin dimiliki aplikasi ini, seperti kamera, mikrofon, atau lokasi."</string>
     <string name="permissions_disconnect_dialog_message_background" msgid="8655975996293893596">"<xliff:g id="APP_NAME">%1$s</xliff:g> tidak dapat lagi membaca atau menulis data dari Health Connect, termasuk data latar belakang.\n\nHal ini tidak memengaruhi izin lain yang mungkin dimiliki aplikasi ini, seperti lokasi, kamera, atau mikrofon."</string>
     <string name="permissions_disconnect_dialog_message_history" msgid="3793206180295111081">"<xliff:g id="APP_NAME">%1$s</xliff:g> tidak dapat lagi membaca atau menulis data dari Health Connect, termasuk data lama. \n\nHal ini tidak memengaruhi izin lain yang mungkin dimiliki aplikasi ini, seperti lokasi, kamera, atau mikrofon."</string>
     <string name="permissions_disconnect_dialog_message_combined" msgid="4163369526932602203">"<xliff:g id="APP_NAME">%1$s</xliff:g> tidak dapat lagi membaca atau menulis data dari Health Connect, termasuk data latar belakang dan data lama.\n\nHal ini tidak memengaruhi izin lain yang mungkin dimiliki aplikasi ini, seperti lokasi, kamera, atau mikrofon."</string>
@@ -329,8 +330,7 @@
     <string name="frequency_daily" msgid="3596412357416125727">"Setiap hari"</string>
     <string name="frequency_weekly" msgid="7302587625019573393">"Setiap minggu"</string>
     <string name="frequency_monthly" msgid="729674398053825938">"Setiap bulan"</string>
-    <!-- no translation found for export_destination_title (1434632545224158402) -->
-    <skip />
+    <string name="export_destination_title" msgid="1434632545224158402">"Pilih tujuan mengekspor"</string>
     <string name="export_encryption_title" msgid="8910343790595514359">"Aktifkan enkripsi"</string>
     <string name="export_encryption_safety_description" msgid="7873719607220791312">"Data harus dienkripsi sebelum disimpan. Tidak seorang pun, bahkan Google atau Health Connect, yang akan dapat mengaksesnya."</string>
     <string name="export_encryption_instruction_description" msgid="1479999086015040099">"Buat sandi untuk melindungi data terenkripsi. Anda akan memerlukan sandi ini untuk mengimpor dan memulihkan data Anda."</string>
@@ -340,6 +340,10 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"Jika Anda lupa sandi dan kehilangan ponsel Anda, Health Connect tidak dapat membantu Anda memulihkan data tersimpan."</string>
     <string name="export_back_button" msgid="3550795479165524982">"Kembali"</string>
     <string name="export_next_button" msgid="657930567137105172">"Berikutnya"</string>
+    <!-- no translation found for import_cancel_button (2191598074422096715) -->
+    <skip />
+    <!-- no translation found for import_next_button (5706322508691854289) -->
+    <skip />
     <string name="onboarding_title" msgid="8550656211291180188">"Mulai menggunakan Health Connect"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect menyimpan data kesehatan dan kebugaran Anda supaya Anda dapat menyinkronkan berbagai aplikasi di ponsel dengan mudah"</string>
     <string name="share_data" msgid="3481932156368883946">"Berbagi data dengan aplikasi lainnya"</string>
@@ -407,6 +411,14 @@
     <string name="velocity_speed_km" msgid="2807705003203399350">"{value,plural, =1{1 km/j}other{# km/j}}"</string>
     <string name="velocity_speed_miles_long" msgid="7945167764392834498">"{value,plural, =1{1 mil per jam}other{# mil per jam}}"</string>
     <string name="velocity_speed_km_long" msgid="3962310367408338322">"{value,plural, =1{1 kilometer per jam}other{# kilometer per jam}}"</string>
+    <string name="velocity_minute_miles" msgid="7700413725988014667">"<xliff:g id="MINUTE">%1$s</xliff:g> mnt/mil"</string>
+    <string name="velocity_minute_km" msgid="4772380313506015301">"<xliff:g id="MINUTE">%1$s</xliff:g> mnt/km"</string>
+    <string name="velocity_minute_miles_long" msgid="6889048307278340076">"<xliff:g id="MINUTE">%1$s</xliff:g> menit per mil"</string>
+    <string name="velocity_minute_km_long" msgid="4037299863590066470">"<xliff:g id="MINUTE">%1$s</xliff:g> menit per kilometer"</string>
+    <string name="velocity_minute_per_one_hundred_yards" msgid="647561643828842315">"<xliff:g id="MINUTE">%1$s</xliff:g> mnt/100 yard"</string>
+    <string name="velocity_minute_per_one_hundred_meters" msgid="4636956099725561607">"<xliff:g id="MINUTE">%1$s</xliff:g> mnt/100 meter"</string>
+    <string name="velocity_minute_per_one_hundred_yards_long" msgid="3005945921657283386">"<xliff:g id="MINUTE">%1$s</xliff:g> menit per 100 yard"</string>
+    <string name="velocity_minute_per_one_hundred_meters_long" msgid="6806485527680697198">"<xliff:g id="MINUTE">%1$s</xliff:g> menit per 100 meter"</string>
     <string name="time_range_long" msgid="5067423945245490288">"dari <xliff:g id="START_TIME">%1$s</xliff:g> sampai <xliff:g id="END_TIME">%2$s</xliff:g>"</string>
     <string name="date_range_long" msgid="6022190423982451176">"dari <xliff:g id="START_TIME">%1$s</xliff:g> sampai <xliff:g id="END_TIME">%2$s</xliff:g>"</string>
     <string name="wheelchair_pushes" msgid="5807293867148465190">"{count,plural, =1{1 dorongan kursi roda}other{# dorongan kursi roda}}"</string>
@@ -438,6 +450,7 @@
     <string name="total_calories_burned" msgid="1674210345283541450">"Total: <xliff:g id="TOTAL_CALORIES">%1$s</xliff:g>"</string>
     <string name="amrap_performance_goal" msgid="2225285957050151025">"Pengulangan sebanyak mungkin"</string>
     <string name="rate_of_perceived_exertion_goal" msgid="7025839991503747361">"Tingkat upaya: <xliff:g id="VALUE">%1$d</xliff:g>/10"</string>
+    <string name="elapsed_time_placeholder" msgid="5154979833935704302">"--:--"</string>
     <string name="repetitions" msgid="5092687490665962229">"{count,plural, =1{1 rep}other{# rep}}"</string>
     <string name="repetitions_long" msgid="9056502282298182438">"{count,plural, =1{1 repetisi}other{# repetisi}}"</string>
     <string name="exercise_segments_header" msgid="2992953017179406012">"Segmen olahraga"</string>
@@ -799,7 +812,7 @@
     <string name="request_route_allow_all" msgid="314830698958736916">"Izinkan semua rute"</string>
     <string name="request_route_dont_allow" msgid="1186236234664957228">"Jangan izinkan"</string>
     <string name="route_permissions_always_allow" msgid="1383816362804293137">"Selalu izinkan"</string>
-    <string name="route_permissions_label" msgid="6293377940884373190">"Mengakses rute olahraga"</string>
+    <string name="route_permissions_label" msgid="6293377940884373190">"Akses rute olahraga"</string>
     <string name="route_permissions_summary" msgid="704859311037374130">"Izinkan <xliff:g id="APP_NAME">%1$s</xliff:g> untuk mengakses rute"</string>
     <string name="route_permissions_ask" msgid="3927020960754781917">"Selalu tanya"</string>
     <string name="route_permissions_deny" msgid="4955644777239169593">"Jangan izinkan"</string>

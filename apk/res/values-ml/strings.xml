@@ -30,6 +30,7 @@
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> ആപ്പുകളിൽ <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> എണ്ണത്തിന് ആക്‌സസ് ഉണ്ട്"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ആപ്പുകൾക്ക് ആക്‌സസ് ഉണ്ട്"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ആപ്പിന് ആക്സസ് ഉണ്ട്"</string>
+    <string name="connected_apps_connected_subtitle" msgid="7412413366085718583">"{count,plural, =1{ഒരു ആപ്പിന് ആക്സസ് ഉണ്ട്}other{# ആപ്പുകൾക്ക് ആക്‌സസ് ഉണ്ട്}}"</string>
     <string name="connected_apps_button_no_permissions_subtitle" msgid="1651994862419752908">"ഒന്നുമില്ല"</string>
     <string name="entry_details_title" msgid="590184849040247850">"എൻട്രിയുടെ വിശദാംശങ്ങൾ"</string>
     <string name="backup_title" msgid="211503191266235085">"ബാക്കപ്പ് ചെയ്യുക"</string>
@@ -45,7 +46,7 @@
     <string name="write_data_access_label" msgid="105976369853871061">"എഴുതിയത്: <xliff:g id="DATA_TYPE">%s</xliff:g>"</string>
     <string name="data_type_separator" msgid="1299848322898210658">", "</string>
     <string name="manage_permissions" msgid="8394221950712608160">"അനുമതികൾ മാനേജ് ചെയ്യുക"</string>
-    <string name="recent_access_time_content_descritption" msgid="1709675393952226273">"സമയം: %s"</string>
+    <string name="recent_access_time_content_descritption" msgid="1137471676075811472">"സമയം: <xliff:g id="RECENT_ACCESS_TIME">%1$s</xliff:g>"</string>
     <string name="activity_category_uppercase" msgid="136628843341377088">"ആക്റ്റിവിറ്റി"</string>
     <string name="activity_category_lowercase" msgid="3007220578865400601">"ആക്റ്റിവിറ്റി"</string>
     <string name="body_measurements_category_uppercase" msgid="422923782603313038">"ശാരീരിക അളവുകൾ"</string>
@@ -270,7 +271,7 @@
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"സ്വകാര്യതാ നയം"</string>
     <string name="permissions_disconnect_dialog_title" msgid="7355211540619034695">"എല്ലാ അനുമതികളും നീക്കം ചെയ്യണോ?"</string>
     <string name="permissions_disconnect_dialog_disconnect" msgid="8854787587948224752">"എല്ലാം നീക്കം ചെയ്യൂ"</string>
-    <string name="permissions_disconnect_dialog_message" msgid="8679363015400954541">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിന് ഇനി Health Connect-ൽ നിന്നുള്ള ഒരു ഡാറ്റയും വായിക്കാനോ എഴുതാനോ കഴിയില്ല.\n\nലൊക്കേഷനോ ക്യാമറയോ മൈക്രോഫോണോ പോലെ ഈ ആപ്പിന് ഉണ്ടായിരിക്കാനിടയുള്ള മറ്റ് അനുമതികളെ ഇത് ബാധിക്കില്ല."</string>
+    <string name="permissions_disconnect_dialog_message" msgid="7961269838207365478">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിന് ഇനി Health Connect-ൽ നിന്നുള്ള ഒരു ഡാറ്റയും വായിക്കാനോ എഴുതാനോ കഴിയില്ല.\n\nക്യാമറ, മൈക്രോഫോൺ, ലൊക്കേഷൻ എന്നിവ പോലെ ഈ ആപ്പിന് ഉണ്ടായിരിക്കാനിടയുള്ള മറ്റ് അനുമതികളെ ഇത് ബാധിക്കില്ല."</string>
     <string name="permissions_disconnect_dialog_message_background" msgid="8655975996293893596">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിന് ഇനി പശ്ചാത്തല ഡാറ്റ ഉൾപ്പെടെ, Health Connect-ൽ നിന്നുള്ള ഒരു ഡാറ്റയും വായിക്കാനോ എഴുതാനോ കഴിയില്ല.\n\nലൊക്കേഷനോ ക്യാമറയോ മൈക്രോഫോണോ പോലെ ഈ ആപ്പിന് ഉണ്ടായിരിക്കാനിടയുള്ള മറ്റ് അനുമതികളെ ഇത് ബാധിക്കില്ല."</string>
     <string name="permissions_disconnect_dialog_message_history" msgid="3793206180295111081">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിന് ഇനി മുമ്പത്തെ ഡാറ്റ ഉൾപ്പെടെ, Health Connect-ൽ നിന്നുള്ള ഒരു ഡാറ്റയും വായിക്കാനോ എഴുതാനോ കഴിയില്ല.\n\nലൊക്കേഷനോ ക്യാമറയോ മൈക്രോഫോണോ പോലെ ഈ ആപ്പിന് ഉണ്ടായിരിക്കാനിടയുള്ള മറ്റ് അനുമതികളെ ഇത് ബാധിക്കില്ല."</string>
     <string name="permissions_disconnect_dialog_message_combined" msgid="4163369526932602203">"<xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിന് ഇനി പശ്ചാത്തല, മുമ്പത്തെ ഡാറ്റ ഉൾപ്പെടെ, Health Connect-ൽ നിന്നുള്ള ഒരു ഡാറ്റയും വായിക്കാനോ എഴുതാനോ കഴിയില്ല.\n\nലൊക്കേഷനോ ക്യാമറയോ മൈക്രോഫോണോ പോലെ ഈ ആപ്പിന് ഉണ്ടായിരിക്കാനിടയുള്ള മറ്റ് അനുമതികളെ ഇത് ബാധിക്കില്ല."</string>
@@ -329,8 +330,7 @@
     <string name="frequency_daily" msgid="3596412357416125727">"എല്ലാ ദിവസവും"</string>
     <string name="frequency_weekly" msgid="7302587625019573393">"പ്രതിവാരം"</string>
     <string name="frequency_monthly" msgid="729674398053825938">"പ്രതിമാസം"</string>
-    <!-- no translation found for export_destination_title (1434632545224158402) -->
-    <skip />
+    <string name="export_destination_title" msgid="1434632545224158402">"എക്സ്പോർട്ട് ചെയ്യേണ്ട ഇടം തിരഞ്ഞെടുക്കൂ"</string>
     <string name="export_encryption_title" msgid="8910343790595514359">"എൻക്രിപ്‌ഷൻ ഓണാക്കുക"</string>
     <string name="export_encryption_safety_description" msgid="7873719607220791312">"ഡാറ്റ സംരക്ഷിക്കുന്നതിന് മുമ്പ് അത് എൻക്രിപ്റ്റ് ചെയ്യേണ്ടതുണ്ട്. ആർക്കും, Google-നോ Health Connect-നോ പോലും, അത് ആക്സസ് ചെയ്യാനാകില്ല."</string>
     <string name="export_encryption_instruction_description" msgid="1479999086015040099">"നിങ്ങളുടെ എൻ‍ക്രിപ്റ്റ് ചെയ്ത ഡാറ്റ പരിരക്ഷിക്കുന്നതിന് പാസ്‌വേഡ് സൃഷ്ടിക്കുക. നിങ്ങളുടെ ഡാറ്റ ഇമ്പോർട്ട് ചെയ്യാനും പുനഃസ്ഥാപിക്കാനും നിങ്ങൾക്ക് ഈ പാസ്‌വേഡ് ആവശ്യമാണ്."</string>
@@ -340,6 +340,10 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"നിങ്ങൾ പാസ്‌വേഡ് മറക്കുകയും ഫോൺ നഷ്ടപ്പെടുകയും ചെയ്യുകയാണെങ്കിൽ, Health Connect-ന് നിങ്ങളുടെ സംരക്ഷിച്ച ഡാറ്റ വീണ്ടെടുക്കാൻ നിങ്ങളെ സഹായിക്കാനാകില്ല."</string>
     <string name="export_back_button" msgid="3550795479165524982">"മടങ്ങുക"</string>
     <string name="export_next_button" msgid="657930567137105172">"അടുത്തത്"</string>
+    <!-- no translation found for import_cancel_button (2191598074422096715) -->
+    <skip />
+    <!-- no translation found for import_next_button (5706322508691854289) -->
+    <skip />
     <string name="onboarding_title" msgid="8550656211291180188">"Health Connect ഉപയോഗിച്ച് തുടങ്ങൂ"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"നിങ്ങളുടെ ആരോഗ്യവും ഫിറ്റ്‌നസും സംബന്ധിച്ച ഡാറ്റ Health Connect സംഭരിക്കുന്നു, ഇതിലൂടെ നിങ്ങളുടെ ഫോണിലെ വ്യത്യസ്ത ആപ്പുകൾ എളുപ്പത്തിൽ സമന്വയിപ്പിക്കാനാകും"</string>
     <string name="share_data" msgid="3481932156368883946">"നിങ്ങളുടെ ആപ്പുകളുമായി ഡാറ്റ പങ്കിടുക"</string>
@@ -407,6 +411,14 @@
     <string name="velocity_speed_km" msgid="2807705003203399350">"{value,plural, =1{1 km/h}other{# km/h}}"</string>
     <string name="velocity_speed_miles_long" msgid="7945167764392834498">"{value,plural, =1{ഒരു മൈൽ/മണിക്കൂർ}other{# മൈൽ/മണിക്കൂർ}}"</string>
     <string name="velocity_speed_km_long" msgid="3962310367408338322">"{value,plural, =1{ഒരു കിലോമീറ്റർ/മണിക്കൂർ}other{# കിലോമീറ്റർ/മണിക്കൂർ}}"</string>
+    <string name="velocity_minute_miles" msgid="7700413725988014667">"<xliff:g id="MINUTE">%1$s</xliff:g> മി./മൈൽ"</string>
+    <string name="velocity_minute_km" msgid="4772380313506015301">"<xliff:g id="MINUTE">%1$s</xliff:g> മി./കി.മീ."</string>
+    <string name="velocity_minute_miles_long" msgid="6889048307278340076">"ഓരോ മൈലിനും <xliff:g id="MINUTE">%1$s</xliff:g> മിനിറ്റ്"</string>
+    <string name="velocity_minute_km_long" msgid="4037299863590066470">"ഓരോ കിലോമീറ്ററിനും <xliff:g id="MINUTE">%1$s</xliff:g> മിനിറ്റ്"</string>
+    <string name="velocity_minute_per_one_hundred_yards" msgid="647561643828842315">"<xliff:g id="MINUTE">%1$s</xliff:g> മി./100 യാർഡ്"</string>
+    <string name="velocity_minute_per_one_hundred_meters" msgid="4636956099725561607">"<xliff:g id="MINUTE">%1$s</xliff:g> മി./100 മീറ്റർ"</string>
+    <string name="velocity_minute_per_one_hundred_yards_long" msgid="3005945921657283386">"ഓരോ 100 യാർഡിനും <xliff:g id="MINUTE">%1$s</xliff:g> മിനിറ്റ്"</string>
+    <string name="velocity_minute_per_one_hundred_meters_long" msgid="6806485527680697198">"ഓരോ 100 മീറ്ററിനും <xliff:g id="MINUTE">%1$s</xliff:g> മിനിറ്റ്"</string>
     <string name="time_range_long" msgid="5067423945245490288">"<xliff:g id="START_TIME">%1$s</xliff:g> മുതൽ <xliff:g id="END_TIME">%2$s</xliff:g> വരെ"</string>
     <string name="date_range_long" msgid="6022190423982451176">"<xliff:g id="START_TIME">%1$s</xliff:g> മുതൽ <xliff:g id="END_TIME">%2$s</xliff:g> വരെ"</string>
     <string name="wheelchair_pushes" msgid="5807293867148465190">"{count,plural, =1{1 വീൽച്ചെയർ പുഷ്}other{# വീൽച്ചെയർ പുഷുകൾ}}"</string>
@@ -432,13 +444,13 @@
     <string name="ovulation_inconclusive" msgid="3447066667631538756">"തീർച്ചപ്പെടുത്താത്തത്"</string>
     <string name="milliseconds" msgid="284845884516037268">"{count,plural, =1{ഒരു മില്ലിസെക്കൻഡ്}other{# മില്ലിസെക്കൻഡ്}}"</string>
     <string name="milliseconds_long" msgid="93246373745977286">"{count,plural, =1{ഒരു മില്ലിസെക്കൻഡ്}other{# മില്ലിസെക്കൻഡ്}}"</string>
-    <!-- no translation found for planned_exercise_session_notes_title (5398114870366766242) -->
-    <skip />
+    <string name="planned_exercise_session_notes_title" msgid="5398114870366766242">"കുറിപ്പുകൾ"</string>
     <string name="planned_exercise_block_repetitions" msgid="230530785149273276">"{count,plural, =1{ഒരു തവണ}other{# തവണ}}"</string>
     <string name="active_calories_burned" msgid="1164230083046893828">"സജീവം: <xliff:g id="ACTIVE_CALORIES">%1$s</xliff:g>"</string>
     <string name="total_calories_burned" msgid="1674210345283541450">"ആകെ: <xliff:g id="TOTAL_CALORIES">%1$s</xliff:g>"</string>
     <string name="amrap_performance_goal" msgid="2225285957050151025">"കഴിയുന്നത്ര ആവർത്തനങ്ങൾ"</string>
     <string name="rate_of_perceived_exertion_goal" msgid="7025839991503747361">"പരിശ്രമത്തിന്റെ ലെവൽ: <xliff:g id="VALUE">%1$d</xliff:g>/10"</string>
+    <string name="elapsed_time_placeholder" msgid="5154979833935704302">"--:--"</string>
     <string name="repetitions" msgid="5092687490665962229">"{count,plural, =1{ഒരു ആവർത്തനം}other{# ആവർത്തനങ്ങൾ}}"</string>
     <string name="repetitions_long" msgid="9056502282298182438">"{count,plural, =1{ഒരു ആവർത്തനം}other{# ആവർത്തനങ്ങൾ}}"</string>
     <string name="exercise_segments_header" msgid="2992953017179406012">"വ്യായാമത്തിന്റെ വിഭാഗങ്ങൾ"</string>
