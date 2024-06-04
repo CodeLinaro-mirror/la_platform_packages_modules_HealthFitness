@@ -27,6 +27,8 @@
     <string name="no_data" msgid="1906986019249068659">"ບໍ່ມີຂໍ້ມູນ"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"ການອະນຸຍາດແອັບ"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"ຈັດການແອັບ ແລະ ການອະນຸຍາດຂອງທ່ານ"</string>
+    <!-- no translation found for only_one_connected_app_button_subtitle (1429452274331178121) -->
+    <skip />
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ຈາກທັງໝົດ <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> ແອັບມີສິດເຂົ້າເຖິງ"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ແອັບມີສິດເຂົ້າເຖິງ"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ແອັບມີສິດເຂົ້າເຖິງ"</string>
@@ -320,11 +322,13 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"ເຂົ້າໃຈແລ້ວ"</string>
     <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"ການສຳຮອງຂໍ້ມູນ ແລະ ກູ້ຄືນ"</string>
     <string name="export_and_import_title" msgid="3241901922222465397">"ສົ່ງອອກ ແລະ ນຳເຂົ້າ"</string>
-    <string name="export_automatically" msgid="8820158546399774250">"ສົ່ງອອກໂດຍອັດຕະໂນມັດ"</string>
+    <string name="scheduled_export" msgid="8737660963687364370">"ການສົ່ງອອກຕາມກຳນົດເວລາ"</string>
     <string name="restore_data" msgid="3401173690437871417">"ກູ້ຄືນຂໍ້ມູນ"</string>
     <string name="restore_data_description" msgid="6505730490741240861">"ໂຫຼດຂໍ້ມູນທີ່ສົ່ງອອກກ່ອນໜ້ານີ້"</string>
     <string name="automatic_export_on" msgid="6972389773963624315">"ເປີດ"</string>
     <string name="automatic_export_off" msgid="3270255845008880841">"ປິດ"</string>
+    <!-- no translation found for choose_frequency_category (2230821549715237663) -->
+    <skip />
     <string name="choose_frequency" msgid="1077467424225083246">"ເລືອກຄວາມຖີ່"</string>
     <string name="choose_frequency_description" msgid="752601326653048254">"ເລືອກເພື່ອບັນທຶກຂໍ້ມູນເທື່ອດຽວ ຫຼື ຕັ້ງມັນເພື່ອບັນທຶກໃນເວລາປົກກະຕິໂດຍອັດຕະໂນມັດ."</string>
     <string name="frequency_daily" msgid="3596412357416125727">"ປະຈຳວັນ"</string>
@@ -340,10 +344,8 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"ຫາກທ່ານລືມລະຫັດຜ່ານ ແລະ ໂທລະສັບຂອງທ່ານເສຍ, Health Connect ບໍ່ສາມາດຊ່ວຍທ່ານກູ້ຄືນຂໍ້ມູນທີ່ບັນທຶກໄວ້ຂອງທ່ານໄດ້."</string>
     <string name="export_back_button" msgid="3550795479165524982">"ກັບຄືນ"</string>
     <string name="export_next_button" msgid="657930567137105172">"ຕໍ່ໄປ"</string>
-    <!-- no translation found for import_cancel_button (2191598074422096715) -->
-    <skip />
-    <!-- no translation found for import_next_button (5706322508691854289) -->
-    <skip />
+    <string name="import_cancel_button" msgid="2191598074422096715">"ຍົກເລີກ"</string>
+    <string name="import_next_button" msgid="5706322508691854289">"ຕໍ່ໄປ"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"ເລີ່ມຕົ້ນການນຳໃຊ້ Health Connect"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect ຈະບັນທຶກຂໍ້ມູນສຸຂະພາບ ແລະ ການອອກກຳລັງກາຍຂອງທ່ານ, ເພື່ອມອບວິທີງ່າຍໆໃນການຊິ້ງຂໍ້ມູນແອັບຕ່າງໆຢູ່ໂທລະສັບຂອງທ່ານ"</string>
     <string name="share_data" msgid="3481932156368883946">"ແບ່ງປັນຂໍ້ມູນກັບແອັບຂອງທ່ານ"</string>

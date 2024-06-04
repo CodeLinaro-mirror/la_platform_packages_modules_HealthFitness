@@ -27,6 +27,8 @@
     <string name="no_data" msgid="1906986019249068659">"Məlumat yoxdur"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Tətbiq icazələri"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Tətbiqlərinizi və icazələrinizi idarə edin"</string>
+    <!-- no translation found for only_one_connected_app_button_subtitle (1429452274331178121) -->
+    <skip />
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g>/<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> tətbiqin girişi var"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> tətbiqin girişi var"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> tətbiqin girişi var"</string>
@@ -320,11 +322,13 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Anladım"</string>
     <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Yedəkləmə və bərpa"</string>
     <string name="export_and_import_title" msgid="3241901922222465397">"Eksport və import edin"</string>
-    <string name="export_automatically" msgid="8820158546399774250">"Avtomatik eksport edin"</string>
+    <string name="scheduled_export" msgid="8737660963687364370">"Planlaşdırılmış eksport"</string>
     <string name="restore_data" msgid="3401173690437871417">"Datanı bərpa edin"</string>
     <string name="restore_data_description" msgid="6505730490741240861">"Əvvəlcədən eksport edilmiş datanı yükləyin"</string>
     <string name="automatic_export_on" msgid="6972389773963624315">"Aktiv"</string>
     <string name="automatic_export_off" msgid="3270255845008880841">"Deaktiv"</string>
+    <!-- no translation found for choose_frequency_category (2230821549715237663) -->
+    <skip />
     <string name="choose_frequency" msgid="1077467424225083246">"Tezlik seçin"</string>
     <string name="choose_frequency_description" msgid="752601326653048254">"Datanı bir dəfə yadda saxlamağı seçin və ya müntəzəm vaxtlarda avtomatik yadda saxlamağa təyin edin."</string>
     <string name="frequency_daily" msgid="3596412357416125727">"Günlük"</string>
@@ -340,10 +344,8 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"Parolu unutsanız və telefonu itirsəniz, Health Connect yadda saxlanılmış datanı bərpa etməyə kömək edə bilməz."</string>
     <string name="export_back_button" msgid="3550795479165524982">"Geri"</string>
     <string name="export_next_button" msgid="657930567137105172">"Növbəti"</string>
-    <!-- no translation found for import_cancel_button (2191598074422096715) -->
-    <skip />
-    <!-- no translation found for import_next_button (5706322508691854289) -->
-    <skip />
+    <string name="import_cancel_button" msgid="2191598074422096715">"Ləğv edin"</string>
+    <string name="import_next_button" msgid="5706322508691854289">"Növbəti"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Health Connect ilə başlayın"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect sağlamlıq və fitnes datanızı saxlayaraq, telefonunuzdakı müxtəlif tətbiqləri sinxronlaşdırmaq üçün sadə yol təqdim edir"</string>
     <string name="share_data" msgid="3481932156368883946">"Tətbiqlərinizlə data paylaşın"</string>

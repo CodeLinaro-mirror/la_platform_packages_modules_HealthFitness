@@ -58,7 +58,6 @@ import androidx.annotation.Nullable;
 
 import com.android.server.healthconnect.storage.request.AggregateParams;
 import com.android.server.healthconnect.storage.request.AggregateTableRequest;
-import com.android.server.healthconnect.storage.request.AlterTableRequest;
 import com.android.server.healthconnect.storage.request.CreateTableRequest;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
@@ -241,7 +240,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
     @SuppressWarnings("unchecked")
     public UpsertTableRequest getUpsertTableRequest(
             RecordInternal<?> recordInternal,
-            ArrayMap<String, Boolean> extraWritePermissionToStateMap) {
+            @Nullable ArrayMap<String, Boolean> extraWritePermissionToStateMap) {
         ContentValues upsertValues = getContentValues((T) recordInternal);
         updateUpsertValuesIfRequired(upsertValues, extraWritePermissionToStateMap);
         UpsertTableRequest upsertTableRequest =
@@ -299,7 +298,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
      * during updates to determine which child rows should be deleted.
      */
     public List<TableColumnPair> getChildTablesWithRowsToBeDeletedDuringUpdate(
-            ArrayMap<String, Boolean> extraWritePermissionToState) {
+            @Nullable ArrayMap<String, Boolean> extraWritePermissionToState) {
         return getAllChildTables().stream().map(it -> new TableColumnPair(it, PARENT_KEY)).toList();
     }
 
@@ -315,22 +314,6 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
 
     @NonNull
     protected List<CreateTableRequest.GeneratedColumnInfo> getGeneratedColumnInfo() {
-        return Collections.emptyList();
-    }
-
-    /**
-     * SQLite only permits FK constraints to be added at column creation time. This poses a problem
-     * however, as depending on the order (undefined) in which we ask record helpers to create their
-     * tables, the referenced column may not exist. The solution is to add columns with a FK in a
-     * separate step, after main table creation.
-     *
-     * <p>As a concrete example, the {@link
-     * android.health.connect.datatypes.PlannedExerciseSessionRecord} data type has references to
-     * exercise sessions, and thus necessitates a foreign key constraint to the ID column of the
-     * exercise session table.
-     */
-    @NonNull
-    public List<AlterTableRequest> getColumnsToCreateWithForeignKeyConstraints() {
         return Collections.emptyList();
     }
 
@@ -405,7 +388,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                 .setWhereClause(
                         new WhereClauses(AND)
                                 .addWhereInClauseWithoutQuotes(
-                                        UUID_COLUMN_NAME, StorageUtils.getListOfHexString(uuids))
+                                        UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(uuids))
                                 .addWhereLaterThanTimeClause(
                                         getStartTimeColumnName(), startDateAccess))
                 .setRecordHelper(this)
@@ -617,7 +600,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
 
     public DeleteTableRequest getDeleteTableRequest(List<UUID> ids) {
         return new DeleteTableRequest(getMainTableName(), getRecordIdentifier())
-                .setIds(UUID_COLUMN_NAME, StorageUtils.getListOfHexString(ids))
+                .setIds(UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(ids))
                 .setRequiresUuId(UUID_COLUMN_NAME)
                 .setEnforcePackageCheck(APP_INFO_ID_COLUMN_NAME, UUID_COLUMN_NAME);
     }
@@ -779,7 +762,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         WhereClauses filterByIdsWhereClauses =
                 new WhereClauses(AND)
                         .addWhereInClauseWithoutQuotes(
-                                UUID_COLUMN_NAME, StorageUtils.getListOfHexString(ids));
+                                UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(ids));
 
         if (enforceSelfRead) {
             if (callingAppInfoId == DEFAULT_LONG) {

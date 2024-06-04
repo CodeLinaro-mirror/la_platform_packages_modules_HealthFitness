@@ -27,6 +27,8 @@
     <string name="no_data" msgid="1906986019249068659">"Δεν υπάρχουν δεδομένα"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Άδειες εφαρμογών"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Διαχειριστείτε τις εφαρμογές και τις άδειες"</string>
+    <!-- no translation found for only_one_connected_app_button_subtitle (1429452274331178121) -->
+    <skip />
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> από <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> εφαρμογές έχουν πρόσβαση"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> εφαρμογές έχουν πρόσβαση"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> εφαρμογή έχει πρόσβαση"</string>
@@ -66,7 +68,7 @@
     <string name="no_categories" msgid="2636778482437506241">"Δεν έχετε δεδομένα στο Health Connect"</string>
     <string name="permission_types_title" msgid="7698058200557389436">"Τα δεδομένα σας"</string>
     <string name="app_priority_button" msgid="3126133977893705098">"Προτεραιότητα εφαρμογών"</string>
-    <string name="delete_category_data_button" msgid="2324773398768267043">"Διαγραφή δεδομένων <xliff:g id="CATEGORY">%s</xliff:g>"</string>
+    <string name="delete_category_data_button" msgid="2324773398768267043">"Διαγραφή δεδομένων για <xliff:g id="CATEGORY">%s</xliff:g>"</string>
     <string name="select_all_apps_title" msgid="884487568464305913">"Όλες οι εφαρμογές"</string>
     <string name="can_read" msgid="4568261079308309564">"Δυνατότητα ανάγνωσης <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
     <string name="can_write" msgid="5082414937218423823">"Δυνατότητα γραφής <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
@@ -320,11 +322,13 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Το κατάλαβα"</string>
     <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Αντίγραφα ασφαλείας και επαναφορά"</string>
     <string name="export_and_import_title" msgid="3241901922222465397">"Εξαγωγή και εισαγωγή"</string>
-    <string name="export_automatically" msgid="8820158546399774250">"Αυτόματη εξαγωγή"</string>
+    <string name="scheduled_export" msgid="8737660963687364370">"Προγραμματισμένη εξαγωγή"</string>
     <string name="restore_data" msgid="3401173690437871417">"Επαναφορά δεδομένων"</string>
     <string name="restore_data_description" msgid="6505730490741240861">"Φόρτωση δεδομένων που είχαν εξαχθεί στο παρελθόν"</string>
     <string name="automatic_export_on" msgid="6972389773963624315">"Ενεργή"</string>
     <string name="automatic_export_off" msgid="3270255845008880841">"Ανενεργή"</string>
+    <!-- no translation found for choose_frequency_category (2230821549715237663) -->
+    <skip />
     <string name="choose_frequency" msgid="1077467424225083246">"Επιλογή συχνότητας"</string>
     <string name="choose_frequency_description" msgid="752601326653048254">"Επιλέξτε αν θέλετε να αποθηκεύσετε τα δεδομένα μία φορά ή αν θα αποθηκεύονται αυτόματα ανά τακτά χρονικά διαστήματα."</string>
     <string name="frequency_daily" msgid="3596412357416125727">"Ανά ημέρα"</string>
@@ -340,10 +344,8 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"Εάν ξεχάσετε τον κωδικό πρόσβασης και χάσετε το τηλέφωνό σας, το Health Connect δεν μπορεί να σας βοηθήσει να επαναφέρετε τα αποθηκευμένα δεδομένα σας."</string>
     <string name="export_back_button" msgid="3550795479165524982">"Πίσω"</string>
     <string name="export_next_button" msgid="657930567137105172">"Επόμενο"</string>
-    <!-- no translation found for import_cancel_button (2191598074422096715) -->
-    <skip />
-    <!-- no translation found for import_next_button (5706322508691854289) -->
-    <skip />
+    <string name="import_cancel_button" msgid="2191598074422096715">"Ακύρωση"</string>
+    <string name="import_next_button" msgid="5706322508691854289">"Επόμενο"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Ξεκινήστε με το Health Connect"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Το Health Connect αποθηκεύει τα δεδομένα υγείας και φυσικής κατάστασής σας, προσφέροντας έναν απλό τρόπο συγχρονισμού των διαφορετικών εφαρμογών στο τηλέφωνό σας"</string>
     <string name="share_data" msgid="3481932156368883946">"Μοιραστείτε δεδομένα με τις εφαρμογές σας"</string>

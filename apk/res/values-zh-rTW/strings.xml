@@ -27,6 +27,8 @@
     <string name="no_data" msgid="1906986019249068659">"沒有資料"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"應用程式權限"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"管理應用程式和權限"</string>
+    <!-- no translation found for only_one_connected_app_button_subtitle (1429452274331178121) -->
+    <skip />
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"有 <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> 個應用程式可存取 (共有 <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> 個應用程式)"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"有 <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> 個應用程式可存取"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"有 <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> 個應用程式可存取"</string>
@@ -320,11 +322,13 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"我知道了"</string>
     <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"備份與還原"</string>
     <string name="export_and_import_title" msgid="3241901922222465397">"匯出與匯入"</string>
-    <string name="export_automatically" msgid="8820158546399774250">"自動匯出"</string>
+    <string name="scheduled_export" msgid="8737660963687364370">"已排定匯出時間"</string>
     <string name="restore_data" msgid="3401173690437871417">"還原資料"</string>
     <string name="restore_data_description" msgid="6505730490741240861">"載入先前匯出的資料"</string>
     <string name="automatic_export_on" msgid="6972389773963624315">"已開啟"</string>
     <string name="automatic_export_off" msgid="3270255845008880841">"已關閉"</string>
+    <!-- no translation found for choose_frequency_category (2230821549715237663) -->
+    <skip />
     <string name="choose_frequency" msgid="1077467424225083246">"選擇頻率"</string>
     <string name="choose_frequency_description" msgid="752601326653048254">"選擇一次儲存資料，或設為定時自動儲存。"</string>
     <string name="frequency_daily" msgid="3596412357416125727">"每天"</string>
@@ -340,10 +344,8 @@
     <string name="export_encryption_warning" msgid="664340221905199521">"如果你忘記密碼且遺失手機，健康資料同步就無法協助你復原已儲存的資料。"</string>
     <string name="export_back_button" msgid="3550795479165524982">"返回"</string>
     <string name="export_next_button" msgid="657930567137105172">"繼續"</string>
-    <!-- no translation found for import_cancel_button (2191598074422096715) -->
-    <skip />
-    <!-- no translation found for import_next_button (5706322508691854289) -->
-    <skip />
+    <string name="import_cancel_button" msgid="2191598074422096715">"取消"</string>
+    <string name="import_next_button" msgid="5706322508691854289">"繼續"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"開始使用「健康資料同步」"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"「健康資料同步」會儲存健康與健身資料，方便你在手機上同步不同應用程式的資料"</string>
     <string name="share_data" msgid="3481932156368883946">"與應用程式分享資料"</string>
@@ -887,7 +889,7 @@
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"需要更新"</string>
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"必須先更新手機系統，才能繼續還原資料。"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"立即更新"</string>
-    <string name="data_totals_header" msgid="8316977153276216025">"資料總數"</string>
+    <string name="data_totals_header" msgid="8316977153276216025">"資料總覽"</string>
     <string name="app_sources_header" msgid="6343062519512947665">"應用程式來源"</string>
     <string name="data_sources_footer" msgid="6414387142919741183">"在清單中新增應用程式來源，即可查看資料總數的變化情形。從這份清單中移除某個應用程式後，相關資料就不會計入總數，但應用程式仍具有寫入權限。"</string>
     <string name="data_sources_empty_state" msgid="1899652759274805556">"沒有應用程式來源"</string>
