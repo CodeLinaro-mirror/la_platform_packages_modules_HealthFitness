@@ -1881,6 +1881,18 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     /**
+     * @see HealthConnectManager#setLowerRateLimitsForTesting
+     */
+    @Override
+    public void setLowerRateLimitsForTesting(boolean enabled) {
+        // Continue using the existing test permission because we can't grant new permissions
+        // to shell in a mainline update.
+        mContext.enforceCallingPermission(
+                DELETE_STAGED_HEALTH_CONNECT_REMOTE_DATA_PERMISSION, null);
+        RateLimiter.setLowerRateLimitsForTesting(enabled);
+    }
+
+    /**
      * @see HealthConnectManager#updateDataDownloadState
      */
     @Override
@@ -2108,9 +2120,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     try {
                         enforceIsForegroundUser(userHandle);
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        List<ExportImportDocumentProvider> providers =
-                                DocumentProvidersManager.queryDocumentProviders();
+                        final Context userContext = mContext.createContextAsUser(userHandle, 0);
+                        final List<ExportImportDocumentProvider> providers =
+                                DocumentProvidersManager.queryDocumentProviders(userContext);
                         callback.onResult(providers);
+                    } catch (SecurityException securityException) {
+                        Slog.e(TAG, "SecurityException: ", securityException);
+                        throw new HealthConnectException(
+                                HealthConnectException.ERROR_SECURITY,
+                                securityException.toString());
                     } catch (HealthConnectException healthConnectException) {
                         Slog.e(TAG, "HealthConnectException: ", healthConnectException);
                         tryAndThrowException(
@@ -2201,7 +2219,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 DeviceInfoHelper.getInstance(),
                 AppInfoHelper.getInstance(),
                 MigrationEntityHelper.getInstance(),
-                RecordHelperProvider.getInstance(),
                 HealthDataCategoryPriorityHelper.getInstance(),
                 PriorityMigrationHelper.getInstance(),
                 ActivityDateHelper.getInstance());
@@ -2353,8 +2370,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         for (Entry<Integer, List<RecordInternal<?>>> recordTypeToRecordInternalsEntry :
                 recordTypeToRecordInternals.entrySet()) {
             RecordHelper<?> recordHelper =
-                    RecordHelperProvider.getInstance()
-                            .getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
+                    RecordHelperProvider.getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
             recordHelper.logUpsertMetrics(recordTypeToRecordInternalsEntry.getValue(), packageName);
         }
     }
@@ -2368,8 +2384,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         for (Entry<Integer, List<RecordInternal<?>>> recordTypeToRecordInternalsEntry :
                 recordTypeToRecordInternals.entrySet()) {
             RecordHelper<?> recordHelper =
-                    RecordHelperProvider.getInstance()
-                            .getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
+                    RecordHelperProvider.getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
             recordHelper.logReadMetrics(recordTypeToRecordInternalsEntry.getValue(), packageName);
         }
     }
