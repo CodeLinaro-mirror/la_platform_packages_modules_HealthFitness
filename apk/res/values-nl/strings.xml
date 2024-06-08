@@ -27,8 +27,7 @@
     <string name="no_data" msgid="1906986019249068659">"Geen gegevens"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"App-rechten"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Je apps en rechten beheren"</string>
-    <!-- no translation found for only_one_connected_app_button_subtitle (1429452274331178121) -->
-    <skip />
+    <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> van <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> apps heeft toegang"</string>
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> van <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> apps hebben toegang"</string>
     <string name="connected_apps_all_apps_connected_subtitle" msgid="3432698291862059492">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> apps hebben toegang"</string>
     <string name="connected_apps_one_app_connected_subtitle" msgid="9095815882509754340">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> app heeft toegang"</string>
@@ -276,7 +275,7 @@
     <string name="permissions_disconnect_dialog_message" msgid="7961269838207365478">"<xliff:g id="APP_NAME">%1$s</xliff:g> kan geen gegevens van Health Connect meer lezen of schrijven.\n\nDit heeft geen effect op andere rechten die deze app misschien heeft, zoals voor de camera, microfoon of locatie."</string>
     <string name="permissions_disconnect_dialog_message_background" msgid="8655975996293893596">"<xliff:g id="APP_NAME">%1$s</xliff:g> kan geen gegevens van Health Connect meer lezen of schrijven, waaronder achtergrondgegevens.\n\nDit heeft geen effect op andere rechten die deze app misschien heeft, zoals voor locatie, de camera of de microfoon."</string>
     <string name="permissions_disconnect_dialog_message_history" msgid="3793206180295111081">"<xliff:g id="APP_NAME">%1$s</xliff:g> kan geen gegevens van Health Connect meer lezen of schrijven, waaronder eerdere gegevens.\n\nDit heeft geen effect op andere rechten die deze app misschien heeft, zoals voor locatie, de camera of de microfoon."</string>
-    <string name="permissions_disconnect_dialog_message_combined" msgid="4163369526932602203">"<xliff:g id="APP_NAME">%1$s</xliff:g> kan geen gegevens van Health Connect meer lezen of schrijven, waaronder achtergrondgegevens en eerdere gegevens.\n\nDit heeft geen effect op andere rechten die deze app misschien heeft, zoals voor locatie, de camera of de microfoon."</string>
+    <string name="permissions_disconnect_dialog_message_combined" msgid="4163369526932602203">"<xliff:g id="APP_NAME">%1$s</xliff:g> kan dan geen gegevens van Health Connect meer lezen of schrijven, waaronder achtergrondgegevens en eerdere gegevens.\n\nDit heeft geen effect op andere rechten die deze app misschien heeft, zoals voor locatie, de camera of de microfoon."</string>
     <string name="permissions_disconnect_dialog_checkbox" msgid="8646951566431872823">"Gegevens van <xliff:g id="APP_NAME">%1$s</xliff:g> ook verwijderen uit Health Connect"</string>
     <string name="navigation_next_day" msgid="8853443471183944219">"Volgende dag"</string>
     <string name="navigation_selected_day" msgid="2510843479734091348">"Geselecteerde dag"</string>
@@ -323,12 +322,13 @@
     <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Back-up maken en terugzetten"</string>
     <string name="export_and_import_title" msgid="3241901922222465397">"Exporteren en importeren"</string>
     <string name="scheduled_export" msgid="8737660963687364370">"Geplande export"</string>
-    <string name="restore_data" msgid="3401173690437871417">"Gegevens herstellen"</string>
-    <string name="restore_data_description" msgid="6505730490741240861">"Eerder geëxporteerde gegevens laden"</string>
+    <string name="import_data" msgid="404502315533233094">"Gegevens importeren"</string>
+    <string name="import_data_description" msgid="4040178599441724296">"Herstel gegevens uit een eerder geëxporteerd bestand"</string>
+    <string name="backup_and_restore_footer_body_text" msgid="4854718727539851909">"Met de functie Exporteren kun je je gegevens opslaan zodat je die kunt overzetten naar een nieuwe telefoon"</string>
+    <string name="backup_and_restore_footer_link_text" msgid="5862384033902147721">"Meer informatie"</string>
     <string name="automatic_export_on" msgid="6972389773963624315">"Aan"</string>
     <string name="automatic_export_off" msgid="3270255845008880841">"Uit"</string>
-    <!-- no translation found for choose_frequency_category (2230821549715237663) -->
-    <skip />
+    <string name="choose_frequency_category" msgid="2230821549715237663">"Frequentie kiezen"</string>
     <string name="choose_frequency" msgid="1077467424225083246">"Frequentie kiezen"</string>
     <string name="choose_frequency_description" msgid="752601326653048254">"Kies of je gegevens eenmalig wilt opslaan of ze op regelmatige tijdstippen automatisch wilt laten opslaan."</string>
     <string name="frequency_daily" msgid="3596412357416125727">"Dagelijks"</string>
@@ -342,10 +342,16 @@
     <string name="export_repeat_password_hint" msgid="6928833895602183194">"Herhaal je wachtwoord"</string>
     <string name="export_passwords_mismatch_error" msgid="7705585397593119283">"Wachtwoorden niet gelijk"</string>
     <string name="export_encryption_warning" msgid="664340221905199521">"Als je je wachtwoord bent vergeten en je telefoon kwijtraakt, kan Health Connect je niet helpen om je opgeslagen gegevens te herstellen."</string>
+    <string name="import_decryption_title" msgid="396608799208392844">"Typ het wachtwoord"</string>
+    <string name="import_decryption_description" msgid="202259030890690376">"Je hebt je wachtwoord voor versleuteling nodig om je Health Connect-gegevens te importeren"</string>
+    <string name="import_decryption_forgotten_password_link_text" msgid="2320323034848292225">"Wachtwoord vergeten?"</string>
+    <string name="import_password_hint" msgid="5158553589723883063">"Wachtwoord"</string>
+    <string name="import_decrypt_footer_body_text" msgid="1891722629872724009">"Als je je oude telefoon nog steeds hebt, kun je je gegevens opnieuw exporteren met een nieuw wachtwoord"</string>
     <string name="export_back_button" msgid="3550795479165524982">"Terug"</string>
     <string name="export_next_button" msgid="657930567137105172">"Volgende"</string>
     <string name="import_cancel_button" msgid="2191598074422096715">"Annuleren"</string>
     <string name="import_next_button" msgid="5706322508691854289">"Volgende"</string>
+    <string name="import_source_location_title" msgid="4444467438013749461">"Importeren vanuit"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"Aan de slag met Health Connect"</string>
     <string name="onboarding_description" msgid="4873129122057931161">"Health Connect slaat je gezondheids- en fitnessgegevens op zodat je de verschillende apps op je telefoon makkelijk kunt synchroniseren"</string>
     <string name="share_data" msgid="3481932156368883946">"Gegevens delen met je apps"</string>
@@ -355,6 +361,8 @@
     <string name="onboarding_go_back_button_text" msgid="5020083846511184625">"Terug"</string>
     <string name="onboarding_get_started_button_text" msgid="2348061971090731336">"Aan de slag"</string>
     <string name="delete_button_content_description" msgid="9125115327455379618">"Gegevens verwijderen"</string>
+    <string name="enter_deletion_button_content_description" msgid="416336747251264118">"Verwijdering openen"</string>
+    <string name="exit_deletion_button_content_description" msgid="6579227028841619158">"Verwijdering afsluiten"</string>
     <string name="time_range_title" msgid="6831605283322600165">"Gegevens kiezen om te verwijderen"</string>
     <string name="time_range_next_button" msgid="5849096934896557888">"Volgende"</string>
     <string name="time_range_message_all" msgid="7280888587242744729">"Hiermee worden alle gegevens die in de gekozen periode zijn toegevoegd aan Health Connect, definitief verwijderd"</string>
@@ -914,4 +922,9 @@
     <string name="additional_access_combined_footer" msgid="5967785355544362840">"Zet ten minste één toestemming voor lezen aan om toegang tot achtergrondgegevens of eerdere gegevens voor deze app aan te zetten"</string>
     <string name="additional_access_background_footer" msgid="1638739578431818525">"Zet ten minste één toestemming voor lezen aan om achtergrondtoegang voor deze app aan te zetten"</string>
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Zet ten minste één toestemming voor lezen aan om toegang tot eerdere gegevens voor deze app aan te zetten"</string>
+    <string name="all_data_selected_deletion_confirmation_dialog" msgid="8480788219767858637">"Alle gegevens definitief verwijderen uit Health Connect?"</string>
+    <string name="some_data_selected_deletion_confirmation_dialog" msgid="8053452143397916044">"Geselecteerde gegevens definitief verwijderen uit Health Connect?"</string>
+    <string name="all_data_selected_deletion_confirmation_toast" msgid="4053974969132498842">"Alle gegevens verwijderd"</string>
+    <string name="one_data_type_deletion_confirmation_toast" msgid="7773896019111767141">"Gegevens voor <xliff:g id="PERMISSION_TYPE">%s</xliff:g> verwijderd"</string>
+    <string name="multiple_data_types_deletion_confirmation_toast" msgid="8500329390797706450">"<xliff:g id="NUMBER_PERMISSION_TYPES">%s</xliff:g> items verwijderd"</string>
 </resources>

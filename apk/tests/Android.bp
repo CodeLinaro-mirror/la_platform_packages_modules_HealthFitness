@@ -49,6 +49,7 @@ java_defaults {
         // test dependencies
         "androidx.test.espresso.contrib",
         "androidx.test.espresso.intents",
+        "androidx.test.espresso.core",
         "androidx.test.ext.junit",
         "androidx.test.ext.truth",
         "androidx.test.rules",
@@ -109,6 +110,8 @@ filegroup {
     srcs: [
         "src/com/android/healthconnect/controller/tests/data/**/*.java",
         "src/com/android/healthconnect/controller/tests/data/**/*.kt",
+        "src/com/android/healthconnect/controller/selectabledeletion/**/*.kt",
+        "src/com/android/healthconnect/controller/selectabledeletion/**/*.java",
     ],
     visibility: ["//visibility:private"],
 }
