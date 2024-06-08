@@ -14,21 +14,16 @@
  * limitations under the License.
  */
 
-package com.android.server.healthconnect.exportimport;
+package com.android.healthconnect.controller.exportimport.api
 
-import static org.junit.Assert.assertThrows;
+import android.health.connect.exportimport.ScheduledExportStatus
 
-import androidx.test.runner.AndroidJUnit4;
+/** Status for scheduled export of Health Connect data. */
+sealed class ScheduledExportUiStatus {
+    data object Loading : ScheduledExportUiStatus()
 
-import org.junit.Test;
-import org.junit.runner.RunWith;
+    data object LoadingFailed : ScheduledExportUiStatus()
 
-@RunWith(AndroidJUnit4.class)
-public final class DocumentProvidersManagerTest {
-    @Test
-    public void testQueryDocumentProvidersThrows() {
-        assertThrows(
-                UnsupportedOperationException.class,
-                () -> DocumentProvidersManager.queryDocumentProviders());
-    }
+    data class WithData(val scheduledExportStatus: ScheduledExportStatus) :
+        ScheduledExportUiStatus()
 }
