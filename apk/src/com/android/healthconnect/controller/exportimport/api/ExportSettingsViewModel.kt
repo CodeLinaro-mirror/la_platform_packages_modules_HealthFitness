@@ -34,12 +34,11 @@ class ExportSettingsViewModel
 constructor(
     private val loadExportSettingsUseCase: ILoadExportSettingsUseCase,
     private val updateExportSettingsUseCase: IUpdateExportSettingsUseCase,
-    private val loadScheduledExportStatusUseCase: ILoadScheduledExportStatusUseCase,
     private val queryDocumentProvidersUseCase: IQueryDocumentProvidersUseCase
 ) : ViewModel() {
     private val _storedExportSettings = MutableLiveData<ExportSettings>()
+    private val _selectedExportFrequency = MutableLiveData<ExportFrequency>()
     private val _previousExportFrequency = MutableLiveData<ExportFrequency?>()
-    private val _storedScheduledExportStatus = MutableLiveData<ScheduledExportUiStatus>()
     private val _documentProviders = MutableLiveData<DocumentProviders>()
 
     /** Holds the export settings that is stored in the Health Connect service. */
@@ -50,9 +49,9 @@ constructor(
     val previousExportFrequency: LiveData<ExportFrequency?>
         get() = _previousExportFrequency
 
-    /** Holds the export status that is stored in the Health Connect service. */
-    val storedScheduledExportStatus: LiveData<ScheduledExportUiStatus>
-        get() = _storedScheduledExportStatus
+    /** Holds the user selected export frequency. */
+    val selectedExportFrequency: LiveData<ExportFrequency?>
+        get() = _selectedExportFrequency
 
     /** Holds the supported document providers. */
     val documentProviders: LiveData<DocumentProviders>
@@ -60,8 +59,8 @@ constructor(
 
     init {
         loadExportSettings()
-        loadScheduledExportStatus()
         loadDocumentProviders()
+        _selectedExportFrequency.value = ExportFrequency.EXPORT_FREQUENCY_NEVER
     }
 
     /** Triggers a load of export settings. */
@@ -74,22 +73,6 @@ constructor(
                 }
                 is ExportUseCaseResult.Failed -> {
                     _storedExportSettings.postValue(ExportSettings.LoadingFailed)
-                }
-            }
-        }
-    }
-
-    /** Triggers a load of scheduled export status. */
-    fun loadScheduledExportStatus() {
-        _storedScheduledExportStatus.postValue(ScheduledExportUiStatus.Loading)
-        viewModelScope.launch {
-            when (val result = loadScheduledExportStatusUseCase.invoke()) {
-                is ExportUseCaseResult.Success -> {
-                    _storedScheduledExportStatus.postValue(
-                        ScheduledExportUiStatus.WithData(result.data))
-                }
-                is ExportUseCaseResult.Failed -> {
-                    _storedScheduledExportStatus.postValue(ScheduledExportUiStatus.LoadingFailed)
                 }
             }
         }
@@ -110,15 +93,6 @@ constructor(
         }
     }
 
-    /**
-     * Updates the secret key and salt used for encrypting data in scheduled exports of Health
-     * Connect data.
-     */
-    fun updateExportSecretKey(secretKey: ByteArray, salt: ByteArray) {
-        val settings = ScheduledExportSettings.withSecretKey(secretKey, salt)
-        updateExportSettings(settings)
-    }
-
     /** Updates the previous frequency of scheduled exports of Health Connect data. */
     fun updatePreviousExportFrequency(frequency: ExportFrequency) {
         if (frequency != ExportFrequency.EXPORT_FREQUENCY_NEVER) {
@@ -132,10 +106,29 @@ constructor(
         updateExportSettings(settings)
     }
 
+    /**
+     * Updates the uri and the selected frequency to write to in scheduled exports of Health Connect
+     * data.
+     */
+    fun updateExportUriWithSelectedFrequency(uri: Uri) {
+        val settings =
+            ScheduledExportSettings.withUriAndPeriodInDays(
+                uri,
+                _selectedExportFrequency.value?.periodInDays
+                    ?: ExportFrequency.EXPORT_FREQUENCY_NEVER.periodInDays
+            )
+        updateExportSettings(settings)
+    }
+
     /** Updates the frequency of scheduled exports of Health Connect data. */
     fun updateExportFrequency(frequency: ExportFrequency) {
         val settings = ScheduledExportSettings.withPeriodInDays(frequency.periodInDays)
         updateExportSettings(settings)
+    }
+
+    /** Updates the stored frequency of scheduled exports of Health Connect data. */
+    fun updateSelectedFrequency(frequency: ExportFrequency) {
+        _selectedExportFrequency.value = frequency
     }
 
     private fun updateExportSettings(settings: ScheduledExportSettings) {
