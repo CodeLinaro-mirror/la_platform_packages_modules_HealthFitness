@@ -16,9 +16,12 @@
 
 package android.health.connect.datatypes;
 
+import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD;
+
 import static java.util.Objects.hash;
 import static java.util.Objects.requireNonNull;
 
+import android.annotation.FlaggedApi;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.os.Parcel;
@@ -27,9 +30,8 @@ import android.os.Parcelable;
 /**
  * Captures the data source information of medical data. All {@link MedicalResource}s are associated
  * with a {@code MedicalDataSource}.
- *
- * @hide
  */
+@FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
 public final class MedicalDataSource implements Parcelable {
     @NonNull private final String mId;
     @NonNull private final String mPackageName;
@@ -39,11 +41,13 @@ public final class MedicalDataSource implements Parcelable {
     @NonNull
     public static final Creator<MedicalDataSource> CREATOR =
             new Creator<MedicalDataSource>() {
+                @NonNull
                 @Override
-                public MedicalDataSource createFromParcel(Parcel in) {
+                public MedicalDataSource createFromParcel(@NonNull Parcel in) {
                     return new MedicalDataSource(in);
                 }
 
+                @NonNull
                 @Override
                 public MedicalDataSource[] newArray(int size) {
                     return new MedicalDataSource[size];
@@ -74,11 +78,12 @@ public final class MedicalDataSource implements Parcelable {
         mDisplayName = displayName;
     }
 
-    private MedicalDataSource(Parcel in) {
-        mId = in.readString();
-        mPackageName = in.readString();
-        mFhirBaseUri = in.readString();
-        mDisplayName = in.readString();
+    private MedicalDataSource(@NonNull Parcel in) {
+        requireNonNull(in);
+        mId = requireNonNull(in.readString());
+        mPackageName = requireNonNull(in.readString());
+        mFhirBaseUri = requireNonNull(in.readString());
+        mDisplayName = requireNonNull(in.readString());
     }
 
     /** Returns the identifier. */
@@ -150,10 +155,10 @@ public final class MedicalDataSource implements Parcelable {
 
     /** Builder class for {@link MedicalDataSource} */
     public static final class Builder {
-        @NonNull private String mId = "";
-        @NonNull private String mPackageName = "";
-        @NonNull private String mFhirBaseUri = "";
-        @NonNull private String mDisplayName = "";
+        @NonNull private String mId;
+        @NonNull private String mPackageName;
+        @NonNull private String mFhirBaseUri;
+        @NonNull private String mDisplayName;
 
         /**
          * @param id The unique identifier of this data source, assigned by the Android Health

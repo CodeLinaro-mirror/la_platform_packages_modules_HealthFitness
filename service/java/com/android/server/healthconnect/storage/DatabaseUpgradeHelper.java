@@ -27,6 +27,7 @@ import android.annotation.NonNull;
 import android.database.DatabaseUtils;
 import android.database.sqlite.SQLiteDatabase;
 
+import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ActivityDateHelper;
@@ -36,6 +37,7 @@ import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsReques
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ExerciseSessionRecordHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.MigrationEntityHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PlannedExerciseSessionRecordHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
@@ -59,12 +61,28 @@ final class DatabaseUpgradeHelper {
     // No schema changes between version 12 and 13. See ag/26747988 for more details.
     public static final int DB_VERSION_PLANNED_EXERCISE_SESSIONS_FLAG_RELEASE = 13;
 
+    /**
+     * A shared DB version to guard all schema changes of under development features in HC.
+     *
+     * <p>See more at go/hc-aconfig-and-db
+     */
+    private static final int DB_VERSION_UNDER_DEVELOPMENT = 1_000_000;
+
+    private static final String SQLITE_MASTER_TABLE_NAME = "sqlite_master";
+
     // Whenever we are bumping the database version, take a look at potential problems described in:
     // go/hc-handling-database-upgrades.
     // This value is used to update the database to the latest version. Update this to the latest
     // version that we want to upgrade the database to.
-    static final int DATABASE_VERSION = DB_VERSION_PLANNED_EXERCISE_SESSIONS_FLAG_RELEASE;
-    private static final String SQLITE_MASTER_TABLE_NAME = "sqlite_master";
+    // This has to be a static method rather than a static field, otherwise the value of the static
+    // field would be calculated when the class is loaded which makes testing different scenarios
+    // with different values very difficult. See this chat:
+    // https://chat.google.com/room/AAAAl1xxgQM/uokEORpq24c.
+    static int getDatabaseVersion() {
+        return Flags.personalHealthRecordDatabase()
+                ? DB_VERSION_UNDER_DEVELOPMENT
+                : DB_VERSION_PLANNED_EXERCISE_SESSIONS_FLAG_RELEASE;
+    }
 
     /**
      * The method creates the initial set of tables in the database, and then applies each upgrade
@@ -75,10 +93,7 @@ final class DatabaseUpgradeHelper {
      *
      * <p>See go/hc-handling-database-upgrades for things to be taken care of when upgrading.
      */
-    static void onUpgrade(
-            @NonNull SQLiteDatabase db,
-            HealthConnectDatabase healthConnectDatabase,
-            int oldVersion) {
+    static void onUpgrade(@NonNull SQLiteDatabase db, int oldVersion, int newVersion) {
         // Note: This first upgrade is not idempotent since it only drops the set of initial tables.
         // Some tables are left around, which can break foreign key constraints.
         if (oldVersion < DB_VERSION_UUID_BLOB) {
@@ -99,6 +114,12 @@ final class DatabaseUpgradeHelper {
         }
         if (oldVersion < DB_VERSION_PLANNED_EXERCISE_SESSIONS) {
             applyPlannedExerciseDatabaseUpgrade(db);
+        }
+        if (oldVersion < DB_VERSION_UNDER_DEVELOPMENT
+                && DB_VERSION_UNDER_DEVELOPMENT <= newVersion) {
+            if (Flags.personalHealthRecordDatabase()) {
+                MedicalResourceHelper.onInitialUpgrade(db);
+            }
         }
     }
 
@@ -122,8 +143,7 @@ final class DatabaseUpgradeHelper {
         List<CreateTableRequest> requests = new ArrayList<>();
 
         // Add all records that were part of the initial schema.
-        Map<Integer, RecordHelper<?>> recordHelperMap =
-                RecordHelperProvider.getInstance().getRecordHelpers();
+        Map<Integer, RecordHelper<?>> recordHelperMap = RecordHelperProvider.getRecordHelpers();
         recordHelperMap.entrySet().stream()
                 .filter(
                         entry ->
@@ -131,27 +151,27 @@ final class DatabaseUpgradeHelper {
                                         && entry.getKey() < RECORD_TYPE_SKIN_TEMPERATURE)
                 .forEach(entry -> requests.add(entry.getValue().getCreateTableRequest()));
 
-        requests.add(DeviceInfoHelper.getInstance().getCreateTableRequest());
-        requests.add(AppInfoHelper.getInstance().getCreateTableRequest());
-        requests.add(ActivityDateHelper.getInstance().getCreateTableRequest());
-        requests.add(ChangeLogsHelper.getInstance().getCreateTableRequest());
-        requests.add(ChangeLogsRequestHelper.getInstance().getCreateTableRequest());
-        requests.add(HealthDataCategoryPriorityHelper.getInstance().getCreateTableRequest());
-        requests.add(PreferenceHelper.getInstance().getCreateTableRequest());
-        requests.add(AccessLogsHelper.getInstance().getCreateTableRequest());
-        requests.add(MigrationEntityHelper.getInstance().getCreateTableRequest());
-        requests.add(PriorityMigrationHelper.getInstance().getCreateTableRequest());
+        requests.add(DeviceInfoHelper.getCreateTableRequest());
+        requests.add(AppInfoHelper.getCreateTableRequest());
+        requests.add(ActivityDateHelper.getCreateTableRequest());
+        requests.add(ChangeLogsHelper.getCreateTableRequest());
+        requests.add(ChangeLogsRequestHelper.getCreateTableRequest());
+        requests.add(HealthDataCategoryPriorityHelper.getCreateTableRequest());
+        requests.add(PreferenceHelper.getCreateTableRequest());
+        requests.add(AccessLogsHelper.getCreateTableRequest());
+        requests.add(MigrationEntityHelper.getCreateTableRequest());
+        requests.add(PriorityMigrationHelper.getCreateTableRequest());
 
         return requests;
     }
 
     private static void forEachRecordHelper(Consumer<RecordHelper<?>> action) {
-        RecordHelperProvider.getInstance().getRecordHelpers().values().forEach(action);
+        RecordHelperProvider.getRecordHelpers().values().forEach(action);
     }
 
     @SuppressWarnings("unchecked")
     private static <T> T getRecordHelper(int recordTypeIdentifier) {
-        return (T) RecordHelperProvider.getInstance().getRecordHelper(recordTypeIdentifier);
+        return (T) RecordHelperProvider.getRecordHelper(recordTypeIdentifier);
     }
 
     private static void applyPlannedExerciseDatabaseUpgrade(SQLiteDatabase db) {

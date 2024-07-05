@@ -67,9 +67,11 @@ import android.health.connect.aidl.IGetPriorityResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IInsertRecordsResponseCallback;
 import android.health.connect.aidl.IMigrationCallback;
+import android.health.connect.aidl.IReadMedicalResourcesResponseCallback;
 import android.health.connect.aidl.IReadRecordsResponseCallback;
 import android.health.connect.aidl.IRecordTypeInfoResponseCallback;
 import android.health.connect.aidl.InsertRecordsResponseParcel;
+import android.health.connect.aidl.MedicalIdFiltersParcel;
 import android.health.connect.aidl.ReadRecordsResponseParcel;
 import android.health.connect.aidl.RecordIdFiltersParcel;
 import android.health.connect.aidl.RecordTypeInfoResponseParcel;
@@ -81,11 +83,14 @@ import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.changelog.ChangeLogsResponse;
 import android.health.connect.datatypes.AggregationType;
 import android.health.connect.datatypes.DataOrigin;
+import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.datatypes.Record;
 import android.health.connect.exportimport.ExportImportDocumentProvider;
+import android.health.connect.exportimport.IImportStatusCallback;
 import android.health.connect.exportimport.IQueryDocumentProvidersCallback;
 import android.health.connect.exportimport.IScheduledExportStatusCallback;
+import android.health.connect.exportimport.ImportStatus;
 import android.health.connect.exportimport.ScheduledExportSettings;
 import android.health.connect.exportimport.ScheduledExportStatus;
 import android.health.connect.internal.datatypes.RecordInternal;
@@ -96,6 +101,7 @@ import android.health.connect.migration.MigrationEntityParcel;
 import android.health.connect.migration.MigrationException;
 import android.health.connect.restore.StageRemoteDataException;
 import android.health.connect.restore.StageRemoteDataRequest;
+import android.net.Uri;
 import android.os.Binder;
 import android.os.OutcomeReceiver;
 import android.os.ParcelFileDescriptor;
@@ -310,20 +316,20 @@ public class HealthConnectManager {
     @SystemApi public static final int DATA_DOWNLOAD_COMPLETE = 4;
 
     /**
-     * Unknown error during the last data export.
-     *
-     * @hide
-     */
-    @FlaggedApi(FLAG_EXPORT_IMPORT)
-    public static final int DATA_EXPORT_ERROR_UNKNOWN = 0;
-
-    /**
      * No error during the last data export.
      *
      * @hide
      */
     @FlaggedApi(FLAG_EXPORT_IMPORT)
-    public static final int DATA_EXPORT_ERROR_NONE = 1;
+    public static final int DATA_EXPORT_ERROR_NONE = 0;
+
+    /**
+     * Unknown error during the last data export.
+     *
+     * @hide
+     */
+    @FlaggedApi(FLAG_EXPORT_IMPORT)
+    public static final int DATA_EXPORT_ERROR_UNKNOWN = 1;
 
     /**
      * Indicates that the last export failed because we lost access to the export file location.
@@ -1465,6 +1471,20 @@ public class HealthConnectManager {
     }
 
     /**
+     * Allows setting lower rate limits in tests.
+     *
+     * @hide
+     */
+    @TestApi
+    public void setLowerRateLimitsForTesting(boolean enabled) throws NullPointerException {
+        try {
+            mService.setLowerRateLimitsForTesting(enabled);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Updates the download state of the Health Connect data.
      *
      * <p>The data should've been downloaded and the corresponding download states updated before
@@ -1764,7 +1784,7 @@ public class HealthConnectManager {
     }
 
     /**
-     * Queries the document providers available to be used for export/import.
+     * Queries the status of a scheduled export.
      *
      * @throws RuntimeException for internal errors
      * @hide
@@ -1793,6 +1813,59 @@ public class HealthConnectManager {
                             returnError(executor, exception, callback);
                         }
                     });
+        } catch (RemoteException e) {
+            e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Queries the status of a data import.
+     *
+     * @throws RuntimeException for internal errors
+     * @hide
+     */
+    @FlaggedApi(FLAG_EXPORT_IMPORT)
+    @WorkerThread
+    @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
+    public void getImportStatus(
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<ImportStatus, HealthConnectException> callback) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        try {
+            mService.getImportStatus(
+                    mContext.getUser(),
+                    new IImportStatusCallback.Stub() {
+                        @Override
+                        public void onResult(ImportStatus status) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(status));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Queries the status of a data import.
+     *
+     * @throws RuntimeException for internal errors
+     * @hide
+     */
+    @FlaggedApi(FLAG_EXPORT_IMPORT)
+    @WorkerThread
+    @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
+    public void runImport(@NonNull Uri file) {
+        Objects.requireNonNull(file);
+        try {
+            mService.runImport(mContext.getUser(), file);
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -1907,6 +1980,12 @@ public class HealthConnectManager {
         return records;
     }
 
+    private static <RES, ERR extends Throwable> void returnResult(
+            Executor executor, @Nullable RES result, OutcomeReceiver<RES, ERR> callback) {
+        Binder.clearCallingIdentity();
+        executor.execute(() -> callback.onResult(result));
+    }
+
     private void returnError(
             Executor executor,
             HealthConnectExceptionParcel exception,
@@ -2004,15 +2083,41 @@ public class HealthConnectManager {
     }
 
     /**
+     * Inserts or updates a list of {@link MedicalResource}s into the HealthConnect database.
+     *
+     * <p>The uniqueness is calculated comparing the combination of {@link
+     * UpsertMedicalResourceRequest#getDataSourceId() data source id}, FHIR resource type and FHIR
+     * resource id extracted from the provided {@link MedicalResource} data. If there is no match,
+     * then a new {@link MedicalResource} is inserted, otherwise the existing one is updated.
+     *
+     * @hide
+     */
+    public void upsertMedicalResources(
+            @NonNull List<UpsertMedicalResourceRequest> requests,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<List<MedicalResource>, HealthConnectException> callback) {
+        Objects.requireNonNull(requests);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+    /**
      * Reads {@link MedicalResource}s based on a list of {@link MedicalIdFilter}s.
      *
      * <p>Number of resources returned by this API will depend based on below factors:
      *
      * <ul>
-     *   <li>When an app with read permissions allowed for the requested IDs calls the API from
-     *       background then it will be able to read only its own inserted medical resources and
-     *       will not get medical resources inserted by other apps. This may be less than the
+     *   <li>When an app with read permissions allowed for the requested IDs but without the {@link
+     *       android.health.connect.HealthPermissions#READ_HEALTH_DATA_IN_BACKGROUND} calls the API
+     *       from background then it will be able to read only its own inserted medical resources
+     *       and will not get medical resources inserted by other apps. This may be less than the
      *       requested size.
+     *   <li>When an app with read permissions allowed for the requested IDs and with the {@link
+     *       android.health.connect.HealthPermissions#READ_HEALTH_DATA_IN_BACKGROUND} calls the API
+     *       from background then it will be able to read the medical resources it has read
+     *       permissions for. This has the same size the app can read from foreground.
      *   <li>When an app with all read permissions allowed for the requested IDs calls the API from
      *       foreground then it will be able to read all the corresponding medical resources.
      *   <li>When an app with less read permissions allowed to cover all the requested IDs calls the
@@ -2030,6 +2135,7 @@ public class HealthConnectManager {
      * @param callback Callback to receive result of performing this operation.
      * @throws IllegalArgumentException if {@code ids} is empty or its size is more than 5000.
      */
+    // (TODO: b/343455447): Replace MedicalIdFilter to use MedicalResourceId.
     @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
     public void readMedicalResources(
             @NonNull List<MedicalIdFilter> ids,
@@ -2039,8 +2145,171 @@ public class HealthConnectManager {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
 
+        if (ids.isEmpty()) {
+            returnResult(executor, List.of(), callback);
+            return;
+        }
+
         if (ids.size() >= MAXIMUM_PAGE_SIZE) {
             throw new IllegalArgumentException("Maximum allowed pageSize is " + MAXIMUM_PAGE_SIZE);
+        }
+
+        try {
+            mService.readMedicalResources(
+                    mContext.getAttributionSource(),
+                    new MedicalIdFiltersParcel(ids),
+                    new IReadMedicalResourcesResponseCallback.Stub() {
+                        @Override
+                        public void onResult(ReadMedicalResourcesResponse parcel) {
+                            returnResult(executor, parcel.getMedicalResources(), callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Reads {@link MedicalResource}s based on given filters in {@link ReadMedicalResourcesRequest}.
+     *
+     * <p>Number of resources returned by this API will depend based on below factors:
+     *
+     * <ul>
+     *   <li>When an app with read permissions allowed for the requested filters but without the
+     *       {@link android.health.connect.HealthPermissions#READ_HEALTH_DATA_IN_BACKGROUND} calls
+     *       the API from background then it will be able to read only its own inserted medical
+     *       resources and will not get medical resources inserted by other apps. This may be less
+     *       than the size the app can read from foreground.
+     *   <li>When an app with read permissions allowed for the requested filters and with the {@link
+     *       android.health.connect.HealthPermissions#READ_HEALTH_DATA_IN_BACKGROUND} calls the API
+     *       from background then it will be able to read all the corresponding medical resources.
+     *       This has the same size the app can read from foreground.
+     *   <li>When an app with the read permissions allowed for the requested filters calls the API
+     *       from foreground then it will be able to read all the corresponding medical resources.
+     *   <li>App with only write permission but no read permission allowed will be able to read only
+     *       its own inserted medical resources both when in foreground or background.
+     *   <li>An app without both read and write permissions will not be able to read any medical
+     *       resources and the API will throw Security Exception.
+     * </ul>
+     *
+     * @param request The read request.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive result of performing this operation.
+     * @throws IllegalArgumentException if request page size set is less than 1 or more than 5000 in
+     *     {@link ReadMedicalResourcesRequest}.
+     */
+    @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
+    public void readMedicalResources(
+            @NonNull ReadMedicalResourcesRequest request,
+            @NonNull Executor executor,
+            @NonNull
+                    OutcomeReceiver<ReadMedicalResourcesResponse, HealthConnectException>
+                            callback) {
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+    /**
+     * Deletes a list of medical resources by id. Ids that don't exist will be ignored.
+     *
+     * <p>Deletions are performed in a transaction i.e. either all will be deleted or none.
+     *
+     * @param ids The ids to delete.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive result of performing this operation.
+     * @hide
+     */
+    // TODO: b/338035191 - Make this flagged Api and add CTS tests.
+    public void deleteMedicalResources(
+            @NonNull List<MedicalIdFilter> ids,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<Void, HealthConnectException> callback) {
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+    /**
+     * Creates a {@link MedicalDataSource} in HealthConnect based on the {@link
+     * CreateMedicalDataSourceRequest} request values.
+     *
+     * <p>A {@link MedicalDataSource} needs to be created before any {@link MedicalResource}s for
+     * that source can be inserted.
+     *
+     * <p>The following rules apply to {@link MedicalDataSource} creation.
+     *
+     * <ul>
+     *   <li>Only apps that have the android.health.connect.HealthPermissions#WRITE_MEDICAL_DATA are
+     *       allowed to create data sources.
+     *   <li>The {@link CreateMedicalDataSourceRequest.Builder#setFhirBaseUri} must be unique across
+     *       all medical data sources created by an app. The FHIR base uri cannot be updated after
+     *       creating the data source.
+     * </ul>
+     *
+     * @param request Creation request.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive result of performing this operation.
+     */
+    @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
+    public void createMedicalDataSource(
+            @NonNull CreateMedicalDataSourceRequest request,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<MedicalDataSource, HealthConnectException> callback) {
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        throw new UnsupportedOperationException("Not implemented");
+    }
+
+    /**
+     * Returns {@link MedicalDataSource}s for the provided list of {@link MedicalDataSource} ids.
+     *
+     * <p>The returned list of data sources will be in the same order as the {@code ids}.
+     *
+     * <p>Number of data sources returned by this API will depend based on below factors:
+     *
+     * <ul>
+     *   <li>If an empty list of {@code ids} is provided, no data sources will be returned.
+     *   <li>When an app with any read permission for medical data but without the {@link
+     *       android.health.connect.HealthPermissions#READ_HEALTH_DATA_IN_BACKGROUND} calls the API
+     *       from the background then it will be able to read only its own inserted medical data
+     *       sources and will not get medical data sources inserted by other apps. This may be less
+     *       than the requested size.
+     *   <li>When an app with any read permission for medical data and with the {@link
+     *       android.health.connect.HealthPermissions#READ_HEALTH_DATA_IN_BACKGROUND} calls the API
+     *       from the background then it will be able to read all medical data sources.
+     *   <li>When an app with any read permission for medical data calls the API from the foreground
+     *       then it will be able to read all medical data sources.
+     *   <li>App with only write permission but no read permission allowed will be able to read only
+     *       its own inserted medical data sources both when in foreground or background. This may
+     *       be less than the requested size.
+     *   <li>An app without read or write permissions will not be able to read any medical data
+     *       sources and the API will throw Security Exception.
+     * </ul>
+     *
+     * @param ids Identifiers on which to perform read operation.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive result of performing this operation.
+     */
+    @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
+    public void getMedicalDataSources(
+            @NonNull List<String> ids,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<List<MedicalDataSource>, HealthConnectException> callback) {
+        Objects.requireNonNull(ids);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        if (ids.isEmpty()) {
+            returnResult(executor, List.of(), callback);
+            return;
         }
 
         throw new UnsupportedOperationException("Not implemented");

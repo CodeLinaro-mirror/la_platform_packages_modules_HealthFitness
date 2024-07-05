@@ -33,12 +33,15 @@ import static android.healthconnect.cts.utils.DataFactory.NOW;
 import static android.healthconnect.cts.utils.DataFactory.getDataOrigin;
 import static android.healthconnect.cts.utils.PermissionHelper.MANAGE_HEALTH_DATA;
 import static android.healthconnect.test.app.TestAppReceiver.ACTION_AGGREGATE_STEPS_COUNT;
+import static android.healthconnect.test.app.TestAppReceiver.ACTION_INSERT_EXERCISE_RECORD;
+import static android.healthconnect.test.app.TestAppReceiver.ACTION_INSERT_PLANNED_EXERCISE_RECORD;
 import static android.healthconnect.test.app.TestAppReceiver.ACTION_INSERT_STEPS_RECORDS;
 import static android.healthconnect.test.app.TestAppReceiver.ACTION_INSERT_WEIGHT_RECORDS;
 import static android.healthconnect.test.app.TestAppReceiver.ACTION_READ_STEPS_RECORDS_USING_FILTERS;
 import static android.healthconnect.test.app.TestAppReceiver.ACTION_READ_STEPS_RECORDS_USING_RECORD_IDS;
 import static android.healthconnect.test.app.TestAppReceiver.EXTRA_END_TIMES;
 import static android.healthconnect.test.app.TestAppReceiver.EXTRA_PACKAGE_NAMES;
+import static android.healthconnect.test.app.TestAppReceiver.EXTRA_PLANNED_EXERCISE_SESSION_ID;
 import static android.healthconnect.test.app.TestAppReceiver.EXTRA_RECORD_CLIENT_IDS;
 import static android.healthconnect.test.app.TestAppReceiver.EXTRA_RECORD_IDS;
 import static android.healthconnect.test.app.TestAppReceiver.EXTRA_RECORD_VALUES;
@@ -63,6 +66,7 @@ import android.health.connect.AggregateRecordsGroupedByPeriodResponse;
 import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
 import android.health.connect.ApplicationInfoResponse;
+import android.health.connect.CreateMedicalDataSourceRequest;
 import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.FetchDataOriginsPriorityOrderResponse;
 import android.health.connect.HealthConnectDataState;
@@ -71,6 +75,8 @@ import android.health.connect.HealthConnectManager;
 import android.health.connect.HealthPermissionCategory;
 import android.health.connect.InsertRecordsResponse;
 import android.health.connect.MedicalIdFilter;
+import android.health.connect.ReadMedicalResourcesRequest;
+import android.health.connect.ReadMedicalResourcesResponse;
 import android.health.connect.ReadRecordsRequest;
 import android.health.connect.ReadRecordsRequestUsingFilters;
 import android.health.connect.ReadRecordsRequestUsingIds;
@@ -107,6 +113,7 @@ import android.health.connect.datatypes.HeightRecord;
 import android.health.connect.datatypes.HydrationRecord;
 import android.health.connect.datatypes.IntermenstrualBleedingRecord;
 import android.health.connect.datatypes.LeanBodyMassRecord;
+import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.datatypes.MenstruationFlowRecord;
 import android.health.connect.datatypes.MenstruationPeriodRecord;
@@ -563,6 +570,26 @@ public final class TestUtils {
                         // TODO(b/241542162): Avoid reflection once TestApi can be called from CTS
                         service.getClass().getMethod("deleteAllStagedRemoteData").invoke(service),
                 "android.permission.DELETE_STAGED_HEALTH_CONNECT_REMOTE_DATA");
+    }
+
+    /** Set lower rate limits for testing */
+    public static boolean setLowerRateLimitsForTesting(boolean enabled) {
+        HealthConnectManager service = getHealthConnectManager();
+        try {
+            runWithShellPermissionIdentity(
+                    () ->
+                            // TODO(b/241542162): Avoid reflection once TestApi can be called from
+                            // CTS
+                            service.getClass()
+                                    .getMethod("setLowerRateLimitsForTesting", boolean.class)
+                                    .invoke(service, enabled),
+                    "android.permission.DELETE_STAGED_HEALTH_CONNECT_REMOTE_DATA");
+            return true;
+        } catch (RuntimeException e) {
+            // Old versions of the module don't have this API.
+            Log.e(TAG, "Couldn't override quota for testing", e);
+            return false;
+        }
     }
 
     public static int getHealthConnectDataMigrationState() throws InterruptedException {
@@ -1172,17 +1199,79 @@ public final class TestUtils {
                 .get(0);
     }
 
+    /** Inserts {@link StepsRecord} via test app with the specified data. */
+    public static String insertExerciseRecordViaTestApp(
+            Context context, Instant startTime, Instant endTime, String plannedExerciseSessionId) {
+        Bundle bundle = new Bundle();
+        bundle.putLongArray(EXTRA_TIMES, new long[] {startTime.toEpochMilli()});
+        bundle.putLongArray(EXTRA_END_TIMES, new long[] {endTime.toEpochMilli()});
+        bundle.putString(EXTRA_PLANNED_EXERCISE_SESSION_ID, plannedExerciseSessionId);
+        sendCommandToTestAppReceiver(context, ACTION_INSERT_EXERCISE_RECORD, bundle);
+        return android.healthconnect.cts.utils.TestReceiver.getResult()
+                .getStringArrayList(EXTRA_RECORD_IDS)
+                .get(0);
+    }
+
+    /** Inserts {@link StepsRecord} via test app with the specified data. */
+    public static String insertPlannedExerciseSessionRecordViaTestApp(
+            Context context, Instant startTime, Instant endTime) {
+        Bundle bundle = new Bundle();
+        bundle.putLongArray(EXTRA_TIMES, new long[] {startTime.toEpochMilli()});
+        bundle.putLongArray(EXTRA_END_TIMES, new long[] {endTime.toEpochMilli()});
+        sendCommandToTestAppReceiver(context, ACTION_INSERT_PLANNED_EXERCISE_RECORD, bundle);
+        return android.healthconnect.cts.utils.TestReceiver.getResult()
+                .getStringArrayList(EXTRA_RECORD_IDS)
+                .get(0);
+    }
+
     /** Extracts and returns ids of the provided records. */
     public static List<String> getRecordIds(List<? extends Record> records) {
         return records.stream().map(Record::getMetadata).map(Metadata::getId).toList();
     }
 
-    /** Helper function to read medical resources from the DB, using HealthConnectManager. */
+    /**
+     * Helper function to execute a request to create a medical data source and return the inserted
+     * {@link MedicalDataSource} using {@link HealthConnectManager}.
+     */
+    public static MedicalDataSource createMedicalDataSource(CreateMedicalDataSourceRequest request)
+            throws InterruptedException {
+        HealthConnectReceiver<MedicalDataSource> receiver = new HealthConnectReceiver<>();
+        getHealthConnectManager()
+                .createMedicalDataSource(request, Executors.newSingleThreadExecutor(), receiver);
+        return receiver.getResponse();
+    }
+
+    /** Helper function to read medical data sources from the DB, using HealthConnectManager. */
+    public static List<MedicalDataSource> getMedicalDataSourcesByIds(List<String> ids)
+            throws InterruptedException {
+        HealthConnectReceiver<List<MedicalDataSource>> receiver = new HealthConnectReceiver<>();
+        getHealthConnectManager()
+                .getMedicalDataSources(ids, Executors.newSingleThreadExecutor(), receiver);
+        return receiver.getResponse();
+    }
+
+    /**
+     * Helper function to read medical resources from the DB by a list of {@link MedicalIdFilter},
+     * using HealthConnectManager.
+     */
     public static List<MedicalResource> readMedicalResourcesByIds(List<MedicalIdFilter> ids)
             throws InterruptedException {
         HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
         getHealthConnectManager()
                 .readMedicalResources(ids, Executors.newSingleThreadExecutor(), receiver);
+        return receiver.getResponse();
+    }
+
+    /**
+     * Helper function to read medical resources from the DB by a {@link
+     * ReadMedicalResourcesResponse}, using HealthConnectManager.
+     */
+    public static ReadMedicalResourcesResponse readMedicalResourcesByRequest(
+            ReadMedicalResourcesRequest request) throws InterruptedException {
+        HealthConnectReceiver<ReadMedicalResourcesResponse> receiver =
+                new HealthConnectReceiver<>();
+        getHealthConnectManager()
+                .readMedicalResources(request, Executors.newSingleThreadExecutor(), receiver);
         return receiver.getResponse();
     }
 

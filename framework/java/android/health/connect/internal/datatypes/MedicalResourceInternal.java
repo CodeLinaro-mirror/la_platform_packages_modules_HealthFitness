@@ -16,13 +16,17 @@
 
 package android.health.connect.internal.datatypes;
 
+
 import static java.util.Objects.hash;
 import static java.util.Objects.requireNonNull;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.datatypes.MedicalResource.MedicalResourceType;
-import android.os.Parcel;
+
+import java.util.Objects;
+import java.util.UUID;
 
 /**
  * Internal representation of {@link MedicalResource}.
@@ -30,22 +34,24 @@ import android.os.Parcel;
  * @hide
  */
 public final class MedicalResourceInternal {
-    @NonNull private String mId = "";
+    @Nullable private UUID mUuid;
     @MedicalResourceType private int mType;
     @NonNull private String mDataSourceId = "";
     @NonNull private String mData = "";
+    @NonNull private String mFhirResourceType = "";
+    @NonNull private String mFhirResourceId = "";
 
     /** Returns the unique identifier of this data. */
-    @NonNull
-    public String getId() {
-        return mId;
+    @Nullable
+    public UUID getUuid() {
+        return mUuid;
     }
 
     /** Returns this object with the identifier. */
     @NonNull
-    public MedicalResourceInternal setId(@NonNull String id) {
-        requireNonNull(id);
-        mId = id;
+    public MedicalResourceInternal setUuid(@Nullable UUID uuid) {
+        requireNonNull(uuid);
+        mUuid = uuid;
         return this;
     }
 
@@ -90,11 +96,43 @@ public final class MedicalResourceInternal {
         return this;
     }
 
+    /** Returns the FHIR resource type extracted from the FHIR JSON. */
+    @NonNull
+    public String getFhirResourceType() {
+        return mFhirResourceType;
+    }
+
+    /** Returns this object with the FHIR resource type. */
+    @NonNull
+    public MedicalResourceInternal setFhirResourceType(@NonNull String fhirResourceType) {
+        requireNonNull(fhirResourceType);
+        mFhirResourceType = fhirResourceType;
+        return this;
+    }
+
+    /** Returns the FHIR resource id extracted from the FHIR JSON. */
+    @NonNull
+    public String getFhirResourceId() {
+        return mFhirResourceId;
+    }
+
+    /** Returns this object with the FHIR resource id. */
+    @NonNull
+    public MedicalResourceInternal setFhirResourceId(@NonNull String fhirResourceId) {
+        requireNonNull(fhirResourceId);
+        mFhirResourceId = fhirResourceId;
+        return this;
+    }
+
     /** Converts this object to an external representation. */
     @NonNull
     @SuppressWarnings("FlaggedApi") // this class is internal only
     public MedicalResource toExternalResource() {
-        return new MedicalResource.Builder(getId(), getType(), getDataSourceId(), getData())
+        return new MedicalResource.Builder(
+                        requireNonNull(getUuid()).toString(),
+                        getType(),
+                        getDataSourceId(),
+                        getData())
                 .build();
     }
 
@@ -104,44 +142,17 @@ public final class MedicalResourceInternal {
     public static MedicalResourceInternal fromExternalResource(@NonNull MedicalResource external) {
         requireNonNull(external);
         return new MedicalResourceInternal()
-                .setId(external.getId())
+                .setUuid(UUID.fromString(external.getId()))
                 .setType(external.getType())
                 .setDataSourceId(external.getDataSourceId())
                 .setData(external.getData());
-    }
-
-    /**
-     * Populates {@code parcel} with the self information, required to reconstructor this object
-     * during IPC.
-     */
-    @NonNull
-    public void writeToParcel(@NonNull Parcel parcel) {
-        requireNonNull(parcel);
-        parcel.writeString(getId());
-        parcel.writeInt(getType());
-        parcel.writeString(getDataSourceId());
-        parcel.writeString(getData());
-    }
-
-    /**
-     * Populates this object with the data present in {@code parcel}. Reads should be in the same
-     * order as write.
-     */
-    @NonNull
-    public static MedicalResourceInternal readFromParcel(@NonNull Parcel parcel) {
-        requireNonNull(parcel);
-        return new MedicalResourceInternal()
-                .setId(parcel.readString())
-                .setType(parcel.readInt())
-                .setDataSourceId(parcel.readString())
-                .setData(parcel.readString());
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof MedicalResourceInternal that)) return false;
-        return getId().equals(that.getId())
+        return Objects.equals(getUuid(), that.getUuid())
                 && getType() == that.getType()
                 && getDataSourceId().equals(that.getDataSourceId())
                 && getData().equals(that.getData());
@@ -149,6 +160,6 @@ public final class MedicalResourceInternal {
 
     @Override
     public int hashCode() {
-        return hash(getId(), getType(), getDataSourceId(), getData());
+        return hash(getUuid(), getType(), getDataSourceId(), getData());
     }
 }

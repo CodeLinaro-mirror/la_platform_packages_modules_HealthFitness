@@ -53,6 +53,7 @@ import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.RecordMapper;
 import android.util.ArrayMap;
 import android.util.Pair;
+import android.util.Slog;
 
 import androidx.annotation.Nullable;
 
@@ -105,13 +106,15 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
     }
 
     public DeleteTableRequest getDeleteRequestForAutoDelete(int recordAutoDeletePeriodInDays) {
-        return new DeleteTableRequest(getMainTableName())
+        return new DeleteTableRequest(getMainTableName(), getRecordIdentifier())
                 .setTimeFilter(
                         getStartTimeColumnName(),
                         Instant.EPOCH.toEpochMilli(),
                         Instant.now()
                                 .minus(recordAutoDeletePeriodInDays, ChronoUnit.DAYS)
-                                .toEpochMilli());
+                                .toEpochMilli())
+                .setPackageFilter(APP_INFO_ID_COLUMN_NAME, List.of())
+                .setRequiresUuId(UUID_COLUMN_NAME);
     }
 
     /** Database migration. Introduces automatic local time generation. */
@@ -567,6 +570,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                 | IllegalAccessException
                 | NoSuchMethodException
                 | InvocationTargetException exception) {
+            Slog.e("HealthConnectRecordHelper", "Failed to read", exception);
             throw new IllegalArgumentException(exception);
         }
     }
@@ -637,7 +641,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
 
     /** Returns the table name to be created corresponding to this helper */
     @NonNull
-    abstract String getMainTableName();
+    public abstract String getMainTableName();
 
     /** Returns the information required to perform aggregate operation. */
     @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
@@ -881,6 +885,35 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
      * Returns any SQL commands that should be executed after the provided record has been upserted.
      */
     List<String> getPostUpsertCommands(RecordInternal<?> record) {
+        return Collections.emptyList();
+    }
+
+    /**
+     * When a record is deleted, this will be called. The read requests must return a cursor with
+     * {@link #UUID_COLUMN_NAME} and {@link #APP_INFO_ID_COLUMN_NAME} values. This information will
+     * be used to generate modification changelogs for each UUID.
+     *
+     * <p>A concrete example of when this is used is for training plans. The deletion of a training
+     * plan will nullify the 'plannedExerciseSessionId' field of any exercise sessions that
+     * referenced it. When a training plan is deleted, a read request is made on the exercise
+     * session table to find any exercise sessions that referenced it.
+     */
+    public List<ReadTableRequest> getReadRequestsForRecordsModifiedByDeletion(
+            UUID deletedRecordUuid) {
+        return Collections.emptyList();
+    }
+
+    /**
+     * When a record is upserted, this will be called. The read requests must return a cursor with a
+     * {@link #UUID_COLUMN_NAME} and {@link #APP_INFO_ID_COLUMN_NAME} values. This information will
+     * be used to generate modification changelogs for each UUID.
+     *
+     * <p>A concrete example of when this is used is for training plans. The upsertion of an
+     * exercise session may modify the 'completedSessionId' field of any planned sessions that
+     * referenced it.
+     */
+    public List<ReadTableRequest> getReadRequestsForRecordsModifiedByUpsertion(
+            UUID upsertedRecordId, UpsertTableRequest upsertTableRequest) {
         return Collections.emptyList();
     }
 
