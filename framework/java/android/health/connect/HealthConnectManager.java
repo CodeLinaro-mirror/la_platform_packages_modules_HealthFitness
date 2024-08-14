@@ -601,7 +601,6 @@ public class HealthConnectManager {
      * @param callback Callback to receive result of performing this operation.
      * @see AggregateRecordsResponse#get
      */
-    @NonNull
     @SuppressWarnings("unchecked")
     public <T> void aggregate(
             @NonNull AggregateRecordsRequest<T> request,
@@ -1325,7 +1324,6 @@ public class HealthConnectManager {
      * @param callback Callback to receive result of performing this operation.
      * @hide
      */
-    @NonNull
     @SystemApi
     @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
     public void getContributorApplicationsInfo(
@@ -1540,7 +1538,6 @@ public class HealthConnectManager {
      */
     @UserHandleAware
     @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
-    @NonNull
     public void getHealthConnectMigrationUiState(
             @NonNull Executor executor,
             @NonNull
@@ -1589,7 +1586,6 @@ public class HealthConnectManager {
                 MANAGE_HEALTH_DATA_PERMISSION,
                 Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA
             })
-    @NonNull
     public void getHealthConnectDataState(
             @NonNull Executor executor,
             @NonNull OutcomeReceiver<HealthConnectDataState, HealthConnectException> callback) {
@@ -1625,7 +1621,6 @@ public class HealthConnectManager {
      * @throws java.lang.IllegalArgumentException If the record types list is empty.
      * @hide
      */
-    @NonNull
     @SystemApi
     @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
     public void queryActivityDates(
@@ -1973,7 +1968,7 @@ public class HealthConnectManager {
         int i = 0;
         List<Record> records = new ArrayList<>();
 
-        for (RecordInternal recordInternal : recordInternals) {
+        for (RecordInternal<?> recordInternal : recordInternals) {
             recordInternal.setUuid(uuids.get(i++));
             records.add(recordInternal.toExternalRecord());
         }
@@ -2093,6 +2088,11 @@ public class HealthConnectManager {
      * UpsertMedicalResourceRequest#getDataSourceId() data source id}, FHIR resource type and FHIR
      * resource id extracted from the provided {@link MedicalResource} data. If there is no match,
      * then a new {@link MedicalResource} is inserted, otherwise the existing one is updated.
+     *
+     * <p>If an invalid {@link UpsertMedicalResourceRequest#getDataSourceId() data source id} is
+     * provided, this will throw an {@link IllegalArgumentException} with the first data source id
+     * that is invalid. In this case, none of the given {@link UpsertMedicalResourceRequest}s will
+     * be upserted into the HealthConnect database.
      */
     @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
     public void upsertMedicalResources(
@@ -2182,7 +2182,7 @@ public class HealthConnectManager {
         }
 
         try {
-            mService.readMedicalResources(
+            mService.readMedicalResourcesByIds(
                     mContext.getAttributionSource(),
                     ids,
                     new IReadMedicalResourcesResponseCallback.Stub() {
@@ -2241,7 +2241,61 @@ public class HealthConnectManager {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
 
-        throw new UnsupportedOperationException("Not implemented");
+        try {
+            mService.readMedicalResourcesByRequest(
+                    mContext.getAttributionSource(),
+                    request,
+                    new IReadMedicalResourcesResponseCallback.Stub() {
+                        @Override
+                        public void onResult(ReadMedicalResourcesResponse response) {
+                            returnResult(executor, response, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Deletes {@link MedicalResource}s based on given filters in {@link
+     * DeleteMedicalResourcesRequest}. *
+     *
+     * @param request The read request.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive result of performing this operation.
+     */
+    @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
+    public void deleteMedicalResources(
+            @NonNull DeleteMedicalResourcesRequest request,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<Void, HealthConnectException> callback) {
+        Objects.requireNonNull(request);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        try {
+            mService.deleteMedicalResourcesByRequest(
+                    mContext.getAttributionSource(),
+                    request,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -2252,14 +2306,39 @@ public class HealthConnectManager {
      * @param ids The ids to delete.
      * @param executor Executor on which to invoke the callback.
      * @param callback Callback to receive result of performing this operation.
-     * @hide
      */
-    // TODO: b/338035191 - Make this flagged Api and add CTS tests.
+    @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
     public void deleteMedicalResources(
-            @NonNull List<MedicalIdFilter> ids,
+            @NonNull List<MedicalResourceId> ids,
             @NonNull Executor executor,
             @NonNull OutcomeReceiver<Void, HealthConnectException> callback) {
-        throw new UnsupportedOperationException("Not implemented");
+        Objects.requireNonNull(ids);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        if (ids.isEmpty()) {
+            returnResult(executor, null, callback);
+            return;
+        }
+
+        try {
+            mService.deleteMedicalResourcesByIds(
+                    mContext.getAttributionSource(),
+                    ids,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 
     /**
@@ -2357,5 +2436,45 @@ public class HealthConnectManager {
         }
 
         throw new UnsupportedOperationException("Not implemented");
+    }
+
+    /**
+     * Deletes a {@link MedicalDataSource} and all data contained within it.
+     *
+     * <p>If the datasource does not exist, {@code callback.onError()} is passed an exception with
+     * code {@link HealthConnectException#ERROR_INVALID_ARGUMENT}.
+     *
+     * @param id The id of the data source to delete.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive result of performing this operation.
+     */
+    @FlaggedApi(FLAG_PERSONAL_HEALTH_RECORD)
+    public void deleteMedicalDataSourceWithData(
+            @NonNull String id,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<Void, HealthConnectException> callback) {
+
+        Objects.requireNonNull(id);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+
+        try {
+            mService.deleteMedicalDataSourceWithData(
+                    mContext.getAttributionSource(),
+                    id,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
     }
 }

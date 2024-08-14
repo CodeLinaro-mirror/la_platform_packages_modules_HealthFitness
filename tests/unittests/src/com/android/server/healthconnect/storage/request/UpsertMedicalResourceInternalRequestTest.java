@@ -14,22 +14,23 @@
  * limitations under the License.
  */
 
-package android.healthconnect.internal.datatypes;
+package com.android.server.healthconnect.storage.request;
 
+import static android.health.connect.datatypes.FhirVersion.parseFhirVersion;
 import static android.healthconnect.cts.utils.PhrDataFactory.DATA_SOURCE_ID;
-import static android.healthconnect.cts.utils.PhrDataFactory.DATA_SOURCE_LONG_ID;
 import static android.healthconnect.cts.utils.PhrDataFactory.FHIR_DATA_IMMUNIZATION;
+import static android.healthconnect.cts.utils.PhrDataFactory.FHIR_VERSION_R4;
 import static android.healthconnect.cts.utils.PhrDataFactory.getFhirResourceId;
-import static android.healthconnect.cts.utils.PhrDataFactory.getFhirResourceType;
+import static android.healthconnect.cts.utils.PhrDataFactory.getFhirResourceTypeString;
 
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD;
+import static com.android.server.healthconnect.phr.FhirJsonExtractor.getFhirResourceTypeInt;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 
 import android.health.connect.UpsertMedicalResourceRequest;
-import android.health.connect.internal.datatypes.MedicalResourceInternal;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -38,7 +39,7 @@ import org.json.JSONException;
 import org.junit.Rule;
 import org.junit.Test;
 
-public class MedicalResourceInternalTest {
+public class UpsertMedicalResourceInternalRequestTest {
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Test
@@ -46,12 +47,14 @@ public class MedicalResourceInternalTest {
     public void testMedicalResourceInternal_convertFromUpsertRequest_flagOff() {
         UpsertMedicalResourceRequest request =
                 new UpsertMedicalResourceRequest.Builder(
-                                DATA_SOURCE_LONG_ID, FHIR_DATA_IMMUNIZATION)
+                                DATA_SOURCE_ID,
+                                parseFhirVersion(FHIR_VERSION_R4),
+                                FHIR_DATA_IMMUNIZATION)
                         .build();
 
         assertThrows(
                 UnsupportedOperationException.class,
-                () -> MedicalResourceInternal.fromUpsertRequest(request));
+                () -> UpsertMedicalResourceInternalRequest.fromUpsertRequest(request));
     }
 
     @Test
@@ -60,19 +63,24 @@ public class MedicalResourceInternalTest {
             throws JSONException {
         UpsertMedicalResourceRequest request =
                 new UpsertMedicalResourceRequest.Builder(
-                                DATA_SOURCE_LONG_ID, FHIR_DATA_IMMUNIZATION)
+                                DATA_SOURCE_ID,
+                                parseFhirVersion(FHIR_VERSION_R4),
+                                FHIR_DATA_IMMUNIZATION)
                         .build();
-        MedicalResourceInternal expected =
-                new MedicalResourceInternal()
+        UpsertMedicalResourceInternalRequest expected =
+                new UpsertMedicalResourceInternalRequest()
                         .setDataSourceId(DATA_SOURCE_ID)
-                        .setFhirResourceType(getFhirResourceType(FHIR_DATA_IMMUNIZATION))
+                        .setFhirResourceType(
+                                getFhirResourceTypeInt(
+                                        getFhirResourceTypeString(FHIR_DATA_IMMUNIZATION)))
                         .setFhirResourceId(getFhirResourceId(FHIR_DATA_IMMUNIZATION))
+                        .setFhirVersion(parseFhirVersion(FHIR_VERSION_R4))
                         .setData(FHIR_DATA_IMMUNIZATION);
 
-        MedicalResourceInternal medicalResourceInternal =
-                MedicalResourceInternal.fromUpsertRequest(request);
+        UpsertMedicalResourceInternalRequest upsertMedicalResourceInternalRequest =
+                UpsertMedicalResourceInternalRequest.fromUpsertRequest(request);
 
-        assertThat(medicalResourceInternal).isEqualTo(expected);
+        assertThat(upsertMedicalResourceInternalRequest).isEqualTo(expected);
     }
 
     @Test
@@ -80,9 +88,13 @@ public class MedicalResourceInternalTest {
     public void testMedicalResourceInternal_convertFromUpsertRequest_invalidJson() {
         UpsertMedicalResourceRequest request =
                 new UpsertMedicalResourceRequest.Builder(
-                                DATA_SOURCE_LONG_ID, "{\"resourceType\" : \"Immunization}")
+                                DATA_SOURCE_ID,
+                                parseFhirVersion(FHIR_VERSION_R4),
+                                "{\"resourceType\" : \"Immunization}")
                         .build();
 
-        assertThrows(JSONException.class, () -> MedicalResourceInternal.fromUpsertRequest(request));
+        assertThrows(
+                JSONException.class,
+                () -> UpsertMedicalResourceInternalRequest.fromUpsertRequest(request));
     }
 }

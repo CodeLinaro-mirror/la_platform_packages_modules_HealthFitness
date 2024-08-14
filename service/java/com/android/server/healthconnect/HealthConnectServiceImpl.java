@@ -21,6 +21,7 @@ import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.health.connect.Constants.DEFAULT_LONG;
 import static android.health.connect.Constants.READ;
 import static android.health.connect.HealthConnectException.ERROR_INTERNAL;
+import static android.health.connect.HealthConnectException.ERROR_INVALID_ARGUMENT;
 import static android.health.connect.HealthConnectException.ERROR_SECURITY;
 import static android.health.connect.HealthConnectException.ERROR_UNSUPPORTED_OPERATION;
 import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
@@ -47,6 +48,7 @@ import android.content.pm.ResolveInfo;
 import android.database.sqlite.SQLiteException;
 import android.health.connect.Constants;
 import android.health.connect.CreateMedicalDataSourceRequest;
+import android.health.connect.DeleteMedicalResourcesRequest;
 import android.health.connect.FetchDataOriginsPriorityOrderResponse;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
@@ -56,6 +58,7 @@ import android.health.connect.HealthDataCategory;
 import android.health.connect.HealthPermissions;
 import android.health.connect.MedicalResourceId;
 import android.health.connect.PageTokenWrapper;
+import android.health.connect.ReadMedicalResourcesRequest;
 import android.health.connect.ReadMedicalResourcesResponse;
 import android.health.connect.RecordTypeInfoResponse;
 import android.health.connect.UpsertMedicalResourceRequest;
@@ -111,7 +114,6 @@ import android.health.connect.exportimport.IScheduledExportStatusCallback;
 import android.health.connect.exportimport.ImportStatus;
 import android.health.connect.exportimport.ScheduledExportSettings;
 import android.health.connect.exportimport.ScheduledExportStatus;
-import android.health.connect.internal.datatypes.MedicalResourceInternal;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.AggregationTypeIdMapper;
 import android.health.connect.internal.datatypes.utils.RecordMapper;
@@ -136,6 +138,7 @@ import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
 
+import com.android.healthfitness.flags.Flags;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.appop.AppOpsManagerLocal;
@@ -152,6 +155,7 @@ import com.android.server.healthconnect.migration.PriorityMigrationHelper;
 import com.android.server.healthconnect.permission.DataPermissionEnforcer;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
+import com.android.server.healthconnect.permission.MedicalDataPermissionEnforcer;
 import com.android.server.healthconnect.storage.AutoDeleteService;
 import com.android.server.healthconnect.storage.ExportImportSettingsStorage;
 import com.android.server.healthconnect.storage.TransactionManager;
@@ -169,6 +173,7 @@ import com.android.server.healthconnect.storage.datatypehelpers.RecordHelper;
 import com.android.server.healthconnect.storage.request.AggregateTransactionRequest;
 import com.android.server.healthconnect.storage.request.DeleteTransactionRequest;
 import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
+import com.android.server.healthconnect.storage.request.UpsertMedicalResourceInternalRequest;
 import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
 import com.android.server.healthconnect.storage.utils.RecordHelperProvider;
 
@@ -204,6 +209,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private static final String HEALTH_CONNECT_BACKUP_INTER_AGENT_PERMISSION =
             "android.permission.HEALTH_CONNECT_BACKUP_INTER_AGENT";
 
+    @Nullable private final ImportManager mImportManager;
+
     private final TransactionManager mTransactionManager;
     private final HealthConnectDeviceConfigManager mDeviceConfigManager;
     private final HealthConnectPermissionHelper mPermissionHelper;
@@ -216,9 +223,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     private final DataPermissionEnforcer mDataPermissionEnforcer;
 
+    private final MedicalDataPermissionEnforcer mMedicalDataPermissionEnforcer;
+
     private final AppOpsManagerLocal mAppOpsManagerLocal;
     private final MigrationUiStateManager mMigrationUiStateManager;
-    private final ImportManager mImportManager;
 
     private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
     private final AppInfoHelper mAppInfoHelper;
@@ -226,7 +234,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private final RecordMapper mRecordMapper;
     private final AggregationTypeIdMapper mAggregationTypeIdMapper;
     private final DeviceInfoHelper mDeviceInfoHelper;
-    private final MedicalResourceHelper mMedicalResourceHelper;
+    private MedicalResourceHelper mMedicalResourceHelper;
+    private MedicalDataSourceHelper mMedicalDataSourceHelper;
 
     private volatile UserHandle mCurrentForegroundUser;
 
@@ -238,7 +247,34 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             FirstGrantTimeManager firstGrantTimeManager,
             MigrationStateManager migrationStateManager,
             MigrationUiStateManager migrationUiStateManager,
+            MedicalResourceHelper medicalResourceHelper,
+            MedicalDataSourceHelper medicalDataSourceHelper,
             Context context) {
+        this(
+                transactionManager,
+                deviceConfigManager,
+                permissionHelper,
+                migrationCleaner,
+                firstGrantTimeManager,
+                migrationStateManager,
+                migrationUiStateManager,
+                context,
+                medicalResourceHelper,
+                medicalDataSourceHelper);
+    }
+
+    @VisibleForTesting
+    HealthConnectServiceImpl(
+            TransactionManager transactionManager,
+            HealthConnectDeviceConfigManager deviceConfigManager,
+            HealthConnectPermissionHelper permissionHelper,
+            MigrationCleaner migrationCleaner,
+            FirstGrantTimeManager firstGrantTimeManager,
+            MigrationStateManager migrationStateManager,
+            MigrationUiStateManager migrationUiStateManager,
+            Context context,
+            MedicalResourceHelper medicalResourceHelper,
+            MedicalDataSourceHelper medicalDataSourceHelper) {
         mTransactionManager = transactionManager;
         mDeviceConfigManager = deviceConfigManager;
         mPermissionHelper = permissionHelper;
@@ -249,11 +285,12 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mMigrationStateManager = migrationStateManager;
         mDataPermissionEnforcer =
                 new DataPermissionEnforcer(mPermissionManager, mContext, deviceConfigManager);
+        mMedicalDataPermissionEnforcer = new MedicalDataPermissionEnforcer(mPermissionManager);
         mAppOpsManagerLocal = LocalManagerRegistry.getManager(AppOpsManagerLocal.class);
         mBackupRestore =
                 new BackupRestore(mFirstGrantTimeManager, mMigrationStateManager, mContext);
         mMigrationUiStateManager = migrationUiStateManager;
-        mImportManager = new ImportManager(mContext);
+        mImportManager = Flags.exportImport() ? new ImportManager(mContext) : null;
         migrationCleaner.attachTo(migrationStateManager);
         mMigrationUiStateManager.attachTo(migrationStateManager);
         mHealthDataCategoryPriorityHelper = HealthDataCategoryPriorityHelper.getInstance();
@@ -262,7 +299,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mRecordMapper = RecordMapper.getInstance();
         mAggregationTypeIdMapper = AggregationTypeIdMapper.getInstance();
         mDeviceInfoHelper = DeviceInfoHelper.getInstance();
-        mMedicalResourceHelper = new MedicalResourceHelper(mTransactionManager);
+        mMedicalResourceHelper = medicalResourceHelper;
+        mMedicalDataSourceHelper = medicalDataSourceHelper;
     }
 
     public void onUserSwitching(UserHandle currentForegroundUser) {
@@ -1629,8 +1667,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     /**
-     * Changes migration state to {@link MIGRATION_STATE_IN_PROGRESS} if the current state allows
-     * migration to be started.
+     * Changes migration state to {@link HealthConnectDataState#MIGRATION_STATE_IN_PROGRESS} if the
+     * current state allows migration to be started.
      *
      * @param packageName calling package name
      * @param callback Callback to receive a result or an error encountered while performing this
@@ -1675,8 +1713,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     /**
-     * Changes migration state to {@link MIGRATION_STATE_COMPLETE} if migration is not already
-     * complete.
+     * Changes migration state to {@link HealthConnectDataState#MIGRATION_STATE_COMPLETE} if
+     * migration is not already complete.
      *
      * @param packageName calling package name
      * @param callback Callback to receive a result or an error encountered while performing this
@@ -1711,8 +1749,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     /**
-     * Write data to module storage. The migration state must be {@link MIGRATION_STATE_IN_PROGRESS}
-     * to be able to write data.
+     * Write data to module storage. The migration state must be {@link
+     * HealthConnectDataState#MIGRATION_STATE_IN_PROGRESS} to be able to write data.
      *
      * @param packageName calling package name
      * @param parcel Migration entity containing the data being migrated.
@@ -2108,8 +2146,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     try {
                         enforceIsForegroundUser(userHandle);
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                        final Context userContext = mContext.createContextAsUser(userHandle, 0);
                         ScheduledExportStatus status =
-                                ExportImportSettingsStorage.getScheduledExportStatus();
+                                ExportImportSettingsStorage.getScheduledExportStatus(userContext);
                         callback.onResult(status);
                     } catch (HealthConnectException healthConnectException) {
                         Slog.e(TAG, "HealthConnectException: ", healthConnectException);
@@ -2173,10 +2212,13 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     @Override
     public void runImport(@NonNull UserHandle user, @NonNull Uri file) {
+        if (mImportManager == null) return;
+        checkParamsNonNull(file);
+
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        HealthConnectThreadScheduler.scheduleInternalTask(
+        HealthConnectThreadScheduler.scheduleControllerTask(
                 () -> {
                     try {
                         enforceIsForegroundUser(userHandle);
@@ -2276,7 +2318,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 logger,
                                 request.getDataSize());
 
-                        // TODO(b/344902130) - Enforce WRITE_MEDICAL_RESOURCE permissions.
+                        mMedicalDataPermissionEnforcer.enforceWriteMedicalDataPermission(
+                                attributionSource);
 
                         // TODO(b/344560623) - Add character limits to CreateMedicalDataSource
                         // displayName and fhirBaseUri values and enforce limit of 20 sources per
@@ -2284,10 +2327,89 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                         // TODO(b/344560623) - Enforce uniqueness constraint on fhir base uri.
                         MedicalDataSource dataSource =
-                                MedicalDataSourceHelper.createMedicalDataSource(
+                                mMedicalDataSourceHelper.createMedicalDataSource(
                                         request, packageName);
 
                         tryAndReturnResult(callback, dataSource, logger);
+                    } catch (SQLiteException sqLiteException) {
+                        logger.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
+                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
+                        tryAndThrowException(
+                                callback, sqLiteException, HealthConnectException.ERROR_IO);
+                    } catch (SecurityException securityException) {
+                        logger.setHealthDataServiceApiStatusError(ERROR_SECURITY);
+                        Slog.e(TAG, "SecurityException: ", securityException);
+                        tryAndThrowException(callback, securityException, ERROR_SECURITY);
+                    } catch (HealthConnectException healthConnectException) {
+                        logger.setHealthDataServiceApiStatusError(
+                                healthConnectException.getErrorCode());
+                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
+                        tryAndThrowException(
+                                callback,
+                                healthConnectException,
+                                healthConnectException.getErrorCode());
+                    } catch (Exception e) {
+                        logger.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
+                        Slog.e(TAG, "Exception: ", e);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
+                    } finally {
+                        logger.build().log();
+                    }
+                },
+                uid,
+                holdsDataManagementPermission);
+    }
+
+    /** Service implementation of {@link HealthConnectManager#createMedicalDataSource} */
+    @Override
+    public void deleteMedicalDataSourceWithData(
+            @NonNull AttributionSource attributionSource,
+            @NonNull String id,
+            @NonNull IEmptyResponseCallback callback) {
+        // TODO: b/350010046 - add permission check, rate-limiting and package name check
+        if (!personalHealthRecord()) {
+            HealthConnectException unsupportedException =
+                    new HealthConnectException(
+                            ERROR_UNSUPPORTED_OPERATION,
+                            "Deleting MedicalDataSource is not supported.");
+            Slog.e(TAG, "HealthConnectException: ", unsupportedException);
+            tryAndThrowException(
+                    callback, unsupportedException, unsupportedException.getErrorCode());
+            return;
+        }
+
+        checkParamsNonNull(attributionSource, id, callback);
+
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
+        final String callingPackageName =
+                Objects.requireNonNull(attributionSource.getPackageName());
+        final HealthConnectServiceLogger.Builder logger =
+                new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, DELETE_DATA)
+                        .setPackageName(callingPackageName);
+
+        HealthConnectThreadScheduler.schedule(
+                mContext,
+                () -> {
+                    try {
+                        if (id.trim().isEmpty()) {
+                            tryAndThrowException(
+                                    callback,
+                                    new IllegalArgumentException("Empty datasource id"),
+                                    ERROR_INVALID_ARGUMENT);
+                            return;
+                        }
+                        // First try to see if the id exists, and if not give an exception
+                        try {
+                            // This also deletes the contained data, because they are referenced
+                            // by foreign key, and so are handled by ON DELETE CASCADE in the db.
+                            mMedicalDataSourceHelper.deleteMedicalDataSource(id);
+                        } catch (IllegalArgumentException e) {
+                            // The datasource did not exist
+                            tryAndThrowException(callback, e, ERROR_INVALID_ARGUMENT);
+                        }
+                        tryAndReturnResult(callback, logger);
                     } catch (SQLiteException sqLiteException) {
                         logger.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
                         Slog.e(TAG, "SQLiteException: ", sqLiteException);
@@ -2371,13 +2493,18 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 isInForeground,
                                 logger,
                                 requestsTotalSize);
-                        // TODO(b/344902130) - Enforce write permissions.
-                        List<MedicalResourceInternal> medicalResourcesToUpsert = new ArrayList<>();
+
+                        mMedicalDataPermissionEnforcer.enforceWriteMedicalDataPermission(
+                                attributionSource);
+
+                        List<UpsertMedicalResourceInternalRequest> medicalResourcesToUpsert =
+                                new ArrayList<>();
                         for (UpsertMedicalResourceRequest upsertMedicalResourceRequest : requests) {
-                            MedicalResourceInternal medicalResourceInternal =
-                                    MedicalResourceInternal.fromUpsertRequest(
-                                            upsertMedicalResourceRequest);
-                            medicalResourcesToUpsert.add(medicalResourceInternal);
+                            UpsertMedicalResourceInternalRequest
+                                    upsertMedicalResourceInternalRequest =
+                                            UpsertMedicalResourceInternalRequest.fromUpsertRequest(
+                                                    upsertMedicalResourceRequest);
+                            medicalResourcesToUpsert.add(upsertMedicalResourceInternalRequest);
                         }
                         List<MedicalResource> medicalResources =
                                 mMedicalResourceHelper.upsertMedicalResources(
@@ -2424,7 +2551,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     @Override
-    public void readMedicalResources(
+    public void readMedicalResourcesByIds(
             @NonNull AttributionSource attributionSource,
             @NonNull List<MedicalResourceId> medicalResourceIds,
             @NonNull IReadMedicalResourcesResponseCallback callback) {
@@ -2469,8 +2596,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             tryAcquireApiCallQuota(
                                     uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
 
-                            // TODO(b/340204629): Perform basic permission check. And set
-                            // enforceSelfRead.
+                            // Enforce caller has permission granted to at least one PHR permission
+                            // before reading from DB.
+                            // TODO(b/340204629): Pass granted permissions list to db.
+                            if (mMedicalDataPermissionEnforcer
+                                    .getGrantedMedicalPermissionsForPreflight(attributionSource)
+                                    .isEmpty()) {
+                                throw new SecurityException(
+                                        "Caller doesn't have permission to read or write medical"
+                                                + " data");
+                            }
+
                             if (!isInForeground) {
                                 // If Background Read feature is disabled or
                                 // READ_HEALTH_DATA_IN_BACKGROUND permission is not granted, then
@@ -2488,7 +2624,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             }
                         }
 
-                        // TODO(b/340204629): Pass extra fields to DB to perform permission check.
+                        // TODO(b/353258694): Pass extra fields to DB to perform permission check.
                         List<MedicalResource> medicalResources =
                                 mMedicalResourceHelper.readMedicalResourcesByIds(
                                         medicalResourceIds);
@@ -2496,7 +2632,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                         // TODO(b/343921816): Creates access log.
 
-                        callback.onResult(new ReadMedicalResourcesResponse(medicalResources));
+                        callback.onResult(new ReadMedicalResourcesResponse(medicalResources, null));
                         logger.setHealthDataServiceApiStatusSuccess();
                     } catch (SQLiteException sqLiteException) {
                         logger.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
@@ -2529,6 +2665,193 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 },
                 uid,
                 holdsDataManagementPermission);
+    }
+
+    @Override
+    public void readMedicalResourcesByRequest(
+            @NonNull AttributionSource attributionSource,
+            @NonNull ReadMedicalResourcesRequest request,
+            @NonNull IReadMedicalResourcesResponseCallback callback) {
+        if (!personalHealthRecord()) {
+            HealthConnectException unsupportedException =
+                    new HealthConnectException(
+                            ERROR_UNSUPPORTED_OPERATION,
+                            "Reading MedicalResources by request is not supported.");
+            Slog.e(TAG, "HealthConnectException: ", unsupportedException);
+            tryAndThrowException(
+                    callback, unsupportedException, unsupportedException.getErrorCode());
+            return;
+        }
+
+        checkParamsNonNull(attributionSource, request, callback);
+
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
+        final String callingPackageName =
+                Objects.requireNonNull(attributionSource.getPackageName());
+        final HealthConnectServiceLogger.Builder logger =
+                new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, READ_DATA)
+                        .setPackageName(callingPackageName);
+
+        HealthConnectThreadScheduler.schedule(
+                mContext,
+                () -> {
+                    try {
+                        enforceIsForegroundUser(userHandle);
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        throwExceptionIfDataSyncInProgress();
+
+                        boolean enforceSelfRead = false;
+
+                        boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
+
+                        if (!holdsDataManagementPermission) {
+                            logger.setCallerForegroundState(isInForeground);
+
+                            tryAcquireApiCallQuota(
+                                    uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
+
+                            // TODO(b/350436655): Implement permission enforcement.
+                            if (!isInForeground) {
+                                // If Background Read feature is disabled or
+                                // READ_HEALTH_DATA_IN_BACKGROUND permission is not granted, then
+                                // enforce self read.
+                                enforceSelfRead = isOnlySelfReadInBackgroundAllowed(uid, pid);
+                            }
+
+                            if (Constants.DEBUG) {
+                                Slog.d(
+                                        TAG,
+                                        "Enforce self read for package "
+                                                + callingPackageName
+                                                + ":"
+                                                + enforceSelfRead);
+                            }
+                        }
+
+                        // TODO(b/353258694): Pass callingPackageName, enforceSelfRead and
+                        // isInForeground to DB.
+                        List<MedicalResource> medicalResources =
+                                mMedicalResourceHelper.readMedicalResourcesByRequest(request);
+                        logger.setNumberOfRecords(medicalResources.size());
+
+                        // TODO(b/343921816): Creates access log.
+                        // TODO(b/351817943): Use page token returned by the storage.
+                        callback.onResult(new ReadMedicalResourcesResponse(medicalResources, null));
+                        logger.setHealthDataServiceApiStatusSuccess();
+                    } catch (SQLiteException sqLiteException) {
+                        logger.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
+                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
+                        tryAndThrowException(
+                                callback, sqLiteException, HealthConnectException.ERROR_IO);
+                    } catch (SecurityException securityException) {
+                        logger.setHealthDataServiceApiStatusError(ERROR_SECURITY);
+                        Slog.e(TAG, "SecurityException: ", securityException);
+                        tryAndThrowException(callback, securityException, ERROR_SECURITY);
+                    } catch (IllegalStateException illegalStateException) {
+                        logger.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
+                        Slog.e(TAG, "IllegalStateException: ", illegalStateException);
+                        tryAndThrowException(callback, illegalStateException, ERROR_INTERNAL);
+                    } catch (HealthConnectException healthConnectException) {
+                        logger.setHealthDataServiceApiStatusError(
+                                healthConnectException.getErrorCode());
+                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
+                        tryAndThrowException(
+                                callback,
+                                healthConnectException,
+                                healthConnectException.getErrorCode());
+                    } catch (Exception e) {
+                        logger.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
+                        Slog.e(TAG, "Exception: ", e);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
+                    } finally {
+                        logger.build().log();
+                    }
+                },
+                uid,
+                holdsDataManagementPermission);
+    }
+
+    @Override
+    public void deleteMedicalResourcesByIds(
+            AttributionSource attributionSource,
+            List<MedicalResourceId> medicalResourceIds,
+            IEmptyResponseCallback callback) {
+        if (!personalHealthRecord()) {
+            HealthConnectException unsupportedException =
+                    new HealthConnectException(
+                            ERROR_UNSUPPORTED_OPERATION,
+                            "Deleting MedicalResources by ids is not supported.");
+            Slog.e(TAG, "HealthConnectException: ", unsupportedException);
+            tryAndThrowException(
+                    callback, unsupportedException, unsupportedException.getErrorCode());
+            return;
+        }
+
+        checkParamsNonNull(attributionSource, medicalResourceIds, callback);
+
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
+        final String callingPackageName =
+                Objects.requireNonNull(attributionSource.getPackageName());
+        final HealthConnectServiceLogger.Builder logger =
+                new HealthConnectServiceLogger.Builder(holdsDataManagementPermission, DELETE_DATA)
+                        .setPackageName(callingPackageName);
+
+        HealthConnectThreadScheduler.schedule(
+                mContext,
+                () -> {
+                    try {
+                        if (medicalResourceIds.isEmpty()) {
+                            tryAndReturnResult(callback, logger);
+                            return;
+                        }
+                        mMedicalDataPermissionEnforcer.enforceWriteMedicalDataPermission(
+                                attributionSource);
+
+                        UnsupportedOperationException unsupportedException =
+                                new UnsupportedOperationException(
+                                        "Deleting MedicalResources by ids is not yet implemented.");
+                        tryAndThrowException(
+                                callback, unsupportedException, ERROR_UNSUPPORTED_OPERATION);
+                    } catch (SecurityException securityException) {
+                        logger.setHealthDataServiceApiStatusError(ERROR_SECURITY);
+                        Slog.e(TAG, "SecurityException: ", securityException);
+                        tryAndThrowException(callback, securityException, ERROR_SECURITY);
+                    } catch (Exception e) {
+                        logger.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
+                        Slog.e(TAG, "Exception: ", e);
+                        tryAndThrowException(callback, e, ERROR_INTERNAL);
+                    } finally {
+                        logger.build().log();
+                    }
+                },
+                uid,
+                holdsDataManagementPermission);
+    }
+
+    @Override
+    public void deleteMedicalResourcesByRequest(
+            AttributionSource attributionSource,
+            DeleteMedicalResourcesRequest request,
+            IEmptyResponseCallback callback) {
+        if (!personalHealthRecord()) {
+            HealthConnectException unsupportedException =
+                    new HealthConnectException(
+                            ERROR_UNSUPPORTED_OPERATION,
+                            "Deleting MedicalResources by request is not supported.");
+            Slog.e(TAG, "HealthConnectException: ", unsupportedException);
+            tryAndThrowException(
+                    callback, unsupportedException, unsupportedException.getErrorCode());
+            return;
+        }
+        UnsupportedOperationException unsupportedException =
+                new UnsupportedOperationException(
+                        "Deleting MedicalResources by request is not yet implemented.");
+        tryAndThrowException(callback, unsupportedException, ERROR_UNSUPPORTED_OPERATION);
     }
 
     // Cancel BR timeouts - this might be needed when a user is going into background.
