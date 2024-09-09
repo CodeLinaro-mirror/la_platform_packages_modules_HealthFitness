@@ -30,6 +30,7 @@ import static com.android.server.healthconnect.storage.utils.StorageUtils.getCur
 import static com.android.server.healthconnect.storage.utils.WhereClauses.LogicalOperator.AND;
 
 import android.annotation.NonNull;
+import android.annotation.Nullable;
 import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
@@ -55,6 +56,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * Helper class for MedicalDataSource.
@@ -67,8 +69,8 @@ public class MedicalDataSourceHelper {
 
     @VisibleForTesting static final String DISPLAY_NAME_COLUMN_NAME = "display_name";
     @VisibleForTesting static final String FHIR_BASE_URI_COLUMN_NAME = "fhir_base_uri";
-    @VisibleForTesting static final String APP_INFO_ID_COLUMN_NAME = "app_info_id";
     @VisibleForTesting static final String DATA_SOURCE_UUID_COLUMN_NAME = "data_source_uuid";
+    private static final String APP_INFO_ID_COLUMN_NAME = "app_info_id";
     private static final List<Pair<String, Integer>> UNIQUE_COLUMNS_INFO =
             List.of(new Pair<>(DATA_SOURCE_UUID_COLUMN_NAME, UpsertTableRequest.TYPE_BLOB));
 
@@ -89,6 +91,11 @@ public class MedicalDataSourceHelper {
     @NonNull
     public static String getDataSourceUuidColumnName() {
         return DATA_SOURCE_UUID_COLUMN_NAME;
+    }
+
+    @NonNull
+    public static String getAppInfoIdColumnName() {
+        return APP_INFO_ID_COLUMN_NAME;
     }
 
     @NonNull
@@ -117,6 +124,30 @@ public class MedicalDataSourceHelper {
 
     /**
      * Creates {@link ReadTableRequest} that joins with {@link AppInfoHelper#TABLE_NAME} and filters
+     * for the given list of {@code ids}, and restricts to the given apps.
+     *
+     * @param ids the data source ids to restrict to, if empty allows all data sources
+     * @param appInfoRestriction the apps to restrict to, if null allows all apps
+     */
+    @NonNull
+    public static ReadTableRequest getReadTableRequest(
+            @NonNull List<String> ids, @Nullable Long appInfoRestriction) {
+        ReadTableRequest readTableRequest = new ReadTableRequest(getMainTableName());
+        WhereClauses whereClauses;
+        if (ids.isEmpty()) {
+            whereClauses = new WhereClauses(AND);
+        } else {
+            whereClauses = getReadTableWhereClause(ids);
+        }
+        if (appInfoRestriction != null) {
+            whereClauses.addWhereInLongsClause(
+                    APP_INFO_ID_COLUMN_NAME, List.of(appInfoRestriction));
+        }
+        return readTableRequest.setWhereClause(whereClauses);
+    }
+
+    /**
+     * Creates {@link ReadTableRequest} that joins with {@link AppInfoHelper#TABLE_NAME} and filters
      * for the given list of {@code ids}.
      */
     @NonNull
@@ -124,7 +155,11 @@ public class MedicalDataSourceHelper {
         return getReadTableRequest(ids).setJoinClause(getJoinClauseWithAppInfoTable());
     }
 
-    /** Creates {@link ReadTableRequest} for the given list of {@code ids}. */
+    /**
+     * Creates {@link ReadTableRequest} for the given list of {@code ids}.
+     *
+     * <p>If any of the ids are obviously not valid (eg not UUID strings) they are ignored.
+     */
     @NonNull
     public static ReadTableRequest getReadTableRequest(@NonNull List<String> ids) {
         return new ReadTableRequest(getMainTableName())
@@ -148,7 +183,17 @@ public class MedicalDataSourceHelper {
      */
     @NonNull
     private static WhereClauses getReadTableWhereClause(@NonNull List<String> ids) {
-        List<UUID> uuids = ids.stream().map(UUID::fromString).toList();
+        List<UUID> uuids =
+                ids.stream()
+                        .flatMap(
+                                id -> {
+                                    try {
+                                        return Stream.of(UUID.fromString(id));
+                                    } catch (IllegalArgumentException ex) {
+                                        return Stream.of();
+                                    }
+                                })
+                        .toList();
         return new WhereClauses(AND)
                 .addWhereInClauseWithoutQuotes(
                         DATA_SOURCE_UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(uuids));
@@ -231,6 +276,32 @@ public class MedicalDataSourceHelper {
     public List<MedicalDataSource> getMedicalDataSources(@NonNull List<String> ids)
             throws SQLiteException {
         ReadTableRequest readTableRequest = getReadTableRequestJoinWithAppInfo(ids);
+        try (Cursor cursor = mTransactionManager.read(readTableRequest)) {
+            return getMedicalDataSources(cursor);
+        }
+    }
+
+    /**
+     * Returns the {@link MedicalDataSource}s stored in the HealthConnect database, optionally
+     * restricted by package name.
+     *
+     * <p>If {@code packageNames} is empty, returns all datasources, otherwise returns only
+     * datasources belonging to the given apps,
+     *
+     * @param packageNames list of packageNames of apps to restrict to
+     */
+    @NonNull
+    public List<MedicalDataSource> getMedicalDataSourcesByPackage(List<String> packageNames)
+            throws SQLiteException {
+        ReadTableRequest readTableRequest =
+                new ReadTableRequest(getMainTableName())
+                        .setJoinClause(getJoinClauseWithAppInfoTable());
+        if (!packageNames.isEmpty()) {
+            List<Long> appInfoIds = mAppInfoHelper.getAppInfoIds(packageNames);
+            readTableRequest.setWhereClause(
+                    new WhereClauses(AND)
+                            .addWhereInLongsClause(APP_INFO_ID_COLUMN_NAME, appInfoIds));
+        }
         try (Cursor cursor = mTransactionManager.read(readTableRequest)) {
             return getMedicalDataSources(cursor);
         }
