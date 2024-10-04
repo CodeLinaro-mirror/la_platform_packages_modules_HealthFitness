@@ -21,8 +21,11 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
+import com.android.healthconnect.controller.permissions.data.HealthPermissionType
+import com.android.healthconnect.controller.selectabledeletion.DeletionType.DeletionTypeEntries
+import com.android.healthconnect.controller.selectabledeletion.DeletionType.DeletionTypeHealthPermissionTypes
 import com.android.healthconnect.controller.selectabledeletion.api.DeleteEntriesUseCase
+import com.android.healthconnect.controller.selectabledeletion.api.DeleteFitnessPermissionTypesFromAppUseCase
 import com.android.healthconnect.controller.selectabledeletion.api.DeletePermissionTypesUseCase
 import com.android.healthconnect.controller.shared.DataType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -34,7 +37,9 @@ class DeletionViewModel
 @Inject
 constructor(
         private val deletePermissionTypesUseCase: DeletePermissionTypesUseCase,
-        private val deleteEntriesUseCase: DeleteEntriesUseCase) : ViewModel() {
+        private val deleteEntriesUseCase: DeleteEntriesUseCase,
+        private val deleteFitnessPermissionTypesFromAppUseCase: DeleteFitnessPermissionTypesFromAppUseCase
+) : ViewModel() {
 
     companion object {
         private const val TAG = "DeletionViewModel"
@@ -42,11 +47,15 @@ constructor(
 
     private lateinit var deletionType: DeletionType
 
-    private var setOfPermissionTypesToBeDeleted: Set<FitnessPermissionType> = setOf()
+    private var setOfPermissionTypesToBeDeleted: Set<HealthPermissionType> = setOf()
 
     private var setOfEntriesToBeDeleted: Set<String> = setOf()
 
+    private var setOfAppPermissionTypesToBeDeleted: Set<HealthPermissionType> = setOf()
+
     private var _permissionTypesReloadNeeded = MutableLiveData(false)
+
+    private var _appPermissionTypesReloadNeeded = MutableLiveData(false)
 
     private var _deletionProgress = MutableLiveData(DeletionProgress.NOT_STARTED)
 
@@ -61,6 +70,9 @@ constructor(
     val entriesReloadNeeded: LiveData<Boolean>
         get() = _entriesReloadNeeded
 
+    val appPermissionTypesReloadNeeded: LiveData<Boolean>
+        get() = _appPermissionTypesReloadNeeded
+
     fun delete() {
         viewModelScope.launch {
             _deletionProgress.value = (DeletionProgress.STARTED)
@@ -69,15 +81,20 @@ constructor(
                 _deletionProgress.value = (DeletionProgress.PROGRESS_INDICATOR_CAN_START)
 
                 when (deletionType) {
-                    is DeletionType.DeletionTypeHealthPermissionTypes -> {
+                    is DeletionTypeHealthPermissionTypes -> {
                         deletePermissionTypesUseCase.invoke(
-                            deletionType as DeletionType.DeletionTypeHealthPermissionTypes)
+                            deletionType as DeletionTypeHealthPermissionTypes
+                        )
                         _permissionTypesReloadNeeded.postValue(true)
                     }
-                    is DeletionType.DeletionTypeEntries -> {
-                        deleteEntriesUseCase.invoke(
-                                deletionType as DeletionType.DeletionTypeEntries)
+                    is DeletionTypeEntries -> {
+                        deleteEntriesUseCase.invoke(deletionType as DeletionTypeEntries)
                         _entriesReloadNeeded.postValue(true)
+                    }
+                    is DeletionType.DeletionTypeHealthPermissionTypesFromApp -> {
+                        deleteFitnessPermissionTypesFromAppUseCase.invoke(
+                                deletionType as DeletionType.DeletionTypeHealthPermissionTypesFromApp)
+                        _appPermissionTypesReloadNeeded.postValue(true)
                     }
                     else -> {
                         // do nothing
@@ -103,27 +120,42 @@ constructor(
         _entriesReloadNeeded.postValue(false)
     }
 
-    fun setPermissionTypesDeleteSet(permissionTypes: Set<FitnessPermissionType>) {
+    fun setPermissionTypesDeleteSet(permissionTypes: Set<HealthPermissionType>) {
         if (permissionTypes.isNotEmpty()) {
             setOfPermissionTypesToBeDeleted = permissionTypes.toSet()
-            deletionType = DeletionType.DeletionTypeHealthPermissionTypes((setOfPermissionTypesToBeDeleted).toList())
+            deletionType =
+                DeletionType.DeletionTypeHealthPermissionTypes(
+                    (setOfPermissionTypesToBeDeleted).toList()
+                )
         }
     }
 
-    fun setEntriesDeleteSet(entries: Set<String>, dataType: DataType){
-        if (entries.isNotEmpty()){
+    fun setEntriesDeleteSet(entries: Set<String>, dataType: DataType) {
+        if (entries.isNotEmpty()) {
             setOfEntriesToBeDeleted = entries.toSet()
-            deletionType = DeletionType.DeletionTypeEntries((setOfEntriesToBeDeleted).toList(), dataType)
+            deletionType =
+                DeletionType.DeletionTypeEntries((setOfEntriesToBeDeleted).toList(), dataType)
         }
+    }
+
+    fun setAppPermissionTypesDeleteSet(permissionTypes: Set<HealthPermissionType>, packageName: String, appName: String) {
+        if(permissionTypes.isNotEmpty()) {
+            setOfAppPermissionTypesToBeDeleted = permissionTypes.toSet()
+            deletionType = DeletionType.DeletionTypeHealthPermissionTypesFromApp(setOfAppPermissionTypesToBeDeleted.toList(), packageName, appName)
+        }
+    }
+
+    fun resetAppPermissionTypesReloadNeeded() {
+        _appPermissionTypesReloadNeeded.postValue(false)
     }
 
     @VisibleForTesting
-    fun getPermissionTypesDeleteSet(): Set<FitnessPermissionType> {
+    fun getPermissionTypesDeleteSet(): Set<HealthPermissionType> {
         return setOfPermissionTypesToBeDeleted
     }
 
     @VisibleForTesting
-    fun getEntriesDeleteSet(): Set<String>{
+    fun getEntriesDeleteSet(): Set<String> {
         return setOfEntriesToBeDeleted
     }
 
@@ -133,6 +165,6 @@ constructor(
         PROGRESS_INDICATOR_CAN_START,
         PROGRESS_INDICATOR_CAN_END,
         COMPLETED,
-        FAILED
+        FAILED,
     }
 }

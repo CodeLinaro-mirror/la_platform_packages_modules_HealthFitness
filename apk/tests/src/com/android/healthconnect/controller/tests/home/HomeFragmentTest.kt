@@ -35,7 +35,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.healthconnect.controller.R
-import com.android.healthconnect.controller.data.alldata.medical.MedicalAllDataViewModel
+import com.android.healthconnect.controller.data.alldata.AllDataViewModel
 import com.android.healthconnect.controller.exportimport.api.ExportStatusViewModel
 import com.android.healthconnect.controller.exportimport.api.ScheduledExportUiState
 import com.android.healthconnect.controller.exportimport.api.ScheduledExportUiStatus
@@ -47,7 +47,6 @@ import com.android.healthconnect.controller.migration.api.MigrationRestoreState
 import com.android.healthconnect.controller.migration.api.MigrationRestoreState.DataRestoreUiError
 import com.android.healthconnect.controller.migration.api.MigrationRestoreState.DataRestoreUiState
 import com.android.healthconnect.controller.migration.api.MigrationRestoreState.MigrationUiState
-import com.android.healthconnect.controller.permissions.data.MedicalPermissionType
 import com.android.healthconnect.controller.recentaccess.RecentAccessEntry
 import com.android.healthconnect.controller.recentaccess.RecentAccessViewModel
 import com.android.healthconnect.controller.recentaccess.RecentAccessViewModel.RecentAccessState
@@ -96,7 +95,6 @@ import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.atLeast
 import org.mockito.kotlin.mock
-import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
 import org.mockito.kotlin.verify
 
@@ -123,9 +121,7 @@ class HomeFragmentTest {
     val exportStatusViewModel: ExportStatusViewModel =
         Mockito.mock(ExportStatusViewModel::class.java)
 
-    @BindValue
-    val medicalDataViewModel: MedicalAllDataViewModel =
-        Mockito.mock(MedicalAllDataViewModel::class.java)
+    @BindValue val allDataViewModel: AllDataViewModel = Mockito.mock(AllDataViewModel::class.java)
 
     @BindValue val deviceInfoUtils: DeviceInfoUtils = FakeDeviceInfoUtils()
 
@@ -173,11 +169,7 @@ class HomeFragmentTest {
                 )
             )
         }
-        whenever(medicalDataViewModel.allData).then {
-            MutableLiveData<MedicalAllDataViewModel.AllDataState>(
-                MedicalAllDataViewModel.AllDataState.Loading
-            )
-        }
+        whenever(allDataViewModel.isAnyMedicalData).then { MutableLiveData(false) }
         navHostController = TestNavHostController(context)
 
         // disable animations
@@ -204,7 +196,7 @@ class HomeFragmentTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_NEW_INFORMATION_ARCHITECTURE, Flags.FLAG_ONBOARDING)
+    @DisableFlags(Flags.FLAG_ONBOARDING)
     fun dataAndAccess_navigatesToDataAndAccess() {
         setupFragmentForNavigation()
         onView(withText("Data and access")).check(matches(isDisplayed()))
@@ -214,25 +206,9 @@ class HomeFragmentTest {
 
     @Test
     @DisableFlags(Flags.FLAG_ONBOARDING)
-    @EnableFlags(Flags.FLAG_NEW_INFORMATION_ARCHITECTURE)
-    fun browseData_navigatesToBrowseData() {
-        setupFragmentForNavigation()
-        onView(withText("Browse data")).check(matches(isDisplayed()))
-        onView(withText("Browse data")).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.data_activity)
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ONBOARDING)
     @EnableFlags(Flags.FLAG_PERSONAL_HEALTH_RECORD)
     fun browseMedicalData_navigatesToBrowseMedicalData() {
-        whenever(medicalDataViewModel.allData).then {
-            MutableLiveData<MedicalAllDataViewModel.AllDataState>(
-                MedicalAllDataViewModel.AllDataState.WithData(
-                    listOf(MedicalPermissionType.IMMUNIZATION)
-                )
-            )
-        }
+        whenever(allDataViewModel.isAnyMedicalData).then { MutableLiveData(true) }
         setupFragmentForNavigation()
 
         onView(withText("Browse health records")).perform(scrollTo()).check(matches(isDisplayed()))
@@ -518,7 +494,7 @@ class HomeFragmentTest {
             .check(doesNotExist())
         onView(withText("App permissions")).check(matches(isDisplayed()))
         onView(withText("1 app has access")).check(matches(isDisplayed()))
-        onView(withText("Browse data")).check(matches(isDisplayed()))
+        onView(withText("Data and access")).check(matches(isDisplayed()))
         onView(withText("See data and which apps can access it")).check(matches(isDisplayed()))
         onView(withText("Manage data")).check(matches(isDisplayed()))
     }
@@ -772,25 +748,8 @@ class HomeFragmentTest {
     @DisableFlags(Flags.FLAG_ONBOARDING)
     @EnableFlags(Flags.FLAG_PERSONAL_HEALTH_RECORD)
     fun browseMedicalData_errorFetchingMedicalData_notDisplayed() {
-        whenever(medicalDataViewModel.allData).then {
-            MutableLiveData<MedicalAllDataViewModel.AllDataState>(
-                MedicalAllDataViewModel.AllDataState.Error
-            )
-        }
-        setupFragmentForNavigation()
+        whenever(allDataViewModel.isAnyMedicalData).then { MutableLiveData(false) }
 
-        onView(withText("Browse health records")).check(doesNotExist())
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_ONBOARDING)
-    @EnableFlags(Flags.FLAG_PERSONAL_HEALTH_RECORD)
-    fun browseMedicalData_loadingMedicalData_notDisplayed() {
-        whenever(medicalDataViewModel.allData).then {
-            MutableLiveData<MedicalAllDataViewModel.AllDataState>(
-                MedicalAllDataViewModel.AllDataState.Loading
-            )
-        }
         setupFragmentForNavigation()
 
         onView(withText("Browse health records")).check(doesNotExist())
@@ -800,11 +759,8 @@ class HomeFragmentTest {
     @DisableFlags(Flags.FLAG_ONBOARDING)
     @EnableFlags(Flags.FLAG_PERSONAL_HEALTH_RECORD)
     fun browseMedicalData_emptyMedicalData_notDisplayed() {
-        whenever(medicalDataViewModel.allData).then {
-            MutableLiveData<MedicalAllDataViewModel.AllDataState>(
-                MedicalAllDataViewModel.AllDataState.WithData(emptyList())
-            )
-        }
+        whenever(allDataViewModel.isAnyMedicalData).then { MutableLiveData(false) }
+
         setupFragmentForNavigation()
 
         onView(withText("Browse health records")).check(doesNotExist())
@@ -814,13 +770,8 @@ class HomeFragmentTest {
     @DisableFlags(Flags.FLAG_ONBOARDING)
     @EnableFlags(Flags.FLAG_PERSONAL_HEALTH_RECORD)
     fun browseMedicalData_medicalDataExists_isDisplayed() {
-        whenever(medicalDataViewModel.allData).then {
-            MutableLiveData<MedicalAllDataViewModel.AllDataState>(
-                MedicalAllDataViewModel.AllDataState.WithData(
-                    listOf(MedicalPermissionType.IMMUNIZATION)
-                )
-            )
-        }
+        whenever(allDataViewModel.isAnyMedicalData).then { MutableLiveData(true) }
+
         setupFragmentForNavigation()
 
         onView(withText("Browse health records")).check(matches(isDisplayed()))
@@ -1162,7 +1113,6 @@ class HomeFragmentTest {
         verify(healthConnectLogger).logPageImpression()
         verify(healthConnectLogger).logImpression(HomePageElement.APP_PERMISSIONS_BUTTON)
         verify(healthConnectLogger).logImpression(HomePageElement.DATA_AND_ACCESS_BUTTON)
-        verify(healthConnectLogger, never()).logImpression(HomePageElement.BROWSE_DATA_BUTTON)
         verify(healthConnectLogger).logImpression(HomePageElement.SEE_ALL_RECENT_ACCESS_BUTTON)
         verify(healthConnectLogger).logImpression(RecentAccessElement.RECENT_ACCESS_ENTRY_BUTTON)
     }
@@ -1202,8 +1152,7 @@ class HomeFragmentTest {
         verify(healthConnectLogger, atLeast(1)).setPageId(PageName.HOME_PAGE)
         verify(healthConnectLogger).logPageImpression()
         verify(healthConnectLogger).logImpression(HomePageElement.APP_PERMISSIONS_BUTTON)
-        verify(healthConnectLogger, never()).logImpression(HomePageElement.DATA_AND_ACCESS_BUTTON)
-        verify(healthConnectLogger).logImpression(HomePageElement.BROWSE_DATA_BUTTON)
+        verify(healthConnectLogger).logImpression(HomePageElement.DATA_AND_ACCESS_BUTTON)
         verify(healthConnectLogger).logImpression(HomePageElement.MANAGE_DATA_BUTTON)
         verify(healthConnectLogger).logImpression(HomePageElement.SEE_ALL_RECENT_ACCESS_BUTTON)
         verify(healthConnectLogger).logImpression(RecentAccessElement.RECENT_ACCESS_ENTRY_BUTTON)

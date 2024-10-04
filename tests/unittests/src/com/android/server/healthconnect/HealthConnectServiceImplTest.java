@@ -41,11 +41,12 @@ import static android.healthconnect.cts.utils.PhrDataFactory.FHIR_RESOURCE_ID_IM
 import static android.healthconnect.cts.utils.PhrDataFactory.FHIR_VERSION_R4;
 import static android.healthconnect.cts.utils.PhrDataFactory.getCreateMedicalDataSourceRequest;
 import static android.healthconnect.cts.utils.PhrDataFactory.getGetMedicalDataSourceRequest;
-import static android.healthconnect.cts.utils.PhrDataFactory.getMedicalDataSource;
+import static android.healthconnect.cts.utils.PhrDataFactory.getMedicalDataSourceRequiredFieldsOnly;
 import static android.healthconnect.cts.utils.PhrDataFactory.getMedicalResourceId;
 
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPersonalHealthRecordEnabled;
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD;
+import static com.android.server.healthconnect.TestUtils.waitForAllScheduledTasksToComplete;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_DOWNLOAD_STATE_KEY;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_RESTORE_STATE_KEY;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.INTERNAL_RESTORE_STATE_STAGING_DONE;
@@ -86,6 +87,7 @@ import android.health.connect.MedicalResourceId;
 import android.health.connect.ReadMedicalResourcesRequest;
 import android.health.connect.UpsertMedicalResourceRequest;
 import android.health.connect.aidl.HealthConnectExceptionParcel;
+import android.health.connect.aidl.IApplicationInfoResponseCallback;
 import android.health.connect.aidl.IDataStagingFinishedCallback;
 import android.health.connect.aidl.IEmptyResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
@@ -120,6 +122,8 @@ import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.appop.AppOpsManagerLocal;
+import com.android.server.healthconnect.injector.HealthConnectInjector;
+import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.migration.MigrationCleaner;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.MigrationTestUtils;
@@ -129,6 +133,7 @@ import com.android.server.healthconnect.permission.HealthConnectPermissionHelper
 import com.android.server.healthconnect.phr.ReadMedicalResourcesInternalResponse;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.MedicalDataSourceHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
@@ -147,6 +152,7 @@ import java.io.File;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -245,6 +251,7 @@ public class HealthConnectServiceImplTest {
                     .mockStatic(LocalManagerRegistry.class)
                     .mockStatic(UserHandle.class)
                     .mockStatic(TransactionManager.class)
+                    .mockStatic(HealthDataCategoryPriorityHelper.class)
                     .spyStatic(RateLimiter.class)
                     .setStrictness(Strictness.LENIENT)
                     .build();
@@ -264,6 +271,7 @@ public class HealthConnectServiceImplTest {
     @Mock private PermissionManager mPermissionManager;
     @Mock private MedicalDataSourceHelper mMedicalDataSourceHelper;
     @Mock private MedicalResourceHelper mMedicalResourceHelper;
+    @Mock private HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
     @Mock IMigrationCallback mMigrationCallback;
     @Mock IMedicalDataSourceResponseCallback mMedicalDataSourceCallback;
     @Mock IMedicalDataSourcesResponseCallback mMedicalDataSourcesResponseCallback;
@@ -313,6 +321,12 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(mPermissionManager);
         setUpAllMedicalPermissionChecksHardDenied();
 
+        HealthConnectInjector healthConnectInjector =
+                HealthConnectInjectorImpl.newBuilderForTest(mContext)
+                        .setPreferenceHelper(mPreferenceHelper)
+                        .setHealthDataCategoryPriorityHelper(mHealthDataCategoryPriorityHelper)
+                        .build();
+
         mHealthConnectService =
                 new HealthConnectServiceImpl(
                         mTransactionManager,
@@ -324,7 +338,11 @@ public class HealthConnectServiceImplTest {
                         mMigrationUiStateManager,
                         mServiceContext,
                         mMedicalResourceHelper,
-                        mMedicalDataSourceHelper);
+                        mMedicalDataSourceHelper,
+                        healthConnectInjector.getExportManager(),
+                        healthConnectInjector.getExportImportSettingsStorage(),
+                        healthConnectInjector.getAccessLogsHelper(),
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper());
     }
 
     @After
@@ -690,7 +708,8 @@ public class HealthConnectServiceImplTest {
                         /* GrantedReadMedicalResourceTypes= */ eq(Set.of()),
                         eq(mTestPackageName),
                         /* hasWritePermission= */ eq(true),
-                        anyBoolean());
+                        anyBoolean(),
+                        eq(mAppInfoHelper));
     }
 
     @Test
@@ -714,7 +733,8 @@ public class HealthConnectServiceImplTest {
                                 Set.of(MEDICAL_RESOURCE_TYPE_IMMUNIZATION)),
                         eq(mTestPackageName),
                         /* hasWritePermission= */ eq(true),
-                        anyBoolean());
+                        anyBoolean(),
+                        eq(mAppInfoHelper));
     }
 
     @Test
@@ -736,7 +756,8 @@ public class HealthConnectServiceImplTest {
                                 Set.of(MEDICAL_RESOURCE_TYPE_IMMUNIZATION)),
                         eq(mTestPackageName),
                         /* hasWritePermission= */ eq(false),
-                        anyBoolean());
+                        anyBoolean(),
+                        eq(mAppInfoHelper));
     }
 
     @Test
@@ -759,7 +780,8 @@ public class HealthConnectServiceImplTest {
                         any(),
                         eq(mTestPackageName),
                         anyBoolean(),
-                        /* isCalledFromBgWithoutBgRead= */ eq(false));
+                        /* isCalledFromBgWithoutBgRead= */ eq(false),
+                        eq(mAppInfoHelper));
     }
 
     @Test
@@ -783,7 +805,8 @@ public class HealthConnectServiceImplTest {
                         any(),
                         eq(mTestPackageName),
                         anyBoolean(),
-                        /* isCalledFromBgWithoutBgRead= */ eq(true));
+                        /* isCalledFromBgWithoutBgRead= */ eq(true),
+                        eq(mAppInfoHelper));
     }
 
     @Test
@@ -808,7 +831,8 @@ public class HealthConnectServiceImplTest {
                         any(),
                         eq(mTestPackageName),
                         anyBoolean(),
-                        /* isCalledFromBgWithoutBgRead= */ eq(true));
+                        /* isCalledFromBgWithoutBgRead= */ eq(true),
+                        eq(mAppInfoHelper));
     }
 
     @Test
@@ -834,7 +858,8 @@ public class HealthConnectServiceImplTest {
                         any(),
                         eq(mTestPackageName),
                         anyBoolean(),
-                        /* isCalledFromBgWithoutBgRead= */ eq(false));
+                        /* isCalledFromBgWithoutBgRead= */ eq(false),
+                        eq(mAppInfoHelper));
     }
 
     @Test
@@ -1173,6 +1198,27 @@ public class HealthConnectServiceImplTest {
                         eq(mTestPackageName),
                         /* hasWritePermission= */ eq(true),
                         anyBoolean());
+    }
+
+    @Test
+    @EnableFlags(FLAG_PERSONAL_HEALTH_RECORD)
+    public void testReadMedicalResources_byIds_numberOfIdsTooLarge_expectException()
+            throws RemoteException {
+        setDataManagementPermission(PERMISSION_DENIED);
+        setDataReadWritePermissionGranted(WRITE_MEDICAL_DATA);
+        setUpPhrMocksWithIrrelevantResponses();
+        List<MedicalResourceId> ids = new ArrayList<>();
+        for (int i = 0; i <= 5000; i++) {
+            ids.add(getMedicalResourceId());
+        }
+
+        mHealthConnectService.readMedicalResourcesByIds(
+                mAttributionSource, ids, mReadMedicalResourcesResponseCallback);
+
+        verify(mReadMedicalResourcesResponseCallback, timeout(5000).times(1))
+                .onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_INVALID_ARGUMENT);
     }
 
     @Test
@@ -1907,6 +1953,34 @@ public class HealthConnectServiceImplTest {
                 .isEqualTo(HealthConnectException.ERROR_SECURITY);
     }
 
+    @Test
+    @EnableFlags(FLAG_PERSONAL_HEALTH_RECORD)
+    public void testGetAllContributorAppInfoIds_noDataManagementPermission_throws()
+            throws Exception {
+        doThrow(SecurityException.class)
+                .when(mServiceContext)
+                .enforcePermission(eq(MANAGE_HEALTH_DATA_PERMISSION), anyInt(), anyInt(), isNull());
+        IApplicationInfoResponseCallback callback = mock(IApplicationInfoResponseCallback.class);
+
+        mHealthConnectService.getContributorApplicationsInfo(callback);
+
+        verify(callback, timeout(5000).times(1)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_SECURITY);
+    }
+
+    @Test
+    public void testUserSwitching() throws TimeoutException {
+        doNothing()
+                .when(mHealthDataCategoryPriorityHelper)
+                .maybeAddContributingAppsToPriorityList(mContext);
+
+        mHealthConnectService.onUserSwitching(mUserHandle);
+
+        waitForAllScheduledTasksToComplete();
+        verify(mHealthDataCategoryPriorityHelper).maybeAddContributingAppsToPriorityList(any());
+    }
+
     private void setUpCreateMedicalDataSourceDefaultMocks() {
         setDataManagementPermission(PERMISSION_DENIED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt())).thenReturn(true);
@@ -1922,7 +1996,7 @@ public class HealthConnectServiceImplTest {
         ExtendedMockito.doNothing().when(() -> RateLimiter.checkMaxChunkMemoryUsage(anyLong()));
         when(mMedicalDataSourceHelper.createMedicalDataSource(
                         eq(mServiceContext), eq(getCreateMedicalDataSourceRequest()), any()))
-                .thenReturn(getMedicalDataSource());
+                .thenReturn(getMedicalDataSourceRequiredFieldsOnly());
     }
 
     private void setUpPhrMocksWithIrrelevantResponses() {
@@ -1939,7 +2013,7 @@ public class HealthConnectServiceImplTest {
         when(mMedicalDataSourceHelper.getMedicalDataSourcesByIdsWithoutPermissionChecks(any()))
                 .thenReturn(List.of());
         when(mMedicalDataSourceHelper.getMedicalDataSourcesByIdsWithPermissionChecks(
-                        any(), any(), anyString(), anyBoolean(), anyBoolean()))
+                        any(), any(), anyString(), anyBoolean(), anyBoolean(), any()))
                 .thenReturn(List.of());
         when(mMedicalDataSourceHelper.getMedicalDataSourcesByPackageWithoutPermissionChecks(any()))
                 .thenReturn(List.of());

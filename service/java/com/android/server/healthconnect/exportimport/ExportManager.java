@@ -28,7 +28,6 @@ import static com.android.server.healthconnect.logging.ExportImportLogger.NO_VAL
 
 import static java.util.Objects.requireNonNull;
 
-import android.annotation.NonNull;
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
@@ -74,6 +73,7 @@ public class ExportManager {
     private final UserHandle mUserHandle;
     private final File mLocalExportDbFile;
     private final File mLocalExportZipFile;
+    private final ExportImportSettingsStorage mExportImportSettingsStorage;
 
     // Tables to drop instead of tables to keep to avoid risk of bugs if new data types are added.
 
@@ -89,14 +89,25 @@ public class ExportManager {
     private final DatabaseContext mDatabaseContext;
     private final HealthConnectNotificationSender mNotificationSender;
 
-    public ExportManager(@NonNull Context context, Clock clock) {
-        this(context, clock, ExportImportNotificationSender.createSender(context));
+    public ExportManager(
+            Context context,
+            Clock clock,
+            ExportImportSettingsStorage exportImportSettingsStorage,
+            TransactionManager transactionManager) {
+        this(
+                context,
+                clock,
+                ExportImportNotificationSender.createSender(context),
+                exportImportSettingsStorage,
+                transactionManager);
     }
 
     public ExportManager(
-            @NonNull Context context,
+            Context context,
             Clock clock,
-            HealthConnectNotificationSender notificationSender) {
+            HealthConnectNotificationSender notificationSender,
+            ExportImportSettingsStorage exportImportSettingsStorage,
+            TransactionManager transactionManager) {
         requireNonNull(context);
         requireNonNull(clock);
         requireNonNull(notificationSender);
@@ -106,12 +117,13 @@ public class ExportManager {
 
         mClock = clock;
         mDatabaseContext = DatabaseContext.create(userContext, LOCAL_EXPORT_DIR_NAME, mUserHandle);
-        mTransactionManager = TransactionManager.getInitialisedInstance();
+        mTransactionManager = transactionManager;
         mNotificationSender = notificationSender;
         mLocalExportDbFile =
                 new File(mDatabaseContext.getDatabaseDir(), LOCAL_EXPORT_DATABASE_FILE_NAME);
         mLocalExportZipFile =
                 new File(mDatabaseContext.getDatabaseDir(), LOCAL_EXPORT_ZIP_FILE_NAME);
+        mExportImportSettingsStorage = exportImportSettingsStorage;
     }
 
     /**
@@ -144,7 +156,7 @@ public class ExportManager {
                 deleteLogTablesContent();
             } catch (Exception e) {
                 Slog.e(TAG, "Failed to clear log tables in preparation for export", e);
-                Slog.d(TAG, "original file size: " + intSizeInKb(mLocalExportDbFile));
+                Slog.d(TAG, "Original file size: " + intSizeInKb(mLocalExportDbFile));
                 recordError(
                         DATA_EXPORT_ERROR_CLEARING_LOG_TABLES,
                         startTimeMillis,
@@ -160,7 +172,7 @@ public class ExportManager {
                         mLocalExportDbFile, LOCAL_EXPORT_DATABASE_FILE_NAME, mLocalExportZipFile);
             } catch (Exception e) {
                 Slog.e(TAG, "Failed to compress local file for export", e);
-                Slog.d(TAG, "original file size: " + intSizeInKb(mLocalExportDbFile));
+                Slog.d(TAG, "Original file size: " + intSizeInKb(mLocalExportDbFile));
                 recordError(
                         DATA_EXPORT_ERROR_UNKNOWN,
                         startTimeMillis,
@@ -171,12 +183,12 @@ public class ExportManager {
                 return false;
             }
 
-            Uri destinationUri = ExportImportSettingsStorage.getUri();
+            Uri destinationUri = mExportImportSettingsStorage.getUri();
             try {
                 exportToUri(mLocalExportZipFile, destinationUri);
             } catch (FileNotFoundException e) {
                 Slog.e(TAG, "Lost access to export location", e);
-                Slog.d(TAG, "original file size: " + intSizeInKb(mLocalExportDbFile));
+                Slog.d(TAG, "Original file size: " + intSizeInKb(mLocalExportDbFile));
                 recordError(
                         DATA_EXPORT_LOST_FILE_ACCESS,
                         startTimeMillis,
@@ -186,7 +198,7 @@ public class ExportManager {
                 return false;
             } catch (Exception e) {
                 Slog.e(TAG, "Failed to export to URI", e);
-                Slog.d(TAG, "original file size: " + intSizeInKb(mLocalExportDbFile));
+                Slog.d(TAG, "Original file size: " + intSizeInKb(mLocalExportDbFile));
                 recordError(
                         DATA_EXPORT_ERROR_UNKNOWN,
                         startTimeMillis,
@@ -196,7 +208,7 @@ public class ExportManager {
                 return false;
             }
             Slog.i(TAG, "Export completed.");
-            Slog.d(TAG, "original file size: " + intSizeInKb(mLocalExportDbFile));
+            Slog.d(TAG, "Original file size: " + intSizeInKb(mLocalExportDbFile));
             recordSuccess(
                     startTimeMillis,
                     intSizeInKb(mLocalExportDbFile),
@@ -213,7 +225,7 @@ public class ExportManager {
             int originalDataSizeKb,
             int compressedDataSizeKb,
             Uri destinationUri) {
-        ExportImportSettingsStorage.setLastSuccessfulExport(mClock.instant(), destinationUri);
+        mExportImportSettingsStorage.setLastSuccessfulExport(mClock.instant(), destinationUri);
 
         // The logging proto holds an int32 not an in64 to save on logs storage. The cast makes this
         // explicit. The int can hold 24.855 days worth of milli seconds, which
@@ -231,7 +243,7 @@ public class ExportManager {
             long startTimeMillis,
             int originalDataSizeKb,
             int compressedDataSizeKb) {
-        ExportImportSettingsStorage.setLastExportError(exportStatus, mClock.instant());
+        mExportImportSettingsStorage.setLastExportError(exportStatus, mClock.instant());
 
         // Convert to int to save on logs storage, int can hold about 68 years
         int timeToErrorMillis = (int) (mClock.millis() - startTimeMillis);

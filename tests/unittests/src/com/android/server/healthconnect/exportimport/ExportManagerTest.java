@@ -45,13 +45,19 @@ import android.healthconnect.cts.utils.AssumptionCheckerRule;
 import android.healthconnect.cts.utils.TestUtils;
 import android.net.Uri;
 import android.os.Environment;
+import android.util.Slog;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.modules.utils.testing.ExtendedMockitoRule.MockStatic;
+import com.android.modules.utils.testing.ExtendedMockitoRule.MockStaticClasses;
+import com.android.server.healthconnect.FakePreferenceHelper;
 import com.android.server.healthconnect.HealthConnectDeviceConfigManager;
 import com.android.server.healthconnect.HealthConnectUserContext;
+import com.android.server.healthconnect.injector.HealthConnectInjector;
+import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.logging.ExportImportLogger;
 import com.android.server.healthconnect.storage.ExportImportSettingsStorage;
 import com.android.server.healthconnect.storage.HealthConnectDatabase;
@@ -68,6 +74,8 @@ import org.mockito.quality.Strictness;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -105,6 +113,7 @@ public class ExportManagerTest {
     private DatabaseContext mExportedDbContext;
     private Instant mTimeStamp;
     private Clock mFakeClock;
+    private ExportImportSettingsStorage mExportImportSettingsStorage;
 
     @Before
     public void setUp() throws Exception {
@@ -116,7 +125,15 @@ public class ExportManagerTest {
         mTimeStamp = Instant.parse("2024-06-04T16:39:12Z");
         mFakeClock = Clock.fixed(mTimeStamp, ZoneId.of("UTC"));
 
-        mExportManager = new ExportManager(mContext, mFakeClock);
+        HealthConnectInjector healthConnectInjector =
+                HealthConnectInjectorImpl.newBuilderForTest(mContext)
+                        .setPreferenceHelper(new FakePreferenceHelper())
+                        .build();
+
+        mExportImportSettingsStorage = healthConnectInjector.getExportImportSettingsStorage();
+        mExportManager =
+                new ExportManager(
+                        mContext, mFakeClock, mExportImportSettingsStorage, transactionManager);
 
         mExportedDbContext =
                 DatabaseContext.create(
@@ -208,6 +225,52 @@ public class ExportManagerTest {
     }
 
     @Test
+    @MockStaticClasses({@MockStatic(Files.class), @MockStatic(Slog.class)})
+    public void runExport_localExportFails_logsWithGenericError() throws IOException {
+        when(Files.copy((Path) any(), any(), any())).thenThrow(new IOException("Copy failed"));
+
+        assertThat(mExportManager.runExport()).isFalse();
+
+        // Time not recorded due to fake clock.
+        assertErrorStatusStored(DATA_EXPORT_ERROR_UNKNOWN, mTimeStamp);
+        ExtendedMockito.verify(
+                () ->
+                        ExportImportLogger.logExportStatus(
+                                eq(ScheduledExportStatus.DATA_EXPORT_ERROR_UNKNOWN),
+                                eq(/* timeToError= */ 0),
+                                /* originalFileSizeKb= */ anyInt(),
+                                /* compressedFileSizeKb= */ anyInt()),
+                times(1));
+        ExtendedMockito.verify(
+                () ->
+                        Slog.e(
+                                eq("HealthConnectExportImport"),
+                                eq("Failed to create local file for export"),
+                                any()),
+                times(1));
+    }
+
+    @Test
+    // Compressor is mocked so no zip file will be exported.
+    @MockStaticClasses({@MockStatic(Compressor.class), @MockStatic(Slog.class)})
+    public void runExport_noCompressedFile_logsWithGenericError() {
+        assertThat(mExportManager.runExport()).isFalse();
+        // Time not recorded due to fake clock.
+        assertErrorStatusStored(DATA_EXPORT_ERROR_UNKNOWN, mTimeStamp);
+        ExtendedMockito.verify(
+                () ->
+                        ExportImportLogger.logExportStatus(
+                                eq(ScheduledExportStatus.DATA_EXPORT_ERROR_UNKNOWN),
+                                eq(/* timeToError= */ 0),
+                                /* originalFileSizeKb= */ anyInt(),
+                                /* compressedFileSizeKb= */ anyInt()),
+                times(1));
+        ExtendedMockito.verify(
+                () -> Slog.e(eq("HealthConnectExportImport"), eq("Failed to export to URI"), any()),
+                times(1));
+    }
+
+    @Test
     public void deleteLocalExportFiles_deletesLocalCopies() {
         DatabaseContext databaseContext =
                 DatabaseContext.create(mContext, LOCAL_EXPORT_DIR_NAME, mContext.getUser());
@@ -238,7 +301,8 @@ public class ExportManagerTest {
     }
 
     @Test
-    public void destinationUriDoesNotExist_exportFails() {
+    @MockStatic(Slog.class)
+    public void destinationUriDoesNotExist_exportFailsWithLostFileAccessError() {
         // Inserting multiple rows to vary the size for testing of size logging
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, createStepsRecord(123, 456, 7));
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, createStepsRecord(124, 457, 7));
@@ -247,10 +311,10 @@ public class ExportManagerTest {
                 new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
         assertTableSize(originalDatabase, "steps_record_table", 2);
 
-        ExportImportSettingsStorage.setLastExportError(
+        mExportImportSettingsStorage.setLastExportError(
                 ScheduledExportStatus.DATA_EXPORT_ERROR_NONE, mTimeStamp);
         // Set export location to inaccessible directory.
-        ExportImportSettingsStorage.configure(
+        mExportImportSettingsStorage.configure(
                 new ScheduledExportSettings.Builder()
                         .setUri(Uri.fromFile(new File("inaccessible")))
                         .build());
@@ -267,6 +331,13 @@ public class ExportManagerTest {
                                 eq(/* timeToError= */ 0),
                                 /* originalFileSizeKb= */ anyInt(),
                                 /* compressedFileSizeKb= */ anyInt()),
+                times(1));
+        ExtendedMockito.verify(
+                () ->
+                        Slog.e(
+                                eq("HealthConnectExportImport"),
+                                eq("Lost access to export location"),
+                                any()),
                 times(1));
     }
 
@@ -299,7 +370,7 @@ public class ExportManagerTest {
 
         // Export running at a later time with an error
         mTimeStamp = Instant.parse("2024-12-12T16:39:12Z");
-        ExportImportSettingsStorage.configure(
+        mExportImportSettingsStorage.configure(
                 new ScheduledExportSettings.Builder()
                         .setUri(Uri.fromFile(new File("inaccessible")))
                         .build());
@@ -307,7 +378,8 @@ public class ExportManagerTest {
 
         // Last successful export should hold the previous timestamp as the last export failed
         Instant lastSuccessfulExport =
-                ExportImportSettingsStorage.getScheduledExportStatus(mContext)
+                mExportImportSettingsStorage
+                        .getScheduledExportStatus(mContext)
                         .getLastSuccessfulExportTime();
         assertThat(lastSuccessfulExport).isEqualTo(Instant.parse("2024-06-04T16:39:12Z"));
     }
@@ -329,12 +401,13 @@ public class ExportManagerTest {
         // Running a successful export records a "last successful export".
         assertThat(mExportManager.runExport()).isTrue();
         assertThat(
-                        ExportImportSettingsStorage.getScheduledExportStatus(context)
+                        mExportImportSettingsStorage
+                                .getScheduledExportStatus(context)
                                 .getLastExportFileName())
                 .isEqualTo(REMOTE_EXPORT_ZIP_FILE_NAME);
 
         // Export running at a later time with an error
-        ExportImportSettingsStorage.configure(
+        mExportImportSettingsStorage.configure(
                 new ScheduledExportSettings.Builder()
                         .setUri(Uri.fromFile(new File("inaccessible")))
                         .build());
@@ -342,13 +415,14 @@ public class ExportManagerTest {
 
         // Last successful export should hold the previous file name as the last export failed
         assertThat(
-                        ExportImportSettingsStorage.getScheduledExportStatus(context)
+                        mExportImportSettingsStorage
+                                .getScheduledExportStatus(context)
                                 .getLastExportFileName())
                 .isEqualTo(REMOTE_EXPORT_ZIP_FILE_NAME);
     }
 
     private void configureExportUri() {
-        ExportImportSettingsStorage.configure(
+        mExportImportSettingsStorage.configure(
                 new ScheduledExportSettings.Builder()
                         .setUri(
                                 Uri.fromFile(
@@ -390,18 +464,21 @@ public class ExportManagerTest {
                                 eq(compressedFileSizeKb)),
                 times(1));
         Instant lastSuccessfulExport =
-                ExportImportSettingsStorage.getScheduledExportStatus(mContext)
+                mExportImportSettingsStorage
+                        .getScheduledExportStatus(mContext)
                         .getLastSuccessfulExportTime();
         assertThat(lastSuccessfulExport).isEqualTo(timeOfSuccess);
     }
 
     private void assertErrorStatusStored(int exportStatus, Instant timeOfError) {
         assertThat(
-                        ExportImportSettingsStorage.getScheduledExportStatus(mContext)
+                        mExportImportSettingsStorage
+                                .getScheduledExportStatus(mContext)
                                 .getDataExportError())
                 .isEqualTo(exportStatus);
         assertThat(
-                        ExportImportSettingsStorage.getScheduledExportStatus(mContext)
+                        mExportImportSettingsStorage
+                                .getScheduledExportStatus(mContext)
                                 .getLastFailedExportTime())
                 .isEqualTo(timeOfError);
     }
