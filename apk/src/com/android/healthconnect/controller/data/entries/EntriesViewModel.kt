@@ -79,11 +79,19 @@ constructor(
 
     private var dataType: DataType? = null
 
-    private val _isDeletionState = MutableLiveData<Boolean>(false)
-    val isDeletionState:LiveData<Boolean>
-        get() = _isDeletionState
+    private val _screenState = MutableLiveData<EntriesDeletionScreenState>(EntriesDeletionScreenState.VIEW)
+    val screenState:LiveData<EntriesDeletionScreenState>
+        get() = _screenState
 
     private var dateNavigationText: String? = null
+
+    private val _allEntriesSelected = MutableLiveData<Boolean>()
+    val allEntriesSelected : LiveData<Boolean>
+        get() = _allEntriesSelected
+
+    private var numOfEntries : Int = 0
+
+    private var entriesList : MutableList<FormattedEntry> = mutableListOf()
 
     fun loadEntries(
         permissionType: HealthPermissionType,
@@ -140,12 +148,14 @@ constructor(
             when (entriesResults) {
                 is UseCaseResults.Success -> {
                     list.addAll(entriesResults.data)
+                    numOfEntries = list.size
                     if (list.isEmpty()) {
                         _entries.postValue(EntriesFragmentState.Empty)
                     } else {
                         addAggregation(
                             permissionType, packageName, selectedDate, period, list, showDataOrigin)
                         _entries.postValue(EntriesFragmentState.With(list))
+                        entriesList = list.toMutableList()
                     }
                 }
                 is UseCaseResults.Failed -> {
@@ -256,26 +266,32 @@ constructor(
         val deleteSet = _setOfEntriesToBeDeleted.value.orEmpty().toMutableSet()
         deleteSet.add(entryID)
         _setOfEntriesToBeDeleted.value = deleteSet.toSet()
+        if (numOfEntries == deleteSet.size) {
+            _allEntriesSelected.postValue(true)
+        }
     }
 
     fun removeFromDeleteSet(entryID: String){
         val deleteSet = _setOfEntriesToBeDeleted.value.orEmpty().toMutableSet()
         deleteSet.remove(entryID)
         _setOfEntriesToBeDeleted.value = deleteSet.toSet()
+        if (numOfEntries != deleteSet.size) {
+            _allEntriesSelected.postValue(false)
+        }
     }
 
     private fun resetDeleteSet() {
         _setOfEntriesToBeDeleted.value = emptySet()
     }
 
-    fun setIsDeletionState(isDeletionState: Boolean){
-        _isDeletionState.value = isDeletionState
-        if(_isDeletionState.value == false){
+    fun setScreenState(screenState: EntriesDeletionScreenState){
+        _screenState.value = screenState
+        if(_screenState.value == EntriesDeletionScreenState.VIEW){
             resetDeleteSet()
         }
     }
 
-    fun setDataType(dataType: DataType){
+    fun setDataType(dataType: DataType?){
         this.dataType = dataType
     }
 
@@ -291,6 +307,14 @@ constructor(
         return dateNavigationText
     }
 
+    fun setAllEntriesSelectedValue(boolean: Boolean){
+        _allEntriesSelected.postValue(boolean)
+    }
+
+    fun getEntriesList():MutableList<FormattedEntry>{
+        return this.entriesList
+    }
+
     sealed class EntriesFragmentState {
         object Loading : EntriesFragmentState()
 
@@ -299,5 +323,10 @@ constructor(
         object LoadingFailed : EntriesFragmentState()
 
         data class With(val entries: List<FormattedEntry>) : EntriesFragmentState()
+    }
+
+    enum class EntriesDeletionScreenState {
+        VIEW,
+        DELETE
     }
 }

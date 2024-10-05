@@ -25,41 +25,41 @@ import static android.health.connect.datatypes.FhirVersion.parseFhirVersion;
 
 import static com.android.server.healthconnect.storage.HealthConnectDatabase.createTable;
 import static com.android.server.healthconnect.storage.datatypehelpers.MedicalDataSourceHelper.getDataSourceUuidColumnName;
-import static com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceIndicesHelper.getChildTableUpsertRequests;
+import static com.android.server.healthconnect.storage.datatypehelpers.MedicalDataSourceHelper.getReadTableWhereClause;
 import static com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceIndicesHelper.getCreateMedicalResourceIndicesTableRequest;
 import static com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceIndicesHelper.getMedicalResourceTypeColumnName;
 import static com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceIndicesHelper.getTableName;
 import static com.android.server.healthconnect.storage.datatypehelpers.RecordHelper.LAST_MODIFIED_TIME_COLUMN_NAME;
-import static com.android.server.healthconnect.storage.datatypehelpers.RecordHelper.PRIMARY_COLUMN_NAME;
-import static com.android.server.healthconnect.storage.datatypehelpers.RecordHelper.UUID_COLUMN_NAME;
-import static com.android.server.healthconnect.storage.request.ReadTableRequest.UNION;
 import static com.android.server.healthconnect.storage.utils.SqlJoin.SQL_JOIN_INNER;
-import static com.android.server.healthconnect.storage.utils.StorageUtils.BLOB_UNIQUE_NON_NULL;
-import static com.android.server.healthconnect.storage.utils.StorageUtils.INTEGER;
+import static com.android.server.healthconnect.storage.utils.StorageUtils.DELIMITER;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.INTEGER_NOT_NULL;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.PRIMARY_AUTOINCREMENT;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.TEXT_NOT_NULL;
-import static com.android.server.healthconnect.storage.utils.StorageUtils.convertUuidStringsToHexStrings;
-import static com.android.server.healthconnect.storage.utils.StorageUtils.generateMedicalResourceUUID;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorInt;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorLong;
+import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorLongList;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorString;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorUUID;
+import static com.android.server.healthconnect.storage.utils.StorageUtils.getListOfHexStrings;
 import static com.android.server.healthconnect.storage.utils.WhereClauses.LogicalOperator.AND;
 
-import android.annotation.NonNull;
+import static java.util.stream.Collectors.toMap;
+import static java.util.stream.Collectors.toSet;
+
 import android.annotation.Nullable;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.health.connect.Constants;
+import android.health.connect.DeleteMedicalResourcesRequest;
 import android.health.connect.MedicalResourceId;
 import android.health.connect.ReadMedicalResourcesRequest;
 import android.health.connect.datatypes.FhirResource;
 import android.health.connect.datatypes.FhirVersion;
 import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.MedicalResource;
+import android.health.connect.datatypes.MedicalResource.MedicalResourceType;
 import android.util.Pair;
 import android.util.Slog;
 
@@ -68,22 +68,26 @@ import com.android.server.healthconnect.phr.PhrPageTokenWrapper;
 import com.android.server.healthconnect.phr.ReadMedicalResourcesInternalResponse;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.TransactionManager.TransactionRunnableWithReturn;
+import com.android.server.healthconnect.storage.request.AggregateTableRequest;
+import com.android.server.healthconnect.storage.request.CreateIndexRequest;
 import com.android.server.healthconnect.storage.request.CreateTableRequest;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
 import com.android.server.healthconnect.storage.request.UpsertMedicalResourceInternalRequest;
-import com.android.server.healthconnect.storage.request.UpsertTableRequest;
 import com.android.server.healthconnect.storage.utils.OrderByClause;
 import com.android.server.healthconnect.storage.utils.SqlJoin;
 import com.android.server.healthconnect.storage.utils.StorageUtils;
-import com.android.server.healthconnect.storage.utils.TableColumnPair;
 import com.android.server.healthconnect.storage.utils.WhereClauses;
+import com.android.server.healthconnect.utils.TimeSource;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -96,37 +100,149 @@ import java.util.stream.Collectors;
 public final class MedicalResourceHelper {
     private static final String TAG = "MedicalResourceHelper";
     @VisibleForTesting static final String MEDICAL_RESOURCE_TABLE_NAME = "medical_resource_table";
+    private static final String MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME = "medical_resource_row_id";
     @VisibleForTesting static final String FHIR_RESOURCE_TYPE_COLUMN_NAME = "fhir_resource_type";
     @VisibleForTesting static final String FHIR_DATA_COLUMN_NAME = "fhir_data";
     @VisibleForTesting static final String FHIR_VERSION_COLUMN_NAME = "fhir_version";
     @VisibleForTesting static final String DATA_SOURCE_ID_COLUMN_NAME = "data_source_id";
     @VisibleForTesting static final String FHIR_RESOURCE_ID_COLUMN_NAME = "fhir_resource_id";
-    private static final String MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME = "medical_resource_row_id";
+    private static final String MEDICAL_RESOURCE_COLUMNS =
+            FHIR_RESOURCE_TYPE_COLUMN_NAME
+                    + ","
+                    + FHIR_RESOURCE_ID_COLUMN_NAME
+                    + ","
+                    + FHIR_DATA_COLUMN_NAME
+                    + ","
+                    + FHIR_VERSION_COLUMN_NAME
+                    + ","
+                    + MedicalResourceIndicesHelper.getMedicalResourceTypeColumnName()
+                    + ","
+                    + MedicalDataSourceHelper.getDataSourceUuidColumnName();
 
-    private static final List<Pair<String, Integer>> UNIQUE_COLUMNS_INFO =
-            List.of(new Pair<>(UUID_COLUMN_NAME, UpsertTableRequest.TYPE_BLOB));
+    /**
+     * A block of SQL with a where clause to read based on the medical resource id composite key.
+     *
+     * <p>For it to be syntactically correct it needs to have the result from {@link
+     * #makeParametersAndArgs(List, Long)} appended to it. Both the resources table and the data
+     * sources table must be joined in the SELECT which uses this clause.
+     */
+    private static final String SELECT_ON_IDS_WHERE_CLAUSE =
+            "("
+                    + MedicalDataSourceHelper.getMainTableName()
+                    + "."
+                    + MedicalDataSourceHelper.getDataSourceUuidColumnName()
+                    + ","
+                    + MEDICAL_RESOURCE_TABLE_NAME
+                    + "."
+                    + FHIR_RESOURCE_TYPE_COLUMN_NAME
+                    + ","
+                    + MEDICAL_RESOURCE_TABLE_NAME
+                    + "."
+                    + FHIR_RESOURCE_ID_COLUMN_NAME
+                    + ") IN ";
+
+    /**
+     * A block of SQL with the inner select where clause for deleting based on the medical resource
+     * id.
+     *
+     * <p>For it to be syntactically correct it needs to have the result from {@link
+     * #makeParametersAndArgs} appended to it, followed by a ")"
+     */
+    // The SQL here is made more complicated because:
+    // 1. The medical resource table has a 3 column composite primary key, on data source,
+    // resource type, and resource id.
+    // 2. Data source is a reference to another table, so a JOIN is needed
+    // 3. SQLite does not allow JOIN in the FROM clause of a delete. This means an inner
+    // SELECT is needed to reference the ids.
+    // 4. You can't bind a list to SQL to put a dynamic range of values into an "IN" list
+    // However, SQLite has a row_id value for every row which simplifies things.
+    // We end up with a select clause looking like:
+    // DELETE FROM resources WHERE medical_resource_row_id IN (
+    //   SELECT medical_resource_row_id FROM resources INNER JOIN datasources ON ...
+    //     WHERE ..key columns.. IN ( (?,?,?), (?,?,?), ...)
+    private static final String DELETE_ON_IDS_WHERE_CLAUSE =
+            MEDICAL_RESOURCE_TABLE_NAME
+                    + "."
+                    + MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME
+                    + " IN ("
+                    + "SELECT "
+                    + MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME
+                    + " FROM "
+                    + MEDICAL_RESOURCE_TABLE_NAME
+                    + " INNER JOIN "
+                    + MedicalDataSourceHelper.getMainTableName()
+                    + " ON "
+                    + MEDICAL_RESOURCE_TABLE_NAME
+                    + "."
+                    + DATA_SOURCE_ID_COLUMN_NAME
+                    + "="
+                    + MedicalDataSourceHelper.getMainTableName()
+                    + "."
+                    + MedicalDataSourceHelper.getPrimaryColumnName()
+                    + " WHERE ("
+                    + MedicalDataSourceHelper.getMainTableName()
+                    + "."
+                    + MedicalDataSourceHelper.getDataSourceUuidColumnName()
+                    + ","
+                    + FHIR_RESOURCE_TYPE_COLUMN_NAME
+                    + ","
+                    + FHIR_RESOURCE_ID_COLUMN_NAME
+                    + ") IN ";
+
+    /**
+     * An SQL string joining the three key tables for resource information - resources, data sources
+     * and the index with resource types. Suitable for using in a FROM clause in a select.
+     */
+    private static final String RESOURCES_JOIN_DATA_SOURCES_JOIN_INDICES =
+            MEDICAL_RESOURCE_TABLE_NAME
+                    + " INNER JOIN "
+                    + MedicalResourceIndicesHelper.getTableName()
+                    + " ON "
+                    + MEDICAL_RESOURCE_TABLE_NAME
+                    + "."
+                    + MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME
+                    + " = "
+                    + MedicalResourceIndicesHelper.getTableName()
+                    + "."
+                    + MedicalResourceIndicesHelper.getParentColumnReference()
+                    + " INNER JOIN "
+                    + MedicalDataSourceHelper.getMainTableName()
+                    + " ON "
+                    + MEDICAL_RESOURCE_TABLE_NAME
+                    + "."
+                    + DATA_SOURCE_ID_COLUMN_NAME
+                    + " = "
+                    + MedicalDataSourceHelper.getMainTableName()
+                    + "."
+                    + MedicalDataSourceHelper.getPrimaryColumnName();
 
     private final TransactionManager mTransactionManager;
+    private final AppInfoHelper mAppInfoHelper;
     private final MedicalDataSourceHelper mMedicalDataSourceHelper;
+    private final TimeSource mTimeSource;
+    private final AccessLogsHelper mAccessLogsHelper;
 
     public MedicalResourceHelper(
-            @NonNull TransactionManager transactionManager,
-            @NonNull MedicalDataSourceHelper medicalDataSourceHelper) {
+            TransactionManager transactionManager,
+            AppInfoHelper appInfoHelper,
+            MedicalDataSourceHelper medicalDataSourceHelper,
+            TimeSource timeSource,
+            AccessLogsHelper accessLogsHelper) {
         mTransactionManager = transactionManager;
+        mAppInfoHelper = appInfoHelper;
         mMedicalDataSourceHelper = medicalDataSourceHelper;
+        mTimeSource = timeSource;
+        mAccessLogsHelper = accessLogsHelper;
     }
 
-    @NonNull
     public static String getMainTableName() {
         return MEDICAL_RESOURCE_TABLE_NAME;
     }
 
-    @NonNull
     public static String getPrimaryColumn() {
         return MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME;
     }
 
-    @NonNull
     private static List<Pair<String, String>> getColumnInfo() {
         return List.of(
                 Pair.create(MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME, PRIMARY_AUTOINCREMENT),
@@ -135,26 +251,40 @@ public final class MedicalResourceHelper {
                 Pair.create(FHIR_DATA_COLUMN_NAME, TEXT_NOT_NULL),
                 Pair.create(FHIR_VERSION_COLUMN_NAME, TEXT_NOT_NULL),
                 Pair.create(DATA_SOURCE_ID_COLUMN_NAME, INTEGER_NOT_NULL),
-                Pair.create(UUID_COLUMN_NAME, BLOB_UNIQUE_NON_NULL),
-                Pair.create(LAST_MODIFIED_TIME_COLUMN_NAME, INTEGER));
+                Pair.create(LAST_MODIFIED_TIME_COLUMN_NAME, INTEGER_NOT_NULL));
     }
 
     // TODO(b/352010531): Remove the use of setChildTableRequests and upsert child table directly
     // in {@code upsertMedicalResources} to improve readability.
-    @NonNull
+
     public static CreateTableRequest getCreateTableRequest() {
         return new CreateTableRequest(MEDICAL_RESOURCE_TABLE_NAME, getColumnInfo())
                 .addForeignKey(
                         MedicalDataSourceHelper.getMainTableName(),
                         Collections.singletonList(DATA_SOURCE_ID_COLUMN_NAME),
-                        Collections.singletonList(PRIMARY_COLUMN_NAME))
+                        Collections.singletonList(MedicalDataSourceHelper.getPrimaryColumnName()))
+                .createIndexOn(LAST_MODIFIED_TIME_COLUMN_NAME)
                 .setChildTableRequests(
                         Collections.singletonList(getCreateMedicalResourceIndicesTableRequest()));
     }
 
     /** Creates the medical_resource table. */
-    public static void onInitialUpgrade(@NonNull SQLiteDatabase db) {
+    public static void onInitialUpgrade(SQLiteDatabase db) {
         createTable(db, getCreateTableRequest());
+        // There are 3 equivalent ways we could add the (Datasource, type, id) triple as a primary
+        // key - primary key, unique index, or unique constraint.
+        // Primary Key and unique constraints cannot be altered after table creation. Indexes can be
+        // dropped later and added to. So it seems most flexible to add as a named index.
+        db.execSQL(
+                new CreateIndexRequest(
+                                MEDICAL_RESOURCE_TABLE_NAME,
+                                MEDICAL_RESOURCE_TABLE_NAME + "_fhir_idx",
+                                /* isUnique= */ true,
+                                List.of(
+                                        DATA_SOURCE_ID_COLUMN_NAME,
+                                        FHIR_RESOURCE_TYPE_COLUMN_NAME,
+                                        FHIR_RESOURCE_ID_COLUMN_NAME))
+                        .getCommand());
     }
 
     /**
@@ -162,14 +292,26 @@ public final class MedicalResourceHelper {
      *
      * @param medicalResourceIds a {@link MedicalResourceId}.
      * @return List of {@link MedicalResource}s read from medical_resource table based on ids.
+     * @throws IllegalArgumentException if any of the ids has a data source id which is not valid
+     *     (not a String form of a UUID)
      */
-    @NonNull
     public List<MedicalResource> readMedicalResourcesByIdsWithoutPermissionChecks(
-            @NonNull List<MedicalResourceId> medicalResourceIds) throws SQLiteException {
+            List<MedicalResourceId> medicalResourceIds) throws SQLiteException {
+        if (medicalResourceIds.isEmpty()) {
+            return List.of();
+        }
+        Pair<String, String[]> paramsAndArgs =
+                makeParametersAndArgs(medicalResourceIds, /* appId= */ null);
+        String sql =
+                "SELECT "
+                        + MEDICAL_RESOURCE_COLUMNS
+                        + " FROM "
+                        + RESOURCES_JOIN_DATA_SOURCES_JOIN_INDICES
+                        + " WHERE "
+                        + SELECT_ON_IDS_WHERE_CLAUSE
+                        + paramsAndArgs.first;
         List<MedicalResource> medicalResources;
-        ReadTableRequest readTableRequest =
-                getReadTableRequestByIdsJoinWithIndicesAndDataSourceTables(medicalResourceIds);
-        try (Cursor cursor = mTransactionManager.read(readTableRequest)) {
+        try (Cursor cursor = mTransactionManager.rawQuery(sql, paramsAndArgs.second)) {
             medicalResources = getMedicalResources(cursor);
         }
         return medicalResources;
@@ -182,14 +324,16 @@ public final class MedicalResourceHelper {
      * @return List of {@link MedicalResource}s read from medical_resource table based on ids.
      * @throws IllegalStateException if {@code hasWritePermission} is false and {@code
      *     grantedReadMedicalResourceTypes} is empty.
+     * @throws IllegalArgumentException if any of the ids has a data source id which is not valid
+     *     (not a String form of a UUID)
      */
     // TODO(b/358105031): add CTS test coverage for read by ids with/without permission
     // checks.
-    @NonNull
+
     public List<MedicalResource> readMedicalResourcesByIdsWithPermissionChecks(
-            @NonNull List<MedicalResourceId> medicalResourceIds,
-            @NonNull Set<Integer> grantedReadMedicalResourceTypes,
-            @NonNull String callingPackageName,
+            List<MedicalResourceId> medicalResourceIds,
+            Set<Integer> grantedReadMedicalResourceTypes,
+            String callingPackageName,
             boolean hasWritePermission,
             boolean isCalledFromBgWithoutBgRead)
             throws SQLiteException {
@@ -197,14 +341,14 @@ public final class MedicalResourceHelper {
         return mTransactionManager.runAsTransaction(
                 db -> {
                     List<MedicalResource> medicalResources;
-                    ReadTableRequest readTableRequest =
-                            getReadTableRequestBasedOnPermissionFilters(
+                    Pair<String, String[]> sqlAndArgs =
+                            getSqlAndArgsBasedOnPermissionFilters(
                                     medicalResourceIds,
                                     grantedReadMedicalResourceTypes,
                                     callingPackageName,
                                     hasWritePermission,
                                     isCalledFromBgWithoutBgRead);
-                    try (Cursor cursor = mTransactionManager.read(db, readTableRequest)) {
+                    try (Cursor cursor = db.rawQuery(sqlAndArgs.first, sqlAndArgs.second)) {
                         medicalResources = getMedicalResources(cursor);
                     }
                     // If the app is called from background but without background read permission,
@@ -227,7 +371,7 @@ public final class MedicalResourceHelper {
                                         getResourceTypesRead(medicalResources),
                                         grantedReadMedicalResourceTypes);
                         if (!resourceTypes.isEmpty()) {
-                            AccessLogsHelper.addAccessLog(
+                            mAccessLogsHelper.addAccessLog(
                                     db,
                                     callingPackageName,
                                     resourceTypes,
@@ -239,7 +383,55 @@ public final class MedicalResourceHelper {
                 });
     }
 
-    @NonNull
+    /**
+     * Reads from the storage and creates a map between {@link MedicalResourceType}s and all its
+     * contributing {@link MedicalDataSource}s.
+     *
+     * <p>This map does not guarantee to contain all the valid {@link MedicalResourceType}s we
+     * support, but only contain those we have data for in the storage.
+     */
+    public Map<Integer, Set<MedicalDataSource>>
+            getMedicalResourceTypeToContributingDataSourcesMap() {
+        return mTransactionManager.runAsTransaction(
+                db -> {
+                    Map<Long, MedicalDataSource> allRowIdToDataSourceMap =
+                            mMedicalDataSourceHelper.getAllRowIdToDataSourceMap(db);
+                    Map<Integer, List<Long>> resourceTypeToDataSourceIdsMap =
+                            getMedicalResourceTypeToDataSourceIdsMap(db);
+                    return resourceTypeToDataSourceIdsMap.keySet().stream()
+                            .collect(
+                                    toMap(
+                                            medicalResourceType -> medicalResourceType,
+                                            medicalResourceType ->
+                                                    resourceTypeToDataSourceIdsMap
+                                                            .getOrDefault(
+                                                                    medicalResourceType, List.of())
+                                                            .stream()
+                                                            .map(allRowIdToDataSourceMap::get)
+                                                            // This should not happen, but we
+                                                            // filter out nulls for extra safe.
+                                                            .filter(Objects::nonNull)
+                                                            .collect(toSet())));
+                });
+    }
+
+    private Map<Integer, List<Long>> getMedicalResourceTypeToDataSourceIdsMap(SQLiteDatabase db) {
+        String readMainTableQuery = getReadQueryForMedicalResourceTypeToDataSourceIdsMap();
+        Map<Integer, List<Long>> resourceTypeToDataSourceIdsMap = new HashMap<>();
+        try (Cursor cursor = db.rawQuery(readMainTableQuery, /* selectionArgs= */ null)) {
+            if (cursor.moveToFirst()) {
+                do {
+                    int medicalResourceType =
+                            getCursorInt(cursor, getMedicalResourceTypeColumnName());
+                    List<Long> dataSourceIds =
+                            getCursorLongList(cursor, DATA_SOURCE_ID_COLUMN_NAME, DELIMITER);
+                    resourceTypeToDataSourceIdsMap.put(medicalResourceType, dataSourceIds);
+                } while (cursor.moveToNext());
+            }
+        }
+        return resourceTypeToDataSourceIdsMap;
+    }
+
     private static Set<Integer> getIntersectionOfResourceTypesReadAndGrantedReadPermissions(
             Set<Integer> resourceTypesRead, Set<Integer> grantedReadPerms) {
         Set<Integer> intersection = new HashSet<>(resourceTypesRead);
@@ -247,41 +439,44 @@ public final class MedicalResourceHelper {
         return intersection;
     }
 
-    @NonNull
-    private static Set<Integer> getResourceTypesRead(@NonNull List<MedicalResource> resources) {
+    private static Set<Integer> getResourceTypesRead(List<MedicalResource> resources) {
         return resources.stream().map(MedicalResource::getType).collect(Collectors.toSet());
     }
 
-    @NonNull
-    private static ReadTableRequest getReadTableRequestBasedOnPermissionFilters(
-            @NonNull List<MedicalResourceId> medicalResourceIds,
-            @NonNull Set<Integer> grantedReadMedicalResourceTypes,
-            @NonNull String callingPackageName,
+    /**
+     * Returns an SQL query and the selection arguments for that query to get medical resources,
+     * based on permission values.
+     *
+     * @throws IllegalArgumentException if any of the ids has a data source id which is not valid
+     *     (not a String form of a UUID)
+     */
+    private Pair<String, String[]> getSqlAndArgsBasedOnPermissionFilters(
+            List<MedicalResourceId> medicalResourceIds,
+            Set<Integer> grantedReadMedicalResourceTypes,
+            String callingPackageName,
             boolean hasWritePermission,
             boolean isCalledFromBgWithoutBgRead) {
         if (!hasWritePermission && grantedReadMedicalResourceTypes.isEmpty()) {
             throw new IllegalStateException("no read or write permission");
         }
-        ReadTableRequest readAllIdsWrittenByCallingPackage =
-                getReadTableRequestByIdsFilterOnAppId(medicalResourceIds, callingPackageName);
+        long appId = mAppInfoHelper.getAppInfoId(callingPackageName);
         // App is calling the API from background without backgroundReadPermission.
         if (isCalledFromBgWithoutBgRead) {
             // App has writePermission.
             // App can read all data they wrote themselves.
             if (hasWritePermission) {
-                return readAllIdsWrittenByCallingPackage;
+                return readAllIdsWrittenByCallingPackage(medicalResourceIds, appId);
             }
             // App does not have writePermission.
             // App has normal read permission for some medicalResourceTypes.
             // App can read the ids that belong to those medicalResourceTypes and was written by the
             // app itself.
-            return getReadTableRequestByIdsFilterOnAppIdAndMedicalResourceTypes(
-                    medicalResourceIds, grantedReadMedicalResourceTypes, callingPackageName);
+            return readResourcesByIdsAppIdResourceTypes(
+                    medicalResourceIds,
+                    appId,
+                    LogicalOperator.AND,
+                    grantedReadMedicalResourceTypes);
         }
-
-        ReadTableRequest readIdsOfTheGrantedMedicalResourceTypes =
-                getReadTableRequestByIdsFilterOnMedicalResourceTypes(
-                        medicalResourceIds, grantedReadMedicalResourceTypes);
 
         // App is in background with backgroundReadPermission or in foreground.
         // App has writePermission.
@@ -289,22 +484,37 @@ public final class MedicalResourceHelper {
             // App does not have any read permissions for any medicalResourceType.
             // App can read all data they wrote themselves.
             if (grantedReadMedicalResourceTypes.isEmpty()) {
-                return readAllIdsWrittenByCallingPackage;
+                return readAllIdsWrittenByCallingPackage(medicalResourceIds, appId);
             }
             // App has some read permissions for medicalResourceTypes.
             // App can read all data they wrote themselves and the medicalResourceTypes they have
             // read permission for.
-            // UNION ALL allows for duplicate values, but we want the rows to be distinct.
-            // Hence why we use normal UNION.
-            return readAllIdsWrittenByCallingPackage
-                    .setUnionReadRequests(List.of(readIdsOfTheGrantedMedicalResourceTypes))
-                    .setUnionType(UNION);
+            return readResourcesByIdsAppIdResourceTypes(
+                    medicalResourceIds, appId, LogicalOperator.OR, grantedReadMedicalResourceTypes);
         }
         // App is in background with backgroundReadPermission or in foreground.
         // App has some read permissions for medicalResourceTypes.
         // App does not have writePermission.
         // App can read all data of the granted medicalResourceType read permissions.
-        return readIdsOfTheGrantedMedicalResourceTypes;
+        return readResourcesByIdsAppIdResourceTypes(
+                medicalResourceIds,
+                /* appId= */ null,
+                LogicalOperator.AND,
+                grantedReadMedicalResourceTypes);
+    }
+
+    private static Pair<String, String[]> readAllIdsWrittenByCallingPackage(
+            List<MedicalResourceId> medicalResourceIds, long appId) {
+        Pair<String, String[]> paramsAndArgs = makeParametersAndArgs(medicalResourceIds, appId);
+        return Pair.create(
+                "SELECT "
+                        + MEDICAL_RESOURCE_COLUMNS
+                        + " FROM "
+                        + RESOURCES_JOIN_DATA_SOURCES_JOIN_INDICES
+                        + " WHERE "
+                        + SELECT_ON_IDS_WHERE_CLAUSE
+                        + paramsAndArgs.first,
+                paramsAndArgs.second);
     }
 
     /**
@@ -313,15 +523,13 @@ public final class MedicalResourceHelper {
      * @param request a {@link ReadMedicalResourcesRequest}.
      * @return a {@link ReadMedicalResourcesInternalResponse}.
      */
-    // TODO(b/360833189): Support request.getDataSourceIds().
     // TODO(b/354872929): Add cts tests for read by request.
-    @NonNull
+
     public ReadMedicalResourcesInternalResponse
             readMedicalResourcesByRequestWithoutPermissionChecks(
-                    @NonNull ReadMedicalResourcesRequest request) {
+                    ReadMedicalResourcesRequest request) {
         ReadMedicalResourcesInternalResponse response;
-        ReadTableRequest readTableRequest =
-                getReadTableRequestUsingRequestFilterOnMedicalResourceTypes(request);
+        ReadTableRequest readTableRequest = getReadTableRequestUsingRequestFilters(request);
         try (Cursor cursor = mTransactionManager.read(readTableRequest)) {
             response = getMedicalResources(cursor, request);
         }
@@ -337,10 +545,10 @@ public final class MedicalResourceHelper {
     // TODO(b/360833189): Support request.getDataSourceIds().
     // TODO(b/354872929): Add cts tests for read by request.
     // TODO(b/360352345): Add cts tests for access logs being created per API call.
-    @NonNull
+
     public ReadMedicalResourcesInternalResponse readMedicalResourcesByRequestWithPermissionChecks(
-            @NonNull ReadMedicalResourcesRequest request,
-            @NonNull String callingPackageName,
+            ReadMedicalResourcesRequest request,
+            String callingPackageName,
             boolean enforceSelfRead) {
         return mTransactionManager.runAsTransaction(
                 db -> {
@@ -352,7 +560,7 @@ public final class MedicalResourceHelper {
                         response = getMedicalResources(cursor, request);
                     }
                     if (!enforceSelfRead) {
-                        AccessLogsHelper.addAccessLog(
+                        mAccessLogsHelper.addAccessLog(
                                 db,
                                 callingPackageName,
                                 Set.of(request.getMedicalResourceType()),
@@ -363,157 +571,115 @@ public final class MedicalResourceHelper {
                 });
     }
 
-    @NonNull
-    private static ReadTableRequest getReadTableRequestUsingRequestBasedOnPermissionFilters(
-            @NonNull ReadMedicalResourcesRequest request,
-            @NonNull String callingPackageName,
+    private ReadTableRequest getReadTableRequestUsingRequestBasedOnPermissionFilters(
+            ReadMedicalResourcesRequest request,
+            String callingPackageName,
             boolean enforceSelfRead) {
-        // If this is true, app can only read its own data of the given medicalResourceType
-        // set in the request.
+        // If this is true, app can only read its own data of the given filters set in the request.
         if (enforceSelfRead) {
-            return getReadTableRequestUsingRequestFilterOnMedicalResourceTypesAndAppId(
-                    request, callingPackageName);
+            long appId = mAppInfoHelper.getAppInfoId(callingPackageName);
+            return getReadTableRequestUsingRequestFiltersAndAppId(request, appId);
         }
-        // Otherwise, app can read all data of the given medicalResourceType.
-        return getReadTableRequestUsingRequestFilterOnMedicalResourceTypes(request);
-    }
-
-    /** Creates {@link ReadTableRequest} for the given {@link MedicalResourceId}s. */
-    @NonNull
-    @VisibleForTesting
-    static ReadTableRequest getReadTableRequestByIds(
-            @NonNull List<MedicalResourceId> medicalResourceIds) {
-        return new ReadTableRequest(getMainTableName())
-                .setWhereClause(getResourceIdsWhereClause(medicalResourceIds));
-    }
-
-    /**
-     * Creates {@link ReadTableRequest} for the given {@link MedicalResourceId}s joining with
-     * medical_resource_indices table and medical_data_source table.
-     */
-    @NonNull
-    @VisibleForTesting
-    static ReadTableRequest getReadTableRequestByIdsJoinWithIndicesAndDataSourceTables(
-            @NonNull List<MedicalResourceId> medicalResourceIds) {
-        return getReadTableRequestByIds(medicalResourceIds)
-                .setJoinClause(getJoinWithIndicesAndDataSourceTables());
-    }
-
-    /**
-     * Creates {@link ReadTableRequest} for the given {@link MedicalResourceId}s, joining with
-     * medical_resource_indices table and medical_data_source table filtering on {@code
-     * medicalResourceTypes}.
-     */
-    @NonNull
-    private static ReadTableRequest getReadTableRequestByIdsFilterOnMedicalResourceTypes(
-            @NonNull List<MedicalResourceId> medicalResourceIds,
-            @NonNull Set<Integer> medicalResourceTypes) {
-        return getReadTableRequestByIds(medicalResourceIds)
-                .setJoinClause(
-                        getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypes(
-                                medicalResourceTypes));
-    }
-
-    /**
-     * Creates a {@link ReadTableRequest} for the given {@link MedicalResourceId}s, joining with
-     * medical_resource_indices table and medical_data_source table filtering on appId of the {@code
-     * callingPackageName}.
-     */
-    @NonNull
-    private static ReadTableRequest getReadTableRequestByIdsFilterOnAppId(
-            @NonNull List<MedicalResourceId> medicalResourceIds,
-            @NonNull String callingPackageName) {
-        // We set medicalResourceTypes to empty since we don't need filtering on
-        // medicalResourceTypes. This means that medicalResourceTypes are not included in
-        // the whereClause when joining with the indices table.
-        return getReadTableRequestByIdsFilterOnAppIdAndMedicalResourceTypes(
-                medicalResourceIds, /* medicalResourceTypes= */ Set.of(), callingPackageName);
-    }
-
-    /**
-     * Creates {@link ReadTableRequest} that reads the distinct {@link
-     * MedicalResourceIndicesHelper#getMedicalResourceTypeColumnName()} when joining with
-     * medical_resource_indices table and medical_data_source table, filtering on the given {@link
-     * MedicalResourceId}s and {@code callingPackageName}.
-     */
-    @NonNull
-    private static ReadTableRequest getReadTableRequestToGetDistinctResourceTypes(
-            @NonNull List<MedicalResourceId> medicalResourceIds,
-            @NonNull String callingPackageName) {
-        return getReadTableRequestByIds(medicalResourceIds)
-                .setJoinClause(
-                        getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypesAndAppId(
-                                /* medicalResourceTypes= */ Set.of(), callingPackageName))
-                .setDistinctClause(true)
-                .setColumnNames(
-                        List.of(MedicalResourceIndicesHelper.getMedicalResourceTypeColumnName()));
-    }
-
-    /**
-     * Creates a {@link ReadTableRequest} for the given {@link MedicalResourceId}s joining with
-     * medical_resource_indices table and medical_data_source table and filtering on appId of the
-     * {@code callingPackageName} and {@code medicalResourceTypes}. If {@code medicalResourceTypes}
-     * is empty, that filter won't be applied.
-     */
-    @NonNull
-    private static ReadTableRequest getReadTableRequestByIdsFilterOnAppIdAndMedicalResourceTypes(
-            @NonNull List<MedicalResourceId> medicalResourceIds,
-            @NonNull Set<Integer> medicalResourceTypes,
-            @NonNull String callingPackageName) {
-        return getReadTableRequestByIds(medicalResourceIds)
-                .setJoinClause(
-                        getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypesAndAppId(
-                                medicalResourceTypes, callingPackageName));
+        // Otherwise, app can read all data of the given filters.
+        return getReadTableRequestUsingRequestFilters(request);
     }
 
     /** Creates {@link ReadTableRequest} for the given {@link ReadMedicalResourcesRequest}. */
-    @NonNull
     @VisibleForTesting
-    static ReadTableRequest getReadTableRequestUsingRequestFilterOnMedicalResourceTypes(
-            @NonNull ReadMedicalResourcesRequest request) {
-        return getReadTableRequestUsingRequest(request)
-                .setJoinClause(
-                        getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypes(
-                                Set.of(request.getMedicalResourceType())));
+    static ReadTableRequest getReadTableRequestUsingRequestFilters(
+            ReadMedicalResourcesRequest request) {
+        ReadTableRequest readTableRequest =
+                getReadTableRequestUsingPageSizeAndToken(
+                        request.getPageSize(), request.getPageToken());
+        SqlJoin joinClause;
+        if (request.getDataSourceIds().isEmpty()) {
+            joinClause =
+                    getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypes(
+                            Set.of(request.getMedicalResourceType()));
+        } else {
+            List<UUID> dataSourceUuids = StorageUtils.toUuids(request.getDataSourceIds());
+            joinClause =
+                    getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypesAndSourceIds(
+                            Set.of(request.getMedicalResourceType()), dataSourceUuids);
+        }
+        return readTableRequest.setJoinClause(joinClause);
     }
 
     /**
      * Creates {@link ReadTableRequest} for the given {@link ReadMedicalResourcesRequest} and {@code
      * callingPackageName}.
      */
-    @NonNull
-    private static ReadTableRequest
-            getReadTableRequestUsingRequestFilterOnMedicalResourceTypesAndAppId(
-                    @NonNull ReadMedicalResourcesRequest request,
-                    @NonNull String callingPackageName) {
-        return getReadTableRequestUsingRequest(request)
-                .setJoinClause(
-                        getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypesAndAppId(
-                                Set.of(request.getMedicalResourceType()), callingPackageName));
+    private static ReadTableRequest getReadTableRequestUsingRequestFiltersAndAppId(
+            ReadMedicalResourcesRequest request, long appId) {
+
+        ReadTableRequest readTableRequest =
+                getReadTableRequestUsingPageSizeAndToken(
+                        request.getPageSize(), request.getPageToken());
+        SqlJoin joinClause;
+        if (request.getDataSourceIds().isEmpty()) {
+            joinClause =
+                    getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypesAndAppId(
+                            Set.of(request.getMedicalResourceType()), appId);
+        } else {
+            List<UUID> dataSourceUuids = StorageUtils.toUuids(request.getDataSourceIds());
+            joinClause =
+                    getJoinWithIndicesAndDataSourceTablesFilterOnTypesAndSourceIdsAndAppId(
+                            Set.of(request.getMedicalResourceType()), dataSourceUuids, appId);
+        }
+        return readTableRequest.setJoinClause(joinClause);
     }
 
-    @NonNull
-    private static ReadTableRequest getReadTableRequestUsingRequest(
-            @NonNull ReadMedicalResourcesRequest request) {
+    private static ReadTableRequest getReadTableRequestUsingPageSizeAndToken(
+            int pageSize, @Nullable String pageToken) {
         // The limit is set to pageSize + 1, so that we know if there are more resources
         // than the pageSize for creating the pageToken.
         return new ReadTableRequest(getMainTableName())
-                .setWhereClause(getReadByRequestWhereClause(request))
+                .setWhereClause(getReadByPageTokenWhereClause(pageToken))
                 .setOrderBy(getOrderByClause())
-                .setLimit(request.getPageSize() + 1);
+                .setLimit(pageSize + 1);
     }
 
-    @NonNull
     @VisibleForTesting
-    static ReadTableRequest getReadRequestForDistinctResourceTypesFilterOnDataSourceIdsAndAppId(
-            @NonNull List<String> dataSourceIds, long appId) {
+    static ReadTableRequest getFilteredReadRequestForDistinctResourceTypes(
+            List<UUID> dataSourceIds, Set<Integer> medicalResourceTypes, long appId) {
         return new ReadTableRequest(getMainTableName())
                 .setDistinctClause(true)
                 .setColumnNames(
                         List.of(MedicalResourceIndicesHelper.getMedicalResourceTypeColumnName()))
                 .setJoinClause(
                         getJoinWithMedicalDataSourceFilterOnDataSourceIdsAndAppId(
-                                dataSourceIds, appId, joinWithMedicalResourceIndicesTable()));
+                                dataSourceIds, appId, joinWithMedicalResourceIndicesTable()))
+                .setWhereClause(getMedicalResourceTypeWhereClause(medicalResourceTypes));
+    }
+
+    /**
+     * Creates raw SQL query for {@link
+     * MedicalResourceHelper#getMedicalResourceTypeToDataSourceIdsMap}.
+     *
+     * <p>"GROUP BY" is not supported in {@link ReadTableRequest} and should be achieved via {@link
+     * AggregateTableRequest}. But the {@link AggregateTableRequest} is too complicated for our
+     * simple use case here (requiring {@link RecordHelper}). Thus we just build and return raw SQL
+     * query which appends the "GROUP BY" clause directly.
+     */
+    @VisibleForTesting
+    static String getReadQueryForMedicalResourceTypeToDataSourceIdsMap() {
+        ReadTableRequest readDistinctResourceTypeToDataSourceIdRequest =
+                new ReadTableRequest(getMainTableName())
+                        .setDistinctClause(true)
+                        .setColumnNames(
+                                List.of(
+                                        getMedicalResourceTypeColumnName(),
+                                        DATA_SOURCE_ID_COLUMN_NAME))
+                        .setJoinClause(joinWithMedicalResourceIndicesTable());
+
+        return String.format(
+                "SELECT %1$s, GROUP_CONCAT(%2$s, '%3$s') AS %4$s FROM (%5$s) GROUP BY %6$s",
+                /* 1 */ getMedicalResourceTypeColumnName(),
+                /* 2 */ DATA_SOURCE_ID_COLUMN_NAME,
+                /* 3 */ DELIMITER,
+                /* 4 */ DATA_SOURCE_ID_COLUMN_NAME,
+                /* 5 */ readDistinctResourceTypeToDataSourceIdRequest.getReadCommand(),
+                /* 6 */ getMedicalResourceTypeColumnName());
     }
 
     /**
@@ -521,7 +687,6 @@ public final class MedicalResourceHelper {
      * medical_resource_indices_table followed by another inner join from medical_resource_table to
      * medical_data_source_table.
      */
-    @NonNull
     private static SqlJoin getJoinWithIndicesAndDataSourceTables() {
         return joinWithMedicalResourceIndicesTable().attachJoin(joinWithMedicalDataSourceTable());
     }
@@ -531,11 +696,10 @@ public final class MedicalResourceHelper {
      * medical_resource_indices_table filtering on {@code medicalResourceTypes} followed by another
      * inner join from medical_resource_table to medical_data_source_table.
      */
-    @NonNull
     private static SqlJoin getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypes(
-            @NonNull Set<Integer> medicalResourceTypes) {
-        return getJoinWithMedicalResourceIndicesFilterOnMedicalResourceTypes(
-                medicalResourceTypes, joinWithMedicalDataSourceTable());
+            Set<Integer> medicalResourceTypes) {
+        return getJoinWithIndicesTableFilterOnMedicalResourceTypes(medicalResourceTypes)
+                .attachJoin(joinWithMedicalDataSourceTable());
     }
 
     /**
@@ -543,12 +707,38 @@ public final class MedicalResourceHelper {
      * medical_resource_indices_table filtering on {@code medicalResourceTypes} followed by another
      * inner join from medical_resource_table to medical_data_source_table filtering on appId.
      */
-    @NonNull
     private static SqlJoin
             getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypesAndAppId(
-                    @NonNull Set<Integer> medicalResourceTypes, @NonNull String packageName) {
-        return getJoinWithMedicalResourceIndicesFilterOnMedicalResourceTypes(
-                medicalResourceTypes, joinWithMedicalDataSourceTableFilterOnAppId(packageName));
+                    Set<Integer> medicalResourceTypes, long appId) {
+        return getJoinWithIndicesTableFilterOnMedicalResourceTypes(medicalResourceTypes)
+                .attachJoin(joinWithMedicalDataSourceTableFilterOnAppId(appId));
+    }
+
+    /**
+     * Creates {@link SqlJoin} that is an inner join from medical_resource_table to
+     * medical_resource_indices_table filtering on {@code medicalResourceTypes} followed by another
+     * inner join from medical_resource_table to medical_data_source_table filtering on {@code
+     * dataSourceIds}.
+     */
+    private static SqlJoin
+            getJoinWithIndicesAndDataSourceTablesFilterOnMedicalResourceTypesAndSourceIds(
+                    Set<Integer> medicalResourceTypes, List<UUID> dataSourceUuids) {
+        return getJoinWithIndicesTableFilterOnMedicalResourceTypes(medicalResourceTypes)
+                .attachJoin(joinWithMedicalDataSourceTableFilterOnDataSourceIds(dataSourceUuids));
+    }
+
+    /**
+     * Creates {@link SqlJoin} that is an inner join from medical_resource_table to
+     * medical_resource_indices_table filtering on {@code medicalResourceTypes} followed by another
+     * inner join from medical_resource_table to medical_data_source_table filtering on {@code
+     * dataSourceIds} and appId.
+     */
+    private static SqlJoin getJoinWithIndicesAndDataSourceTablesFilterOnTypesAndSourceIdsAndAppId(
+            Set<Integer> medicalResourceTypes, List<UUID> dataSourceUuids, long appId) {
+        return getJoinWithIndicesTableFilterOnMedicalResourceTypes(medicalResourceTypes)
+                .attachJoin(
+                        joinWithMedicalDataSourceTableFilterOnDataSourceIdsAndAppId(
+                                dataSourceUuids, appId));
     }
 
     /**
@@ -556,25 +746,28 @@ public final class MedicalResourceHelper {
      * medical_resource_indices_table filtering on {@code medicalResourceTypes} followed by {@code
      * extraJoin} attached to it.
      */
-    @NonNull
-    private static SqlJoin getJoinWithMedicalResourceIndicesFilterOnMedicalResourceTypes(
-            @NonNull Set<Integer> medicalResourceTypes, @NonNull SqlJoin extraJoin) {
-        SqlJoin join = joinWithMedicalResourceIndicesTable();
-        join.setSecondTableWhereClause(getMedicalResourceTypeWhereClause(medicalResourceTypes));
-        return join.attachJoin(extraJoin);
+    static SqlJoin getJoinWithIndicesTableFilterOnMedicalResourceTypes(
+            Set<Integer> medicalResourceTypes) {
+        return joinWithMedicalResourceIndicesTable()
+                .setSecondTableWhereClause(getMedicalResourceTypeWhereClause(medicalResourceTypes));
     }
 
-    @NonNull
-    private static SqlJoin getJoinWithMedicalDataSourceFilterOnDataSourceIdsAndAppId(
-            @NonNull List<String> dataSourceIds, long appId, @NonNull SqlJoin extraJoin) {
+    static SqlJoin getJoinWithMedicalDataSourceFilterOnDataSourceIdsAndAppId(
+            List<UUID> dataSourceIds, long appId, SqlJoin extraJoin) {
         return joinWithMedicalDataSourceTable()
                 .setSecondTableWhereClause(
                         getDataSourceIdsAndAppIdWhereClause(dataSourceIds, appId))
                 .attachJoin(extraJoin);
     }
 
-    @NonNull
-    private static SqlJoin joinWithMedicalResourceIndicesTable() {
+    static SqlJoin getJoinWithMedicalDataSourceFilterOnDataSourceIds(
+            List<UUID> dataSourceIds, SqlJoin extraJoin) {
+        return joinWithMedicalDataSourceTable()
+                .setSecondTableWhereClause(getDataSourceIdsWhereClause(dataSourceIds))
+                .attachJoin(extraJoin);
+    }
+
+    static SqlJoin joinWithMedicalResourceIndicesTable() {
         return new SqlJoin(
                         MEDICAL_RESOURCE_TABLE_NAME,
                         getTableName(),
@@ -583,59 +776,79 @@ public final class MedicalResourceHelper {
                 .setJoinType(SQL_JOIN_INNER);
     }
 
-    @NonNull
+    static SqlJoin getJoinWithMedicalDataSourceFilterOnAppIds(Set<Long> appIds, SqlJoin extraJoin) {
+        return joinWithMedicalDataSourceTable()
+                .setSecondTableWhereClause(getAppIdsWhereClause(appIds))
+                .attachJoin(extraJoin);
+    }
+
     private static SqlJoin joinWithMedicalDataSourceTable() {
         return new SqlJoin(
                         MEDICAL_RESOURCE_TABLE_NAME,
                         MedicalDataSourceHelper.getMainTableName(),
                         DATA_SOURCE_ID_COLUMN_NAME,
-                        PRIMARY_COLUMN_NAME)
+                        MedicalDataSourceHelper.getPrimaryColumnName())
                 .setJoinType(SQL_JOIN_INNER);
     }
 
-    @NonNull
-    private static SqlJoin joinWithMedicalDataSourceTableFilterOnAppId(
-            @NonNull String packageName) {
-        long appId = AppInfoHelper.getInstance().getAppInfoId(packageName);
+    private static SqlJoin joinWithMedicalDataSourceTableFilterOnAppId(long appId) {
         SqlJoin join = joinWithMedicalDataSourceTable();
         join.setSecondTableWhereClause(getAppIdWhereClause(appId));
         return join;
     }
 
-    @NonNull
+    private static SqlJoin joinWithMedicalDataSourceTableFilterOnDataSourceIds(
+            List<UUID> dataSourceUuids) {
+        SqlJoin join = joinWithMedicalDataSourceTable();
+        join.setSecondTableWhereClause(getReadTableWhereClause(dataSourceUuids));
+        return join;
+    }
+
+    private static SqlJoin joinWithMedicalDataSourceTableFilterOnDataSourceIdsAndAppId(
+            List<UUID> dataSourceUuids, long appId) {
+        SqlJoin join = joinWithMedicalDataSourceTable();
+        join.setSecondTableWhereClause(
+                getReadTableWhereClause(dataSourceUuids)
+                        .addWhereEqualsClause(
+                                MedicalDataSourceHelper.getAppInfoIdColumnName(),
+                                String.valueOf(appId)));
+        return join;
+    }
+
     private static WhereClauses getAppIdWhereClause(long appId) {
         return new WhereClauses(AND)
                 .addWhereEqualsClause(
                         MedicalDataSourceHelper.getAppInfoIdColumnName(), String.valueOf(appId));
     }
 
-    @NonNull
     private static WhereClauses getDataSourceIdsAndAppIdWhereClause(
-            @NonNull List<String> dataSourceIds, long appId) {
+            List<UUID> dataSourceIds, long appId) {
         WhereClauses whereClauses = getAppIdWhereClause(appId);
         whereClauses.addWhereInClauseWithoutQuotes(
-                getDataSourceUuidColumnName(), convertUuidStringsToHexStrings(dataSourceIds));
+                getDataSourceUuidColumnName(), StorageUtils.getListOfHexStrings(dataSourceIds));
         return whereClauses;
     }
 
-    @NonNull
+    private static WhereClauses getDataSourceIdsWhereClause(List<UUID> dataSourceIds) {
+        return new WhereClauses(AND)
+                .addWhereInClauseWithoutQuotes(
+                        getDataSourceUuidColumnName(), getListOfHexStrings(dataSourceIds));
+    }
+
+    static WhereClauses getAppIdsWhereClause(Set<Long> appIds) {
+        return new WhereClauses(AND)
+                .addWhereInLongsClause(
+                        MedicalDataSourceHelper.getAppInfoIdColumnName(), appIds.stream().toList());
+    }
+
     private static OrderByClause getOrderByClause() {
         return new OrderByClause()
                 .addOrderByClause(MEDICAL_RESOURCE_PRIMARY_COLUMN_NAME, /* isAscending= */ true);
     }
 
-    @NonNull
-    private static WhereClauses getResourceIdsWhereClause(
-            @NonNull List<MedicalResourceId> medicalResourceIds) {
-        List<String> hexUuids = medicalResourceIdsToHexUuids(medicalResourceIds);
-        return new WhereClauses(AND).addWhereInClauseWithoutQuotes(UUID_COLUMN_NAME, hexUuids);
-    }
-
-    @NonNull
-    private static WhereClauses getReadByRequestWhereClause(
-            @NonNull ReadMedicalResourcesRequest request) {
+    private static WhereClauses getReadByPageTokenWhereClause(@Nullable String pageToken) {
         WhereClauses whereClauses = new WhereClauses(AND);
-        String pageToken = request.getPageToken();
+
         if (pageToken == null || pageToken.isEmpty()) {
             return whereClauses;
         }
@@ -649,27 +862,11 @@ public final class MedicalResourceHelper {
      * Creates a {@link WhereClauses} filtering on {@code medicalResourceTypes}. If {@code
      * medicalResourceTypes} is empty, then it returns an empty {@link WhereClauses}.
      */
-    @NonNull
     private static WhereClauses getMedicalResourceTypeWhereClause(
-            @NonNull Set<Integer> medicalResourceTypes) {
+            Set<Integer> medicalResourceTypes) {
         return new WhereClauses(AND)
                 .addWhereInIntsClause(
                         getMedicalResourceTypeColumnName(), new ArrayList<>(medicalResourceTypes));
-    }
-
-    @NonNull
-    private static List<String> medicalResourceIdsToHexUuids(
-            @NonNull List<MedicalResourceId> medicalResourceIds) {
-        List<UUID> ids =
-                medicalResourceIds.stream()
-                        .map(
-                                medicalResourceId ->
-                                        generateMedicalResourceUUID(
-                                                medicalResourceId.getFhirResourceId(),
-                                                medicalResourceId.getFhirResourceType(),
-                                                medicalResourceId.getDataSourceId()))
-                        .toList();
-        return StorageUtils.getListOfHexStrings(ids);
     }
 
     /**
@@ -682,10 +879,8 @@ public final class MedicalResourceHelper {
      *     order as their associated {@link UpsertMedicalResourceInternalRequest}s.
      */
     public List<MedicalResource> upsertMedicalResources(
-            @NonNull String callingPackageName,
-            @NonNull
-                    List<UpsertMedicalResourceInternalRequest>
-                            upsertMedicalResourceInternalRequests)
+            String callingPackageName,
+            List<UpsertMedicalResourceInternalRequest> upsertMedicalResourceInternalRequests)
             throws SQLiteException {
         if (Constants.DEBUG) {
             Slog.d(
@@ -708,35 +903,59 @@ public final class MedicalResourceHelper {
     }
 
     private List<MedicalResource> readDataSourcesAndUpsertMedicalResources(
-            @NonNull SQLiteDatabase db,
-            @NonNull String callingPackageName,
-            @NonNull
-                    List<UpsertMedicalResourceInternalRequest>
-                            upsertMedicalResourceInternalRequests) {
+            SQLiteDatabase db,
+            String callingPackageName,
+            List<UpsertMedicalResourceInternalRequest> upsertRequests) {
         List<String> dataSourceUuids =
-                upsertMedicalResourceInternalRequests.stream()
+                upsertRequests.stream()
                         .map(UpsertMedicalResourceInternalRequest::getDataSourceId)
                         .toList();
+        long appInfoIdRestriction = mAppInfoHelper.getAppInfoId(callingPackageName);
         Map<String, Long> dataSourceUuidToRowId =
                 mMedicalDataSourceHelper.getUuidToRowIdMap(
-                        db, StorageUtils.toUuids(dataSourceUuids));
+                        db, appInfoIdRestriction, StorageUtils.toUuids(dataSourceUuids));
 
-        List<UpsertTableRequest> requests =
-                createUpsertTableRequests(
-                        upsertMedicalResourceInternalRequests, dataSourceUuidToRowId);
-        mTransactionManager.insertOrReplaceAll(db, requests);
+        // Standard Upsert code cannot be used as it uses a query with inline values to look for
+        // existing data. The FHIR id is a user supplied string, and so vulnerable to SQL injection.
+        // The Insert itself uses ContentValues (and so is safe) but there is also a read which is
+        // not.
+        // SQLite supports UPSERT https://www.sqlite.org/lang_upsert.html with ON CONFLICT DO UPDATE
+        // This was added in SQLite version 3.24.0. This has been supported since Android API 30.
+        // https://developer.android.com/reference/android/database/sqlite/package-summary.html
+        // So we use this.
+        for (UpsertMedicalResourceInternalRequest upsertRequest : upsertRequests) {
+            Long dataSourceRowId = dataSourceUuidToRowId.get(upsertRequest.getDataSourceId());
+            if (dataSourceRowId == null) {
+                throw new IllegalArgumentException(
+                        "Invalid data source id: " + upsertRequest.getDataSourceId());
+            }
+            ContentValues contentValues =
+                    getContentValues(dataSourceRowId, upsertRequest, mTimeSource.getInstantNow());
+            long rowId =
+                    db.insertWithOnConflict(
+                            MEDICAL_RESOURCE_TABLE_NAME,
+                            /* nullColumnHack= */ null,
+                            contentValues,
+                            SQLiteDatabase.CONFLICT_REPLACE);
+            int medicalResourceType = upsertRequest.getMedicalResourceType();
+            db.insertWithOnConflict(
+                    MedicalResourceIndicesHelper.getTableName(),
+                    /* nullColumnHack= */ null,
+                    MedicalResourceIndicesHelper.getContentValues(rowId, medicalResourceType),
+                    SQLiteDatabase.CONFLICT_REPLACE);
+        }
 
         List<MedicalResource> upsertedMedicalResources = new ArrayList<>();
         Set<Integer> resourceTypes = new HashSet<>();
         for (UpsertMedicalResourceInternalRequest upsertMedicalResourceInternalRequest :
-                upsertMedicalResourceInternalRequests) {
+                upsertRequests) {
             MedicalResource medicalResource =
                     buildMedicalResource(upsertMedicalResourceInternalRequest);
             resourceTypes.add(medicalResource.getType());
             upsertedMedicalResources.add(medicalResource);
         }
 
-        AccessLogsHelper.addAccessLog(
+        mAccessLogsHelper.addAccessLog(
                 db,
                 callingPackageName,
                 resourceTypes,
@@ -746,75 +965,12 @@ public final class MedicalResourceHelper {
         return upsertedMedicalResources;
     }
 
-    @NonNull
-    private static List<UpsertTableRequest> createUpsertTableRequests(
-            @NonNull
-                    List<UpsertMedicalResourceInternalRequest>
-                            upsertMedicalResourceInternalRequests,
-            @NonNull Map<String, Long> dataSourceUuidToRowId) {
-        List<UpsertTableRequest> requests = new ArrayList<>();
-        for (UpsertMedicalResourceInternalRequest upsertMedicalResourceInternalRequest :
-                upsertMedicalResourceInternalRequests) {
-            // TODO(b/347193220): instead of generating a uuid here, set the uuid inside the
-            // UpsertMedicalResourceInternalRequest.fromUpsertRequest in the service layer after
-            // ag/27893719
-            // submitted.
-            UUID uuid =
-                    StorageUtils.generateMedicalResourceUUID(
-                            upsertMedicalResourceInternalRequest.getFhirResourceId(),
-                            upsertMedicalResourceInternalRequest.getFhirResourceType(),
-                            upsertMedicalResourceInternalRequest.getDataSourceId());
-            Long dataSourceRowId =
-                    dataSourceUuidToRowId.get(
-                            upsertMedicalResourceInternalRequest.getDataSourceId());
-            // TODO(b/348406569): make this a HealthConnectException instead otherwise it will get
-            // mapped to ERROR_INTERNAL: http://shortn/_oNnq2lzx5E
-            if (dataSourceRowId == null) {
-                throw new IllegalArgumentException(
-                        "Invalid data source id: "
-                                + upsertMedicalResourceInternalRequest.getDataSourceId());
-            }
-            UpsertTableRequest upsertTableRequest =
-                    getUpsertTableRequest(
-                            uuid, dataSourceRowId, upsertMedicalResourceInternalRequest);
-
-            requests.add(upsertTableRequest);
-        }
-        return requests;
-    }
-
-    /**
-     * Creates {@link UpsertTableRequest} for the given {@link
-     * UpsertMedicalResourceInternalRequest}.
-     */
-    @NonNull
-    static UpsertTableRequest getUpsertTableRequest(
-            @NonNull UUID uuid,
+    @VisibleForTesting
+    static ContentValues getContentValues(
             long dataSourceRowId,
-            @NonNull UpsertMedicalResourceInternalRequest upsertMedicalResourceInternalRequest) {
-        ContentValues contentValues =
-                getContentValues(uuid, dataSourceRowId, upsertMedicalResourceInternalRequest);
-        int medicalResourceType = upsertMedicalResourceInternalRequest.getMedicalResourceType();
-        return new UpsertTableRequest(getMainTableName(), contentValues, UNIQUE_COLUMNS_INFO)
-                .setChildTableRequests(List.of(getChildTableUpsertRequests(medicalResourceType)))
-                .setChildTablesWithRowsToBeDeletedDuringUpdate(getChildTableColumnPairs());
-    }
-
-    @NonNull
-    private static List<TableColumnPair> getChildTableColumnPairs() {
-        return List.of(
-                new TableColumnPair(
-                        getTableName(), MedicalResourceIndicesHelper.getParentColumnReference()));
-    }
-
-    // TODO(b/337020055): populate the rest of the fields.
-    @NonNull
-    private static ContentValues getContentValues(
-            @NonNull UUID uuid,
-            long dataSourceRowId,
-            @NonNull UpsertMedicalResourceInternalRequest upsertMedicalResourceInternalRequest) {
+            UpsertMedicalResourceInternalRequest upsertMedicalResourceInternalRequest,
+            Instant instant) {
         ContentValues resourceContentValues = new ContentValues();
-        resourceContentValues.put(UUID_COLUMN_NAME, StorageUtils.convertUUIDToBytes(uuid));
         resourceContentValues.put(DATA_SOURCE_ID_COLUMN_NAME, dataSourceRowId);
         resourceContentValues.put(
                 FHIR_DATA_COLUMN_NAME, upsertMedicalResourceInternalRequest.getData());
@@ -826,6 +982,7 @@ public final class MedicalResourceHelper {
         resourceContentValues.put(
                 FHIR_RESOURCE_ID_COLUMN_NAME,
                 upsertMedicalResourceInternalRequest.getFhirResourceId());
+        resourceContentValues.put(LAST_MODIFIED_TIME_COLUMN_NAME, instant.toEpochMilli());
         return resourceContentValues;
     }
 
@@ -834,7 +991,7 @@ public final class MedicalResourceHelper {
      * UpsertMedicalResourceInternalRequest}.
      */
     private static MedicalResource buildMedicalResource(
-            @NonNull UpsertMedicalResourceInternalRequest internalRequest) {
+            UpsertMedicalResourceInternalRequest internalRequest) {
         FhirResource fhirResource =
                 new FhirResource.Builder(
                                 internalRequest.getFhirResourceType(),
@@ -853,9 +1010,8 @@ public final class MedicalResourceHelper {
      * Returns a {@link ReadMedicalResourcesInternalResponse}. If the cursor contains more
      * than @link MAXIMUM_ALLOWED_CURSOR_COUNT} records, it throws {@link IllegalArgumentException}.
      */
-    @NonNull
     private static ReadMedicalResourcesInternalResponse getMedicalResources(
-            @NonNull Cursor cursor, @NonNull ReadMedicalResourcesRequest request) {
+            Cursor cursor, ReadMedicalResourcesRequest request) {
         // TODO(b/356613483): remove these checks in the helpers and instead validate pageSize
         // in the service.
         if (cursor.getCount() > MAXIMUM_ALLOWED_CURSOR_COUNT) {
@@ -885,7 +1041,7 @@ public final class MedicalResourceHelper {
      * {@link Constants#MAXIMUM_ALLOWED_CURSOR_COUNT} records, it throws {@link
      * IllegalArgumentException}.
      */
-    private static List<MedicalResource> getMedicalResources(@NonNull Cursor cursor) {
+    private static List<MedicalResource> getMedicalResources(Cursor cursor) {
         if (cursor.getCount() > MAXIMUM_ALLOWED_CURSOR_COUNT) {
             throw new IllegalArgumentException(
                     "Too many resources in the cursor. Max allowed: "
@@ -908,8 +1064,17 @@ public final class MedicalResourceHelper {
      * @param medicalResourceIds list of {@link MedicalResourceId} to delete
      */
     public void deleteMedicalResourcesByIdsWithoutPermissionChecks(
-            @NonNull List<MedicalResourceId> medicalResourceIds) {
-        mTransactionManager.delete(getDeleteRequest(medicalResourceIds));
+            List<MedicalResourceId> medicalResourceIds) {
+        if (medicalResourceIds.isEmpty()) {
+            throw new IllegalArgumentException("Nothing to delete specified");
+        }
+        Pair<String, String[]> paramsAndArgs =
+                makeParametersAndArgs(medicalResourceIds, /* appId= */ null);
+        String whereClause = DELETE_ON_IDS_WHERE_CLAUSE + paramsAndArgs.first + ")";
+        mTransactionManager.runAsTransaction(
+                db -> {
+                    db.delete(MEDICAL_RESOURCE_TABLE_NAME, whereClause, paramsAndArgs.second);
+                });
     }
 
     /**
@@ -923,28 +1088,30 @@ public final class MedicalResourceHelper {
      *     {@link AppInfoHelper#TABLE_NAME}.
      */
     public void deleteMedicalResourcesByIdsWithPermissionChecks(
-            @NonNull List<MedicalResourceId> medicalResourceIds, @NonNull String callingPackageName)
+            List<MedicalResourceId> medicalResourceIds, String callingPackageName)
             throws SQLiteException {
 
-        long appId = AppInfoHelper.getInstance().getAppInfoId(callingPackageName);
+        long appId = mAppInfoHelper.getAppInfoId(callingPackageName);
         if (appId == Constants.DEFAULT_LONG) {
             throw new IllegalArgumentException(
                     "Deletion not permitted as app has inserted no data.");
         }
 
+        Pair<String, String[]> paramsAndArgs = makeParametersAndArgs(medicalResourceIds, appId);
+        String whereClause = DELETE_ON_IDS_WHERE_CLAUSE + paramsAndArgs.first + ")";
+        String[] args = paramsAndArgs.second;
+
         mTransactionManager.runAsTransaction(
                 db -> {
-                    ReadTableRequest request =
-                            getReadTableRequestToGetDistinctResourceTypes(
-                                    medicalResourceIds, callingPackageName);
                     // Getting the distinct resource types that will be deleted, to add
                     // access logs.
-                    Set<Integer> resourcesTypes = readMedicalResourcesTypes(db, request);
-                    mTransactionManager.delete(
-                            db, getDeleteRequestWithAppInfoRestriction(medicalResourceIds, appId));
+                    Set<Integer> resourcesTypes =
+                            readMedicalResourcesTypes(db, medicalResourceIds, appId);
+
+                    db.delete(MEDICAL_RESOURCE_TABLE_NAME, whereClause, args);
 
                     if (!resourcesTypes.isEmpty()) {
-                        AccessLogsHelper.addAccessLog(
+                        mAccessLogsHelper.addAccessLog(
                                 db,
                                 callingPackageName,
                                 resourcesTypes,
@@ -954,9 +1121,105 @@ public final class MedicalResourceHelper {
                 });
     }
 
-    @NonNull
     private Set<Integer> readMedicalResourcesTypes(
-            @NonNull SQLiteDatabase db, @NonNull ReadTableRequest request) {
+            SQLiteDatabase db, List<MedicalResourceId> medicalResourceIds, long appId) {
+        Pair<String, String[]> paramsAndArgs = makeParametersAndArgs(medicalResourceIds, appId);
+        String sql =
+                "SELECT DISTINCT "
+                        + MedicalResourceIndicesHelper.getMedicalResourceTypeColumnName()
+                        + " FROM "
+                        + RESOURCES_JOIN_DATA_SOURCES_JOIN_INDICES
+                        + " WHERE "
+                        + SELECT_ON_IDS_WHERE_CLAUSE
+                        + paramsAndArgs.first;
+        Set<Integer> resourceTypes = new HashSet<>();
+        try (Cursor cursor = db.rawQuery(sql, paramsAndArgs.second)) {
+            if (cursor.moveToFirst()) {
+                do {
+                    resourceTypes.add(getCursorInt(cursor, getMedicalResourceTypeColumnName()));
+                } while (cursor.moveToNext());
+            }
+        }
+        return resourceTypes;
+    }
+
+    /**
+     * Deletes all {@link MedicalResource}s that are part of the given datasource.
+     *
+     * <p>No error occurs if any of the ids are not present because the ids are just a part of the
+     * filters.
+     *
+     * @param request which resources to delete.
+     */
+    public void deleteMedicalResourcesByRequestWithoutPermissionChecks(
+            DeleteMedicalResourcesRequest request) throws SQLiteException {
+        Set<String> dataSourceIds = request.getDataSourceIds();
+        Set<Integer> medicalResourceTypes = request.getMedicalResourceTypes();
+        List<UUID> dataSourceUuids = StorageUtils.toUuids(dataSourceIds);
+        if (dataSourceUuids.isEmpty() && !dataSourceIds.isEmpty()) {
+            // The request came in with no valid UUIDs. Do nothing.
+            return;
+        }
+        mTransactionManager.delete(
+                getFilteredDeleteRequest(dataSourceUuids, medicalResourceTypes, /* appId= */ null));
+    }
+
+    /**
+     * Deletes all {@link MedicalResource}s that are part of the given datasource.
+     *
+     * <p>No error occurs if any of the ids are not present because the ids are just a part of the
+     * filters.
+     *
+     * @param request which resources to delete.
+     * @param callingPackageName only allows deletions of data sources belonging to the given app
+     * @throws IllegalArgumentException if the {@code callingPackageName} does not exist in the
+     *     {@link AppInfoHelper#TABLE_NAME}. This can happen if the app has never written any data
+     *     sources.
+     */
+    public void deleteMedicalResourcesByRequestWithPermissionChecks(
+            DeleteMedicalResourcesRequest request, String callingPackageName)
+            throws SQLiteException {
+        Set<String> dataSourceIds = request.getDataSourceIds();
+        Set<Integer> medicalResourceTypes = request.getMedicalResourceTypes();
+        List<UUID> dataSourceUuids = StorageUtils.toUuids(dataSourceIds);
+        if (dataSourceUuids.isEmpty() && !dataSourceIds.isEmpty()) {
+            // The request came in with no valid UUIDs. Do nothing.
+            return;
+        }
+
+        long appId = mAppInfoHelper.getAppInfoId(callingPackageName);
+        if (appId == Constants.DEFAULT_LONG) {
+            throw new IllegalArgumentException(
+                    "Deletion not permitted as app has inserted no data.");
+        }
+
+        mTransactionManager.runAsTransaction(
+                db -> {
+                    // Getting the distinct resource types that will be deleted, to add
+                    // access logs.
+                    ReadTableRequest readRequest =
+                            getFilteredReadRequestForDistinctResourceTypes(
+                                    dataSourceUuids, medicalResourceTypes, appId);
+                    Set<Integer> resourceTypes =
+                            readMedicalResourcesTypesByReadRequest(db, readRequest);
+
+                    mTransactionManager.delete(
+                            db,
+                            getFilteredDeleteRequest(dataSourceUuids, medicalResourceTypes, appId));
+
+                    if (!resourceTypes.isEmpty()) {
+                        mAccessLogsHelper.addAccessLog(
+                                db,
+                                callingPackageName,
+                                resourceTypes,
+                                OPERATION_TYPE_DELETE,
+                                /* accessedMedicalDataSource= */ false);
+                    }
+                });
+    }
+
+    private Set<Integer> readMedicalResourcesTypesByReadRequest(
+            SQLiteDatabase db, ReadTableRequest request) {
         Set<Integer> resourceTypes = new HashSet<>();
         try (Cursor cursor = mTransactionManager.read(db, request)) {
             if (cursor.moveToFirst()) {
@@ -968,118 +1231,17 @@ public final class MedicalResourceHelper {
         return resourceTypes;
     }
 
-    /**
-     * Create an SQL string to delete a list of medical records.
-     *
-     * @param medicalResourceIds the ids to delete
-     * @return A {@link DeleteTableRequest} which when executed will delete those ids
-     */
-    @NonNull
-    @VisibleForTesting
-    static DeleteTableRequest getDeleteRequest(
-            @NonNull List<MedicalResourceId> medicalResourceIds) {
-        if (medicalResourceIds.isEmpty()) {
-            throw new IllegalArgumentException("Cannot delete without filters");
-        }
-        List<String> hexUuids = medicalResourceIdsToHexUuids(medicalResourceIds);
-        return new DeleteTableRequest(getMainTableName()).setIds(UUID_COLUMN_NAME, hexUuids);
-    }
-
-    @NonNull
-    private DeleteTableRequest getDeleteRequestWithAppInfoRestriction(
-            @NonNull List<MedicalResourceId> medicalResourceIds, long appId) {
-        if (medicalResourceIds.isEmpty()) {
-            throw new IllegalArgumentException("Cannot delete without filters");
-        }
-
-        ReadTableRequest innerRead =
-                MedicalDataSourceHelper.getReadTableRequest(List.of(), appId)
-                        .setColumnNames(List.of(PRIMARY_COLUMN_NAME));
-        List<String> hexUuids = medicalResourceIdsToHexUuids(medicalResourceIds);
-
-        return new DeleteTableRequest(getMainTableName())
-                .setInnerSqlRequestFilter(DATA_SOURCE_ID_COLUMN_NAME, innerRead)
-                .setIds(UUID_COLUMN_NAME, hexUuids);
-    }
-
-    /**
-     * Deletes all {@link MedicalResource}s that are part of the given datasource.
-     *
-     * <p>No error occurs if any of the ids are not present because the ids are just a part of the
-     * filters.
-     *
-     * @param medicalDataSourceIds list of ids from {@link MedicalDataSource#getId()}.
-     */
-    public void deleteMedicalResourcesByDataSourcesWithoutPermissionChecks(
-            @NonNull List<String> medicalDataSourceIds) throws SQLiteException {
-        if (medicalDataSourceIds.isEmpty()) {
-            return;
-        }
-        mTransactionManager.delete(
-                getDeleteRequestFilteringByDataSourcesAndAppId(
-                        StorageUtils.toUuids(medicalDataSourceIds), /* appId= */ null));
-    }
-
-    /**
-     * Deletes all {@link MedicalResource}s that are part of the given datasource.
-     *
-     * <p>No error occurs if any of the ids are not present because the ids are just a part of the
-     * filters.
-     *
-     * @param medicalDataSourceIds list of ids from {@link MedicalDataSource#getId()}.
-     * @param callingPackageName only allows deletions of data sources belonging to the given app
-     * @throws IllegalArgumentException if the {@code callingPackageName} does not exist in the
-     *     {@link AppInfoHelper#TABLE_NAME}. This can happen if the app has never written any data
-     *     sources.
-     */
-    public void deleteMedicalResourcesByDataSourcesWithPermissionChecks(
-            @NonNull List<String> medicalDataSourceIds, @NonNull String callingPackageName)
-            throws SQLiteException {
-        List<UUID> dataSourceUuids = StorageUtils.toUuids(medicalDataSourceIds);
-
-        if (dataSourceUuids.isEmpty()) {
-            return;
-        }
-
-        long appId = AppInfoHelper.getInstance().getAppInfoId(callingPackageName);
-        if (appId == Constants.DEFAULT_LONG) {
-            throw new IllegalArgumentException(
-                    "Deletion not permitted as app has inserted no data.");
-        }
-
-        mTransactionManager.runAsTransaction(
-                db -> {
-                    // Getting the distinct resource types that will be deleted, to add
-                    // access logs.
-                    ReadTableRequest readRequest =
-                            getReadRequestForDistinctResourceTypesFilterOnDataSourceIdsAndAppId(
-                                    medicalDataSourceIds, appId);
-                    Set<Integer> resourceTypes = readMedicalResourcesTypes(db, readRequest);
-
-                    mTransactionManager.delete(
-                            db,
-                            getDeleteRequestFilteringByDataSourcesAndAppId(dataSourceUuids, appId));
-
-                    if (!resourceTypes.isEmpty()) {
-                        AccessLogsHelper.addAccessLog(
-                                db,
-                                callingPackageName,
-                                resourceTypes,
-                                OPERATION_TYPE_DELETE,
-                                /* accessedMedicalDataSource= */ false);
-                    }
-                });
-    }
-
-    @NonNull
-    private DeleteTableRequest getDeleteRequestFilteringByDataSourcesAndAppId(
-            @NonNull List<UUID> medicalDataSourceIds, @Nullable Long appId) {
+    private DeleteTableRequest getFilteredDeleteRequest(
+            List<UUID> dataSourceUuids, Set<Integer> medicalResourceTypes, @Nullable Long appId) {
         /*
-           This is doing the following SQL code:
+           SQLite does not allow deletes with joins. So the following code does a select with
+           appropriate joins, and then deletes the result. This is doing the following SQL code:
 
            DELETE FROM medical_resource_table
-           WHERE data_source_id IN (
-             SELECT row_id FROM medical_data_source_table
+           WHERE medical_resource_row_id IN (
+             SELECT medical_resource_row_id FROM medical_resource_table
+             JOIN medical_indices_table ...
+             JOIN medical_datasource_table ...
              WHERE data_source_uuid IN (uuid1, uuid2, ...)
              AND app_info_id IN (id1, id2, ...)
            )
@@ -1089,15 +1251,28 @@ public final class MedicalResourceHelper {
            (datasource) PRIMARY_COLUMN_NAME = (resource) DATA_SOURCE_ID_COLUMN_NAME.
         */
 
+        WhereClauses dataSourceWhereClauses =
+                MedicalDataSourceHelper.getWhereClauses(dataSourceUuids, appId);
+        SqlJoin dataSourceJoin = joinWithMedicalDataSourceTable();
+        dataSourceJoin.setSecondTableWhereClause(dataSourceWhereClauses);
+
+        SqlJoin indexJoin = joinWithMedicalResourceIndicesTable();
+        indexJoin.setSecondTableWhereClause(
+                getMedicalResourceTypeWhereClause(medicalResourceTypes));
+        indexJoin.attachJoin(dataSourceJoin);
+
         ReadTableRequest innerRead =
-                MedicalDataSourceHelper.getReadTableRequest(medicalDataSourceIds, appId)
-                        .setColumnNames(List.of(PRIMARY_COLUMN_NAME));
+                new ReadTableRequest(getMainTableName())
+                        .setJoinClause(indexJoin)
+                        .setColumnNames(List.of(getPrimaryColumn()));
+
         return new DeleteTableRequest(getMainTableName())
-                .setInnerSqlRequestFilter(DATA_SOURCE_ID_COLUMN_NAME, innerRead);
+                .addExtraWhereClauses(
+                        new WhereClauses(AND)
+                                .addWhereInSQLRequestClause(getPrimaryColumn(), innerRead));
     }
 
-    @NonNull
-    private static MedicalResource getMedicalResource(@NonNull Cursor cursor) {
+    private static MedicalResource getMedicalResource(Cursor cursor) {
         int fhirResourceTypeInt = getCursorInt(cursor, FHIR_RESOURCE_TYPE_COLUMN_NAME);
         FhirResource fhirResource =
                 new FhirResource.Builder(
@@ -1113,5 +1288,136 @@ public final class MedicalResourceHelper {
                         fhirVersion,
                         fhirResource)
                 .build();
+    }
+
+    /**
+     * Creates sql and arguments suitable for appending to a WHERE clause specifying medical
+     * resource ids.
+     *
+     * @param medicalResourceIds a non-empty list of ids to specify in the where clause.
+     * @param appId if not null an app id which should be AND combined in the where clause.
+     * @return a pair where the first element is SQL that can be appended to a relevant where clause
+     *     with some values parameterised. The second element is the values for those parameters
+     * @throws IllegalArgumentException if any of the ids have a data source id that is not valid
+     *     (not a String form of a UUID)
+     */
+    private static Pair<String, String[]> makeParametersAndArgs(
+            List<MedicalResourceId> medicalResourceIds, @Nullable Long appId) {
+        if (medicalResourceIds.isEmpty()) {
+            throw new IllegalArgumentException("No ids provided");
+        }
+        StringBuilder parameters = new StringBuilder();
+        // Data source id is not passed as a parameter as the rawQuery API does not allow
+        // BLOBs as strings. So unfortunately we inline the datasource id. This means there
+        // are only 2 parameters per medical resource id, not 3.
+        // One potential future improvement is to keep a Data source id map in memory as is
+        // done for App id.
+        String[] selectionArgs =
+                new String[2 * medicalResourceIds.size() + (appId == null ? 0 : 1)];
+        int index = 0;
+        parameters.append('(');
+        for (MedicalResourceId id : medicalResourceIds) {
+            index = appendMedicalResourceId(id, parameters, selectionArgs, index);
+        }
+        // replace a trailing comma with a )
+        parameters.setCharAt(parameters.length() - 1, ')');
+        if (appId != null) {
+            parameters
+                    .append(" AND ")
+                    .append(MedicalDataSourceHelper.getAppInfoIdColumnName())
+                    .append("=?");
+            selectionArgs[index] = String.valueOf(appId);
+        }
+
+        return new Pair<>(parameters.toString(), selectionArgs);
+    }
+
+    /**
+     * Creates SQL and selection arguments for the given {@link MedicalResourceId}s joining with
+     * medical_resource_indices table and medical_data_source table and filtering on appId of the
+     * {@code callingPackageName} and {@code medicalResourceTypes}.
+     *
+     * @param medicalResourceTypes a non-empty set of medical resource types to include.
+     * @param appId an app id to filter to, or if null all app ids will be included
+     * @throws IllegalArgumentException if any of the medical resource ids is not valid (has a data
+     *     source if which is not a valid string form of a UUID)
+     */
+    private static Pair<String, String[]> readResourcesByIdsAppIdResourceTypes(
+            List<MedicalResourceId> medicalResourceIds,
+            @Nullable Long appId,
+            LogicalOperator howToCombineAppIdAndResourceTypes,
+            Set<Integer> medicalResourceTypes) {
+        StringBuilder sql =
+                new StringBuilder(
+                        "SELECT "
+                                + MEDICAL_RESOURCE_COLUMNS
+                                + " FROM "
+                                + RESOURCES_JOIN_DATA_SOURCES_JOIN_INDICES
+                                + " WHERE "
+                                + SELECT_ON_IDS_WHERE_CLAUSE);
+
+        String[] selectionArgs =
+                new String
+                        [2 * medicalResourceIds.size()
+                                + (appId == null ? 0 : 1)
+                                + medicalResourceTypes.size()];
+        int index = 0;
+        sql.append('(');
+        for (MedicalResourceId id : medicalResourceIds) {
+            index = appendMedicalResourceId(id, sql, selectionArgs, index);
+        }
+        // replace a trailing comma with a )
+        sql.setCharAt(sql.length() - 1, ')');
+
+        sql.append(" AND (");
+        if (appId != null) {
+            sql.append(MedicalDataSourceHelper.getAppInfoIdColumnName())
+                    .append("=?")
+                    .append(
+                            howToCombineAppIdAndResourceTypes.equals(LogicalOperator.AND)
+                                    ? " AND "
+                                    : " OR ");
+            selectionArgs[index++] = String.valueOf(appId);
+        }
+        sql.append(MedicalResourceIndicesHelper.getMedicalResourceTypeColumnName()).append(" IN (");
+
+        for (Integer type : medicalResourceTypes) {
+            sql.append("?,");
+            selectionArgs[index++] = String.valueOf(type);
+        }
+        // Replace closing comma with closing bracket for IN
+        sql.setCharAt(sql.length() - 1, ')');
+        sql.append(")");
+        return new Pair<>(sql.toString(), selectionArgs);
+    }
+
+    /**
+     * Appends a medical resource id to both an SQL {@code StringBuilder} as a parameter and to an
+     * array of arguments.
+     *
+     * @param id the id to append
+     * @param sql the SQL string being built
+     * @param selectionArgs the array holding the arguments for the SQL parameters
+     * @param index the index to put the argument into {@code selectionArgs}
+     * @return the new index for the next insert
+     * @throws IllegalArgumentException if the data source id is not a valid UUID
+     */
+    private static int appendMedicalResourceId(
+            MedicalResourceId id, StringBuilder sql, String[] selectionArgs, int index) {
+        // Data source id is not passed as a parameter as the rawQuery API does not allow
+        // BLOBs as strings. So unfortunately we inline the datasource id.
+        // One potential future improvement is to keep a Data source id map in memory as is
+        // done for App id.
+        sql.append("(")
+                .append(StorageUtils.getHexString(UUID.fromString(id.getDataSourceId())))
+                .append(",?,?),");
+        selectionArgs[index++] = String.valueOf(id.getFhirResourceType());
+        selectionArgs[index++] = id.getFhirResourceId();
+        return index;
+    }
+
+    private enum LogicalOperator {
+        AND,
+        OR
     }
 }

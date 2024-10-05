@@ -35,31 +35,47 @@ import android.net.Uri;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 public class PhrDataFactory {
+    private static final int FHIR_BASE_URI_CHARACTER_LIMIT = 2000;
+    private static final int MEDICAL_DATA_SOURCE_DISPLAY_NAME_CHARACTER_LIMIT = 90;
+
+    public static final int MAX_ALLOWED_MEDICAL_DATA_SOURCES = 20;
     public static final UUID DATA_SOURCE_UUID = UUID.randomUUID();
     public static final String DATA_SOURCE_ID = DATA_SOURCE_UUID.toString();
     public static final String DATA_SOURCE_PACKAGE_NAME = "com.example.app";
     public static final Uri DATA_SOURCE_FHIR_BASE_URI =
             Uri.parse("https://fhir.com/oauth/api/FHIR/R4/");
+    public static final Uri DATA_SOURCE_FHIR_BASE_URI_MAX_CHARS =
+            Uri.parse("d".repeat(FHIR_BASE_URI_CHARACTER_LIMIT));
+    public static final Uri DATA_SOURCE_FHIR_BASE_URI_EXCEEDED_CHARS =
+            Uri.parse("d".repeat(FHIR_BASE_URI_CHARACTER_LIMIT + 1));
     public static final String DATA_SOURCE_DISPLAY_NAME = "Hospital X";
+    public static final String DATA_SOURCE_DISPLAY_NAME_MAX_CHARS =
+            "d".repeat(MEDICAL_DATA_SOURCE_DISPLAY_NAME_CHARACTER_LIMIT);
+    public static final String DATA_SOURCE_DISPLAY_NAME_EXCEEDED_CHARS =
+            "d".repeat(MEDICAL_DATA_SOURCE_DISPLAY_NAME_CHARACTER_LIMIT + 1);
+    public static final Instant DATA_SOURCE_LAST_DATA_UPDATE_TIME =
+            Instant.parse("2024-09-10T00:02:00Z");
     public static final UUID DIFFERENT_DATA_SOURCE_UUID = UUID.randomUUID();
     public static final String DIFFERENT_DATA_SOURCE_ID = DIFFERENT_DATA_SOURCE_UUID.toString();
     public static final String DIFFERENT_DATA_SOURCE_PACKAGE_NAME = "com.other.app";
     public static final Uri DIFFERENT_DATA_SOURCE_BASE_URI =
             Uri.parse("https://fhir.com/oauth/api/FHIR/R5/");
     public static final String DIFFERENT_DATA_SOURCE_DISPLAY_NAME = "Doctor Y";
+    public static final Instant DIFFERENT_DATA_SOURCE_LAST_DATA_UPDATE_TIME =
+            Instant.parse("2023-01-01T00:02:00Z");
 
     public static final String FHIR_DATA_IMMUNIZATION =
             "{\"resourceType\" : \"Immunization\", \"id\" : \"Immunization1\"}";
     public static final String DIFFERENT_FHIR_DATA_IMMUNIZATION =
             "{\"resourceType\" : \"Immunization\", \"id\" : \"Immunization2\"}";
     public static final String DIFFERENT_FHIR_RESOURCE_ID_IMMUNIZATION = "Immunization2";
-    public static final String FHIR_RESOURCE_TYPE_STRING_IMMUNIZATION = "Immunization";
 
     public static final String FHIR_DATA_IMMUNIZATION_ID_NOT_EXISTS =
             "{\"resourceType\" : \"Immunization\"}";
@@ -74,11 +90,9 @@ public class PhrDataFactory {
     public static final String FHIR_RESOURCE_ID_IMMUNIZATION = "Immunization1";
 
     public static final String FHIR_DATA_ALLERGY =
-            "{\"resourceType\" : \"Allergy\", \"id\" : \"Allergy1\"}";
-    public static final String FHIR_RESOURCE_TYPE_ALLERGY = "Allergy";
+            "{\"resourceType\" : \"AllergyIntolerance\", \"id\" : \"Allergy1\"}";
     public static final String FHIR_RESOURCE_ID_ALLERGY = "Allergy1";
 
-    public static final String RESOURCE_TYPE_FIELD_NAME = "resourceType";
     public static final String RESOURCE_ID_FIELD_NAME = "id";
 
     /**
@@ -104,7 +118,7 @@ public class PhrDataFactory {
     public static final String PAGE_TOKEN = "111";
 
     /** Creates and returns a {@link MedicalDataSource.Builder} with default arguments. */
-    public static MedicalDataSource.Builder getMedicalDataSourceBuilder() {
+    public static MedicalDataSource.Builder getMedicalDataSourceBuilderRequiredFieldsOnly() {
         return new MedicalDataSource.Builder(
                 DATA_SOURCE_ID,
                 DATA_SOURCE_PACKAGE_NAME,
@@ -112,9 +126,26 @@ public class PhrDataFactory {
                 DATA_SOURCE_DISPLAY_NAME);
     }
 
-    /** Creates and returns a {@link MedicalResource} with default arguments. */
-    public static MedicalDataSource getMedicalDataSource() {
-        return getMedicalDataSourceBuilder().build();
+    /** Creates and returns a {@link MedicalDataSource.Builder} with default arguments. */
+    public static MedicalDataSource.Builder getMedicalDataSourceBuilderWithLastDataUpdateTime() {
+        return new MedicalDataSource.Builder(
+                        DATA_SOURCE_ID,
+                        DATA_SOURCE_PACKAGE_NAME,
+                        DATA_SOURCE_FHIR_BASE_URI,
+                        DATA_SOURCE_DISPLAY_NAME)
+                .setLastDataUpdateTime(DATA_SOURCE_LAST_DATA_UPDATE_TIME);
+    }
+
+    /**
+     * Creates and returns a {@link MedicalDataSource} with default arguments for required fields.
+     */
+    public static MedicalDataSource getMedicalDataSourceRequiredFieldsOnly() {
+        return getMedicalDataSourceBuilderRequiredFieldsOnly().build();
+    }
+
+    /** Creates and returns a {@link MedicalDataSource} with default arguments. */
+    public static MedicalDataSource getMedicalDataSourceWithLastDataUpdateTime() {
+        return getMedicalDataSourceBuilderWithLastDataUpdateTime().build();
     }
 
     /**
@@ -130,7 +161,8 @@ public class PhrDataFactory {
     }
 
     /**
-     * Creates and returns a {@link CreateMedicalDataSourceRequest.Builder} with default arguments.
+     * Creates and returns a {@link CreateMedicalDataSourceRequest.Builder} with default arguments
+     * for required fields.
      */
     public static CreateMedicalDataSourceRequest.Builder
             getCreateMedicalDataSourceRequestBuilder() {
@@ -262,6 +294,20 @@ public class PhrDataFactory {
                         dataSource,
                         FHIR_VERSION_R4,
                         getFhirResource())
+                .build();
+    }
+
+    /**
+     * Creates and returns a {@link MedicalResource} of type {@link
+     * MedicalResource#MEDICAL_RESOURCE_TYPE_IMMUNIZATION} and {@link
+     * PhrDataFactory#DIFFERENT_FHIR_DATA_IMMUNIZATION} data, with the given {@code dataSource}.
+     */
+    public static MedicalResource createDifferentImmunizationMedicalResource(String dataSource) {
+        return new MedicalResource.Builder(
+                        MEDICAL_RESOURCE_TYPE_IMMUNIZATION,
+                        dataSource,
+                        FHIR_VERSION_R4,
+                        getFhirResourceDifferentImmunization())
                 .build();
     }
 
