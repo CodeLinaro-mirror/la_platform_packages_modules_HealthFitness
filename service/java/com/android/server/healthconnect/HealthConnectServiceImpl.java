@@ -259,6 +259,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private MedicalDataSourceHelper mMedicalDataSourceHelper;
     private final ExportManager mExportManager;
     private final AccessLogsHelper mAccessLogsHelper;
+    private final ActivityDateHelper mActivityDateHelper;
 
     private volatile UserHandle mCurrentForegroundUser;
 
@@ -276,7 +277,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             ExportManager exportManager,
             ExportImportSettingsStorage exportImportSettingsStorage,
             AccessLogsHelper accessLogsHelper,
-            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper) {
+            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            ActivityDateHelper activityDateHelper) {
         this(
                 transactionManager,
                 deviceConfigManager,
@@ -291,7 +293,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 exportManager,
                 exportImportSettingsStorage,
                 accessLogsHelper,
-                healthDataCategoryPriorityHelper);
+                healthDataCategoryPriorityHelper,
+                activityDateHelper);
     }
 
     @VisibleForTesting
@@ -309,10 +312,12 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             ExportManager exportManager,
             ExportImportSettingsStorage exportImportSettingsStorage,
             AccessLogsHelper accessLogsHelper,
-            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper) {
+            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            ActivityDateHelper activityDateHelper) {
         mAccessLogsHelper = accessLogsHelper;
         mTransactionManager = transactionManager;
         mPreferenceHelper = PreferenceHelper.getInstance();
+        mActivityDateHelper = activityDateHelper;
         mDeviceConfigManager = deviceConfigManager;
         mPermissionHelper = permissionHelper;
         mFirstGrantTimeManager = firstGrantTimeManager;
@@ -514,7 +519,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     private void postInsertTasks(AttributionSource attributionSource, RecordsParcel recordsParcel) {
-        ActivityDateHelper.insertRecordDate(recordsParcel.getRecords());
+        mActivityDateHelper.insertRecordDate(recordsParcel.getRecords());
         Set<Integer> recordsTypesInsertedSet =
                 recordsParcel.getRecords().stream()
                         .map(RecordInternal::getRecordType)
@@ -607,6 +612,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                             attributionSource.getPackageName(),
                                             request,
                                             mHealthDataCategoryPriorityHelper,
+                                            mTransactionManager,
                                             startDateAccess)
                                     .getAggregateDataResponseParcel(mAccessLogsHelper));
                     logger.setDataTypesFromRecordTypes(recordTypesToTest)
@@ -883,7 +889,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     // Update activity dates table
                     HealthConnectThreadScheduler.scheduleInternalTask(
                             () ->
-                                    ActivityDateHelper.reSyncByRecordTypeIds(
+                                    mActivityDateHelper.reSyncByRecordTypeIds(
                                             recordInternals.stream()
                                                     .map(RecordInternal::getRecordType)
                                                     .toList()));
@@ -930,7 +936,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     callback.onResult(
                             new ChangeLogTokenResponse(
                                     ChangeLogsRequestHelper.getToken(
-                                            attributionSource.getPackageName(), request)));
+                                            attributionSource.getPackageName(),
+                                            request,
+                                            mTransactionManager)));
                     logger.setHealthDataServiceApiStatusSuccess();
                 },
                 logger,
@@ -979,7 +987,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                     ChangeLogsRequestHelper.TokenRequest changeLogsTokenRequest =
                             ChangeLogsRequestHelper.getRequest(
-                                    callerPackageName, request.getToken());
+                                    callerPackageName, request.getToken(), mTransactionManager);
                     tryAcquireApiCallQuota(
                             uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
                     if (changeLogsTokenRequest.getRecordTypes().isEmpty()) {
@@ -998,7 +1006,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     }
                     final ChangeLogsHelper.ChangeLogsResponse changeLogsResponse =
                             ChangeLogsHelper.getChangeLogs(
-                                    mAppInfoHelper, changeLogsTokenRequest, request);
+                                    mAppInfoHelper,
+                                    mTransactionManager,
+                                    changeLogsTokenRequest,
+                                    request);
 
                     Map<Integer, List<UUID>> recordTypeToInsertedUuids =
                             ChangeLogsHelper.getRecordTypeToInsertedUuids(
@@ -1497,7 +1508,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
                         throwExceptionIfDataSyncInProgress();
                         List<LocalDate> localDates =
-                                ActivityDateHelper.getActivityDates(
+                                mActivityDateHelper.getActivityDates(
                                         activityDatesRequestParcel.getRecordTypes());
 
                         callback.onResult(new ActivityDatesResponseParcel(localDates));
@@ -2437,9 +2448,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     enforceIsForegroundUser(userHandle);
                     verifyPackageNameFromUid(uid, attributionSource);
                     throwExceptionIfDataSyncInProgress();
-                    Long appInfoIdRestriction;
                     if (holdsDataManagementPermission) {
-                        appInfoIdRestriction = null;
+                        mMedicalDataSourceHelper.deleteMedicalDataSourceWithoutPermissionChecks(
+                                uuid);
                     } else {
                         boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                         logger.setCallerForegroundState(isInForeground);
@@ -2447,17 +2458,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 uid, QuotaCategory.QUOTA_CATEGORY_WRITE, isInForeground, logger);
                         mMedicalDataPermissionEnforcer.enforceWriteMedicalDataPermission(
                                 attributionSource);
-                        appInfoIdRestriction =
-                                mAppInfoHelper.getAppInfoId(attributionSource.getPackageName());
-                        if (appInfoIdRestriction == Constants.DEFAULT_LONG) {
-                            throw new IllegalArgumentException(
-                                    "Deletion not permitted as app has inserted no data.");
-                        }
+                        // This also deletes the contained data, because they are referenced
+                        // by foreign key, and so are handled by ON DELETE CASCADE in the db.
+                        mMedicalDataSourceHelper.deleteMedicalDataSourceWithPermissionChecks(
+                                uuid, attributionSource.getPackageName());
                     }
-
-                    // This also deletes the contained data, because they are referenced
-                    // by foreign key, and so are handled by ON DELETE CASCADE in the db.
-                    mMedicalDataSourceHelper.deleteMedicalDataSource(uuid, appInfoIdRestriction);
                     tryAndReturnResult(callback, logger);
                 },
                 logger,
@@ -3310,7 +3315,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private void postDeleteTasks(List<Integer> recordTypeIdsToDelete) {
         if (recordTypeIdsToDelete != null && !recordTypeIdsToDelete.isEmpty()) {
             mAppInfoHelper.syncAppInfoRecordTypesUsed(new HashSet<>(recordTypeIdsToDelete));
-            ActivityDateHelper.reSyncByRecordTypeIds(recordTypeIdsToDelete);
+            mActivityDateHelper.reSyncByRecordTypeIds(recordTypeIdsToDelete);
         }
     }
 
