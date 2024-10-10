@@ -23,8 +23,8 @@ import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.android.healthconnect.controller.deletion.DeletionType
-import com.android.healthconnect.controller.deletion.api.DeleteAppDataUseCase
+import com.android.healthconnect.controller.deletion.DeletionType.DeletionTypeAppData
+import com.android.healthconnect.controller.deletion.api.DeleteAppDataUseCase as OldDeleteAppDataUseCase
 import com.android.healthconnect.controller.permissions.additionalaccess.ILoadExerciseRoutePermissionUseCase
 import com.android.healthconnect.controller.permissions.additionalaccess.PermissionUiState.ALWAYS_ALLOW
 import com.android.healthconnect.controller.permissions.api.GrantHealthPermissionUseCase
@@ -38,12 +38,16 @@ import com.android.healthconnect.controller.permissions.data.HealthPermission.Fi
 import com.android.healthconnect.controller.permissions.data.HealthPermission.MedicalPermission
 import com.android.healthconnect.controller.permissions.data.MedicalPermissionType
 import com.android.healthconnect.controller.permissions.data.PermissionsAccessType
+import com.android.healthconnect.controller.selectabledeletion.DeletionType.DeleteAppData
+import com.android.healthconnect.controller.selectabledeletion.api.DeleteAppDataUseCase
 import com.android.healthconnect.controller.service.IoDispatcher
 import com.android.healthconnect.controller.shared.HealthPermissionReader
 import com.android.healthconnect.controller.shared.app.AppInfoReader
 import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.shared.usecase.UseCaseResults
 import com.android.healthconnect.controller.utils.FeatureUtils
+import com.android.healthfitness.flags.Flags.newInformationArchitecture
+import com.android.healthfitness.flags.Flags.personalHealthRecord
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import javax.inject.Inject
@@ -62,6 +66,7 @@ constructor(
     private val revokePermissionsStatusUseCase: RevokeHealthPermissionUseCase,
     private val revokeAllHealthPermissionsUseCase: RevokeAllHealthPermissionsUseCase,
     private val deleteAppDataUseCase: DeleteAppDataUseCase,
+    private val oldDeleteAppDataUseCase: OldDeleteAppDataUseCase,
     private val loadAccessDateUseCase: LoadAccessDateUseCase,
     private val loadGrantedHealthPermissionsUseCase: IGetGrantedHealthPermissionsUseCase,
     private val loadExerciseRoutePermissionUseCase: ILoadExerciseRoutePermissionUseCase,
@@ -162,17 +167,6 @@ constructor(
             perm.permissionsAccessType == PermissionsAccessType.READ
         }
 
-    private fun atLeastOneFitnessReadPermissionDeclared(): Boolean =
-        _fitnessPermissions.value.orEmpty().any { perm ->
-            perm.permissionsAccessType == PermissionsAccessType.READ
-        }
-
-    private fun atLeastOneReadPermissionDeclared(): Boolean =
-        atLeastOneFitnessReadPermissionDeclared() ||
-            _medicalPermissions.value.orEmpty().any { perm ->
-                perm.medicalPermissionType != MedicalPermissionType.ALL_MEDICAL_DATA
-            }
-
     fun revokeFitnessShouldIncludeBackground(): Boolean =
         _additionalPermissions.value
             .orEmpty()
@@ -204,14 +198,12 @@ constructor(
     fun revokeAllShouldIncludeBackground(): Boolean =
         _additionalPermissions.value
             .orEmpty()
-            .contains(AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND) &&
-            atLeastOneReadPermissionDeclared()
+            .contains(AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND)
 
     fun revokeAllShouldIncludePastData(): Boolean =
         _additionalPermissions.value
             .orEmpty()
-            .contains(AdditionalPermission.READ_HEALTH_DATA_HISTORY) &&
-            atLeastOneFitnessReadPermissionDeclared()
+            .contains(AdditionalPermission.READ_HEALTH_DATA_HISTORY)
 
     private val _appInfo = MutableLiveData<AppMetadata>()
     val appInfo: LiveData<AppMetadata>
@@ -254,6 +246,8 @@ constructor(
     private val _lastReadPermissionDisconnected = MutableLiveData(false)
     val lastReadPermissionDisconnected: LiveData<Boolean>
         get() = _lastReadPermissionDisconnected
+
+    private val newDeletionFlow = personalHealthRecord() || newInformationArchitecture()
 
     fun loadPermissionsForPackage(packageName: String) {
         // clear app permissions
@@ -301,8 +295,7 @@ constructor(
                     .filterIsInstance<MedicalPermission>()
                     .toSet()
             )
-            // TODO (b/367626030) special-case here and hide additional permissions if no read
-            // fitness
+            // invalid additional permissions filtered in the useCase
             _additionalPermissions.postValue(
                 healthPermissionsList
                     .map { it.healthPermission }
@@ -628,14 +621,27 @@ constructor(
     }
 
     fun deleteAppData(packageName: String, appName: String) {
+        if (newDeletionFlow) {
+            newDeleteAppData(packageName, appName)
+        } else {
+            oldDeleteAppData(packageName, appName)
+        }
+        viewModelScope.launch { deleteAppDataUseCase.invoke(DeleteAppData(packageName, appName)) }
+    }
+
+    private fun newDeleteAppData(packageName: String, appName: String) {
+        viewModelScope.launch { deleteAppDataUseCase.invoke(DeleteAppData(packageName, appName)) }
+    }
+
+    private fun oldDeleteAppData(packageName: String, appName: String) {
         viewModelScope.launch {
-            val appData = DeletionType.DeletionTypeAppData(packageName, appName)
+            val appData = DeletionTypeAppData(packageName, appName)
             val timeRangeFilter =
                 TimeInstantRangeFilter.Builder()
                     .setStartTime(Instant.EPOCH)
                     .setEndTime(Instant.ofEpochMilli(Long.MAX_VALUE))
                     .build()
-            deleteAppDataUseCase.invoke(appData, timeRangeFilter)
+            oldDeleteAppDataUseCase.invoke(appData, timeRangeFilter)
         }
     }
 

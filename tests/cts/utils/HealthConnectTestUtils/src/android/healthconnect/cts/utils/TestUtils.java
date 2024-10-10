@@ -304,6 +304,22 @@ public final class TestUtils {
         return receiver.getResponse();
     }
 
+    /**
+     * Given {@link PermissionHelper#MANAGE_HEALTH_DATA} permission, invokes {@link
+     * HealthConnectManager#aggregate} with the given {@code request}.
+     */
+    public static <T> AggregateRecordsResponse<T> getAggregateResponseWithManagePermission(
+            AggregateRecordsRequest<T> request) throws InterruptedException {
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
+
+        try {
+            return getAggregateResponse(request);
+        } finally {
+            uiAutomation.dropShellPermissionIdentity();
+        }
+    }
+
     public static <T> AggregateRecordsResponse<T> getAggregateResponse(
             AggregateRecordsRequest<T> request) throws InterruptedException {
         HealthConnectReceiver<AggregateRecordsResponse<T>> receiver =
@@ -345,6 +361,22 @@ public final class TestUtils {
                 .aggregateGroupByPeriod(
                         request, period, Executors.newSingleThreadExecutor(), receiver);
         return receiver.getResponse();
+    }
+
+    /**
+     * Given {@link PermissionHelper#MANAGE_HEALTH_DATA} permission, invokes {@link
+     * HealthConnectManager#readRecords} with the given {@code request}.
+     */
+    public static <T extends Record> List<T> readRecordsWithManagePermission(
+            ReadRecordsRequest<T> request) throws InterruptedException {
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA);
+
+        try {
+            return readRecords(request);
+        } finally {
+            uiAutomation.dropShellPermissionIdentity();
+        }
     }
 
     public static <T extends Record> List<T> readRecords(ReadRecordsRequest<T> request)
@@ -1283,12 +1315,27 @@ public final class TestUtils {
 
     /**
      * Sets value for a field using reflection. This can be used to set fields for immutable class.
+     *
+     * <p>This method recursively looks for the field in the object's class and its superclasses.
      */
     public static void setFieldValueUsingReflection(Object object, String fieldName, Object value)
             throws NoSuchFieldException, IllegalAccessException {
-        Field field = object.getClass().getDeclaredField(fieldName);
+        Field field = findFieldUsingReflection(object.getClass(), fieldName);
         field.setAccessible(true);
         field.set(object, value);
+    }
+
+    private static Field findFieldUsingReflection(Class<?> type, String fieldName) {
+        try {
+            return type.getDeclaredField(fieldName);
+        } catch (NoSuchFieldException e) {
+            // If field isn't present, recursively look for it in the class's superclass.
+            Class<?> superClass = type.getSuperclass();
+            if (superClass != null) {
+                return findFieldUsingReflection(superClass, fieldName);
+            }
+        }
+        throw new IllegalArgumentException("Could not find field " + fieldName);
     }
 
     // TODO(b/328228842): Avoid using reflection once we have Builder(Record) constructors
