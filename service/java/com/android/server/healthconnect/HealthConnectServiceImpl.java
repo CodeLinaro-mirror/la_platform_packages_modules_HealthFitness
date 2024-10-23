@@ -23,14 +23,15 @@ import static android.health.connect.Constants.MAXIMUM_PAGE_SIZE;
 import static android.health.connect.Constants.READ;
 import static android.health.connect.HealthConnectException.ERROR_INTERNAL;
 import static android.health.connect.HealthConnectException.ERROR_INVALID_ARGUMENT;
+import static android.health.connect.HealthConnectException.ERROR_IO;
 import static android.health.connect.HealthConnectException.ERROR_SECURITY;
+import static android.health.connect.HealthConnectException.ERROR_UNKNOWN;
 import static android.health.connect.HealthConnectException.ERROR_UNSUPPORTED_OPERATION;
 import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
 import static android.health.connect.HealthPermissions.READ_HEALTH_DATA_HISTORY;
 import static android.health.connect.HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND;
 import static android.health.connect.HealthPermissions.WRITE_MEDICAL_DATA;
 import static android.health.connect.datatypes.MedicalDataSource.validateMedicalDataSourceIds;
-import static android.health.connect.datatypes.MedicalResource.MEDICAL_RESOURCE_TYPE_UNKNOWN;
 
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPersonalHealthRecordEnabled;
 import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
@@ -131,7 +132,6 @@ import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.AggregationTypeIdMapper;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.health.connect.internal.datatypes.utils.MedicalResourceTypePermissionMapper;
-import android.health.connect.internal.datatypes.utils.RecordMapper;
 import android.health.connect.migration.HealthConnectMigrationUiState;
 import android.health.connect.migration.MigrationEntityParcel;
 import android.health.connect.migration.MigrationException;
@@ -198,12 +198,15 @@ import com.android.server.healthconnect.storage.request.DeleteTransactionRequest
 import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
 import com.android.server.healthconnect.storage.request.UpsertMedicalResourceInternalRequest;
 import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
-import com.android.server.healthconnect.storage.utils.RecordHelperProvider;
+import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 import com.android.server.healthconnect.storage.utils.StorageUtils;
 
 import org.json.JSONException;
 
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.io.StringWriter;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -237,7 +240,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Nullable private final ImportManager mImportManager;
 
     private final TransactionManager mTransactionManager;
-    private final CloudBackupManager mCloudBackupManager;
+    @Nullable private final CloudBackupManager mCloudBackupManager;
     private final HealthConnectDeviceConfigManager mDeviceConfigManager;
     private final HealthConnectPermissionHelper mPermissionHelper;
     private final FirstGrantTimeManager mFirstGrantTimeManager;
@@ -257,7 +260,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
     private final AppInfoHelper mAppInfoHelper;
     private final PriorityMigrationHelper mPriorityMigrationHelper;
-    private final RecordMapper mRecordMapper;
     private final AggregationTypeIdMapper mAggregationTypeIdMapper;
     private final DeviceInfoHelper mDeviceInfoHelper;
     private final ExportImportSettingsStorage mExportImportSettingsStorage;
@@ -270,6 +272,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private final ChangeLogsHelper mChangeLogsHelper;
     private final ChangeLogsRequestHelper mChangeLogsRequestHelper;
     private final MigrationEntityHelper mMigrationEntityHelper;
+    private final InternalHealthConnectMappings mInternalHealthConnectMappings;
     private final HealthConnectMappings mHealthConnectMappings;
 
     private volatile UserHandle mCurrentForegroundUser;
@@ -292,8 +295,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             ActivityDateHelper activityDateHelper,
             ChangeLogsHelper changeLogsHelper,
             ChangeLogsRequestHelper changeLogsRequestHelper,
-            HealthConnectMappings healthConnectMappings,
-            CloudBackupManager cloudBackupManager) {
+            InternalHealthConnectMappings internalHealthConnectMappings) {
         this(
                 transactionManager,
                 deviceConfigManager,
@@ -312,8 +314,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 activityDateHelper,
                 changeLogsHelper,
                 changeLogsRequestHelper,
-                healthConnectMappings,
-                cloudBackupManager);
+                internalHealthConnectMappings);
     }
 
     @VisibleForTesting
@@ -335,8 +336,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             ActivityDateHelper activityDateHelper,
             ChangeLogsHelper changeLogsHelper,
             ChangeLogsRequestHelper changeLogsRequestHelper,
-            HealthConnectMappings healthConnectMappings,
-            CloudBackupManager cloudBackupManager) {
+            InternalHealthConnectMappings internalHealthConnectMappings) {
         mAccessLogsHelper = accessLogsHelper;
         mTransactionManager = transactionManager;
         mPreferenceHelper = PreferenceHelper.getInstance();
@@ -353,7 +353,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mHealthDataCategoryPriorityHelper = healthDataCategoryPriorityHelper;
         mDataPermissionEnforcer =
                 new DataPermissionEnforcer(
-                        mPermissionManager, mContext, deviceConfigManager, healthConnectMappings);
+                        mPermissionManager,
+                        mContext,
+                        deviceConfigManager,
+                        internalHealthConnectMappings);
         mMedicalDataPermissionEnforcer = new MedicalDataPermissionEnforcer(mPermissionManager);
         mAppOpsManagerLocal = LocalManagerRegistry.getManager(AppOpsManagerLocal.class);
         mAppInfoHelper = AppInfoHelper.getInstance();
@@ -369,28 +372,39 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         mHealthDataCategoryPriorityHelper);
         mMigrationUiStateManager = migrationUiStateManager;
         mExportImportSettingsStorage = exportImportSettingsStorage;
-        mImportManager =
-                Flags.exportImport()
-                        ? new ImportManager(
-                                mAppInfoHelper,
-                                mContext,
-                                mExportImportSettingsStorage,
-                                mTransactionManager,
-                                mDeviceInfoHelper,
-                                mHealthDataCategoryPriorityHelper)
-                        : null;
+        if (Flags.exportImport()) {
+            Clock clockForLogging = Flags.exportImportFastFollow() ? Clock.systemUTC() : null;
+            mImportManager =
+                    new ImportManager(
+                            mAppInfoHelper,
+                            mContext,
+                            mExportImportSettingsStorage,
+                            mTransactionManager,
+                            mDeviceInfoHelper,
+                            mHealthDataCategoryPriorityHelper,
+                            clockForLogging);
+        } else {
+            mImportManager = null;
+        }
         mExportManager = exportManager;
         migrationCleaner.attachTo(migrationStateManager);
         mMigrationUiStateManager.attachTo(migrationStateManager);
         mPriorityMigrationHelper = PriorityMigrationHelper.getInstance();
-        mRecordMapper = RecordMapper.getInstance();
         mAggregationTypeIdMapper = AggregationTypeIdMapper.getInstance();
         mMedicalResourceHelper = medicalResourceHelper;
         mMedicalDataSourceHelper = medicalDataSourceHelper;
         mChangeLogsHelper = changeLogsHelper;
         mMigrationEntityHelper = new MigrationEntityHelper();
-        mHealthConnectMappings = healthConnectMappings;
-        mCloudBackupManager = cloudBackupManager;
+        mInternalHealthConnectMappings = internalHealthConnectMappings;
+        mHealthConnectMappings = internalHealthConnectMappings.getExternalMappings();
+        mCloudBackupManager =
+                Flags.cloudBackupAndRestore()
+                        ? new CloudBackupManager(
+                                mTransactionManager,
+                                mAppInfoHelper,
+                                mAccessLogsHelper,
+                                mDeviceInfoHelper)
+                        : null;
     }
 
     public void onUserSwitching(UserHandle currentForegroundUser) {
@@ -642,6 +656,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                             attributionSource.getPackageName(),
                                             request,
                                             mHealthDataCategoryPriorityHelper,
+                                            mInternalHealthConnectMappings,
                                             mTransactionManager,
                                             startDateAccess)
                                     .getAggregateDataResponseParcel(
@@ -721,7 +736,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     callingPackageName,
                                     enforceSelfRead,
                                     "recordType: "
-                                            + mRecordMapper
+                                            + mHealthConnectMappings
                                                     .getRecordIdToExternalRecordClassMap()
                                                     .get(request.getRecordType()));
                         }
@@ -1124,7 +1139,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             (!request.getRecordTypeFilters().isEmpty())
                                     ? request.getRecordTypeFilters()
                                     : new ArrayList<>(
-                                            mRecordMapper
+                                            mHealthConnectMappings
                                                     .getRecordIdToExternalRecordClassMap()
                                                     .keySet());
                     // Requests from non controller apps are not allowed to use non-id
@@ -1192,7 +1207,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             (!request.getRecordTypeFilters().isEmpty())
                                     ? request.getRecordTypeFilters()
                                     : new ArrayList<>(
-                                            mRecordMapper
+                                            mHealthConnectMappings
                                                     .getRecordIdToExternalRecordClassMap()
                                                     .keySet());
 
@@ -1274,8 +1289,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                 dataOriginInPriorityOrder)));
                     } catch (SQLiteException sqLiteException) {
                         Slog.e(TAG, "SQLiteException: ", sqLiteException);
-                        tryAndThrowException(
-                                errorCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
                     } catch (SecurityException securityException) {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
@@ -1316,8 +1330,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         callback.onResult();
                     } catch (SQLiteException sqLiteException) {
                         Slog.e(TAG, "SQLiteException: ", sqLiteException);
-                        tryAndThrowException(
-                                errorCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
                     } catch (SecurityException securityException) {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
@@ -1353,8 +1366,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         callback.onResult();
                     } catch (SQLiteException sqLiteException) {
                         Slog.e(TAG, "SQLiteException: ", sqLiteException);
-                        tryAndThrowException(
-                                wrappedCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                        tryAndThrowException(wrappedCallback, sqLiteException, ERROR_IO);
                     } catch (SecurityException securityException) {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(wrappedCallback, securityException, ERROR_SECURITY);
@@ -1426,8 +1438,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 new ApplicationInfoResponseParcel(applicationInfosWithData));
                     } catch (SQLiteException sqLiteException) {
                         Slog.e(TAG, "SqlException: ", sqLiteException);
-                        tryAndThrowException(
-                                errorCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
                     } catch (SecurityException securityException) {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
@@ -1463,8 +1474,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 new RecordTypeInfoResponseParcel(
                                         getPopulatedRecordTypeInfoResponses()));
                     } catch (SQLiteException sqLiteException) {
-                        tryAndThrowException(
-                                errorCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
                     } catch (SecurityException securityException) {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
@@ -1549,8 +1559,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         callback.onResult(new ActivityDatesResponseParcel(localDates));
                     } catch (SQLiteException sqLiteException) {
                         Slog.e(TAG, "SqlException: ", sqLiteException);
-                        tryAndThrowException(
-                                errorCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
                     } catch (SecurityException securityException) {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
@@ -1762,9 +1771,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 } catch (IOException e) {
                     Slog.e(TAG, "IOException: ", e);
                     exceptionsByFileName.put(
-                            entry.getKey(),
-                            new HealthConnectException(
-                                    HealthConnectException.ERROR_IO, e.getMessage()));
+                            entry.getKey(), new HealthConnectException(ERROR_IO, e.getMessage()));
                 }
             }
 
@@ -1901,8 +1908,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 callback.onError(
                                         new HealthConnectExceptionParcel(
                                                 new HealthConnectException(
-                                                        HealthConnectException.ERROR_IO,
-                                                        e.getMessage())));
+                                                        ERROR_IO, e.getMessage())));
                             } catch (RemoteException remoteException) {
                                 Log.e(
                                         TAG,
@@ -1974,9 +1980,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         try {
                             callback.onError(
                                     new HealthConnectExceptionParcel(
-                                            new HealthConnectException(
-                                                    HealthConnectException.ERROR_IO,
-                                                    e.getMessage())));
+                                            new HealthConnectException(ERROR_IO, e.getMessage())));
                         } catch (RemoteException remoteException) {
                             Log.e(
                                     TAG,
@@ -2015,8 +2019,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     });
         } catch (SQLiteException sqLiteException) {
             Slog.e(TAG, "SQLiteException: ", sqLiteException);
-            throw new HealthConnectException(
-                    HealthConnectException.ERROR_IO, sqLiteException.toString());
+            throw new HealthConnectException(ERROR_IO, sqLiteException.toString());
         } catch (SecurityException securityException) {
             Slog.e(TAG, "SecurityException: ", securityException);
             throw new HealthConnectException(
@@ -2125,8 +2128,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         mImportManager.runImport(userHandle, file);
                         callback.onResult();
                     } catch (Exception exception) {
-                        throw new HealthConnectException(
-                                HealthConnectException.ERROR_IO, exception.toString());
+                        throw new HealthConnectException(ERROR_IO, exception.toString());
                     }
                 });
     }
@@ -2147,8 +2149,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         mExportManager.runExport();
                         callback.onResult();
                     } catch (Exception exception) {
-                        throw new HealthConnectException(
-                                HealthConnectException.ERROR_IO, exception.toString());
+                        throw new HealthConnectException(ERROR_IO, exception.toString());
                     }
                 });
     }
@@ -2249,7 +2250,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                     tryAndReturnResult(callback, dataSource, logger);
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 /* isController= */ holdsDataManagementPermission);
@@ -2353,7 +2354,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     logger.setNumberOfRecords(medicalDataSources.size());
                     tryAndReturnResult(callback, medicalDataSources, logger);
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 holdsDataManagementPermission);
@@ -2454,7 +2455,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     logger.setNumberOfRecords(medicalDataSources.size());
                     tryAndReturnResult(callback, medicalDataSources, logger);
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 holdsDataManagementPermission);
@@ -2520,7 +2521,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     }
                     tryAndReturnResult(callback, logger);
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 /* isController= */ holdsDataManagementPermission);
@@ -2602,7 +2603,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                     tryAndReturnResult(callback, medicalResources, logger);
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 /* isController= */ holdsDataManagementPermission);
@@ -2722,7 +2723,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     callback.onResult(new ReadMedicalResourcesResponse(medicalResources, null, 0));
                     logger.setHealthDataServiceApiStatusSuccess();
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 /* isController= */ holdsDataManagementPermission);
@@ -2760,17 +2761,11 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         return;
                     }
 
-                    PhrPageTokenWrapper pageTokenWrapper = PhrPageTokenWrapper.from(request);
-                    if (pageTokenWrapper.getRequest().getMedicalResourceType()
-                            == MEDICAL_RESOURCE_TYPE_UNKNOWN) {
-                        throw new IllegalArgumentException(
-                                "Cannot read medical resources for MEDICAL_RESOURCE_TYPE_UNKNOWN.");
-                    }
-
                     enforceIsForegroundUser(userHandle);
                     verifyPackageNameFromUid(uid, attributionSource);
                     throwExceptionIfDataSyncInProgress();
 
+                    PhrPageTokenWrapper pageTokenWrapper = PhrPageTokenWrapper.from(request);
                     ReadMedicalResourcesInternalResponse response;
 
                     if (holdsDataManagementPermission) {
@@ -2830,7 +2825,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     response.getRemainingCount()));
                     logger.setHealthDataServiceApiStatusSuccess();
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 /* isController= */ holdsDataManagementPermission);
@@ -2900,7 +2895,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     }
                     tryAndReturnResult(callback, logger);
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 /* isController= */ holdsDataManagementPermission);
@@ -2973,7 +2968,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     }
                     tryAndReturnResult(callback, logger);
                 },
-                logger,
+                null,
                 errorCallback,
                 uid,
                 /* isController= */ holdsDataManagementPermission);
@@ -2981,59 +2976,96 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     private void scheduleLoggingHealthDataApiErrors(
             Task task,
-            HealthConnectServiceLogger.Builder logger,
+            // TODO(361796560): remove `@Nullable` when PHR telemetry is properly implemented
+            @Nullable HealthConnectServiceLogger.Builder logger,
             ErrorCallback errorCallback,
             int uid,
             boolean isController) {
         HealthConnectThreadScheduler.schedule(
                 mContext,
                 () -> {
+                    int errorCode = ERROR_UNKNOWN;
+                    Exception exception = null;
                     try {
                         task.execute();
-                    } catch (JSONException jsonException) {
-                        logger.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
-                        Slog.e(TAG, "JSONException: ", jsonException);
-                        tryAndThrowException(
-                                errorCallback, jsonException, HealthConnectException.ERROR_IO);
-                    } catch (SQLiteException sqLiteException) {
-                        logger.setHealthDataServiceApiStatusError(HealthConnectException.ERROR_IO);
-                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
-                        tryAndThrowException(
-                                errorCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                    } catch (JSONException | SQLiteException jsonException) {
+                        errorCode = ERROR_IO;
+                        exception = jsonException;
                     } catch (SecurityException securityException) {
-                        logger.setHealthDataServiceApiStatusError(ERROR_SECURITY);
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
+                        errorCode = ERROR_SECURITY;
+                        exception = securityException;
                     } catch (IllegalArgumentException illegalArgumentException) {
-                        logger.setHealthDataServiceApiStatusError(
-                                HealthConnectException.ERROR_INVALID_ARGUMENT);
-                        Slog.e(TAG, "IllegalArgumentException: ", illegalArgumentException);
-                        tryAndThrowException(
-                                errorCallback,
-                                illegalArgumentException,
-                                HealthConnectException.ERROR_INVALID_ARGUMENT);
-                    } catch (IllegalStateException illegalStateException) {
-                        logger.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
-                        Slog.e(TAG, "IllegalStateException: ", illegalStateException);
-                        tryAndThrowException(errorCallback, illegalStateException, ERROR_INTERNAL);
+                        errorCode = ERROR_INVALID_ARGUMENT;
+                        exception = illegalArgumentException;
                     } catch (HealthConnectException healthConnectException) {
-                        logger.setHealthDataServiceApiStatusError(
-                                healthConnectException.getErrorCode());
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception e) {
-                        logger.setHealthDataServiceApiStatusError(ERROR_INTERNAL);
-                        Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
+                        errorCode = healthConnectException.getErrorCode();
+                        exception = healthConnectException;
+                    } catch (Exception e) { // including IllegalStateException
+                        errorCode = ERROR_INTERNAL;
+                        exception = e;
                     } finally {
-                        logger.build().log();
+                        try {
+                            if (exception != null) {
+                                String msg = exception.getClass().getSimpleName() + ": ";
+                                if (exception instanceof IllegalArgumentException
+                                        && Flags.logcatCensorIae()) {
+                                    Slog.e(TAG, getStackTraceOnlyString(exception));
+                                } else {
+                                    Slog.e(TAG, msg, exception);
+                                }
+                                if (errorCode == ERROR_UNKNOWN) {
+                                    Slog.e(TAG, "errorCode should not be ERROR_UNKNOWN!");
+                                }
+                                if (logger != null) {
+                                    logger.setHealthDataServiceApiStatusError(errorCode);
+                                }
+                                tryAndThrowException(errorCallback, exception, errorCode);
+                            }
+                        } finally {
+                            if (logger != null) {
+                                logger.build().log();
+                            }
+                        }
                     }
                 },
                 uid,
                 isController);
+    }
+
+    /**
+     * Returns a string from an exception that contains the stack trace but not the message.
+     *
+     * <p>The message for an exception may reveal privacy sensitive information. So this method
+     * returns the stack trace as a string including the cause chain for the exception, if it
+     * exists. The stack trace is not communicated through Binder, so is lost to if it is not
+     * logged.
+     */
+    private static String getStackTraceOnlyString(Throwable ex) {
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw, false);
+        pw.println(ex.getClass().getName());
+        printStackTrace(ex, pw);
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            pw.println(String.format("Caused by: %s", cause.getClass().getName()));
+            printStackTrace(cause, pw);
+            cause = cause.getCause();
+        }
+        pw.flush();
+        return sw.toString();
+    }
+
+    private static void printStackTrace(Throwable ex, PrintWriter pw) {
+        StackTraceElement[] stackTraceElements = ex.getStackTrace();
+        for (StackTraceElement element : stackTraceElements) {
+            pw.println(
+                    String.format(
+                            " at %s.%s(%s:%s)",
+                            element.getClassName(),
+                            element.getMethodName(),
+                            element.getFileName(),
+                            element.getLineNumber()));
+        }
     }
 
     /**
@@ -3068,8 +3100,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         throwExceptionIfDataSyncInProgress();
                         callback.onResult(getPopulatedMedicalResourceTypeInfos());
                     } catch (SQLiteException sqLiteException) {
-                        tryAndThrowException(
-                                errorCallback, sqLiteException, HealthConnectException.ERROR_IO);
+                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
                     } catch (SecurityException securityException) {
                         Slog.e(TAG, "SecurityException: ", securityException);
                         tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
@@ -3088,6 +3119,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Override
     public void getChangesForBackup(
             @Nullable String changeToken, IGetChangesForBackupResponseCallback callback) {
+        if (mCloudBackupManager == null) return;
         checkParamsNonNull(callback);
         final ErrorCallback errorCallback = callback::onError;
         HealthConnectThreadScheduler.scheduleControllerTask(
@@ -3102,6 +3134,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     @Override
     public void getSettingsForBackup(IGetSettingsForBackupResponseCallback callback) {
+        if (mCloudBackupManager == null) return;
         checkParamsNonNull(callback);
         final ErrorCallback errorCallback = callback::onError;
         HealthConnectThreadScheduler.scheduleControllerTask(
@@ -3277,7 +3310,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     private Map<Integer, List<DataOrigin>> getPopulatedRecordTypeInfoResponses() {
         Map<Integer, Class<? extends Record>> recordIdToExternalRecordClassMap =
-                mRecordMapper.getRecordIdToExternalRecordClassMap();
+                mHealthConnectMappings.getRecordIdToExternalRecordClassMap();
         Map<Integer, List<DataOrigin>> recordTypeInfoResponses =
                 new ArrayMap<>(recordIdToExternalRecordClassMap.size());
         Map<Integer, Set<String>> recordTypeToContributingPackagesMap =
@@ -3307,7 +3340,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         Map<Integer, Set<MedicalDataSource>> resourceTypeToDataSourcesMap =
                 mMedicalResourceHelper.getMedicalResourceTypeToContributingDataSourcesMap();
         return MedicalResource.VALID_TYPES.stream()
-                .filter(type -> type != MEDICAL_RESOURCE_TYPE_UNKNOWN)
                 .map(
                         medicalResourceType ->
                                 new MedicalResourceTypeInfo(
@@ -3357,7 +3389,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         for (Entry<Integer, List<RecordInternal<?>>> recordTypeToRecordInternalsEntry :
                 recordTypeToRecordInternals.entrySet()) {
             RecordHelper<?> recordHelper =
-                    RecordHelperProvider.getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
+                    mInternalHealthConnectMappings.getRecordHelper(
+                            recordTypeToRecordInternalsEntry.getKey());
             recordHelper.logUpsertMetrics(recordTypeToRecordInternalsEntry.getValue(), packageName);
         }
     }
@@ -3371,7 +3404,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         for (Entry<Integer, List<RecordInternal<?>>> recordTypeToRecordInternalsEntry :
                 recordTypeToRecordInternals.entrySet()) {
             RecordHelper<?> recordHelper =
-                    RecordHelperProvider.getRecordHelper(recordTypeToRecordInternalsEntry.getKey());
+                    mInternalHealthConnectMappings.getRecordHelper(
+                            recordTypeToRecordInternalsEntry.getKey());
             recordHelper.logReadMetrics(recordTypeToRecordInternalsEntry.getValue(), packageName);
         }
     }

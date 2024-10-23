@@ -28,7 +28,6 @@ import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
 import com.android.server.SystemService;
-import com.android.server.healthconnect.backuprestore.CloudBackupManager;
 import com.android.server.healthconnect.exportimport.ExportImportJobs;
 import com.android.server.healthconnect.exportimport.ExportManager;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
@@ -58,6 +57,7 @@ import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCatego
 import com.android.server.healthconnect.storage.datatypehelpers.MedicalDataSourceHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
+import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 import com.android.server.healthconnect.utils.TimeSource;
 import com.android.server.healthconnect.utils.TimeSourceImpl;
 
@@ -85,7 +85,6 @@ public class HealthConnectManagerService extends SystemService {
     private final PreferenceHelper mPreferenceHelper;
     private final HealthConnectDeviceConfigManager mHealthConnectDeviceConfigManager;
     private final MigrationStateManager mMigrationStateManager;
-    private final CloudBackupManager mCloudBackupManager;
 
     @Nullable private HealthConnectInjector mHealthConnectInjector;
 
@@ -93,9 +92,7 @@ public class HealthConnectManagerService extends SystemService {
         super(context);
         mContext = context;
         mCurrentForegroundUser = context.getUser();
-        HealthPermissionIntentAppsTracker permissionIntentTracker =
-                new HealthPermissionIntentAppsTracker(context);
-
+        HealthPermissionIntentAppsTracker permissionIntentTracker;
         AppInfoHelper appInfoHelper;
         AccessLogsHelper accessLogsHelper;
         HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper;
@@ -106,12 +103,14 @@ public class HealthConnectManagerService extends SystemService {
         HealthConnectMappings healthConnectMappings;
         HealthConnectPermissionHelper permissionHelper;
         MigrationCleaner migrationCleaner;
+        InternalHealthConnectMappings internalHealthConnectMappings;
 
         if (Flags.dependencyInjection()) {
             HealthConnectInjector.setInstance(new HealthConnectInjectorImpl(context));
             mHealthConnectInjector = HealthConnectInjector.getInstance();
             mHealthConnectDeviceConfigManager =
                     mHealthConnectInjector.getHealthConnectDeviceConfigManager();
+            permissionIntentTracker = mHealthConnectInjector.getHealthPermissionIntentAppsTracker();
             mTransactionManager = mHealthConnectInjector.getTransactionManager();
             mPreferenceHelper = mHealthConnectInjector.getPreferenceHelper();
             mMigrationStateManager = mHealthConnectInjector.getMigrationStateManager();
@@ -122,15 +121,10 @@ public class HealthConnectManagerService extends SystemService {
             activityDateHelper = mHealthConnectInjector.getActivityDateHelper();
             changeLogsHelper = mHealthConnectInjector.getChangeLogsHelper();
             changeLogsRequestHelper = mHealthConnectInjector.getChangeLogsRequestHelper();
-            firstGrantTimeManager =
-                    new FirstGrantTimeManager(
-                            context,
-                            permissionIntentTracker,
-                            FirstGrantTimeDatastore.createInstance(),
-                            mHealthConnectInjector.getPackageInfoUtils(),
-                            healthDataCategoryPriorityHelper,
-                            mMigrationStateManager);
+            firstGrantTimeManager = mHealthConnectInjector.getFirstGrantTimeManager();
             healthConnectMappings = mHealthConnectInjector.getHealthConnectMappings();
+            internalHealthConnectMappings =
+                    mHealthConnectInjector.getInternalHealthConnectMappings();
             permissionHelper =
                     new HealthConnectPermissionHelper(
                             context,
@@ -154,8 +148,8 @@ public class HealthConnectManagerService extends SystemService {
                             mHealthConnectInjector.getPriorityMigrationHelper());
             mExportImportSettingsStorage = mHealthConnectInjector.getExportImportSettingsStorage();
             mExportManager = mHealthConnectInjector.getExportManager();
-            mCloudBackupManager = mHealthConnectInjector.getCloudBackupManager();
         } else {
+            permissionIntentTracker = HealthPermissionIntentAppsTracker.getInstance(context);
             mHealthConnectDeviceConfigManager =
                     HealthConnectDeviceConfigManager.initializeInstance(context);
             mTransactionManager =
@@ -174,14 +168,15 @@ public class HealthConnectManagerService extends SystemService {
             healthDataCategoryPriorityHelper = HealthDataCategoryPriorityHelper.getInstance();
             activityDateHelper = ActivityDateHelper.getInstance();
             firstGrantTimeManager =
-                    new FirstGrantTimeManager(
+                    FirstGrantTimeManager.getInstance(
                             context,
                             permissionIntentTracker,
                             FirstGrantTimeDatastore.createInstance(),
                             PackageInfoUtils.getInstance(),
                             healthDataCategoryPriorityHelper,
                             mMigrationStateManager);
-            healthConnectMappings = new HealthConnectMappings();
+            healthConnectMappings = HealthConnectMappings.getInstance();
+            internalHealthConnectMappings = InternalHealthConnectMappings.getInstance();
             permissionHelper =
                     new HealthConnectPermissionHelper(
                             context,
@@ -209,7 +204,6 @@ public class HealthConnectManagerService extends SystemService {
                             Clock.systemUTC(),
                             mExportImportSettingsStorage,
                             mTransactionManager);
-            mCloudBackupManager = new CloudBackupManager();
         }
 
         mUserManager = context.getSystemService(UserManager.class);
@@ -255,8 +249,7 @@ public class HealthConnectManagerService extends SystemService {
                         activityDateHelper,
                         changeLogsHelper,
                         changeLogsRequestHelper,
-                        healthConnectMappings,
-                        mCloudBackupManager);
+                        internalHealthConnectMappings);
     }
 
     @Override

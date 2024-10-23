@@ -22,10 +22,11 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.android.server.healthconnect.HealthConnectDeviceConfigManager;
-import com.android.server.healthconnect.backuprestore.CloudBackupManager;
 import com.android.server.healthconnect.exportimport.ExportManager;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
+import com.android.server.healthconnect.permission.FirstGrantTimeManager;
+import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.permission.PackageInfoUtils;
 import com.android.server.healthconnect.storage.ExportImportSettingsStorage;
 import com.android.server.healthconnect.storage.TransactionManager;
@@ -37,6 +38,7 @@ import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsReques
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
+import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 
 /**
  * Interface for Health Connect Dependency Injector.
@@ -120,9 +122,21 @@ public abstract class HealthConnectInjector {
     public abstract HealthConnectMappings getHealthConnectMappings();
 
     /**
-     * Getter for {@link CloudBackupManager} instance initialised by the Health Connect Injector.
+     * Returns an instance of {@link InternalHealthConnectMappings} initialised by the Health
+     * Connect Injector.
      */
-    public abstract CloudBackupManager getCloudBackupManager();
+    public abstract InternalHealthConnectMappings getInternalHealthConnectMappings();
+
+    /**
+     * Getter for {@link FirstGrantTimeManager} instance initialised by the Health Connect Injector.
+     */
+    public abstract FirstGrantTimeManager getFirstGrantTimeManager();
+
+    /**
+     * Getter for {@link HealthPermissionIntentAppsTracker} instance initialised by the Health
+     * Connect Injector.
+     */
+    public abstract HealthPermissionIntentAppsTracker getHealthPermissionIntentAppsTracker();
 
     /** Used to initialize the Injector. */
     public static void setInstance(HealthConnectInjector healthConnectInjector) {
