@@ -22,6 +22,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertThrows;
 
 import android.health.connect.backuprestore.GetChangesForBackupResponse;
+import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.os.Environment;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -34,9 +35,12 @@ import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTra
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthConnectDatabaseTestRule;
 import com.android.server.healthconnect.storage.datatypehelpers.TransactionTestUtils;
+import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 
 import org.junit.After;
 import org.junit.Before;
@@ -44,6 +48,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.MockitoAnnotations;
 
 /** Unit test for class {@link CloudBackupManager}. */
 @RunWith(AndroidJUnit4.class)
@@ -61,6 +66,7 @@ public class CloudBackupManagerTest {
     public final HealthConnectDatabaseTestRule mDatabaseTestRule =
             new HealthConnectDatabaseTestRule();
 
+    private TransactionManager mTransactionManager;
     private TransactionTestUtils mTransactionTestUtils;
     private CloudBackupManager mCloudBackupManager;
 
@@ -71,14 +77,17 @@ public class CloudBackupManagerTest {
 
     @Before
     public void setUp() {
-        TransactionManager transactionManager = mDatabaseTestRule.getTransactionManager();
+        MockitoAnnotations.initMocks(this);
+
+        mTransactionManager = mDatabaseTestRule.getTransactionManager();
         mTransactionTestUtils =
-                new TransactionTestUtils(mDatabaseTestRule.getUserContext(), transactionManager);
+                new TransactionTestUtils(
+                        mDatabaseTestRule.getDatabaseContext(), mTransactionManager);
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
 
         HealthConnectInjector healthConnectInjector =
-                HealthConnectInjectorImpl.newBuilderForTest(mDatabaseTestRule.getUserContext())
-                        .setTransactionManager(transactionManager)
+                HealthConnectInjectorImpl.newBuilderForTest(mDatabaseTestRule.getDatabaseContext())
+                        .setTransactionManager(mTransactionManager)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
                         .build();
@@ -86,9 +95,24 @@ public class CloudBackupManagerTest {
         AppInfoHelper appInfoHelper = healthConnectInjector.getAppInfoHelper();
         AccessLogsHelper accessLogsHelper = healthConnectInjector.getAccessLogsHelper();
         DeviceInfoHelper deviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
+        HealthConnectMappings healthConnectMappings =
+                healthConnectInjector.getHealthConnectMappings();
+        InternalHealthConnectMappings internalHealthConnectMappings =
+                healthConnectInjector.getInternalHealthConnectMappings();
+        ChangeLogsHelper changeLogsHelper = healthConnectInjector.getChangeLogsHelper();
+        ChangeLogsRequestHelper changeLogsRequestHelper =
+                healthConnectInjector.getChangeLogsRequestHelper();
+
         mCloudBackupManager =
                 new CloudBackupManager(
-                        transactionManager, appInfoHelper, accessLogsHelper, deviceInfoHelper);
+                        mTransactionManager,
+                        appInfoHelper,
+                        accessLogsHelper,
+                        deviceInfoHelper,
+                        healthConnectMappings,
+                        internalHealthConnectMappings,
+                        changeLogsHelper,
+                        changeLogsRequestHelper);
     }
 
     @After
@@ -115,6 +139,7 @@ public class CloudBackupManagerTest {
         GetChangesForBackupResponse response = mCloudBackupManager.getChangesForBackup(null);
 
         assertThat(response.getChanges().size()).isEqualTo(1);
-        assertThat(response.getNextChangeToken()).isEqualTo("placeHolderPageToken");
+        String nextChangeToken = response.getNextChangeToken();
+        assertThat(nextChangeToken).isEqualTo("1");
     }
 }
