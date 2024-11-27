@@ -22,11 +22,15 @@ import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.health.connect.backuprestore.GetChangesForBackupResponse;
 import android.health.connect.backuprestore.GetSettingsForBackupResponse;
+import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
+import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 
 /**
  * Manages Cloud Backup operations.
@@ -36,16 +40,28 @@ import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper
 @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE)
 public final class CloudBackupManager {
 
+    private static final String TAG = "CloudBackupManager";
     private final BackupRestoreDatabaseHelper mDatabaseHelper;
 
     public CloudBackupManager(
             TransactionManager transactionManager,
             AppInfoHelper appInfoHelper,
             AccessLogsHelper accessLogsHelper,
-            DeviceInfoHelper deviceInfoHelper) {
+            DeviceInfoHelper deviceInfoHelper,
+            HealthConnectMappings healthConnectMappings,
+            InternalHealthConnectMappings internalHealthConnectMappings,
+            ChangeLogsHelper changeLogsHelper,
+            ChangeLogsRequestHelper changeLogsRequestHelper) {
         mDatabaseHelper =
                 new BackupRestoreDatabaseHelper(
-                        transactionManager, appInfoHelper, accessLogsHelper, deviceInfoHelper);
+                        transactionManager,
+                        appInfoHelper,
+                        accessLogsHelper,
+                        deviceInfoHelper,
+                        healthConnectMappings,
+                        internalHealthConnectMappings,
+                        changeLogsHelper,
+                        changeLogsRequestHelper);
     }
 
     /**
@@ -66,9 +82,7 @@ public final class CloudBackupManager {
             // TODO: b/369799948 - handles the case when still reading records from data tables.
             throw new UnsupportedOperationException();
         }
-        // TODO: b/369799948 - add proper next change token.
-        return new GetChangesForBackupResponse(
-                mDatabaseHelper.getChangesFromDataTables(), "placeHolderPageToken");
+        return mDatabaseHelper.getChangesAndTokenFromDataTables();
     }
 
     /** Returns all user settings bundled as a single byte array. */

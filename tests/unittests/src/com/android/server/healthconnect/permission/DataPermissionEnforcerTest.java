@@ -20,7 +20,6 @@ import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.health.connect.HealthPermissions.READ_ACTIVE_CALORIES_BURNED;
 import static android.health.connect.HealthPermissions.READ_EXERCISE_ROUTE;
 import static android.health.connect.HealthPermissions.READ_EXERCISE_ROUTES;
-import static android.health.connect.HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND;
 import static android.health.connect.HealthPermissions.READ_STEPS;
 import static android.health.connect.HealthPermissions.WRITE_ACTIVE_CALORIES_BURNED;
 import static android.health.connect.HealthPermissions.WRITE_EXERCISE;
@@ -36,8 +35,6 @@ import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentat
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.content.AttributionSource;
@@ -66,7 +63,10 @@ public class DataPermissionEnforcerTest {
 
     @Mock private Context mContext;
 
-    @Mock private HealthConnectDeviceConfigManager mDeviceConfigManager;
+    // TODO(b/373322447): Remove the mock FirstGrantTimeManager
+    @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
+    // TODO(b/373322447): Remove the mock HealthPermissionIntentAppsTracker
+    @Mock private HealthPermissionIntentAppsTracker mPermissionIntentAppsTracker;
 
     private AttributionSource mAttributionSource;
 
@@ -82,16 +82,14 @@ public class DataPermissionEnforcerTest {
         when(mContext.getUser()).thenReturn(UserHandle.CURRENT);
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(getInstrumentation().getContext())
-                        .setHealthPermissionIntentAppsTracker(
-                                mock(HealthPermissionIntentAppsTracker.class))
-                        .setFirstGrantTimeManager(mock(FirstGrantTimeManager.class))
+                        .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
+                        .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .build();
 
         mDataPermissionEnforcer =
                 new DataPermissionEnforcer(
                         mPermissionManager,
                         mContext,
-                        mDeviceConfigManager,
                         healthConnectInjector.getInternalHealthConnectMappings());
     }
 
@@ -289,34 +287,6 @@ public class DataPermissionEnforcerTest {
         when(mContext.checkCallingPermission(WRITE_STEPS)).thenReturn(PERMISSION_DENIED);
 
         mDataPermissionEnforcer.enforceAnyOfPermissions(READ_STEPS, WRITE_STEPS);
-    }
-
-    /** enforceBackgroundReadRestrictions */
-    @Test
-    public void testEnforceBackgroundReadRestrictions_permissionGranted_doesNotThrow() {
-        when(mDeviceConfigManager.isBackgroundReadFeatureEnabled()).thenReturn(true);
-
-        mDataPermissionEnforcer.enforceBackgroundReadRestrictions(1, 2, "error");
-    }
-
-    @Test(expected = SecurityException.class)
-    public void testEnforceBackgroundReadRestrictions_permissionDenied_throwsSecurityException() {
-        int pid = 1;
-        int uid = 2;
-        String message = "error";
-        when(mDeviceConfigManager.isBackgroundReadFeatureEnabled()).thenReturn(true);
-        doThrow(SecurityException.class)
-                .when(mContext)
-                .enforcePermission(READ_HEALTH_DATA_IN_BACKGROUND, pid, uid, message);
-
-        mDataPermissionEnforcer.enforceBackgroundReadRestrictions(uid, pid, message);
-    }
-
-    @Test(expected = SecurityException.class)
-    public void testEnforceBackgroundReadRestrictions_featureDisabled_throwsSecurityException() {
-        when(mDeviceConfigManager.isBackgroundReadFeatureEnabled()).thenReturn(false);
-
-        mDataPermissionEnforcer.enforceBackgroundReadRestrictions(1, 1, "error");
     }
 
     /** collectGrantedExtraReadPermissions */
