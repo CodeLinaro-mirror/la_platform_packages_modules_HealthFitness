@@ -48,7 +48,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.compatibility.common.util.SystemUtil;
 import com.android.healthfitness.flags.Flags;
-import com.android.server.healthconnect.exportimport.DatabaseContext;
+import com.android.server.healthconnect.storage.StorageContext;
 
 import org.junit.After;
 import org.junit.Before;
@@ -79,13 +79,14 @@ public class ExportImportApiTest {
 
     private Context mContext;
     private HealthConnectManager mHealthConnectManager;
-    private DatabaseContext mExportedDbContext;
+    private StorageContext mExportedDbContext;
     private Uri mRemoteExportFileUri;
 
     @Rule
     public AssumptionCheckerRule mSupportedHardwareRule =
             new AssumptionCheckerRule(
-                    TestUtils::isHardwareSupported, "Tests should run on supported hardware only.");
+                    TestUtils::isHealthConnectFullySupported,
+                    "Tests should run on supported hardware only.");
 
     @Before
     public void setUp() throws Exception {
@@ -95,12 +96,12 @@ public class ExportImportApiTest {
         deleteAllStagedRemoteData();
         runShellCommandForHCJob("cancel -n");
         mExportedDbContext =
-                DatabaseContext.create(
-                        mContext, REMOTE_EXPORT_DATABASE_DIR_NAME, mContext.getUser());
+                StorageContext.create(
+                        mContext, mContext.getUser(), REMOTE_EXPORT_DATABASE_DIR_NAME);
         // TODO(b/318484678): Improve tests using Uri from a different app.
         mRemoteExportFileUri =
                 Uri.fromFile(
-                        new File(mExportedDbContext.getDatabaseDir(), REMOTE_EXPORT_ZIP_FILE_NAME));
+                        new File(mExportedDbContext.getDataDir(), REMOTE_EXPORT_ZIP_FILE_NAME));
     }
 
     @After

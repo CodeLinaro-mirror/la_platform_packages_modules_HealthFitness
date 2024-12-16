@@ -38,6 +38,7 @@ import android.health.connect.aidl.ReadRecordsRequestParcel;
 import android.health.connect.aidl.RecordsParcel;
 import android.health.connect.aidl.RecordsParcel;
 import android.health.connect.aidl.UpdatePriorityRequestParcel;
+import android.health.connect.backuprestore.BackupSettings;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.datatypes.MedicalDataSource;
@@ -169,22 +170,19 @@ interface IHealthConnectService {
         in IEmptyResponseCallback callback);
 
     /**
-     * @param packageName Calling package's name
      * @param permissionCategory PermissionCategory corresponding to which priority is requested
      * @param callback Callback to receive result of performing this operation
      */
     void getCurrentPriority(
-        String packageName,
         int permissionCategory,
         in IGetPriorityResponseCallback callback);
 
     /**
      * @param packageName Calling package's name
-     * @param request Delete request using the mentioned filters
+     * @param request Update request with the required priority changes
      * @param callback Callback to receive result of performing this operation
      */
     void updatePriority(
-        String packageName,
         in UpdatePriorityRequestParcel request,
         in IEmptyResponseCallback callback);
 
@@ -529,4 +527,7 @@ interface IHealthConnectService {
 
     /** @hide */
     void getSettingsForBackup(in IGetSettingsForBackupResponseCallback callback);
+
+    /** @hide */
+    void pushSettingsForRestore(in BackupSettings backupSettings, in IEmptyResponseCallback callback);
 }

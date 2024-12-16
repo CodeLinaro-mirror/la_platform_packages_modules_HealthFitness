@@ -23,15 +23,21 @@ import android.os.UserHandle;
 import androidx.annotation.Nullable;
 
 import com.android.server.healthconnect.HealthConnectDeviceConfigManager;
-import com.android.server.healthconnect.exportimport.DatabaseContext;
 import com.android.server.healthconnect.exportimport.ExportManager;
+import com.android.server.healthconnect.migration.MigrationBroadcastScheduler;
+import com.android.server.healthconnect.migration.MigrationCleaner;
 import com.android.server.healthconnect.migration.MigrationStateManager;
+import com.android.server.healthconnect.migration.MigrationUiStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
+import com.android.server.healthconnect.migration.notification.MigrationNotificationSender;
 import com.android.server.healthconnect.permission.FirstGrantTimeDatastore;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
+import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.permission.PackageInfoUtils;
+import com.android.server.healthconnect.permission.PermissionPackageChangesOrchestrator;
 import com.android.server.healthconnect.storage.ExportImportSettingsStorage;
+import com.android.server.healthconnect.storage.StorageContext;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ActivityDateHelper;
@@ -40,8 +46,12 @@ import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.MedicalDataSourceHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
 import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
+import com.android.server.healthconnect.utils.TimeSource;
+import com.android.server.healthconnect.utils.TimeSourceImpl;
 
 import java.time.Clock;
 import java.util.Objects;
@@ -73,6 +83,14 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final ChangeLogsRequestHelper mChangeLogsRequestHelper;
     private final FirstGrantTimeManager mFirstGrantTimeManager;
     private final HealthPermissionIntentAppsTracker mPermissionIntentAppsTracker;
+    private final PermissionPackageChangesOrchestrator mPermissionPackageChangesOrchestrator;
+    private final HealthConnectPermissionHelper mHealthConnectPermissionHelper;
+    private final MigrationCleaner mMigrationCleaner;
+    private final TimeSource mTimeSource;
+    private final MedicalDataSourceHelper mMedicalDataSourceHelper;
+    private final MedicalResourceHelper mMedicalResourceHelper;
+    private final MigrationBroadcastScheduler mMigrationBroadcastScheduler;
+    private final MigrationUiStateManager mMigrationUiStateManager;
 
     public HealthConnectInjectorImpl(Context context) {
         this(new Builder(context));
@@ -85,33 +103,37 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         // Any class that is using this user below are responsible for making sure that they
         // update any reference to user when it changes.
         UserHandle userHandle = builder.mUserHandle;
+        StorageContext storageContext = StorageContext.create(context, userHandle);
+
+        mInternalHealthConnectMappings = InternalHealthConnectMappings.getInstance();
+        mHealthConnectMappings = HealthConnectMappings.getInstance();
+        mTimeSource = builder.mTimeSource == null ? new TimeSourceImpl() : builder.mTimeSource;
 
         mHealthConnectDeviceConfigManager =
                 builder.mHealthConnectDeviceConfigManager == null
-                        ? HealthConnectDeviceConfigManager.initializeInstance(context)
+                        ? new HealthConnectDeviceConfigManager(context)
                         : builder.mHealthConnectDeviceConfigManager;
         mTransactionManager =
                 builder.mTransactionManager == null
-                        ? TransactionManager.initializeInstance(
-                                new DatabaseContext(context, userHandle))
+                        ? new TransactionManager(storageContext, mInternalHealthConnectMappings)
                         : builder.mTransactionManager;
+
         mAppInfoHelper =
                 builder.mAppInfoHelper == null
-                        ? AppInfoHelper.getInstance(mTransactionManager)
+                        ? new AppInfoHelper(
+                                storageContext, mTransactionManager, mHealthConnectMappings)
                         : builder.mAppInfoHelper;
         mPackageInfoUtils =
                 builder.mPackageInfoUtils == null
-                        ? PackageInfoUtils.getInstance()
+                        ? new PackageInfoUtils()
                         : builder.mPackageInfoUtils;
         mPreferenceHelper =
                 builder.mPreferenceHelper == null
-                        ? PreferenceHelper.getInstance(mTransactionManager)
+                        ? new PreferenceHelper(mTransactionManager)
                         : builder.mPreferenceHelper;
-        mHealthConnectMappings = HealthConnectMappings.getInstance();
-        mInternalHealthConnectMappings = InternalHealthConnectMappings.getInstance();
         mHealthDataCategoryPriorityHelper =
                 builder.mHealthDataCategoryPriorityHelper == null
-                        ? HealthDataCategoryPriorityHelper.getInstance(
+                        ? new HealthDataCategoryPriorityHelper(
                                 mAppInfoHelper,
                                 mTransactionManager,
                                 mHealthConnectDeviceConfigManager,
@@ -121,7 +143,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                         : builder.mHealthDataCategoryPriorityHelper;
         mPriorityMigrationHelper =
                 builder.mPriorityMigrationHelper == null
-                        ? PriorityMigrationHelper.getInstance(
+                        ? new PriorityMigrationHelper(
                                 mHealthDataCategoryPriorityHelper, mTransactionManager)
                         : builder.mPriorityMigrationHelper;
         mExportImportSettingsStorage =
@@ -136,22 +158,31 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mExportImportSettingsStorage,
                                 mTransactionManager)
                         : builder.mExportManager;
+        mMigrationBroadcastScheduler =
+                builder.mMigrationBroadcastScheduler == null
+                        ? new MigrationBroadcastScheduler(
+                                userHandle, mHealthConnectDeviceConfigManager)
+                        : builder.mMigrationBroadcastScheduler;
         mMigrationStateManager =
                 builder.mMigrationStateManager == null
-                        ? MigrationStateManager.initializeInstance(
-                                userHandle, mHealthConnectDeviceConfigManager, mPreferenceHelper)
+                        ? new MigrationStateManager(
+                                userHandle,
+                                mHealthConnectDeviceConfigManager,
+                                mPreferenceHelper,
+                                mMigrationBroadcastScheduler)
                         : builder.mMigrationStateManager;
         mDeviceInfoHelper =
                 builder.mDeviceInfoHelper == null
-                        ? DeviceInfoHelper.getInstance(mTransactionManager)
+                        ? new DeviceInfoHelper(mTransactionManager)
                         : builder.mDeviceInfoHelper;
         mAccessLogsHelper =
                 builder.mAccessLogsHelper == null
-                        ? AccessLogsHelper.getInstance(mTransactionManager, mAppInfoHelper)
+                        ? new AccessLogsHelper(mTransactionManager, mAppInfoHelper)
                         : builder.mAccessLogsHelper;
         mActivityDateHelper =
                 builder.mActivityDateHelper == null
-                        ? ActivityDateHelper.getInstance(mTransactionManager)
+                        ? new ActivityDateHelper(
+                                mTransactionManager, mInternalHealthConnectMappings)
                         : builder.mActivityDateHelper;
         mChangeLogsHelper =
                 builder.mChangeLogsHelper == null
@@ -163,11 +194,11 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                         : builder.mChangeLogsRequestHelper;
         mPermissionIntentAppsTracker =
                 builder.mPermissionIntentAppsTracker == null
-                        ? HealthPermissionIntentAppsTracker.getInstance(context)
+                        ? new HealthPermissionIntentAppsTracker(context)
                         : builder.mPermissionIntentAppsTracker;
         mFirstGrantTimeManager =
                 builder.mFirstGrantTimeManager == null
-                        ? FirstGrantTimeManager.getInstance(
+                        ? new FirstGrantTimeManager(
                                 context,
                                 mPermissionIntentAppsTracker,
                                 builder.mFirstGrantTimeDatastore == null
@@ -177,6 +208,53 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mHealthDataCategoryPriorityHelper,
                                 mMigrationStateManager)
                         : builder.mFirstGrantTimeManager;
+        mHealthConnectPermissionHelper =
+                builder.mHealthConnectPermissionHelper == null
+                        ? new HealthConnectPermissionHelper(
+                                context,
+                                context.getPackageManager(),
+                                mPermissionIntentAppsTracker,
+                                mFirstGrantTimeManager,
+                                mHealthDataCategoryPriorityHelper,
+                                mAppInfoHelper,
+                                mHealthConnectMappings)
+                        : builder.mHealthConnectPermissionHelper;
+        mPermissionPackageChangesOrchestrator =
+                builder.mPermissionPackageChangesOrchestrator == null
+                        ? new PermissionPackageChangesOrchestrator(
+                                mPermissionIntentAppsTracker,
+                                mFirstGrantTimeManager,
+                                mHealthConnectPermissionHelper,
+                                context.getUser(),
+                                mHealthDataCategoryPriorityHelper)
+                        : builder.mPermissionPackageChangesOrchestrator;
+        mMigrationCleaner =
+                builder.mMigrationCleaner == null
+                        ? new MigrationCleaner(mTransactionManager, mPriorityMigrationHelper)
+                        : builder.mMigrationCleaner;
+        mMedicalDataSourceHelper =
+                builder.mMedicalDataSourceHelper == null
+                        ? new MedicalDataSourceHelper(
+                                mTransactionManager, mAppInfoHelper, mTimeSource, mAccessLogsHelper)
+                        : builder.mMedicalDataSourceHelper;
+        mMedicalResourceHelper =
+                builder.mMedicalResourceHelper == null
+                        ? new MedicalResourceHelper(
+                                mTransactionManager,
+                                mAppInfoHelper,
+                                mMedicalDataSourceHelper,
+                                mTimeSource,
+                                getAccessLogsHelper())
+                        : builder.mMedicalResourceHelper;
+        mMigrationUiStateManager =
+                builder.mMigrationUiStateManager == null
+                        ? new MigrationUiStateManager(
+                                context,
+                                userHandle,
+                                mMigrationStateManager,
+                                new MigrationNotificationSender(
+                                        context, mHealthConnectDeviceConfigManager))
+                        : builder.mMigrationUiStateManager;
     }
 
     @Override
@@ -274,6 +352,46 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         return mPermissionIntentAppsTracker;
     }
 
+    @Override
+    public PermissionPackageChangesOrchestrator getPermissionPackageChangesOrchestrator() {
+        return mPermissionPackageChangesOrchestrator;
+    }
+
+    @Override
+    public HealthConnectPermissionHelper getHealthConnectPermissionHelper() {
+        return mHealthConnectPermissionHelper;
+    }
+
+    @Override
+    public MigrationCleaner getMigrationCleaner() {
+        return mMigrationCleaner;
+    }
+
+    @Override
+    public MedicalDataSourceHelper getMedicalDataSourceHelper() {
+        return mMedicalDataSourceHelper;
+    }
+
+    @Override
+    public MedicalResourceHelper getMedicalResourceHelper() {
+        return mMedicalResourceHelper;
+    }
+
+    @Override
+    public TimeSource getTimeSource() {
+        return mTimeSource;
+    }
+
+    @Override
+    public MigrationBroadcastScheduler getMigrationBroadcastScheduler() {
+        return mMigrationBroadcastScheduler;
+    }
+
+    @Override
+    public MigrationUiStateManager getMigrationUiStateManager() {
+        return mMigrationUiStateManager;
+    }
+
     /**
      * Returns a new Builder of Health Connect Injector
      *
@@ -312,6 +430,17 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private FirstGrantTimeManager mFirstGrantTimeManager;
         @Nullable private HealthPermissionIntentAppsTracker mPermissionIntentAppsTracker;
         @Nullable private FirstGrantTimeDatastore mFirstGrantTimeDatastore;
+
+        @Nullable
+        private PermissionPackageChangesOrchestrator mPermissionPackageChangesOrchestrator;
+
+        @Nullable private HealthConnectPermissionHelper mHealthConnectPermissionHelper;
+        @Nullable private MigrationCleaner mMigrationCleaner;
+        @Nullable private TimeSource mTimeSource;
+        @Nullable private MedicalDataSourceHelper mMedicalDataSourceHelper;
+        @Nullable private MedicalResourceHelper mMedicalResourceHelper;
+        @Nullable private MigrationBroadcastScheduler mMigrationBroadcastScheduler;
+        @Nullable private MigrationUiStateManager mMigrationUiStateManager;
 
         private Builder(Context context) {
             mContext = context;
@@ -445,6 +574,65 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                 HealthPermissionIntentAppsTracker healthPermissionIntentAppsTracker) {
             Objects.requireNonNull(healthPermissionIntentAppsTracker);
             mPermissionIntentAppsTracker = healthPermissionIntentAppsTracker;
+            return this;
+        }
+
+        /** Set fake or custom {@link PermissionPackageChangesOrchestrator} */
+        public Builder setPermissionPackageChangesOrchestrator(
+                PermissionPackageChangesOrchestrator permissionPackageChangesOrchestrator) {
+            Objects.requireNonNull(permissionPackageChangesOrchestrator);
+            mPermissionPackageChangesOrchestrator = permissionPackageChangesOrchestrator;
+            return this;
+        }
+
+        /** Set fake or custom {@link HealthConnectPermissionHelper} */
+        public Builder setHealthConnectPermissionHelper(
+                HealthConnectPermissionHelper healthConnectPermissionHelper) {
+            Objects.requireNonNull(healthConnectPermissionHelper);
+            mHealthConnectPermissionHelper = healthConnectPermissionHelper;
+            return this;
+        }
+
+        /** Set fake or custom {@link MigrationCleaner} */
+        public Builder setMigrationCleaner(MigrationCleaner migrationCleaner) {
+            Objects.requireNonNull(migrationCleaner);
+            mMigrationCleaner = migrationCleaner;
+            return this;
+        }
+
+        /** Set fake or custom {@link TimeSource} */
+        public Builder setTimeSource(TimeSource timeSource) {
+            Objects.requireNonNull(timeSource);
+            mTimeSource = timeSource;
+            return this;
+        }
+
+        /** Set fake or custom {@link MedicalDataSourceHelper} */
+        public Builder setMedicalDataSourceHelper(MedicalDataSourceHelper medicalDataSourceHelper) {
+            Objects.requireNonNull(medicalDataSourceHelper);
+            mMedicalDataSourceHelper = medicalDataSourceHelper;
+            return this;
+        }
+
+        /** Set fake or custom {@link MedicalResourceHelper} */
+        public Builder setMedicalResourceHelper(MedicalResourceHelper medicalResourceHelper) {
+            Objects.requireNonNull(medicalResourceHelper);
+            mMedicalResourceHelper = medicalResourceHelper;
+            return this;
+        }
+
+        /** Set fake or custom {@link MigrationBroadcastScheduler} */
+        public Builder setMigrationBroadcastScheduler(
+                MigrationBroadcastScheduler migrationBroadcastScheduler) {
+            Objects.requireNonNull(migrationBroadcastScheduler);
+            mMigrationBroadcastScheduler = migrationBroadcastScheduler;
+            return this;
+        }
+
+        /** Set fake or custom {@link MigrationUiStateManager} */
+        public Builder setMigrationUiStateManager(MigrationUiStateManager migrationUiStateManager) {
+            Objects.requireNonNull(migrationUiStateManager);
+            mMigrationUiStateManager = migrationUiStateManager;
             return this;
         }
 

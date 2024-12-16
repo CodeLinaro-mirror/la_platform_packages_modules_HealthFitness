@@ -44,10 +44,7 @@ import android.os.UserHandle;
 import android.util.Pair;
 import android.util.Slog;
 
-import androidx.annotation.VisibleForTesting;
-
 import com.android.healthfitness.flags.Flags;
-import com.android.server.healthconnect.exportimport.DatabaseContext;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
@@ -73,7 +70,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
 
 /**
@@ -85,33 +81,31 @@ import java.util.function.BiConsumer;
  */
 public final class TransactionManager {
     private static final String TAG = "HealthConnectTransactionMan";
-    private static final ConcurrentHashMap<UserHandle, HealthConnectDatabase>
-            mUserHandleToDatabaseMap = new ConcurrentHashMap<>();
-
-    @Nullable private static volatile TransactionManager sTransactionManager;
 
     private volatile HealthConnectDatabase mHealthConnectDatabase;
     private UserHandle mUserHandle;
     private final InternalHealthConnectMappings mInternalHealthConnectMappings;
 
-    private TransactionManager(
-            DatabaseContext databaseContext,
+    public TransactionManager(
+            StorageContext storageContext,
             InternalHealthConnectMappings internalHealthConnectMappings) {
-        mHealthConnectDatabase = new HealthConnectDatabase(databaseContext);
-        mUserHandle = databaseContext.getUser();
-        mUserHandleToDatabaseMap.put(mUserHandle, mHealthConnectDatabase);
+        mHealthConnectDatabase = new HealthConnectDatabase(storageContext);
+        mUserHandle = storageContext.getUser();
         mInternalHealthConnectMappings = internalHealthConnectMappings;
     }
 
-    /** Setup the transaction manager for the new user. */
-    public void onUserUnlocked(DatabaseContext databaseContext) {
-        if (!mUserHandleToDatabaseMap.containsKey(databaseContext.getUser())) {
-            mUserHandleToDatabaseMap.put(
-                    databaseContext.getUser(), new HealthConnectDatabase(databaseContext));
-        }
+    /** Called when we are switching users. */
+    public void onUserSwitching() {
+        mHealthConnectDatabase.close();
+    }
 
-        mHealthConnectDatabase = mUserHandleToDatabaseMap.get(databaseContext.getUser());
-        mUserHandle = databaseContext.getUser();
+    /** Setup the transaction manager for the new user. */
+    public void onUserUnlocked(StorageContext storageContext) {
+        if (mUserHandle.equals(storageContext.getUser())) {
+            return;
+        }
+        mHealthConnectDatabase = new HealthConnectDatabase(storageContext);
+        mUserHandle = storageContext.getUser();
     }
 
     /**
@@ -716,10 +710,6 @@ public final class TransactionManager {
                 });
     }
 
-    public void onUserSwitching() {
-        mHealthConnectDatabase.close();
-    }
-
     private void insertAll(
             List<UpsertTableRequest> upsertTableRequests,
             BiConsumer<SQLiteDatabase, UpsertTableRequest> insert) {
@@ -1055,48 +1045,6 @@ public final class TransactionManager {
     public interface TransactionRunnableWithReturn<R, E extends Throwable> {
         /** Task to be executed that throws throwable of type E and returns type R. */
         R run(SQLiteDatabase db) throws E;
-    }
-
-    /**
-     * @deprecated DO NOT USE THIS FUNCTION ANYMORE. As part of DI, it will soon be removed.
-     */
-    public static synchronized TransactionManager initializeInstance(
-            DatabaseContext databaseContext) {
-        if (sTransactionManager == null) {
-            sTransactionManager =
-                    new TransactionManager(
-                            databaseContext, InternalHealthConnectMappings.getInstance());
-        }
-
-        return sTransactionManager;
-    }
-
-    /**
-     * @deprecated DO NOT USE THIS FUNCTION ANYMORE. As part of DI, it will soon be removed.
-     */
-    public static TransactionManager getInitialisedInstance() {
-        requireNonNull(sTransactionManager);
-
-        return sTransactionManager;
-    }
-
-    /** Used in testing to clear the instance to clear and re-reference the mocks. */
-    @com.android.internal.annotations.VisibleForTesting
-    @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
-    public static synchronized void clearInstanceForTest() {
-        sTransactionManager = null;
-    }
-
-    /** Cleans up the database and this manager, so unit tests can run correctly. */
-    @VisibleForTesting
-    public static void cleanUpForTest() {
-        if (sTransactionManager != null) {
-            // Close the DB before we delete the DB file to avoid the exception in b/333679690.
-            sTransactionManager.getWritableDb().close();
-            sTransactionManager.getReadableDb().close();
-            SQLiteDatabase.deleteDatabase(sTransactionManager.getDatabasePath());
-            sTransactionManager = null;
-        }
     }
 
     public UserHandle getCurrentUserHandle() {

@@ -36,6 +36,8 @@ import android.os.UserHandle;
 import android.util.Pair;
 import android.util.Slog;
 
+import androidx.annotation.Nullable;
+
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.HealthConnectDeviceConfigManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
@@ -81,17 +83,15 @@ public class HealthDataCategoryPriorityHelper extends DatabaseHelper {
     private final PreferenceHelper mPreferenceHelper;
     private final HealthConnectMappings mHealthConnectMappings;
 
-    @SuppressWarnings("NullAway.Init") // TODO(b/317029272): fix this suppression
-    private static volatile HealthDataCategoryPriorityHelper sHealthDataCategoryPriorityHelper;
-
     /**
      * map of {@link HealthDataCategory} to list of app ids from {@link AppInfoHelper}, in the order
      * of their priority
      */
+    @Nullable
     private volatile ConcurrentHashMap<Integer, List<Long>> mHealthDataCategoryToAppIdPriorityMap;
 
     @SuppressWarnings("NullAway.Init") // TODO(b/317029272): fix this suppression
-    private HealthDataCategoryPriorityHelper(
+    public HealthDataCategoryPriorityHelper(
             AppInfoHelper appInfoHelper,
             TransactionManager transactionManager,
             HealthConnectDeviceConfigManager healthConnectDeviceConfigManager,
@@ -129,7 +129,7 @@ public class HealthDataCategoryPriorityHelper extends DatabaseHelper {
             boolean isInactiveApp) {
         List<Long> newPriorityOrder;
         getHealthDataCategoryToAppIdPriorityMap().putIfAbsent(dataCategory, new ArrayList<>());
-        long appInfoId = mAppInfoHelper.getOrInsertAppInfoId(packageName, context);
+        long appInfoId = mAppInfoHelper.getOrInsertAppInfoId(packageName);
         if (getHealthDataCategoryToAppIdPriorityMap().get(dataCategory).contains(appInfoId)) {
             return;
         }
@@ -306,6 +306,7 @@ public class HealthDataCategoryPriorityHelper extends DatabaseHelper {
         return PRIORITY_TABLE_NAME;
     }
 
+    @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
     private Map<Integer, List<Long>> getHealthDataCategoryToAppIdPriorityMap() {
         if (mHealthDataCategoryToAppIdPriorityMap == null) {
             populateDataCategoryToAppIdPriorityMap();
@@ -392,50 +393,8 @@ public class HealthDataCategoryPriorityHelper extends DatabaseHelper {
         return columnInfo;
     }
 
-    /**
-     * @deprecated DO NOT USE THIS FUNCTION ANYMORE. As part of DI, it will soon be removed.
-     */
-    public static HealthDataCategoryPriorityHelper getInstance() {
-        return getInstance(
-                AppInfoHelper.getInstance(),
-                TransactionManager.getInitialisedInstance(),
-                HealthConnectDeviceConfigManager.getInitialisedInstance(),
-                PreferenceHelper.getInstance(),
-                PackageInfoUtils.getInstance(),
-                HealthConnectMappings.getInstance());
-    }
-
-    public static synchronized HealthDataCategoryPriorityHelper getInstance(
-            AppInfoHelper appInfoHelper,
-            TransactionManager transactionManager,
-            HealthConnectDeviceConfigManager healthConnectDeviceConfigManager,
-            PreferenceHelper preferenceHelper,
-            PackageInfoUtils packageInfoUtils,
-            HealthConnectMappings healthConnectMappings) {
-        if (sHealthDataCategoryPriorityHelper == null) {
-            sHealthDataCategoryPriorityHelper =
-                    new HealthDataCategoryPriorityHelper(
-                            appInfoHelper,
-                            transactionManager,
-                            healthConnectDeviceConfigManager,
-                            preferenceHelper,
-                            packageInfoUtils,
-                            healthConnectMappings);
-        }
-
-        return sHealthDataCategoryPriorityHelper;
-    }
-
-    /** Used in testing to clear the instance to clear and re-reference the mocks. */
-    @VisibleForTesting
-    @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
-    public static synchronized void clearInstanceForTest() {
-        sHealthDataCategoryPriorityHelper = null;
-    }
-
     /** Syncs priority table with the permissions and data. */
     public synchronized void reSyncHealthDataPriorityTable(Context context) {
-        Objects.requireNonNull(context);
         boolean newAggregationSourceControl =
                 mHealthConnectDeviceConfigManager.isAggregationSourceControlsEnabled();
         // Candidates to be added to the priority list
@@ -455,7 +414,7 @@ public class HealthDataCategoryPriorityHelper extends DatabaseHelper {
         for (PackageInfo packageInfo : validHealthApps) {
             Set<Integer> dataCategoriesWithWritePermissionsForThisPackage =
                     getDataCategoriesWithWritePermissionsForPackage(packageInfo, context);
-            long appInfoId = mAppInfoHelper.getOrInsertAppInfoId(packageInfo.packageName, context);
+            long appInfoId = mAppInfoHelper.getOrInsertAppInfoId(packageInfo.packageName);
 
             for (int dataCategory : dataCategoriesWithWritePermissionsForThisPackage) {
                 List<Long> appIdsHavingPermission =
