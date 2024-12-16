@@ -17,6 +17,7 @@ package android.healthconnect.cts.phr.apis;
 
 import static android.health.connect.HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS;
 import static android.health.connect.HealthPermissions.WRITE_MEDICAL_DATA;
+import static android.healthconnect.cts.phr.utils.PhrCtsTestUtils.CHUNK_SIZE_LIMIT_IN_BYTES;
 import static android.healthconnect.cts.phr.utils.PhrCtsTestUtils.MAX_FOREGROUND_WRITE_CALL_15M;
 import static android.healthconnect.cts.phr.utils.PhrCtsTestUtils.PHR_BACKGROUND_APP;
 import static android.healthconnect.cts.phr.utils.PhrCtsTestUtils.PHR_FOREGROUND_APP;
@@ -49,7 +50,10 @@ import static android.healthconnect.cts.utils.TestUtils.startMigrationWithShellP
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD;
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD_DATABASE;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_BASIC_COMPLEX_TYPE_VALIDATION;
+import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_STRUCTURAL_VALIDATION;
+import static com.android.healthfitness.flags.Flags.FLAG_PHR_UPSERT_FIX_PARCEL_SIZE_CALCULATION;
+import static com.android.healthfitness.flags.Flags.FLAG_PHR_UPSERT_FIX_USE_SHARED_MEMORY;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -70,6 +74,7 @@ import android.healthconnect.cts.phr.utils.PhrCtsTestUtils;
 import android.healthconnect.cts.utils.AssumptionCheckerRule;
 import android.healthconnect.cts.utils.HealthConnectReceiver;
 import android.healthconnect.cts.utils.TestUtils;
+import android.os.Parcel;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
@@ -89,6 +94,7 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -205,17 +211,58 @@ public class UpsertMedicalResourcesCtsTest {
     }
 
     @Test
-    @RequiresFlagsEnabled({FLAG_PERSONAL_HEALTH_RECORD, FLAG_PERSONAL_HEALTH_RECORD_DATABASE})
+    @RequiresFlagsEnabled({
+        FLAG_PERSONAL_HEALTH_RECORD,
+        FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        FLAG_PHR_UPSERT_FIX_PARCEL_SIZE_CALCULATION
+    })
+    public void testUpsertMedicalResources_underMemoryChunkSizeLimit_succeeds()
+            throws InterruptedException {
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        String dataSourceId = mUtil.createDataSource(getCreateMedicalDataSourceRequest()).getId();
+        int maxChunkSize = CHUNK_SIZE_LIMIT_IN_BYTES / mUtil.mLimitsAdjustmentForTesting;
+        // Calculate the number of requests needed to almost reach the maxChunkSize by looking at
+        // the dataSize of a request.
+        UpsertMedicalResourceRequest request =
+                makeImmunizationUpsertRequest(dataSourceId, "resource_id");
+        Parcel parcel = Parcel.obtain();
+        request.writeToParcel(parcel, 0);
+        int requestSize = parcel.dataSize();
+        // We take the quotient and ignore the remainder of the division to get the number of
+        // resources to stay under the memory limit.
+        int nResources = maxChunkSize / requestSize;
+
+        List<UpsertMedicalResourceRequest> requests = new ArrayList<>();
+        for (int i = 0; i < nResources; i++) {
+            requests.add(makeImmunizationUpsertRequest(dataSourceId, String.valueOf(i)));
+        }
+        mManager.upsertMedicalResources(requests, Executors.newSingleThreadExecutor(), receiver);
+
+        receiver.verifyNoExceptionOrThrow();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        FLAG_PERSONAL_HEALTH_RECORD,
+        FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        FLAG_PHR_UPSERT_FIX_PARCEL_SIZE_CALCULATION
+    })
     public void testUpsertMedicalResources_memoryChunkSizeLimitExceeded_throws()
             throws InterruptedException {
         HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
-        // 1000 is just picked after trial and error. See comments in
-        // http://ag/27893719/4..8/tests/cts/src/android/healthconnect/cts/ratelimiter/RateLimiterTest.java#b206.
-        int nCopies = 1000 / mUtil.mLimitsAdjustmentForTesting;
         UpsertMedicalResourceRequest request =
                 new UpsertMedicalResourceRequest.Builder(
-                                DATA_SOURCE_ID, FHIR_VERSION_R4, "UpsertMedicalResourceRequest")
+                                DATA_SOURCE_ID, FHIR_VERSION_R4, new ImmunizationBuilder().toJson())
                         .build();
+        int maxChunkSize = CHUNK_SIZE_LIMIT_IN_BYTES / mUtil.mLimitsAdjustmentForTesting;
+        // Calculate the number of requests needed to reach the maxChunkSize by looking at the
+        // dataSize of the request.
+        Parcel parcel = Parcel.obtain();
+        request.writeToParcel(parcel, 0);
+        int requestSize = parcel.dataSize();
+        // Taking the quotient and ignoring the remainder of the division gets us the number of
+        // resources to stay within the memory limit. Then we add one more to exceed the limit.
+        int nCopies = maxChunkSize / requestSize + 1;
 
         mManager.upsertMedicalResources(
                 Collections.nCopies(nCopies, request),
@@ -227,6 +274,73 @@ public class UpsertMedicalResourcesCtsTest {
                 .isEqualTo(HealthConnectException.ERROR_RATE_LIMIT_EXCEEDED);
         assertThat(exception.getMessage())
                 .contains("Records chunk size exceeded the max chunk limit");
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        FLAG_PERSONAL_HEALTH_RECORD,
+        FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        FLAG_PHR_UPSERT_FIX_PARCEL_SIZE_CALCULATION
+    })
+    public void testUpsertMedicalResources_insert500kbOfData_succeeds()
+            throws InterruptedException {
+        TestUtils.setLowerRateLimitsForTesting(false);
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        String dataSourceId = mUtil.createDataSource(getCreateMedicalDataSourceRequest()).getId();
+        // Without writing the upsert requests to shared memory, we are able to insert around
+        // 500kb before getting an exception "android.os.TransactionTooLargeException: data parcel
+        // size". The test below tests writing 2mb of data with shared memory enabled.
+        int sizeToInsert = 500000;
+        int totalRequestSize = 0;
+        int requestCounter = 0;
+        List<UpsertMedicalResourceRequest> requests = new ArrayList<>();
+        while (totalRequestSize < sizeToInsert) {
+            requestCounter++;
+            UpsertMedicalResourceRequest request =
+                    makeImmunizationUpsertRequest(dataSourceId, String.valueOf(requestCounter));
+            requests.add(request);
+            // Get the parcel size of the request and add it to the totalRequestSize
+            Parcel parcel = Parcel.obtain();
+            request.writeToParcel(parcel, 0);
+            totalRequestSize += parcel.dataSize();
+        }
+
+        mManager.upsertMedicalResources(requests, Executors.newSingleThreadExecutor(), receiver);
+
+        receiver.verifyNoExceptionOrThrow();
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        FLAG_PERSONAL_HEALTH_RECORD,
+        FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        FLAG_PHR_UPSERT_FIX_PARCEL_SIZE_CALCULATION,
+        FLAG_PHR_UPSERT_FIX_USE_SHARED_MEMORY
+    })
+    public void testUpsertMedicalResources_insert2mbOfDataTestingSharedMemory_succeeds()
+            throws InterruptedException {
+        TestUtils.setLowerRateLimitsForTesting(false);
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        String dataSourceId = mUtil.createDataSource(getCreateMedicalDataSourceRequest()).getId();
+        int sizeToInsert = 2000000;
+        int totalRequestSize = 0;
+        int requestCounter = 0;
+        List<UpsertMedicalResourceRequest> requests = new ArrayList<>();
+        while (totalRequestSize < sizeToInsert) {
+            requestCounter++;
+            UpsertMedicalResourceRequest request =
+                    makeImmunizationUpsertRequest(dataSourceId, String.valueOf(requestCounter));
+            requests.add(request);
+            // Get the parcel size of the request and add it to the totalRequestSize
+            Parcel parcel = Parcel.obtain();
+            request.writeToParcel(parcel, 0);
+            totalRequestSize += parcel.dataSize();
+        }
+
+        mManager.upsertMedicalResources(requests, Executors.newSingleThreadExecutor(), receiver);
+
+        receiver.verifyNoExceptionOrThrow();
+        assertThat(receiver.getResponse().size()).isAtLeast(500);
     }
 
     @Test
@@ -924,6 +1038,107 @@ public class UpsertMedicalResourcesCtsTest {
     }
 
     @Test
+    @RequiresFlagsEnabled({FLAG_PERSONAL_HEALTH_RECORD, FLAG_PERSONAL_HEALTH_RECORD_DATABASE})
+    public void testUpsertMedicalResources_multipleIdenticalUpsertRequests_throws()
+            throws InterruptedException {
+        String dataSourceId = mUtil.createDataSource(getCreateMedicalDataSourceRequest()).getId();
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        UpsertMedicalResourceRequest upsertRequest =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSourceId, FHIR_VERSION_R4, FHIR_DATA_IMMUNIZATION)
+                        .build();
+
+        mManager.upsertMedicalResources(
+                List.of(upsertRequest, upsertRequest),
+                Executors.newSingleThreadExecutor(),
+                receiver);
+
+        assertThat(receiver.assertAndGetException().getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_INVALID_ARGUMENT);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_PERSONAL_HEALTH_RECORD, FLAG_PERSONAL_HEALTH_RECORD_DATABASE})
+    public void testUpsertMedicalResources_identicalUpsertRequestsButDifferentFhirVersion_throws()
+            throws InterruptedException {
+        String dataSourceId = mUtil.createDataSource(getCreateMedicalDataSourceRequest()).getId();
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        UpsertMedicalResourceRequest upsertRequest1 =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSourceId, FHIR_VERSION_R4, FHIR_DATA_IMMUNIZATION)
+                        .build();
+        UpsertMedicalResourceRequest upsertRequest2 =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSourceId, FHIR_VERSION_R4B, FHIR_DATA_IMMUNIZATION)
+                        .build();
+
+        mManager.upsertMedicalResources(
+                List.of(upsertRequest1, upsertRequest2),
+                Executors.newSingleThreadExecutor(),
+                receiver);
+
+        assertThat(receiver.assertAndGetException().getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_INVALID_ARGUMENT);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_PERSONAL_HEALTH_RECORD, FLAG_PERSONAL_HEALTH_RECORD_DATABASE})
+    public void
+            testUpsertMedicalResources_identicalUpsertRequestsButDifferentResourceType_succeeds()
+                    throws InterruptedException {
+        String dataSourceId = mUtil.createDataSource(getCreateMedicalDataSourceRequest()).getId();
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        String id = "id-1";
+        UpsertMedicalResourceRequest upsertRequest1 =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSourceId,
+                                FHIR_VERSION_R4,
+                                new ImmunizationBuilder().setId(id).toJson())
+                        .build();
+        UpsertMedicalResourceRequest upsertRequest2 =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSourceId,
+                                FHIR_VERSION_R4,
+                                new AllergyBuilder().setId(id).toJson())
+                        .build();
+
+        mManager.upsertMedicalResources(
+                List.of(upsertRequest1, upsertRequest2),
+                Executors.newSingleThreadExecutor(),
+                receiver);
+
+        receiver.verifyNoExceptionOrThrow();
+        assertThat(receiver.getResponse()).hasSize(2);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({FLAG_PERSONAL_HEALTH_RECORD, FLAG_PERSONAL_HEALTH_RECORD_DATABASE})
+    public void testUpsertMedicalResources_identicalUpsertRequestsButDifferentDataSource_succeeds()
+            throws InterruptedException {
+        String dataSourceId1 =
+                mUtil.createDataSource(getCreateMedicalDataSourceRequest("1")).getId();
+        String dataSourceId2 =
+                mUtil.createDataSource(getCreateMedicalDataSourceRequest("2")).getId();
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        UpsertMedicalResourceRequest upsertRequest1 =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSourceId1, FHIR_VERSION_R4, FHIR_DATA_IMMUNIZATION)
+                        .build();
+        UpsertMedicalResourceRequest upsertRequest2 =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSourceId2, FHIR_VERSION_R4, FHIR_DATA_IMMUNIZATION)
+                        .build();
+
+        mManager.upsertMedicalResources(
+                List.of(upsertRequest1, upsertRequest2),
+                Executors.newSingleThreadExecutor(),
+                receiver);
+
+        receiver.verifyNoExceptionOrThrow();
+        assertThat(receiver.getResponse()).hasSize(2);
+    }
+
+    @Test
     @RequiresFlagsEnabled(FLAG_PERSONAL_HEALTH_RECORD)
     public void testUpsertMedicalResources_unsupportedResourceType_throws()
             throws InterruptedException {
@@ -983,6 +1198,32 @@ public class UpsertMedicalResourcesCtsTest {
 
         mManager.upsertMedicalResources(
                 List.of(upsertRequest), Executors.newSingleThreadExecutor(), receiver);
+
+        assertThat(receiver.assertAndGetException().getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_INVALID_ARGUMENT);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        FLAG_PERSONAL_HEALTH_RECORD,
+        FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        FLAG_PHR_FHIR_STRUCTURAL_VALIDATION,
+        FLAG_PHR_FHIR_BASIC_COMPLEX_TYPE_VALIDATION,
+        FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION,
+    })
+    public void testUpsertMedicalResources_primitiveValidationFails_throws() throws Exception {
+        MedicalDataSource dataSource = mUtil.createDataSource(getCreateMedicalDataSourceRequest());
+        HealthConnectReceiver<List<MedicalResource>> receiver = new HealthConnectReceiver<>();
+        // The "primarySource" field is of primitive type "boolean" and cannot be a string.
+        String immunizationResource =
+                new ImmunizationBuilder().set("primarySource", "true").toJson();
+        UpsertMedicalResourceRequest request =
+                new UpsertMedicalResourceRequest.Builder(
+                                dataSource.getId(), FHIR_VERSION_R4, immunizationResource)
+                        .build();
+
+        mManager.upsertMedicalResources(
+                List.of(request), Executors.newSingleThreadExecutor(), receiver);
 
         assertThat(receiver.assertAndGetException().getErrorCode())
                 .isEqualTo(HealthConnectException.ERROR_INVALID_ARGUMENT);
@@ -1079,5 +1320,14 @@ public class UpsertMedicalResourcesCtsTest {
                                         dataSource.getId(), FHIR_DATA_IMMUNIZATION));
 
         assertThat(exception.getErrorCode()).isEqualTo(HealthConnectException.ERROR_SECURITY);
+    }
+
+    private static UpsertMedicalResourceRequest makeImmunizationUpsertRequest(
+            String dataSourceId, String resourceId) {
+        return new UpsertMedicalResourceRequest.Builder(
+                        dataSourceId,
+                        FHIR_VERSION_R4,
+                        new ImmunizationBuilder().setId(resourceId).toJson())
+                .build();
     }
 }
