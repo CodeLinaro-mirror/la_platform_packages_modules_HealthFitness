@@ -54,7 +54,6 @@ import org.mockito.quality.Strictness;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
 @EnableFlags({
@@ -66,6 +65,7 @@ public class ReadAccessLogsHelperTest {
     private static final String TEST_APP_PACKAGE_READER = "test.app.package.reader";
     private static final String TEST_APP_PACKAGE_WRITER = "test.app.package.writer";
     private long mWriterAppInfoId;
+    private long mReaderAppInfoId;
 
     @Rule(order = 1)
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -97,6 +97,7 @@ public class ReadAccessLogsHelperTest {
         transactionTestUtils.insertApp(TEST_APP_PACKAGE_READER);
         transactionTestUtils.insertApp(TEST_APP_PACKAGE_WRITER);
         mWriterAppInfoId = appInfoHelper.getAppInfoId(TEST_APP_PACKAGE_WRITER);
+        mReaderAppInfoId = appInfoHelper.getAppInfoId(TEST_APP_PACKAGE_READER);
     }
 
     @Test
@@ -113,22 +114,22 @@ public class ReadAccessLogsHelperTest {
                                 /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
                                 /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_STEPS,
                                 /* readTimeStamp= */ readTimeStamp,
-                                /* wasReadRecordWrittenInPast30Days= */ true),
+                                /* isRecordWithinPast30Days= */ true),
                         new ReadAccessLog(
                                 /* readerPackage= */ TEST_APP_PACKAGE_READER,
                                 /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
                                 /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_BLOOD_PRESSURE,
                                 /* readTimeStamp= */ readTimeStamp,
-                                /* wasReadRecordWrittenInPast30Days= */ false));
+                                /* isRecordWithinPast30Days= */ false));
 
         mTransactionManager.runAsTransaction(
                 db -> {
-                    mReadAccessLogsHelper.recordReadAccessLogForNonAggregationReads(
+                    mReadAccessLogsHelper.recordAccessLogForNonAggregationReads(
                             db,
-                            ImmutableList.of(
-                                    stepsRecordRecordInternal, bloodPressureRecordRecordInternal),
                             TEST_APP_PACKAGE_READER,
-                            /* readTimeStamp= */ readTimeStamp);
+                            /* readTimeStamp= */ readTimeStamp,
+                            ImmutableList.of(
+                                    stepsRecordRecordInternal, bloodPressureRecordRecordInternal));
                 });
         List<ReadAccessLog> readAccessLogs = mReadAccessLogsHelper.queryReadAccessLogs();
 
@@ -153,25 +154,25 @@ public class ReadAccessLogsHelperTest {
                                 /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
                                 /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_BLOOD_PRESSURE,
                                 /* readTimeStamp= */ readTimeStamp,
-                                /* wasReadRecordWrittenInPast30Days= */ true),
+                                /* isRecordWithinPast30Days= */ true),
                         new ReadAccessLog(
                                 /* readerPackage= */ TEST_APP_PACKAGE_READER,
                                 /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
                                 /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_STEPS,
                                 /* readTimeStamp= */ readTimeStamp,
-                                /* wasReadRecordWrittenInPast30Days= */ false));
+                                /* isRecordWithinPast30Days= */ false));
 
         mTransactionManager.runAsTransaction(
                 db -> {
-                    mReadAccessLogsHelper.recordReadAccessLogForNonAggregationReads(
+                    mReadAccessLogsHelper.recordAccessLogForNonAggregationReads(
                             db,
+                            TEST_APP_PACKAGE_READER,
+                            /* readTimeStamp= */ readTimeStamp,
                             ImmutableList.of(
                                     stepsRecordRecordInternalOne,
                                     bloodPressureRecordRecordInternalOne,
                                     stepsRecordRecordInternalTwo,
-                                    bloodPressureRecordRecordInternalTwo),
-                            TEST_APP_PACKAGE_READER,
-                            /* readTimeStamp= */ readTimeStamp);
+                                    bloodPressureRecordRecordInternalTwo));
                 });
         List<ReadAccessLog> readAccessLogs = mReadAccessLogsHelper.queryReadAccessLogs();
 
@@ -189,25 +190,17 @@ public class ReadAccessLogsHelperTest {
                                 /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
                                 /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_DISTANCE,
                                 /* readTimeStamp= */ readTime,
-                                /* wasReadRecordWrittenInPast30Days= */ true),
-                        new ReadAccessLog(
-                                /* readerPackage= */ TEST_APP_PACKAGE_READER,
-                                /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
-                                /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_STEPS,
-                                /* readTimeStamp= */ readTime,
-                                /* wasReadRecordWrittenInPast30Days= */ true));
+                                /* isRecordWithinPast30Days= */ true));
 
         mTransactionManager.runAsTransaction(
                 db -> {
-                    mReadAccessLogsHelper.recordReadAccessLogForAggregationReads(
+                    mReadAccessLogsHelper.recordAccessLogForAggregationReads(
                             db,
-                            ImmutableList.of(TEST_APP_PACKAGE_WRITER),
                             TEST_APP_PACKAGE_READER,
-                            Set.of(
-                                    RecordTypeIdentifier.RECORD_TYPE_STEPS,
-                                    RecordTypeIdentifier.RECORD_TYPE_DISTANCE),
+                            /* readTimeStamp= */ readTime,
+                            RecordTypeIdentifier.RECORD_TYPE_DISTANCE,
                             /* endTimeStamp= */ endTime,
-                            /* readTimeStamp= */ readTime);
+                            ImmutableList.of(TEST_APP_PACKAGE_WRITER));
                 });
         List<ReadAccessLog> readAccessLogs = mReadAccessLogsHelper.queryReadAccessLogs();
 
@@ -223,19 +216,50 @@ public class ReadAccessLogsHelperTest {
                         new ReadAccessLog(
                                 /* readerPackage= */ TEST_APP_PACKAGE_READER,
                                 /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
-                                /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_STEPS,
+                                /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_DISTANCE,
                                 /* readTimeStamp= */ readTime,
-                                /* wasReadRecordWrittenInPast30Days= */ true));
+                                /* isRecordWithinPast30Days= */ true));
 
         mTransactionManager.runAsTransaction(
                 db -> {
-                    mReadAccessLogsHelper.recordReadAccessLogForAggregationReads(
+                    mReadAccessLogsHelper.recordAccessLogForAggregationReads(
                             db,
-                            ImmutableList.of(TEST_APP_PACKAGE_WRITER, TEST_APP_PACKAGE_READER),
                             TEST_APP_PACKAGE_READER,
-                            Set.of(RecordTypeIdentifier.RECORD_TYPE_STEPS),
+                            /* readTimeStamp= */ readTime,
+                            RecordTypeIdentifier.RECORD_TYPE_DISTANCE,
                             /* endTimeStamp= */ endTime,
-                            /* readTimeStamp= */ readTime);
+                            ImmutableList.of(TEST_APP_PACKAGE_WRITER, TEST_APP_PACKAGE_READER));
+                });
+        List<ReadAccessLog> readAccessLogs = mReadAccessLogsHelper.queryReadAccessLogs();
+
+        assertThat(readAccessLogs).containsExactlyElementsIn(expectedReadAccessLogs);
+    }
+
+    @Test
+    public void testInsertReadAccessLogForDifferentReaderAndWriterPackage() {
+        RecordInternal<StepsRecord> stepsRecordRecordInternalOne =
+                createStepsRecord(mWriterAppInfoId, 123, Instant.now().toEpochMilli(), 100);
+        RecordInternal<BloodPressureRecord> bloodPressureRecordRecordInternalTwo =
+                createBloodPressureRecord(mReaderAppInfoId, Instant.now().toEpochMilli(), 120, 80);
+        long readTimeStamp = Instant.now().toEpochMilli();
+        List<ReadAccessLog> expectedReadAccessLogs =
+                List.of(
+                        new ReadAccessLog(
+                                /* readerPackage= */ TEST_APP_PACKAGE_READER,
+                                /* writerPackage= */ TEST_APP_PACKAGE_WRITER,
+                                /* dataType= */ RecordTypeIdentifier.RECORD_TYPE_STEPS,
+                                /* readTimeStamp= */ readTimeStamp,
+                                /* isRecordWithinPast30Days= */ true));
+
+        mTransactionManager.runAsTransaction(
+                db -> {
+                    mReadAccessLogsHelper.recordAccessLogForNonAggregationReads(
+                            db,
+                            TEST_APP_PACKAGE_READER,
+                            /* readTimeStamp= */ readTimeStamp,
+                            ImmutableList.of(
+                                    stepsRecordRecordInternalOne,
+                                    bloodPressureRecordRecordInternalTwo));
                 });
         List<ReadAccessLog> readAccessLogs = mReadAccessLogsHelper.queryReadAccessLogs();
 
