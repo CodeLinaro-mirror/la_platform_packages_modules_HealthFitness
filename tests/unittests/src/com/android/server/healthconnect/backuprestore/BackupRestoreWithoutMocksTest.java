@@ -16,7 +16,7 @@
 
 package com.android.server.healthconnect.backuprestore;
 
-import static com.android.server.healthconnect.TestUtils.assertTableSize;
+import static com.android.server.healthconnect.TestUtils.queryNumEntries;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.GRANT_TIME_FILE_NAME;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.STAGED_DATABASE_DIR;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.STAGED_DATABASE_NAME;
@@ -28,6 +28,7 @@ import static org.mockito.Mockito.when;
 
 import android.health.connect.HealthConnectManager;
 import android.health.connect.datatypes.MedicalDataSource;
+import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.restore.StageRemoteDataRequest;
 import android.healthconnect.cts.phr.utils.PhrDataFactory;
 import android.healthconnect.cts.utils.AssumptionCheckerRule;
@@ -51,7 +52,6 @@ import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.GrantTimeXmlHelper;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.permission.UserGrantTimeState;
-import com.android.server.healthconnect.phr.ReadMedicalResourceRowsResponse;
 import com.android.server.healthconnect.storage.HealthConnectDatabase;
 import com.android.server.healthconnect.storage.PhrTestUtils;
 import com.android.server.healthconnect.storage.StorageContext;
@@ -122,7 +122,7 @@ public class BackupRestoreWithoutMocksTest {
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .build();
-        mTransactionTestUtils = new TransactionTestUtils(mContext, healthConnectInjector);
+        mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
 
         AppInfoHelper appInfoHelper = healthConnectInjector.getAppInfoHelper();
@@ -172,9 +172,9 @@ public class BackupRestoreWithoutMocksTest {
         // Ensure the original database contains the inserted data above.
         HealthConnectDatabase originalDatabase =
                 new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
-        assertTableSize(originalDatabase, "medical_data_source_table", 1);
-        assertTableSize(originalDatabase, "medical_resource_table", 1);
-        assertTableSize(originalDatabase, "steps_record_table", 1);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "steps_record_table")).isEqualTo(1);
 
         // Create the files where the database and the grant time files will be backed up to.
         File dbFileBacked = createAndGetEmptyFile(mContext.getDataDir(), STAGED_DATABASE_NAME);
@@ -200,9 +200,9 @@ public class BackupRestoreWithoutMocksTest {
         // Ensure the backed up database does not contain PHR data but includes everything else.
         try (HealthConnectDatabase backupDatabase =
                 new HealthConnectDatabase(mContext, dbFileBacked.getName())) {
-            assertTableSize(backupDatabase, "medical_data_source_table", 0);
-            assertTableSize(backupDatabase, "medical_resource_table", 0);
-            assertTableSize(backupDatabase, "steps_record_table", 1);
+            assertThat(queryNumEntries(backupDatabase, "medical_data_source_table")).isEqualTo(0);
+            assertThat(queryNumEntries(backupDatabase, "medical_resource_table")).isEqualTo(0);
+            assertThat(queryNumEntries(backupDatabase, "steps_record_table")).isEqualTo(1);
         }
         assertThat(GrantTimeXmlHelper.parseGrantTime(grantTimeFileBacked).toString())
                 .isEqualTo(userGrantTimeState.toString());
@@ -222,9 +222,9 @@ public class BackupRestoreWithoutMocksTest {
         // Ensure the original database contains the inserted data above.
         HealthConnectDatabase originalDatabase =
                 new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
-        assertTableSize(originalDatabase, "medical_data_source_table", 1);
-        assertTableSize(originalDatabase, "medical_resource_table", 1);
-        assertTableSize(originalDatabase, "steps_record_table", 1);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "steps_record_table")).isEqualTo(1);
 
         // Create the files where the database and the grant time files will be backed up to.
         File dbFileBacked = createAndGetEmptyFile(mContext.getDataDir(), STAGED_DATABASE_NAME);
@@ -250,12 +250,69 @@ public class BackupRestoreWithoutMocksTest {
         // Ensure the backed up database does not contain PHR data but includes everything else.
         try (HealthConnectDatabase backupDatabase =
                 new HealthConnectDatabase(mContext, dbFileBacked.getName())) {
-            assertTableSize(backupDatabase, "medical_data_source_table", 1);
-            assertTableSize(backupDatabase, "medical_resource_table", 1);
-            assertTableSize(backupDatabase, "steps_record_table", 1);
+            assertThat(queryNumEntries(backupDatabase, "medical_data_source_table")).isEqualTo(1);
+            assertThat(queryNumEntries(backupDatabase, "medical_resource_table")).isEqualTo(1);
+            assertThat(queryNumEntries(backupDatabase, "steps_record_table")).isEqualTo(1);
         }
         assertThat(GrantTimeXmlHelper.parseGrantTime(grantTimeFileBacked).toString())
                 .isEqualTo(userGrantTimeState.toString());
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_PERSONAL_HEALTH_RECORD,
+        Flags.FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        Flags.FLAG_PERSONAL_HEALTH_RECORD_ENABLE_D2D_AND_EXPORT_IMPORT
+    })
+    public void testMerge_withPhrMergeEnabled_over5000Resources_copiesAllPhrData()
+            throws Exception {
+        StorageContext dbContext =
+                StorageContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
+        createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
+        HealthConnectDatabase stagedDb = new HealthConnectDatabase(dbContext, STAGED_DATABASE_NAME);
+        mTransactionTestUtils.insertApp(stagedDb, TEST_PACKAGE_NAME);
+        Pair<Long, String> rowIdUuidPair =
+                mPhrTestUtils.insertMedicalDataSource(
+                        stagedDb, dbContext, DATA_SOURCE_SUFFIX, TEST_PACKAGE_NAME, INSTANT_NOW);
+        int numOfResources = 5100;
+        mPhrTestUtils.insertMedicalResources(
+                stagedDb,
+                PhrDataFactory::createVaccineMedicalResources,
+                rowIdUuidPair.second,
+                rowIdUuidPair.first,
+                INSTANT_NOW_PLUS_TEN_SEC,
+                numOfResources);
+        assertThat(queryNumEntries(stagedDb, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_table")).isEqualTo(numOfResources);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_indices_table"))
+                .isEqualTo(numOfResources);
+        // Read the dataSources and lastModifiedTimestamps.
+        List<Pair<MedicalDataSource, Long>> dataSourceRowsStaged =
+                mPhrTestUtils.readMedicalDataSources(stagedDb);
+        // Read the medicalResources and lastModifiedTimestamps.
+        List<Pair<MedicalResource, Long>> medicalResourceRowsStaged =
+                mPhrTestUtils.readAllMedicalResources(stagedDb);
+
+        mBackupRestore.merge();
+
+        HealthConnectDatabase originalDatabase =
+                new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table"))
+                .isEqualTo(numOfResources);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_indices_table"))
+                .isEqualTo(numOfResources);
+        // Read the dataSources and lastModifiedTimestamps of original db after merge.
+        List<Pair<MedicalDataSource, Long>> dataSourceRowsOriginal =
+                mPhrTestUtils.readMedicalDataSources(originalDatabase);
+        // Assert dataSources and their timestamps of the staged db is the same as original db.
+        assertThat(dataSourceRowsOriginal).isEqualTo(dataSourceRowsStaged);
+        // Read the medicalResources and lastModifiedTimestamps of original db after merge.
+        List<Pair<MedicalResource, Long>> medicalResourceRowsOriginal =
+                mPhrTestUtils.readAllMedicalResources(originalDatabase);
+        // Assert medicalResources and their timestamps of the staged db is the same as original db.
+        assertThat(medicalResourceRowsOriginal).hasSize(numOfResources);
+        assertThat(medicalResourceRowsOriginal).isEqualTo(medicalResourceRowsStaged);
     }
 
     @Test
@@ -285,32 +342,34 @@ public class BackupRestoreWithoutMocksTest {
                 rowIdUuidPair.second,
                 rowIdUuidPair.first,
                 INSTANT_NOW_PLUS_TWENTY_SEC);
-        assertTableSize(stagedDb, "medical_data_source_table", 1);
-        assertTableSize(stagedDb, "medical_resource_table", 2);
-        assertTableSize(stagedDb, "medical_resource_indices_table", 2);
+        assertThat(queryNumEntries(stagedDb, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_table")).isEqualTo(2);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_indices_table")).isEqualTo(2);
         // Read the dataSources and lastModifiedTimestamps.
         List<Pair<MedicalDataSource, Long>> dataSourceRowsStaged =
                 mPhrTestUtils.readMedicalDataSources(stagedDb);
         // Read the medicalResources and lastModifiedTimestamps.
-        ReadMedicalResourceRowsResponse medicalResourceRowsStaged =
-                mPhrTestUtils.readMedicalResources(stagedDb);
+        List<Pair<MedicalResource, Long>> medicalResourceRowsStaged =
+                mPhrTestUtils.readAllMedicalResources(stagedDb);
 
         mBackupRestore.merge();
 
         HealthConnectDatabase originalDatabase =
                 new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
-        assertTableSize(originalDatabase, "medical_data_source_table", 1);
-        assertTableSize(originalDatabase, "medical_resource_table", 2);
-        assertTableSize(originalDatabase, "medical_resource_indices_table", 2);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(2);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_indices_table"))
+                .isEqualTo(2);
         // Read the dataSources and lastModifiedTimestamps of original db after merge.
         List<Pair<MedicalDataSource, Long>> dataSourceRowsOriginal =
                 mPhrTestUtils.readMedicalDataSources(originalDatabase);
         // Assert dataSources and their timestamps of the staged db is the same as original db.
         assertThat(dataSourceRowsOriginal).isEqualTo(dataSourceRowsStaged);
         // Read the medicalResources and lastModifiedTimestamps of original db after merge.
-        ReadMedicalResourceRowsResponse medicalResourceRowsOriginal =
-                mPhrTestUtils.readMedicalResources(originalDatabase);
+        List<Pair<MedicalResource, Long>> medicalResourceRowsOriginal =
+                mPhrTestUtils.readAllMedicalResources(originalDatabase);
         // Assert medicalResources and their timestamps of the staged db is the same as original db.
+        assertThat(medicalResourceRowsOriginal).hasSize(2);
         assertThat(medicalResourceRowsOriginal).isEqualTo(medicalResourceRowsStaged);
     }
 
@@ -332,9 +391,10 @@ public class BackupRestoreWithoutMocksTest {
         HealthConnectDatabase originalDatabase =
                 new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
         // Verify data exists.
-        assertTableSize(originalDatabase, "medical_data_source_table", 1);
-        assertTableSize(originalDatabase, "medical_resource_table", 1);
-        assertTableSize(originalDatabase, "medical_resource_indices_table", 1);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_indices_table"))
+                .isEqualTo(1);
         // Create the staged db file.
         StorageContext dbContext =
                 StorageContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
@@ -360,21 +420,22 @@ public class BackupRestoreWithoutMocksTest {
                 rowIdUuidPair.second,
                 rowIdUuidPair.first,
                 INSTANT_NOW_PLUS_TWENTY_SEC);
-        assertTableSize(stagedDb, "medical_data_source_table", 1);
-        assertTableSize(stagedDb, "medical_resource_table", 2);
-        assertTableSize(stagedDb, "medical_resource_indices_table", 2);
+        assertThat(queryNumEntries(stagedDb, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_table")).isEqualTo(2);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_indices_table")).isEqualTo(2);
 
         mBackupRestore.merge();
 
         // We expect the medical_data_source table to contain 1 dataSource. Even though there was
         // 1 dataSource in original database and 1 in the staged database, they both have the
         // same unique ids so the one in the stagedDatabase will be ignored.
-        assertTableSize(originalDatabase, "medical_data_source_table", 1);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
         // We expect 3 rows in both medical_resource and medical_resource_indices tables,
         // since there was one medicalResource in the original database and two medicalResources
         // in the staged database.
-        assertTableSize(originalDatabase, "medical_resource_table", 3);
-        assertTableSize(originalDatabase, "medical_resource_indices_table", 3);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(3);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_indices_table"))
+                .isEqualTo(3);
     }
 
     @Test
@@ -393,9 +454,10 @@ public class BackupRestoreWithoutMocksTest {
         HealthConnectDatabase originalDatabase =
                 new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
         // Verify data exists.
-        assertTableSize(originalDatabase, "medical_data_source_table", 1);
-        assertTableSize(originalDatabase, "medical_resource_table", 1);
-        assertTableSize(originalDatabase, "medical_resource_indices_table", 1);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(1);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_indices_table"))
+                .isEqualTo(1);
         // Create the staged db file.
         StorageContext dbContext =
                 StorageContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
@@ -421,22 +483,23 @@ public class BackupRestoreWithoutMocksTest {
                 rowIdUuidPair.second,
                 rowIdUuidPair.first,
                 INSTANT_NOW_PLUS_TWENTY_SEC);
-        assertTableSize(stagedDb, "medical_data_source_table", 1);
-        assertTableSize(stagedDb, "medical_resource_table", 2);
-        assertTableSize(stagedDb, "medical_resource_indices_table", 2);
+        assertThat(queryNumEntries(stagedDb, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_table")).isEqualTo(2);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_indices_table")).isEqualTo(2);
 
         mBackupRestore.merge();
 
         // We expect the medical_data_source table to contain 1 dataSource. Even though there was
         // 1 dataSource in original database and 1 in the staged database, they both have the
         // same unique ids so the one in the stagedDatabase will be ignored.
-        assertTableSize(originalDatabase, "medical_data_source_table", 1);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(1);
         // Overall we have 3 medicalResources in both original and staged database but
         // we expect 2 rows in both medical_resource and medical_resource_indices tables after merge
         // since one of the vaccine resources in the stagedDatabase is a duplicate of an existing
         // resource in the original database.
-        assertTableSize(originalDatabase, "medical_resource_table", 2);
-        assertTableSize(originalDatabase, "medical_resource_indices_table", 2);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(2);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_indices_table"))
+                .isEqualTo(2);
     }
 
     @Test
@@ -463,17 +526,18 @@ public class BackupRestoreWithoutMocksTest {
                 rowIdUuidPair.second,
                 rowIdUuidPair.first,
                 INSTANT_NOW_PLUS_TWENTY_SEC);
-        assertTableSize(stagedDb, "medical_data_source_table", 1);
-        assertTableSize(stagedDb, "medical_resource_table", 2);
-        assertTableSize(stagedDb, "medical_resource_indices_table", 2);
+        assertThat(queryNumEntries(stagedDb, "medical_data_source_table")).isEqualTo(1);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_table")).isEqualTo(2);
+        assertThat(queryNumEntries(stagedDb, "medical_resource_indices_table")).isEqualTo(2);
 
         mBackupRestore.merge();
 
         HealthConnectDatabase originalDatabase =
                 new HealthConnectDatabase(mContext, ORIGINAL_DATABASE_NAME);
-        assertTableSize(originalDatabase, "medical_data_source_table", 0);
-        assertTableSize(originalDatabase, "medical_resource_table", 0);
-        assertTableSize(originalDatabase, "medical_resource_indices_table", 0);
+        assertThat(queryNumEntries(originalDatabase, "medical_data_source_table")).isEqualTo(0);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_table")).isEqualTo(0);
+        assertThat(queryNumEntries(originalDatabase, "medical_resource_indices_table"))
+                .isEqualTo(0);
     }
 
     private static File createAndGetEmptyFile(File dir, String fileName) throws IOException {
