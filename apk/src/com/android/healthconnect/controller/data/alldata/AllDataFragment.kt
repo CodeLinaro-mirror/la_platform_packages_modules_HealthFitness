@@ -49,6 +49,8 @@ import com.android.healthconnect.controller.shared.children
 import com.android.healthconnect.controller.shared.preference.EmptyPreferenceCategory
 import com.android.healthconnect.controller.shared.preference.HealthPreferenceFragment
 import com.android.healthconnect.controller.shared.preference.NoDataPreference
+import com.android.healthconnect.controller.shared.preference.topIntroPreference
+import com.android.healthconnect.controller.utils.DeviceInfoUtils
 import com.android.healthconnect.controller.utils.logging.AllDataElement
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.PageName
@@ -57,7 +59,6 @@ import com.android.healthconnect.controller.utils.pref
 import com.android.healthconnect.controller.utils.setupMenu
 import com.android.healthconnect.controller.utils.setupSharedMenu
 import com.android.settingslib.widget.FooterPreference
-import com.android.settingslib.widget.TopIntroPreference
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -77,6 +78,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
     }
 
     @Inject lateinit var logger: HealthConnectLogger
+    @Inject lateinit var deviceInfoUtils: DeviceInfoUtils
 
     /** Decides whether this screen is supposed to display Fitness data or Medical data. */
     private var showMedicalData = false
@@ -92,8 +94,6 @@ open class AllDataFragment : Hilt_AllDataFragment() {
     private val permissionTypesListGroup: PreferenceCategory by pref(KEY_PERMISSION_TYPE)
 
     private val noDataPreference: NoDataPreference by pref(KEY_NO_DATA)
-
-    private val topIntroPreference: TopIntroPreference by pref(KEY_TOP_INTRO)
 
     private val footerPreference: FooterPreference by pref(KEY_FOOTER)
 
@@ -194,6 +194,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         loadAllData()
+        setTopIntroVisibility(false)
 
         viewModel.allData.observe(viewLifecycleOwner) { state ->
             when (state) {
@@ -236,6 +237,29 @@ open class AllDataFragment : Hilt_AllDataFragment() {
             viewModel.loadAllMedicalData()
         } else {
             viewModel.loadAllFitnessData()
+        }
+    }
+
+    private fun setTopIntroVisibility(visible: Boolean) {
+        if (visible) {
+            if (findPreference<Preference>(KEY_TOP_INTRO) == null) {
+                preferenceScreen.addPreference(
+                    topIntroPreference(
+                        preferenceKey = KEY_TOP_INTRO,
+                        context = requireContext(),
+                        preferenceTitle = getString(R.string.browse_health_records_intro),
+                        learnMoreText = getString(R.string.medical_request_about_health_records),
+                        learnMoreAction = {
+                            deviceInfoUtils.openHCGetStartedLink(requireActivity())
+                        },
+                    )
+                )
+            }
+        } else {
+            val preference = findPreference<Preference>(KEY_TOP_INTRO)
+            if (preference != null) {
+                preferenceScreen.removePreference(preference)
+            }
         }
     }
 
@@ -291,6 +315,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
         }
 
         if (!hasData) {
+            logger.logImpression(ToolbarElement.TOOLBAR_DATA_SOURCES_BUTTON)
             setupMenu(
                 R.menu.all_data_empty_state_menu,
                 viewLifecycleOwner,
@@ -311,11 +336,13 @@ open class AllDataFragment : Hilt_AllDataFragment() {
         }
 
         if (screenState == VIEW) {
+            logger.logImpression(ToolbarElement.TOOLBAR_ENTER_DELETION_STATE_BUTTON)
             setupMenu(R.menu.all_data_menu, viewLifecycleOwner, logger, onMenuSetup)
             return
         }
 
         if (viewModel.setOfPermissionTypesToBeDeleted.value.orEmpty().isEmpty()) {
+            logger.logImpression(ToolbarElement.TOOLBAR_EXIT_DELETION_STATE_BUTTON)
             setupMenu(
                 R.menu.all_data_delete_menu,
                 viewLifecycleOwner,
@@ -325,6 +352,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
             return
         }
 
+        logger.logImpression(ToolbarElement.TOOLBAR_DELETE_BUTTON)
         setupMenu(R.menu.deletion_state_menu, viewLifecycleOwner, logger, onEnterDeletionState)
     }
 
@@ -347,7 +375,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
     private fun setupEmptyState() {
         noDataPreference.isVisible = true
         footerPreference.isVisible = true
-        topIntroPreference.isVisible = false
+        setTopIntroVisibility(false)
         updateMenu(screenState = VIEW, hasData = false)
     }
 
@@ -388,9 +416,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
                 setIsChecked(permissionType in deleteSet)
             }
 
-            entriesViewModel.setScreenState(
-                EntriesViewModel.EntriesDeletionScreenState.VIEW
-            )
+            entriesViewModel.setScreenState(EntriesViewModel.EntriesDeletionScreenState.VIEW)
             entriesViewModel.setAllEntriesSelectedValue(false)
             entriesViewModel.currentSelectedDate.value = null
         }
@@ -405,7 +431,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
 
     private fun setupSelectAllPreference(screenState: DeletionScreenState) {
         selectAllCheckboxPreference.isVisible = screenState == DELETE
-        topIntroPreference.isVisible = showMedicalData && screenState == VIEW
+        setTopIntroVisibility(showMedicalData && screenState == VIEW)
         if (screenState == DELETE) {
             viewModel.allPermissionTypesSelected.observe(viewLifecycleOwner) {
                 allPermissionTypesSelected ->

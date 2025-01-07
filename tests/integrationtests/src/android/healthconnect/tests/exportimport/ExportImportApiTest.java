@@ -16,9 +16,9 @@
 
 package android.healthconnect.tests.exportimport;
 
+import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
 import static android.health.connect.HealthPermissions.WRITE_STEPS;
-import static android.healthconnect.cts.utils.PermissionHelper.MANAGE_HEALTH_DATA;
-import static android.healthconnect.cts.utils.PermissionHelper.grantPermission;
+import static android.healthconnect.cts.utils.PermissionHelper.grantHealthPermission;
 import static android.healthconnect.cts.utils.TestUtils.deleteAllStagedRemoteData;
 import static android.healthconnect.cts.utils.TestUtils.deleteRecords;
 import static android.healthconnect.cts.utils.TestUtils.insertRecords;
@@ -48,7 +48,7 @@ import androidx.test.runner.AndroidJUnit4;
 
 import com.android.compatibility.common.util.SystemUtil;
 import com.android.healthfitness.flags.Flags;
-import com.android.server.healthconnect.storage.StorageContext;
+import com.android.server.healthconnect.storage.HealthConnectContext;
 
 import org.junit.After;
 import org.junit.Before;
@@ -77,7 +77,7 @@ public class ExportImportApiTest {
 
     private Context mContext;
     private HealthConnectManager mHealthConnectManager;
-    private StorageContext mExportedDbContext;
+    private HealthConnectContext mExportedDbContext;
     private Uri mRemoteExportFileUri;
 
     @Rule
@@ -94,7 +94,7 @@ public class ExportImportApiTest {
         deleteAllStagedRemoteData();
         runShellCommandForHCJob("cancel -n");
         mExportedDbContext =
-                StorageContext.create(
+                HealthConnectContext.create(
                         mContext, mContext.getUser(), REMOTE_EXPORT_DATABASE_DIR_NAME);
         // TODO(b/318484678): Improve tests using Uri from a different app.
         mRemoteExportFileUri =
@@ -113,7 +113,7 @@ public class ExportImportApiTest {
 
     @Test
     public void exportDeleteDataAndThenImport_dataIsRestored() throws Exception {
-        grantPermission(DEFAULT_APP_PACKAGE, DEFAULT_PERM);
+        grantHealthPermission(DEFAULT_APP_PACKAGE, DEFAULT_PERM);
         insertRecords(getTestStepRecords());
         List<StepsRecord> stepsRecords = readAllRecords(StepsRecord.class);
         assertThat(stepsRecords).isNotEmpty();
@@ -125,7 +125,7 @@ public class ExportImportApiTest {
                                         .setUri(mRemoteExportFileUri)
                                         .setPeriodInDays(1)
                                         .build()),
-                MANAGE_HEALTH_DATA);
+                MANAGE_HEALTH_DATA_PERMISSION);
         SystemUtil.eventually(
                 () ->
                         assertWithMessage("The job is still not scheduled after 10 secs")
@@ -143,7 +143,7 @@ public class ExportImportApiTest {
         callAndGetResponseWithShellPermissionIdentity(
                 (executor, receiver) ->
                         mHealthConnectManager.runImport(mRemoteExportFileUri, executor, receiver),
-                MANAGE_HEALTH_DATA);
+                MANAGE_HEALTH_DATA_PERMISSION);
 
         List<StepsRecord> stepsRecordsAfterImport = readAllRecords(StepsRecord.class);
         assertThat(stepsRecordsAfterImport).isEqualTo(stepsRecords);
@@ -159,7 +159,7 @@ public class ExportImportApiTest {
                                         .setUri(mRemoteExportFileUri)
                                         .setPeriodInDays(1)
                                         .build()),
-                MANAGE_HEALTH_DATA);
+                MANAGE_HEALTH_DATA_PERMISSION);
         // TODO: b/375190993 - Improve tests (as possible) by replacing polling checks.
         SystemUtil.eventually(
                 () ->
@@ -177,7 +177,7 @@ public class ExportImportApiTest {
                                     .setPeriodInDays(0)
                                     .build());
                 },
-                MANAGE_HEALTH_DATA);
+                MANAGE_HEALTH_DATA_PERMISSION);
         // TODO: b/375190993 - Improve tests (as possible) by replacing polling checks.
         SystemUtil.eventually(
                 () ->
