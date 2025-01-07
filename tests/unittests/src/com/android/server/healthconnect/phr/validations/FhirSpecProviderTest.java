@@ -32,13 +32,13 @@ import static android.health.connect.datatypes.FhirResource.FHIR_RESOURCE_TYPE_P
 import static android.healthconnect.cts.phr.utils.PhrDataFactory.FHIR_VERSION_R4;
 import static android.healthconnect.cts.phr.utils.PhrDataFactory.FHIR_VERSION_R4B;
 
-import static com.android.server.healthconnect.proto.Kind.KIND_COMPLEX_TYPE;
-import static com.android.server.healthconnect.proto.Kind.KIND_PRIMITIVE_TYPE;
+import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_ADDRESS;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_AGE;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_ANNOTATION;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_ATTACHMENT;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_BACKBONE_ELEMENT;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_BASE64_BINARY;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_BOOLEAN;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_CANONICAL;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_CODE;
@@ -47,6 +47,7 @@ import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_COD
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_CONTACT_POINT;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_DATE;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_DATE_TIME;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_DECIMAL;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_DOSAGE;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_EXTENSION;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_HUMAN_NAME;
@@ -54,15 +55,25 @@ import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_ID;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_IDENTIFIER;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_INSTANT;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_INTEGER;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_MARKDOWN;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_META;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_NARRATIVE;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_OID;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_PERIOD;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_POSITIVE_INT;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_QUANTITY;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_RANGE;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_REFERENCE;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_RESOURCE;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_STRING;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_TIME;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_UNSIGNED_INT;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_UNSPECIFIED;
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_URI;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_URL;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_UUID;
+import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_XHTML;
+import static com.android.server.healthconnect.proto.R4FhirType.UNRECOGNIZED;
 
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
@@ -70,13 +81,13 @@ import static com.google.common.truth.Truth.assertWithMessage;
 import static org.junit.Assert.assertThrows;
 
 import android.health.connect.datatypes.FhirVersion;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.server.healthconnect.proto.FhirComplexTypeConfig;
 import com.android.server.healthconnect.proto.FhirFieldConfig;
-import com.android.server.healthconnect.proto.Kind;
 import com.android.server.healthconnect.proto.MultiTypeFieldConfig;
 import com.android.server.healthconnect.proto.R4FhirType;
 
@@ -86,6 +97,8 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -106,19 +119,19 @@ public class FhirSpecProviderTest {
                     R4_FHIR_TYPE_INSTANT,
                     R4_FHIR_TYPE_STRING,
                     R4_FHIR_TYPE_TIME,
-                    R4_FHIR_TYPE_URI
-                    // The following primitive types are not yet used in the fhirspec textproto, so
-                    // will not
-                    // be present.
-                    // R4_FHIR_TYPE_DECIMAL,
-                    // R4_FHIR_TYPE_POSITIVE_INT,
-                    // R4_FHIR_TYPE_UNSIGNED_INT,
-                    // R4_FHIR_TYPE_BASE64_BINARY,
-                    // R4_FHIR_TYPE_MARKDOWN,
-                    // R4_FHIR_TYPE_OID,
-                    // R4_FHIR_TYPE_URL,
-                    // R4_FHIR_TYPE_UUID
-                    );
+                    R4_FHIR_TYPE_URI,
+                    R4_FHIR_TYPE_DECIMAL,
+                    R4_FHIR_TYPE_POSITIVE_INT,
+                    R4_FHIR_TYPE_UNSIGNED_INT,
+                    R4_FHIR_TYPE_BASE64_BINARY,
+                    R4_FHIR_TYPE_MARKDOWN,
+                    R4_FHIR_TYPE_OID,
+                    R4_FHIR_TYPE_URL,
+                    R4_FHIR_TYPE_UUID,
+                    R4_FHIR_TYPE_XHTML);
+
+    private static final Set<R4FhirType> R4_COMPLEX_TYPES_WITHOUT_VALIDATION =
+            Set.of(R4_FHIR_TYPE_RESOURCE, R4_FHIR_TYPE_BACKBONE_ELEMENT);
 
     private static final Correspondence<MultiTypeFieldConfig, MultiTypeFieldConfig>
             MULTI_TYPE_CONFIG_EQUIVALENCE =
@@ -170,6 +183,56 @@ public class FhirSpecProviderTest {
         }
     }
 
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_allTypesWithoutValidation_returnNull() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+
+        for (R4FhirType type : R4_COMPLEX_TYPES_WITHOUT_VALIDATION) {
+            assertWithMessage("Expected to be null for type: " + type.name())
+                    .that(spec.getFhirComplexTypeConfig(type))
+                    .isNull();
+        }
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_allPrimitiveTypes_throwException() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+
+        for (R4FhirType type : R4_PRIMITIVE_TYPES) {
+            assertThrows(
+                    "Expected exception for type: " + type.name(),
+                    IllegalArgumentException.class,
+                    () -> spec.getFhirComplexTypeConfig(type));
+        }
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_complexTypes_returnNonEmptyConfig() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+        List<R4FhirType> typesToSkip =
+                new ArrayList<>(List.of(R4_FHIR_TYPE_UNSPECIFIED, UNRECOGNIZED));
+        typesToSkip.addAll(R4_PRIMITIVE_TYPES);
+        typesToSkip.addAll(R4_COMPLEX_TYPES_WITHOUT_VALIDATION);
+        List<R4FhirType> expectedComplexTypesWithConfig =
+                Arrays.stream(R4FhirType.values())
+                        .filter(type -> !typesToSkip.contains(type))
+                        .toList();
+
+        for (R4FhirType type : expectedComplexTypesWithConfig) {
+            FhirComplexTypeConfig config = spec.getFhirComplexTypeConfig(type);
+
+            assertWithMessage("Expected config for type: " + type.name())
+                    .that(config)
+                    .isInstanceOf(FhirComplexTypeConfig.class);
+            assertWithMessage("Expected non empty config for type: " + type.name())
+                    .that(config)
+                    .isNotEqualTo(FhirComplexTypeConfig.getDefaultInstance());
+        }
+    }
+
     @Test
     public void testGetFhirResourceTypeConfig_immunization_returnsConfig() {
         // Compare the full expected Fhir spec for Immunization. For the other resources we just
@@ -187,160 +250,93 @@ public class FhirSpecProviderTest {
                                 .build());
         Map<String, FhirFieldConfig> expectedFieldConfigsMap =
                 Map.ofEntries(
+                        Map.entry("id", createFhirFieldConfig(false, R4_FHIR_TYPE_ID)),
                         Map.entry(
-                                "id",
-                                createFhirFieldConfig(false, R4_FHIR_TYPE_ID, KIND_PRIMITIVE_TYPE)),
-                        Map.entry(
-                                "resourceType",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE)),
-                        Map.entry(
-                                "meta",
-                                createFhirFieldConfig(false, R4_FHIR_TYPE_META, KIND_COMPLEX_TYPE)),
-                        Map.entry(
-                                "implicitRules",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_URI, KIND_PRIMITIVE_TYPE)),
-                        Map.entry(
-                                "language",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODE, KIND_PRIMITIVE_TYPE)),
-                        Map.entry(
-                                "text",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_NARRATIVE, KIND_COMPLEX_TYPE)),
-                        Map.entry(
-                                "contained",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_RESOURCE, KIND_COMPLEX_TYPE)),
-                        Map.entry(
-                                "extension",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_EXTENSION, KIND_COMPLEX_TYPE)),
+                                "resourceType", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING)),
+                        Map.entry("meta", createFhirFieldConfig(false, R4_FHIR_TYPE_META)),
+                        Map.entry("implicitRules", createFhirFieldConfig(false, R4_FHIR_TYPE_URI)),
+                        Map.entry("language", createFhirFieldConfig(false, R4_FHIR_TYPE_CODE)),
+                        Map.entry("text", createFhirFieldConfig(false, R4_FHIR_TYPE_NARRATIVE)),
+                        Map.entry("contained", createFhirFieldConfig(true, R4_FHIR_TYPE_RESOURCE)),
+                        Map.entry("extension", createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION)),
                         Map.entry(
                                 "modifierExtension",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_EXTENSION, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION)),
                         Map.entry(
-                                "identifier",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_IDENTIFIER, KIND_COMPLEX_TYPE)),
-                        Map.entry(
-                                "status",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODE, KIND_PRIMITIVE_TYPE)),
+                                "identifier", createFhirFieldConfig(true, R4_FHIR_TYPE_IDENTIFIER)),
+                        Map.entry("status", createFhirFieldConfig(false, R4_FHIR_TYPE_CODE)),
                         Map.entry(
                                 "statusReason",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
                         Map.entry(
                                 "vaccineCode",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
+                        Map.entry("patient", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE)),
                         Map.entry(
-                                "patient",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE)),
-                        Map.entry(
-                                "encounter",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE)),
+                                "encounter", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE)),
                         Map.entry(
                                 "occurrenceDateTime",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_DATE_TIME, KIND_PRIMITIVE_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME)),
                         Map.entry(
                                 "occurrenceString",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE)),
-                        Map.entry(
-                                "recorded",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_DATE_TIME, KIND_PRIMITIVE_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_STRING)),
+                        Map.entry("recorded", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME)),
                         Map.entry(
                                 "primarySource",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_BOOLEAN, KIND_PRIMITIVE_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_BOOLEAN)),
                         Map.entry(
                                 "reportOrigin",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
-                        Map.entry(
-                                "location",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
+                        Map.entry("location", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE)),
                         Map.entry(
                                 "manufacturer",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE)),
+                        Map.entry("lotNumber", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING)),
                         Map.entry(
-                                "lotNumber",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE)),
-                        Map.entry(
-                                "expirationDate",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_DATE, KIND_PRIMITIVE_TYPE)),
+                                "expirationDate", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE)),
                         Map.entry(
                                 "site",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
                         Map.entry(
                                 "route",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
                         // Note that on the FHIR website this has the type "SimpleQuantity", but in
                         // the spec the type code is "Quantity" with profile "SimpleQuantity"
                         // This profile only adds an additional constraint, so is not needed for our
                         // validations.
                         Map.entry(
                                 "doseQuantity",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_QUANTITY, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_QUANTITY)),
                         Map.entry(
                                 "performer",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE)),
-                        Map.entry(
-                                "note",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_ANNOTATION, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT)),
+                        Map.entry("note", createFhirFieldConfig(true, R4_FHIR_TYPE_ANNOTATION)),
                         Map.entry(
                                 "reasonCode",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
                         Map.entry(
                                 "reasonReference",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_REFERENCE)),
                         Map.entry(
-                                "isSubpotent",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_BOOLEAN, KIND_PRIMITIVE_TYPE)),
+                                "isSubpotent", createFhirFieldConfig(false, R4_FHIR_TYPE_BOOLEAN)),
                         Map.entry(
                                 "subpotentReason",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
                         Map.entry(
                                 "education",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT)),
                         Map.entry(
                                 "programEligibility",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
                         Map.entry(
                                 "fundingSource",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT)),
                         Map.entry(
                                 "reaction",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE)),
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT)),
                         Map.entry(
                                 "protocolApplied",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE)));
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT)));
 
         FhirComplexTypeConfig immunizationConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_IMMUNIZATION);
@@ -373,22 +369,14 @@ public class FhirSpecProviderTest {
                                 .build());
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_ID, KIND_PRIMITIVE_TYPE),
-                        "resourceType",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE),
-                        "meta", createFhirFieldConfig(false, R4_FHIR_TYPE_META, KIND_COMPLEX_TYPE),
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_ID),
+                        "resourceType", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "meta", createFhirFieldConfig(false, R4_FHIR_TYPE_META),
                         "clinicalStatus",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE),
-                        "criticality",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODE, KIND_PRIMITIVE_TYPE),
-                        "onsetRange",
-                                createFhirFieldConfig(false, R4_FHIR_TYPE_RANGE, KIND_COMPLEX_TYPE),
-                        "contained",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_RESOURCE, KIND_COMPLEX_TYPE));
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT),
+                        "criticality", createFhirFieldConfig(false, R4_FHIR_TYPE_CODE),
+                        "onsetRange", createFhirFieldConfig(false, R4_FHIR_TYPE_RANGE),
+                        "contained", createFhirFieldConfig(true, R4_FHIR_TYPE_RESOURCE));
 
         FhirComplexTypeConfig allergyConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_ALLERGY_INTOLERANCE);
@@ -437,21 +425,13 @@ public class FhirSpecProviderTest {
                                 .build());
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "encounter",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE),
-                        "valueQuantity",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_QUANTITY, KIND_COMPLEX_TYPE),
-                        "valueDateTime",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_DATE_TIME, KIND_PRIMITIVE_TYPE),
+                        "encounter", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE),
+                        "valueQuantity", createFhirFieldConfig(false, R4_FHIR_TYPE_QUANTITY),
+                        "valueDateTime", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME),
                         "dataAbsentReason",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE),
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT),
                         "referenceRange",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE));
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT));
 
         FhirComplexTypeConfig observationConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_OBSERVATION);
@@ -471,18 +451,11 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of("subject");
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_ID, KIND_PRIMITIVE_TYPE),
-                        "resourceType",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE),
-                        "code",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE),
-                        "onsetDateTime",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_DATE_TIME, KIND_PRIMITIVE_TYPE),
-                        "onsetAge",
-                                createFhirFieldConfig(false, R4_FHIR_TYPE_AGE, KIND_COMPLEX_TYPE));
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_ID),
+                        "resourceType", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "code", createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT),
+                        "onsetDateTime", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME),
+                        "onsetAge", createFhirFieldConfig(false, R4_FHIR_TYPE_AGE));
 
         FhirComplexTypeConfig conditionConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_CONDITION);
@@ -499,18 +472,11 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of("status", "subject");
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_ID, KIND_PRIMITIVE_TYPE),
-                        "resourceType",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE),
-                        "subject",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE),
-                        "performedRange",
-                                createFhirFieldConfig(false, R4_FHIR_TYPE_RANGE, KIND_COMPLEX_TYPE),
-                        "note",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_ANNOTATION, KIND_COMPLEX_TYPE));
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_ID),
+                        "resourceType", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "subject", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE),
+                        "performedRange", createFhirFieldConfig(false, R4_FHIR_TYPE_RANGE),
+                        "note", createFhirFieldConfig(true, R4_FHIR_TYPE_ANNOTATION));
 
         FhirComplexTypeConfig procedureConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_PROCEDURE);
@@ -527,15 +493,9 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of();
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "manufacturer",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE),
-                        "ingredient",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE),
-                        "batch",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE));
+                        "manufacturer", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE),
+                        "ingredient", createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT),
+                        "batch", createFhirFieldConfig(false, R4_FHIR_TYPE_BACKBONE_ELEMENT));
 
         FhirComplexTypeConfig medicationConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_MEDICATION);
@@ -552,20 +512,12 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of("status", "intent", "subject");
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "doNotPerform",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_BOOLEAN, KIND_PRIMITIVE_TYPE),
+                        "doNotPerform", createFhirFieldConfig(false, R4_FHIR_TYPE_BOOLEAN),
                         "medicationCodeableConcept",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODEABLE_CONCEPT, KIND_COMPLEX_TYPE),
-                        "medicationReference",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE),
-                        "dosageInstruction",
-                                createFhirFieldConfig(true, R4_FHIR_TYPE_DOSAGE, KIND_COMPLEX_TYPE),
-                        "priorPrescription",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE));
+                                createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT),
+                        "medicationReference", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE),
+                        "dosageInstruction", createFhirFieldConfig(true, R4_FHIR_TYPE_DOSAGE),
+                        "priorPrescription", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE));
 
         FhirComplexTypeConfig medicationRequestConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_MEDICATION_REQUEST);
@@ -582,12 +534,8 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of("status", "subject");
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "dateAsserted",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_DATE_TIME, KIND_PRIMITIVE_TYPE),
-                        "dosage",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_DOSAGE, KIND_COMPLEX_TYPE));
+                        "dateAsserted", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME),
+                        "dosage", createFhirFieldConfig(true, R4_FHIR_TYPE_DOSAGE));
 
         FhirComplexTypeConfig medicationStatementConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_MEDICATION_STATEMENT);
@@ -604,21 +552,11 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of();
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "active",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_BOOLEAN, KIND_PRIMITIVE_TYPE),
-                        "name",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_HUMAN_NAME, KIND_COMPLEX_TYPE),
-                        "deceasedBoolean",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_BOOLEAN, KIND_PRIMITIVE_TYPE),
-                        "photo",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_ATTACHMENT, KIND_COMPLEX_TYPE),
-                        "contact",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE));
+                        "active", createFhirFieldConfig(false, R4_FHIR_TYPE_BOOLEAN),
+                        "name", createFhirFieldConfig(true, R4_FHIR_TYPE_HUMAN_NAME),
+                        "deceasedBoolean", createFhirFieldConfig(false, R4_FHIR_TYPE_BOOLEAN),
+                        "photo", createFhirFieldConfig(true, R4_FHIR_TYPE_ATTACHMENT),
+                        "contact", createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT));
 
         FhirComplexTypeConfig patientConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_PATIENT);
@@ -635,15 +573,10 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of();
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "name",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_HUMAN_NAME, KIND_COMPLEX_TYPE),
-                        "telecom",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_CONTACT_POINT, KIND_COMPLEX_TYPE),
+                        "name", createFhirFieldConfig(true, R4_FHIR_TYPE_HUMAN_NAME),
+                        "telecom", createFhirFieldConfig(true, R4_FHIR_TYPE_CONTACT_POINT),
                         "qualification",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE));
+                                createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT));
 
         FhirComplexTypeConfig practitionerConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_PRACTITIONER);
@@ -660,18 +593,10 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of();
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "practitioner",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE),
-                        "healthcareService",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE),
-                        "availableTime",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE),
-                        "endpoint",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_REFERENCE, KIND_COMPLEX_TYPE));
+                        "practitioner", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE),
+                        "healthcareService", createFhirFieldConfig(true, R4_FHIR_TYPE_REFERENCE),
+                        "availableTime", createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT),
+                        "endpoint", createFhirFieldConfig(true, R4_FHIR_TYPE_REFERENCE));
 
         FhirComplexTypeConfig practitionerRoleConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_PRACTITIONER_ROLE);
@@ -688,15 +613,9 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of();
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "operationalStatus",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_CODING, KIND_COMPLEX_TYPE),
-                        "address",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_ADDRESS, KIND_COMPLEX_TYPE),
-                        "position",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE));
+                        "operationalStatus", createFhirFieldConfig(false, R4_FHIR_TYPE_CODING),
+                        "address", createFhirFieldConfig(false, R4_FHIR_TYPE_ADDRESS),
+                        "position", createFhirFieldConfig(false, R4_FHIR_TYPE_BACKBONE_ELEMENT));
 
         FhirComplexTypeConfig locationConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_LOCATION);
@@ -713,15 +632,9 @@ public class FhirSpecProviderTest {
         List<String> expectedRequiredFields = List.of();
         Map<String, FhirFieldConfig> atLeastExpectedFieldConfigsMap =
                 Map.of(
-                        "name",
-                                createFhirFieldConfig(
-                                        false, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE),
-                        "alias",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_STRING, KIND_PRIMITIVE_TYPE),
-                        "contact",
-                                createFhirFieldConfig(
-                                        true, R4_FHIR_TYPE_BACKBONE_ELEMENT, KIND_COMPLEX_TYPE));
+                        "name", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "alias", createFhirFieldConfig(true, R4_FHIR_TYPE_STRING),
+                        "contact", createFhirFieldConfig(true, R4_FHIR_TYPE_BACKBONE_ELEMENT));
 
         FhirComplexTypeConfig organizationConfig =
                 spec.getFhirResourceTypeConfig(FHIR_RESOURCE_TYPE_ORGANIZATION);
@@ -732,12 +645,155 @@ public class FhirSpecProviderTest {
                 .containsAtLeastEntriesIn(atLeastExpectedFieldConfigsMap);
     }
 
-    private static FhirFieldConfig createFhirFieldConfig(
-            boolean isArray, R4FhirType r4Type, Kind kind) {
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_identifier_returnsConfig() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+        List<String> expectedRequiredFields = List.of();
+        Map<String, FhirFieldConfig> expectedFieldConfigsMap =
+                Map.of(
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "extension", createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION),
+                        "use", createFhirFieldConfig(false, R4_FHIR_TYPE_CODE),
+                        "type", createFhirFieldConfig(false, R4_FHIR_TYPE_CODEABLE_CONCEPT),
+                        "system", createFhirFieldConfig(false, R4_FHIR_TYPE_URI),
+                        "value", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "period", createFhirFieldConfig(false, R4_FHIR_TYPE_PERIOD),
+                        "assigner", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE));
+
+        FhirComplexTypeConfig receivedConfig =
+                spec.getFhirComplexTypeConfig(R4_FHIR_TYPE_IDENTIFIER);
+
+        assertThat(receivedConfig.getRequiredFieldsList())
+                .containsExactlyElementsIn(expectedRequiredFields);
+        assertThat(receivedConfig.getAllowedFieldNamesToConfigMap())
+                .containsAtLeastEntriesIn(expectedFieldConfigsMap);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_period_returnsConfig() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+        List<String> expectedRequiredFields = List.of();
+        Map<String, FhirFieldConfig> expectedFieldConfigsMap =
+                Map.of(
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "extension", createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION),
+                        "start", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME),
+                        "end", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME));
+
+        FhirComplexTypeConfig receivedConfig = spec.getFhirComplexTypeConfig(R4_FHIR_TYPE_PERIOD);
+
+        assertThat(receivedConfig.getRequiredFieldsList())
+                .containsExactlyElementsIn(expectedRequiredFields);
+        assertThat(receivedConfig.getAllowedFieldNamesToConfigMap())
+                .containsAtLeastEntriesIn(expectedFieldConfigsMap);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_codeableConcept_returnsConfig() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+        List<String> expectedRequiredFields = List.of();
+        Map<String, FhirFieldConfig> expectedFieldConfigsMap =
+                Map.of(
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "extension", createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION),
+                        "coding", createFhirFieldConfig(true, R4_FHIR_TYPE_CODING),
+                        "text", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING));
+
+        FhirComplexTypeConfig receivedConfig =
+                spec.getFhirComplexTypeConfig(R4_FHIR_TYPE_CODEABLE_CONCEPT);
+
+        assertThat(receivedConfig.getRequiredFieldsList())
+                .containsExactlyElementsIn(expectedRequiredFields);
+        assertThat(receivedConfig.getAllowedFieldNamesToConfigMap())
+                .containsAtLeastEntriesIn(expectedFieldConfigsMap);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_coding_returnsConfig() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+        List<String> expectedRequiredFields = List.of();
+        Map<String, FhirFieldConfig> expectedFieldConfigsMap =
+                Map.of(
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "extension", createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION),
+                        "system", createFhirFieldConfig(false, R4_FHIR_TYPE_URI),
+                        "version", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "code", createFhirFieldConfig(false, R4_FHIR_TYPE_CODE),
+                        "display", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "userSelected", createFhirFieldConfig(false, R4_FHIR_TYPE_BOOLEAN));
+
+        FhirComplexTypeConfig receivedConfig = spec.getFhirComplexTypeConfig(R4_FHIR_TYPE_CODING);
+
+        assertThat(receivedConfig.getRequiredFieldsList())
+                .containsExactlyElementsIn(expectedRequiredFields);
+        assertThat(receivedConfig.getAllowedFieldNamesToConfigMap())
+                .containsAtLeastEntriesIn(expectedFieldConfigsMap);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_annotation_returnsConfig() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+        List<String> expectedRequiredFields = List.of("text");
+        List<MultiTypeFieldConfig> expectedMultiTypeFieldConfigs =
+                List.of(
+                        MultiTypeFieldConfig.newBuilder()
+                                .setName("author[x]")
+                                .addAllTypedFieldNames(List.of("authorReference", "authorString"))
+                                .setIsRequired(false)
+                                .build());
+        Map<String, FhirFieldConfig> expectedFieldConfigsMap =
+                Map.of(
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "extension", createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION),
+                        "authorReference", createFhirFieldConfig(false, R4_FHIR_TYPE_REFERENCE),
+                        "authorString", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "time", createFhirFieldConfig(false, R4_FHIR_TYPE_DATE_TIME),
+                        "text", createFhirFieldConfig(false, R4_FHIR_TYPE_MARKDOWN));
+
+        FhirComplexTypeConfig receivedConfig =
+                spec.getFhirComplexTypeConfig(R4_FHIR_TYPE_ANNOTATION);
+
+        assertThat(receivedConfig.getRequiredFieldsList())
+                .containsExactlyElementsIn(expectedRequiredFields);
+        assertThat(receivedConfig.getMultiTypeFieldsList())
+                .comparingElementsUsing(MULTI_TYPE_CONFIG_EQUIVALENCE)
+                .containsExactlyElementsIn(expectedMultiTypeFieldConfigs);
+        assertThat(receivedConfig.getAllowedFieldNamesToConfigMap())
+                .containsAtLeastEntriesIn(expectedFieldConfigsMap);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_COMPLEX_TYPE_VALIDATION})
+    @Test
+    public void testGetFhirComplexTypeConfig_quantity_returnsConfig() {
+        FhirSpecProvider spec = new FhirSpecProvider(FHIR_VERSION_R4);
+        List<String> expectedRequiredFields = List.of();
+        Map<String, FhirFieldConfig> expectedFieldConfigsMap =
+                Map.of(
+                        "id", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "extension", createFhirFieldConfig(true, R4_FHIR_TYPE_EXTENSION),
+                        "value", createFhirFieldConfig(false, R4_FHIR_TYPE_DECIMAL),
+                        "comparator", createFhirFieldConfig(false, R4_FHIR_TYPE_CODE),
+                        "unit", createFhirFieldConfig(false, R4_FHIR_TYPE_STRING),
+                        "system", createFhirFieldConfig(false, R4_FHIR_TYPE_URI),
+                        "code", createFhirFieldConfig(false, R4_FHIR_TYPE_CODE));
+
+        FhirComplexTypeConfig receivedConfig = spec.getFhirComplexTypeConfig(R4_FHIR_TYPE_QUANTITY);
+
+        assertThat(receivedConfig.getRequiredFieldsList())
+                .containsExactlyElementsIn(expectedRequiredFields);
+        assertThat(receivedConfig.getAllowedFieldNamesToConfigMap())
+                .containsAtLeastEntriesIn(expectedFieldConfigsMap);
+    }
+
+    private static FhirFieldConfig createFhirFieldConfig(boolean isArray, R4FhirType r4Type) {
         return FhirFieldConfig.newBuilder()
                 .setIsArray(isArray)
                 .setR4Type(r4Type)
-                .setKind(kind)
                 .build();
     }
 

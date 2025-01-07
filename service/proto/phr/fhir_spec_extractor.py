@@ -1,6 +1,6 @@
 import fhirspec_pb2
 from fhir_spec_utils import *
-from typing import Collection, Mapping
+from typing import Collection, Mapping, Iterable
 
 R4_FHIR_TYPE_PREFIX = "R4_FHIR_TYPE_"
 
@@ -9,8 +9,9 @@ class FhirSpecExtractor:
     """Extractor for getting information for HC FHIR validation from official FHIR spec json files.
 
     Typical usage example:
-        extractor = new FhirSpecExtractor(profile_resources_json, {"Immunization", "Observation"})
-        fhir_spec_message = extractor.generate_r4_fhir_spec_proto_message()
+        extractor = new FhirSpecExtractor(profile_resources_json, profiles_types_json,
+        {"Immunization", "Observation"})
+        fhir_spec_message = extractor.generate_r4_fhir_spec_proto_message(profile_types_json)
     """
 
     def __init__(self, profile_resources_json: Mapping, resource_names: set[str]):
@@ -20,7 +21,7 @@ class FhirSpecExtractor:
             profile_resources_json: The contents of the profile-resources.json fhir spec file, which
             is in the structure of a https://hl7.org/fhir/Bundle.html, parsed to dict. The
             Bundle.entry will contain the list of https://hl7.org/fhir/StructureDefinition.html that
-            we are interested in.
+            contain the resource definitions we are interested in.
             resource_names: The set of FHIR resources to extract FHIR spec information for.
 
         Raises:
@@ -36,29 +37,118 @@ class FhirSpecExtractor:
             self._extract_element_definitions_by_resource_from_spec(
                 profile_resources_json, resource_names))
 
-    def generate_r4_fhir_spec_proto_message(self) -> fhirspec_pb2.FhirResourceSpec:
+    def generate_r4_fhir_spec_proto_message(
+            self, profile_types_json: Mapping) -> fhirspec_pb2.FhirResourceSpec:
         """Generates a FhirResourceSpec message from the fhir json spec.
 
-        Returns:
-            The FhirResourceSpec message, with an entry for each requested resource.
-        """
-        # TODO: b/360091651 - Extract additional information such as field types, cardinality and
-        #  structure of each type. Note that the field "Observation.component.referenceRange" will
-        #  need special handling. It doesn't have a type, but a contentReference to
-        #  "Observation.referenceRange" and should use that type's structure.
+        Args:
+            profile_types_json: The contents of the profile-types.json fhir spec file, which
+            is in the structure of a https://hl7.org/fhir/Bundle.html, parsed to dict. The
+            Bundle.entry will contain the list of https://hl7.org/fhir/StructureDefinition.html that
+            contain the data type definitions we are interested in.
 
+        Returns:
+            The FhirResourceSpec message, with an entry for each requested resource, and the data
+            type configs for the required types.
+        """
         r4_resource_spec = fhirspec_pb2.FhirResourceSpec()
+
+        data_types_set = set()
 
         for resource, element_definitions in self._resource_to_element_definitions.items():
             resource_type_int = RESOURCE_TYPE_STRING_TO_HC_INT_MAPPING[resource]
 
-            resource_data_type_config = (
-                self._generate_fhir_complex_type_config_from_element_definitions(element_definitions))
+            resource_complex_type_config = (
+                self._generate_fhir_complex_type_config_from_element_definitions(
+                    element_definitions, is_resource_type=True))
+
+            data_types_set.update(
+                self._extract_subtypes_from_complex_type_config(resource_complex_type_config))
 
             r4_resource_spec.resource_type_to_config[
-                resource_type_int].CopyFrom(resource_data_type_config)
+                resource_type_int].CopyFrom(resource_complex_type_config)
+
+        data_type_configs = self._get_fhir_data_type_configs_for_types_and_nested_types(
+            profile_types_json, data_types_set)
+
+        # Sort list by fhir_type before adding to make sure the script output is deterministic
+        sorted(data_type_configs, key=lambda x: x.fhir_type)
+        r4_resource_spec.fhir_data_type_configs.extend(data_type_configs)
 
         return r4_resource_spec
+
+    def _get_fhir_data_type_configs_for_types_and_nested_types(
+            self, profile_types_json: Mapping,
+            type_names: set[fhirspec_pb2.R4FhirType]) -> Iterable[fhirspec_pb2.FhirDataType]:
+        # All structure definitions that have a matching enum value. If one is missing, this will
+        # cause an exception when extracting the data type configs.
+        all_type_to_structure_definition = {}
+        for type_string, structure_definition in extract_type_to_structure_definitions_from_spec(
+                profile_types_json, None).items():
+            try:
+                type_enum = self._get_type_enum_from_type_code(type_string)
+                all_type_to_structure_definition[type_enum] = structure_definition
+            except ValueError:
+                print(f"Type {type_string} did not have an enum value.")
+
+        return self._recursively_extract_data_type_configs_and_sub_types_by_type(
+            all_type_to_structure_definition, type_names).values()
+
+    def _recursively_extract_data_type_configs_and_sub_types_by_type(
+            self, all_type_to_structure_definition: Mapping,
+            fhir_types_to_extract: set[fhirspec_pb2.R4FhirType],
+            already_extracted_types=set()) -> Mapping:
+        new_types_to_extract = set()
+        type_to_data_type_config_map = {}
+
+        for fhir_type in fhir_types_to_extract:
+            if fhir_type in [fhirspec_pb2.R4FhirType.R4_FHIR_TYPE_RESOURCE,
+                             fhirspec_pb2.R4_FHIR_TYPE_BACKBONE_ELEMENT]:
+                # The Resource type definition does not exist in the profile types file. As we don't
+                # support contained resources yet, we don't need a config for this type for now.
+                # The Backbone element definition also needs special handling, which is not
+                # implemented yet.
+                type_to_data_type_config_map[fhir_type] = fhirspec_pb2.FhirDataType(
+                    fhir_type=fhir_type,
+                    kind=fhirspec_pb2.Kind.KIND_COMPLEX_TYPE)
+                continue
+
+            if fhir_type not in all_type_to_structure_definition:
+                raise ValueError(
+                    f"Type {fhir_type} was missing from the list of structure definitions.")
+
+            structure_definition = all_type_to_structure_definition[fhir_type]
+            kind = self._get_kind_enum_from_kind(structure_definition["kind"])
+            complex_type_config = None
+
+            if kind != fhirspec_pb2.Kind.KIND_PRIMITIVE_TYPE:
+                complex_type_config =(
+                    self._generate_fhir_complex_type_config_from_element_definitions(
+                    extract_element_definitions_from_structure_def(structure_definition)))
+                for sub_type in self._extract_subtypes_from_complex_type_config(
+                        complex_type_config):
+                    if sub_type not in already_extracted_types and \
+                            sub_type not in fhir_types_to_extract:
+                        new_types_to_extract.add(sub_type)
+
+            type_to_data_type_config_map[fhir_type] = fhirspec_pb2.FhirDataType(
+                fhir_type=fhir_type,
+                kind=kind,
+                fhir_complex_type_config=complex_type_config)
+
+        if new_types_to_extract:
+            type_to_data_type_config_map.update(
+                self._recursively_extract_data_type_configs_and_sub_types_by_type(
+                    all_type_to_structure_definition, new_types_to_extract,
+                    already_extracted_types.union(fhir_types_to_extract)))
+
+        return type_to_data_type_config_map
+
+    def _extract_subtypes_from_complex_type_config(
+            self, complex_type_config: fhirspec_pb2.FhirComplexTypeConfig) -> Collection[
+        fhirspec_pb2.R4FhirType]:
+        return set(field_config.r4_type
+                   for field_config in complex_type_config.allowed_field_names_to_config.values())
 
     def _extract_element_definitions_by_resource_from_spec(
             self, profile_resources_json: Mapping, resource_names: set[str]) -> Mapping:
@@ -75,18 +165,20 @@ class FhirSpecExtractor:
         return resource_to_element_definitions
 
     def _generate_fhir_complex_type_config_from_element_definitions(
-            self, element_definitions: Collection[Mapping]) -> fhirspec_pb2.FhirComplexTypeConfig:
+            self, element_definitions: Collection[Mapping],
+            is_resource_type=False) -> fhirspec_pb2.FhirComplexTypeConfig:
         required_fields = set()
 
         multi_type_configs = []
 
         field_configs_by_name = {}
-        # Manually add resourceType field, as this is not present in the spec
-        field_configs_by_name["resourceType"] = fhirspec_pb2.FhirFieldConfig(
-            is_array=False,
-            r4_type=fhirspec_pb2.R4FhirType.R4_FHIR_TYPE_STRING,
-            kind=fhirspec_pb2.Kind.KIND_PRIMITIVE_TYPE
-        )
+
+        if is_resource_type:
+            # Manually add resourceType field, as this is not present in the spec
+            field_configs_by_name["resourceType"] = fhirspec_pb2.FhirFieldConfig(
+                is_array=False,
+                r4_type=fhirspec_pb2.R4FhirType.R4_FHIR_TYPE_STRING
+            )
 
         for element in element_definitions:
             field_id = element["id"]
@@ -106,7 +198,7 @@ class FhirSpecExtractor:
                 field_name = field_parts[1]
                 field_configs_to_add, multi_type_config = (
                     self._generate_field_configs_and_multi_type_config_from_field_element(
-                        element, field_name))
+                        element, field_name, is_resource_type))
                 for name in field_configs_to_add:
                     if name in field_configs_by_name: raise ValueError("Field name already exists")
 
@@ -119,10 +211,14 @@ class FhirSpecExtractor:
             elif field_parts_length > 2:
                 # This means the field is part of a BackBoneElement. For an example see the
                 # https://hl7.org/fhir/Immunization.html "reaction" field.
+                # TODO: b/377704968 - Extract spec information for BackBoneElements.
                 # BackBoneElements need to be handled separately, as those fields don't have a type
                 # defined, but have the BackBoneElement definition instead.
                 # Note that the following field contains a double backbone element, which we need to
-                # consider: "MedicationRequest.dispenseRequest.initialFill",
+                # consider: "MedicationRequest.dispenseRequest.initialFill".
+                # Observation.component.referenceRange" will also need special handling as it
+                # doesn't have a type, but a contentReference to "Observation.referenceRange" and
+                # should use that type's structure.
 
                 # For now we are just recording the top level allowed field, which has its own
                 # element definition, so is covered by the "elif field_parts_length == 2" above
@@ -141,8 +237,8 @@ class FhirSpecExtractor:
         )
 
     def _generate_field_configs_and_multi_type_config_from_field_element(
-            self, element_definition, field_name) -> (Mapping[str, fhirspec_pb2.FhirFieldConfig],
-                                                      list[fhirspec_pb2.MultiTypeFieldConfig]):
+            self, element_definition, field_name, is_resource_field: bool) -> (
+            Mapping[str, fhirspec_pb2.FhirFieldConfig], list[fhirspec_pb2.MultiTypeFieldConfig]):
         field_is_array = self._field_is_array(element_definition)
 
         field_configs_by_name = {}
@@ -161,11 +257,10 @@ class FhirSpecExtractor:
             multi_type_fields = []
             for data_type in element_definition["type"]:
                 field_with_type = self._get_multi_type_name_for_type(field_name, data_type["code"])
-                type_enum, kind_enum = self._get_type_and_kind_enum_from_type(data_type)
+                type_enum = self._extract_type_enum_from_type(data_type)
                 field_configs_by_name[field_with_type] = fhirspec_pb2.FhirFieldConfig(
                     is_array=False,
-                    r4_type=type_enum,
-                    kind=kind_enum
+                    r4_type=type_enum
                 )
                 multi_type_fields.append(field_with_type)
 
@@ -179,11 +274,14 @@ class FhirSpecExtractor:
             if len(element_definition["type"]) != 1:
                 raise ValueError("Expected exactly one type")
             fhir_type = element_definition["type"][0]
-            type_enum, kind_enum = self._get_type_and_kind_enum_from_type(fhir_type)
+            # If the field is the resource "id" field manually set the type to be ID, since the spec
+            # just uses System.String extension with value "string"
+            type_enum = fhirspec_pb2.R4FhirType.R4_FHIR_TYPE_ID \
+                if is_resource_field and field_name == "id" \
+                else self._extract_type_enum_from_type(fhir_type)
             field_configs_by_name[field_name] = fhirspec_pb2.FhirFieldConfig(
                 is_array=field_is_array,
-                r4_type=type_enum,
-                kind=kind_enum
+                r4_type=type_enum
             )
 
         return field_configs_by_name, multi_type_config
@@ -243,7 +341,7 @@ class FhirSpecExtractor:
         else:
             raise ValueError("Unexpected max cardinality value: " + max)
 
-    def _get_type_and_kind_enum_from_type(self, fhir_type: Mapping):
+    def _extract_type_enum_from_type(self, fhir_type: Mapping):
         type_code = fhir_type["code"]
 
         # Many fields of type Quantity have a profile SimpleQuantity specified. This adds one fhir
@@ -255,27 +353,38 @@ class FhirSpecExtractor:
         #  A Reference field definition for example usually specifies which type of resource can be
         #  referenced (e.g. reference to Encounter).
 
-        # "id" fields usually have a type containing the following type code and extension
-        # https://hl7.org/fhir/extensions/StructureDefinition-structuredefinition-fhir-type.html
+        # System.String code is used in cases such as Resource.id field, Element.id field,
+        # primitive type value field, and Extension.url field.
+        # The code is used with the extension
+        # https://hl7.org/fhir/extensions/StructureDefinition-structuredefinition-fhir-type.html.
+        # For value fields (which we don't read), the "valueUrl" can take different values, but for
+        # Resource.id fields and Element.id fields the valueUrl is "string", so we manually set it
+        # to string.
+        # The Resource.id field, should actually be of type id, but this isn't specified in the
+        # r4 spec, so this is changed manually when extracting the resource configs.
         if type_code == "http://hl7.org/fhirpath/System.String":
-            return (fhirspec_pb2.R4FhirType.R4_FHIR_TYPE_ID,
-                    fhirspec_pb2.Kind.KIND_PRIMITIVE_TYPE)
+            extension = fhir_type["extension"][0]
+            if extension["url"] != \
+                    "http://hl7.org/fhir/StructureDefinition/structuredefinition-fhir-type":
+                raise ValueError("Unexpected extension value for code System.String")
+            if extension["valueUrl"] == "uri":
+                # Used by Extension.url field
+                return fhirspec_pb2.R4FhirType.R4_FHIR_TYPE_URI
+            if extension["valueUrl"] == "string":
+                # Used by Resource.id and Element.id field
+                return fhirspec_pb2.R4FhirType.R4_FHIR_TYPE_STRING
+            else:
+                raise ValueError(
+                    f"Unexpected extension valueUrl in type extension: {str(fhir_type)}")
 
-        data_type = fhirspec_pb2.R4FhirType.Value(
-            self._convert_type_string_to_enum_string(type_code))
-        kind = fhirspec_pb2.Kind.KIND_PRIMITIVE_TYPE \
-            if self._is_primitive_type(type_code) else fhirspec_pb2.Kind.KIND_COMPLEX_TYPE
+        return self._get_type_enum_from_type_code(type_code)
 
-        return data_type, kind
+    def _get_type_enum_from_type_code(self, type_code: str):
+        if not type_code.isalnum():
+            raise ValueError("Unexpected characters found in type_string: " + type_code)
 
-    def _convert_type_string_to_enum_string(self, type_string: str) -> str:
-        if not type_string.isalpha():
-            raise ValueError("Unexpected characters found in type_string: " + type_string)
+        return fhirspec_pb2.R4FhirType.Value(
+            R4_FHIR_TYPE_PREFIX + to_upper_snake_case(type_code))
 
-        return R4_FHIR_TYPE_PREFIX + to_upper_snake_case(type_string)
-
-    def _is_primitive_type(self, type_string: str) -> bool:
-        # See https://hl7.org/fhir/R4/datatypes.html for possible types.
-        # TODO: b/361775175 - Read this from the type definitions file instead of inferring from the
-        #  name
-        return type_string[0].islower() and type_string != "xhtml"
+    def _get_kind_enum_from_kind(self, kind_string: str) -> fhirspec_pb2.Kind:
+        return fhirspec_pb2.Kind.Value("KIND_" + to_upper_snake_case(kind_string))
