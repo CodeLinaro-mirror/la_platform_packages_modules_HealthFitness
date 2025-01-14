@@ -82,7 +82,7 @@
     <string name="can_read" msgid="4568261079308309564">"می‌تواند داده‌های <xliff:g id="PERMISSION_TYPE">%s</xliff:g> را بخواند"</string>
     <string name="can_write" msgid="5082414937218423823">"می‌تواند داده‌های <xliff:g id="PERMISSION_TYPE">%s</xliff:g> را بنویسد"</string>
     <string name="inactive_apps" msgid="8956546286760797760">"برنامه‌های غیرفعال"</string>
-    <string name="inactive_apps_message" msgid="8335803540719022910">"این برنامه‌ها دیگر نمی‌توانند داده <xliff:g id="DATA_TYPE">%s</xliff:g> را بخوانند یا بنویسند، اما همچنان داده ذخیره‌شده‌ای در Health Connect دارند"</string>
+    <string name="inactive_apps_message" msgid="8335803540719022910">"این برنامه‌ها دیگر نمی‌توانند داده‌های <xliff:g id="DATA_TYPE">%s</xliff:g> را بخوانند یا بنویسند، اما همچنان داده‌ها را در Health Connect ذخیره می‌کنند"</string>
     <string name="data_access_empty_message" msgid="9084350402254264452">"برنامه‌ها دیگر نمی‌توانند <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> را بخوانند یا بنویسند و هیچ داده <xliff:g id="DATA_TYPE_2">%2$s</xliff:g> در Health Connect ذخیره نشده است"</string>
     <string name="data_access_exercise_description" msgid="6868583522699443570">"این داده‌ها شامل اطلاعاتی مثل زمان فعالیت، نوع تمرین، دورها، تکرارها، جلسه‌ها، یا حرکت‌های شنا می‌شود"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"این داده‌ها شامل اطلاعاتی مثل مراحل خواب و جلسات خواب می‌شود"</string>
@@ -539,12 +539,12 @@
     <string name="export_import_go_to_play_store_text" msgid="3210733429377429794">"رفتن به فروشگاه Play"</string>
     <string name="onboarding_title" msgid="8550656211291180188">"شروع کار با Health Connect"</string>
     <string name="onboarding_description" msgid="3479157507808350452">"‏Health Connect داده‌های سلامتی و تناسب اندام شما را ذخیره می‌کند و روشی ساده برای همگام‌سازی برنامه‌های مختلف دستگاه دراختیارتان می‌گذارد"</string>
-    <string name="onboarding_description_health_records" msgid="6586657048844511252">"‫Health Connect داده‌های سلامتی و تناسب اندام شما را از برنامه‌های مختلف ذخیره و همگام‌سازی می‌کند.\n\n"<b>"داده‌های تناسب اندام و تندرستی،"</b>" ازجمله جلسه‌های تمرین، تعداد قدم‌ها، تغذیه، خواب، و غیره\n\n"<b>"سابقه سلامتی،"</b>" ازجمله واکسن‌ها، نتایج آزمایش، و غیره"</string>
+    <string name="onboarding_description_health_records" msgid="6586657048844511252">"‫‫Health Connect داده‌های سلامتی و تناسب اندام شما را از برنامه‌های مختلف ذخیره و همگام‌سازی می‌کند.\n\n"<b>"داده‌های تناسب اندام و تندرستی،"</b>" ازجمله جلسه‌های تمرین، تعداد قدم‌ها، تغذیه، خواب، و غیره\n\n"<b>"سابقه سلامتی،"</b>" ازجمله واکسن‌ها، نتایج آزمایش، و غیره"</string>
     <string name="onboarding_description_with_health_connect" msgid="8751881078749676542">"با Health Connect می‌توانید کارهای زیر را انجام دهید"</string>
-    <string name="share_data" msgid="3481932156368883946">"هم‌رسانی داده‌ها با برنامه‌ها"</string>
-    <string name="share_data_description" msgid="2919871301634375092">"می‌توانید داده‌هایی را که هر برنامه اجازه دارد در Health Connect بخواند یا بنویسد انتخاب کنید"</string>
-    <string name="manage_your_settings" msgid="7391184508015127137">"مدیریت تنظیمات و حریم خصوصی"</string>
-    <string name="manage_your_settings_description" msgid="557943168930365334">"می‌توانید در هر زمانی اجازه‌های برنامه را تغییر دهید و داده‌هایتان را مدیریت کنید"</string>
+    <!-- no translation found for share_data_text (6898398345784931678) -->
+    <skip />
+    <!-- no translation found for manage_your_settings_text (8425779735541136878) -->
+    <skip />
     <string name="onboarding_go_back_button_text" msgid="5020083846511184625">"برگشتن"</string>
     <string name="onboarding_get_started_button_text" msgid="2348061971090731336">"شروع"</string>
     <string name="delete_button_content_description" msgid="9125115327455379618">"حذف داده"</string>
