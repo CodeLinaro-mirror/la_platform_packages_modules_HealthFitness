@@ -541,10 +541,10 @@
     <string name="onboarding_description" msgid="3479157507808350452">"Health Connect денсаулық және фитнес деректерін сақтап, құрылғыда әртүрлі қолданбаны синхрондаудың қарапайым жолын ұсынады."</string>
     <string name="onboarding_description_health_records" msgid="6586657048844511252">"Health Connect әртүрлі қолданбалардағы денсаулық және фитнес деректерін сақтайды және синхрондайды.\n\n"<b>"Фитнес және сауықтыру деректері,"</b>" соның ішінде жаттығулар, қадамдар, тамақтану, ұйқы және т.б.\n\n"<b>"Денсаулық туралы ақпарат,"</b>" соның ішінде вакциналар, зертханалық нәтижелер және т.б."</string>
     <string name="onboarding_description_with_health_connect" msgid="8751881078749676542">"Health Connect қолданбасымен мына әрекеттерді орындай аласыз:"</string>
-    <string name="share_data" msgid="3481932156368883946">"Деректерді қолданбалармен бөлісу"</string>
-    <string name="share_data_description" msgid="2919871301634375092">"Әр қолданба оқи алатын немесе Health Connect қолданбасына жаза алатын деректерді таңдауға болады."</string>
-    <string name="manage_your_settings" msgid="7391184508015127137">"Параметрлерді және құпиялықты басқару"</string>
-    <string name="manage_your_settings_description" msgid="557943168930365334">"Кез келген уақытта қолданба рұқсаттарын өзгертуге және деректерді басқаруға болады."</string>
+    <!-- no translation found for share_data_text (6898398345784931678) -->
+    <skip />
+    <!-- no translation found for manage_your_settings_text (8425779735541136878) -->
+    <skip />
     <string name="onboarding_go_back_button_text" msgid="5020083846511184625">"Артқа"</string>
     <string name="onboarding_get_started_button_text" msgid="2348061971090731336">"Бастау"</string>
     <string name="delete_button_content_description" msgid="9125115327455379618">"Деректерді жою"</string>
@@ -1146,14 +1146,14 @@
     <string name="all_entries_selected_month_deletion_confirmation_dialog" msgid="6030161837387559132">"Таңдалған айдағы (<xliff:g id="SELECTED_DATE_RANGE">%1$s</xliff:g>) барлық жазба біржола жойылсын ба?"</string>
     <string name="some_entries_selected_day_deletion_confirmation_dialog" msgid="3481363886097542565">"Белгілі бір күн (<xliff:g id="SELECTED_DATE_RANGE">%1$s</xliff:g>) бойынша таңдалған жазбалар біржола жойылсын ба?"</string>
     <string name="some_entries_selected_week_deletion_confirmation_dialog" msgid="7150217982297131340">"Белгілі бір апта (<xliff:g id="SELECTED_DATE_RANGE">%1$s</xliff:g>) бойынша таңдалған жазбалар біржола жойылсын ба?"</string>
-    <string name="some_entries_selected_month_deletion_confirmation_dialog" msgid="3712014725077445591">"Белгілі бір ай (<xliff:g id="SELECTED_DATE_RANGE">%1$s</xliff:g>) бойынша таңдалған жазбалар біржола жойылсын ба?"</string>
+    <string name="some_entries_selected_month_deletion_confirmation_dialog" msgid="3712014725077445591">"<xliff:g id="SELECTED_DATE_RANGE">%1$s</xliff:g> бойынша таңдалған жазбалар біржола жойылсын ба?"</string>
     <string name="one_entry_selected_deletion_confirmation_dialog" msgid="4642573082594021789">"Бұл жазба біржола жойылсын ба?"</string>
     <string name="all_app_entries_selected_day_deletion_confirmation_dialog" msgid="2342034541791960151">"Таңдалған күндегі (<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>) барлық <xliff:g id="APP_NAME">%1$s</xliff:g> жазбасы біржола жойылсын ба?"</string>
     <string name="all_app_entries_selected_week_deletion_confirmation_dialog" msgid="24289763841770386">"Таңдалған аптадағы (<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>) барлық <xliff:g id="APP_NAME">%1$s</xliff:g> жазбасы біржола жойылсын ба?"</string>
     <string name="all_app_entries_selected_month_deletion_confirmation_dialog" msgid="3240581815583269052">"Таңдалған айдағы (<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>) барлық <xliff:g id="APP_NAME">%1$s</xliff:g> жазбасы біржола жойылсын ба?"</string>
     <string name="some_app_entries_selected_day_deletion_confirmation_dialog" msgid="1030347169774815676">"Белгілі бір күн (<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>) бойынша таңдалған <xliff:g id="APP_NAME">%1$s</xliff:g> жазбалары біржола жойылсын ба?"</string>
     <string name="some_app_entries_selected_week_deletion_confirmation_dialog" msgid="8009352719322914060">"Белгілі бір апта (<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>) бойынша таңдалған <xliff:g id="APP_NAME">%1$s</xliff:g> жазбалары біржола жойылсын ба?"</string>
-    <string name="some_app_entries_selected_month_deletion_confirmation_dialog" msgid="6617805533334875710">"Белгілі бір ай (<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>) бойынша таңдалған <xliff:g id="APP_NAME">%1$s</xliff:g> жазбалары біржола жойылсын ба?"</string>
+    <string name="some_app_entries_selected_month_deletion_confirmation_dialog" msgid="6617805533334875710">"<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g> бойынша таңдалған <xliff:g id="APP_NAME">%1$s</xliff:g> жазбалары біржола жойылсын ба?"</string>
     <string name="one_app_entry_selected_deletion_confirmation_dialog" msgid="7101939753210640660">"Бұл <xliff:g id="APP_NAME">%s</xliff:g> жазбасы біржола жойылсын ба?"</string>
     <string name="inactive_app_data_selected_deletion_confirmation_dialog" msgid="3192411589802497811">"<xliff:g id="APP_NAME">%2$s</xliff:g> қолданбасындағы <xliff:g id="DATA_TYPE">%1$s</xliff:g> деректерін біржола жою керек пе?"</string>
     <string name="on" msgid="8266542510798355807">"Қосулы"</string>
