@@ -76,13 +76,26 @@ import java.time.LocalDate
 
 class FakeRecentAccessUseCase : ILoadRecentAccessUseCase {
     private var list: List<AccessLog> = emptyList()
+    private var forceFail = false
 
     fun updateList(list: List<AccessLog>) {
         this.list = list
     }
 
-    override suspend fun invoke(): List<AccessLog> {
+    override suspend fun execute(input: Unit): List<AccessLog> {
         return list
+    }
+
+    override suspend fun invoke(input: Unit): UseCaseResults<List<AccessLog>> {
+        return if (forceFail) {
+            UseCaseResults.Failed(IllegalStateException("Force fail recent access."))
+        } else {
+            UseCaseResults.Success(list)
+        }
+    }
+
+    fun setForceFail(forceFail: Boolean) {
+        this.forceFail = forceFail
     }
 }
 
@@ -595,11 +608,7 @@ class FakeTriggerImportUseCase : ITriggerImportUseCase {
     private var lastImportCompletionInstant: Instant? = null
 
     private var importState: ImportUiState =
-        ImportUiState(
-            ImportUiState.DataImportError.DATA_IMPORT_ERROR_NONE,
-            /** isImportOngoing= */
-            false,
-        )
+        ImportUiState(ImportUiState.DataImportState.DATA_IMPORT_ERROR_NONE)
 
     fun reset() {
         lastImportCompletionInstant = null
@@ -616,19 +625,11 @@ class FakeTriggerImportUseCase : ITriggerImportUseCase {
 
 class FakeLoadImportStatusUseCase : ILoadImportStatusUseCase {
     private var importState: ImportUiState =
-        ImportUiState(
-            ImportUiState.DataImportError.DATA_IMPORT_ERROR_NONE,
-            /** isImportOngoing= */
-            false,
-        )
+        ImportUiState(ImportUiState.DataImportState.DATA_IMPORT_ERROR_NONE)
 
     fun reset() {
         importState =
-            ImportUiState(
-                ImportUiState.DataImportError.DATA_IMPORT_ERROR_NONE,
-                /** isImportOngoing= */
-                false,
-            )
+            ImportUiState(ImportUiState.DataImportState.DATA_IMPORT_ERROR_NONE)
     }
 
     fun updateExportStatus(importState: ImportUiState) {
