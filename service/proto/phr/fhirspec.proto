@@ -9,11 +9,26 @@ option java_multiple_files=true;
 message FhirResourceSpec {
     // A map of the FHIR resource type int to the FHIR spec config.
     // The resource type int has to match one of the resource types in FhirResource.java
-    map<int32, FhirDataTypeConfig> resource_type_to_config = 1;
+    map<int32, FhirComplexTypeConfig> resource_type_to_config = 1;
+
+    // The fhir data type configs for types required by resource_type_to_config above
+    repeated FhirDataType fhir_data_type_configs = 2;
 }
 
-// The FHIR spec config of a resource or data type.
-message FhirDataTypeConfig {
+// Contains the type and kind for each data type and complex type config for complex types.
+message FhirDataType {
+    optional R4FhirType fhir_type = 1;
+
+    // The kind of FHIR data type.
+    Kind kind = 2;
+
+    // The complex type config, if the type is a complex-type. For primitive types this will not be
+    // set.
+    optional FhirComplexTypeConfig fhir_complex_type_config = 3;
+}
+
+// The FHIR spec config of a resource or complex type.
+message FhirComplexTypeConfig {
     // A map of all field names to field config for this data type. The keys of this map is the list
     // of fields that are allowed to be populated.
     map<string, FhirFieldConfig> allowed_field_names_to_config = 1;
@@ -54,11 +69,6 @@ message FhirFieldConfig {
 
     // The data type of this field.
     R4FhirType r4_type = 2;
-
-    // The kind of FHIR data type of this field.
-    // TODO: b/361775175 - this should be moved to the FhirDataTypeConfig instead, when we have
-    //  configs for types.
-    Kind kind = 3;
 }
 
 // Represents the kind of fhir data type, as found in the StructureDefinition.kind field
@@ -77,30 +87,63 @@ enum Kind {
 }
 
 // The R4 Fhir type used to indicate the type of a field extracted from the fhir spec.
-// Note that all complex data types (non-primitive type) are combined under R4_FHIR_TYPE_COMPLEX
-// for now.
-// Next ID: 22
+// Next ID: 57
 enum R4FhirType {
     R4_FHIR_TYPE_UNSPECIFIED = 0;
-    R4_FHIR_TYPE_COMPLEX = 1;
-    R4_FHIR_TYPE_BASE64_BINARY = 13;
-    R4_FHIR_TYPE_BOOLEAN = 2;
-    R4_FHIR_TYPE_CANONICAL = 11;
-    R4_FHIR_TYPE_CODE = 3;
-    R4_FHIR_TYPE_DATE = 10;
-    R4_FHIR_TYPE_DATE_TIME = 4;
-    R4_FHIR_TYPE_DECIMAL = 14;
-    reserved 8;
-    R4_FHIR_TYPE_ID = 21;
-    R4_FHIR_TYPE_INSTANT = 5;
-    R4_FHIR_TYPE_INTEGER = 6;
-    R4_FHIR_TYPE_MARKDOWN = 15;
-    R4_FHIR_TYPE_OID = 16;
-    R4_FHIR_TYPE_POSITIVE_INT = 17;
-    R4_FHIR_TYPE_STRING = 7;
-    R4_FHIR_TYPE_TIME = 12;
-    R4_FHIR_TYPE_UNSIGNED_INT = 18;
-    R4_FHIR_TYPE_URI = 9;
-    R4_FHIR_TYPE_URL = 19;
-    R4_FHIR_TYPE_UUID = 20;
+    R4_FHIR_TYPE_ADDRESS = 1;
+    R4_FHIR_TYPE_AGE = 2;
+    R4_FHIR_TYPE_ANNOTATION = 3;
+    R4_FHIR_TYPE_ATTACHMENT = 4;
+    R4_FHIR_TYPE_BACKBONE_ELEMENT = 5;
+    R4_FHIR_TYPE_BASE64_BINARY = 6;
+    R4_FHIR_TYPE_BOOLEAN = 7;
+    R4_FHIR_TYPE_CANONICAL = 8;
+    R4_FHIR_TYPE_CODE = 9;
+    R4_FHIR_TYPE_CODEABLE_CONCEPT = 10;
+    R4_FHIR_TYPE_CODING = 11;
+    R4_FHIR_TYPE_CONTACT_DETAIL = 12;
+    R4_FHIR_TYPE_CONTACT_POINT = 13;
+    R4_FHIR_TYPE_CONTRIBUTOR = 14;
+    R4_FHIR_TYPE_COUNT = 15;
+    R4_FHIR_TYPE_DATA_REQUIREMENT = 16;
+    R4_FHIR_TYPE_DATE = 17;
+    R4_FHIR_TYPE_DATE_TIME = 18;
+    R4_FHIR_TYPE_DECIMAL = 19;
+    R4_FHIR_TYPE_DISTANCE = 20;
+    R4_FHIR_TYPE_DOSAGE = 21;
+    R4_FHIR_TYPE_DURATION = 22;
+    R4_FHIR_TYPE_ELEMENT = 23;
+    R4_FHIR_TYPE_EXPRESSION = 24;
+    R4_FHIR_TYPE_EXTENSION = 25;
+    R4_FHIR_TYPE_HUMAN_NAME = 26;
+    R4_FHIR_TYPE_ID = 27;
+    R4_FHIR_TYPE_IDENTIFIER = 28;
+    R4_FHIR_TYPE_INSTANT = 29;
+    R4_FHIR_TYPE_INTEGER = 30;
+    R4_FHIR_TYPE_MARKDOWN = 31;
+    R4_FHIR_TYPE_META = 32;
+    R4_FHIR_TYPE_MONEY = 33;
+    R4_FHIR_TYPE_NARRATIVE = 34;
+    R4_FHIR_TYPE_OID = 35;
+    R4_FHIR_TYPE_PARAMETER_DEFINITION = 36;
+    R4_FHIR_TYPE_PERIOD = 37;
+    R4_FHIR_TYPE_POSITIVE_INT = 38;
+    R4_FHIR_TYPE_QUANTITY = 39;
+    R4_FHIR_TYPE_RANGE = 40;
+    R4_FHIR_TYPE_RATIO = 41;
+    R4_FHIR_TYPE_REFERENCE = 42;
+    R4_FHIR_TYPE_RELATED_ARTIFACT = 43;
+    R4_FHIR_TYPE_RESOURCE = 44;
+    R4_FHIR_TYPE_SAMPLED_DATA = 45;
+    R4_FHIR_TYPE_SIGNATURE = 46;
+    R4_FHIR_TYPE_STRING = 47;
+    R4_FHIR_TYPE_TIME = 48;
+    R4_FHIR_TYPE_TIMING = 49;
+    R4_FHIR_TYPE_TRIGGER_DEFINITION = 50;
+    R4_FHIR_TYPE_UNSIGNED_INT = 51;
+    R4_FHIR_TYPE_URI = 52;
+    R4_FHIR_TYPE_URL = 53;
+    R4_FHIR_TYPE_USAGE_CONTEXT = 54;
+    R4_FHIR_TYPE_UUID = 55;
+    R4_FHIR_TYPE_XHTML = 56;
 }
