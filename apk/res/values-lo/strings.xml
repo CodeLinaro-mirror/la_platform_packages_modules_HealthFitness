@@ -56,6 +56,11 @@
     <string name="separator" msgid="5521285473288943819">", "</string>
     <string name="manage_permissions" msgid="8394221950712608160">"ຈັດການການອະນຸຍາດ"</string>
     <string name="recent_access_time_content_descritption" msgid="1137471676075811472">"ເວລາ: <xliff:g id="RECENT_ACCESS_TIME">%1$s</xliff:g>"</string>
+    <string name="recent_access_empty_state_title" msgid="4767157641389217682">"ບໍ່ມີການເຂົ້າເຖິງຫຼ້າສຸດ"</string>
+    <string name="recent_access_empty_state_description" msgid="6334951450158128989">"ແອັບທີ່ມີສິດເຂົ້າເຖິງຂໍ້ມູນຂອງທ່ານເມື່ອບໍ່ດົນມານີ້ຈະສະແດງຢູ່ບ່ອນນີ້ໂດຍອັດຕະໂນມັດ"</string>
+    <string name="recent_access_view_all_button" msgid="825946958049641541">"ເບິ່ງທັງໝົດ"</string>
+    <!-- no translation found for recent_access_error (2258399573560888960) -->
+    <skip />
     <string name="activity_category_uppercase" msgid="136628843341377088">"ກິດຈະກຳ"</string>
     <string name="activity_category_lowercase" msgid="3007220578865400601">"ກິດຈະກຳ"</string>
     <string name="body_measurements_category_uppercase" msgid="422923782603313038">"ການວັດແທກຮ່າງກາຍ"</string>
@@ -352,8 +357,8 @@
     <string name="vital_signs_uppercase_label" msgid="289862347143374640">"ສັນຍານຊີບ"</string>
     <string name="vital_signs_lowercase_label" msgid="9141304492316454529">"ສັນຍານຊີບ"</string>
     <string name="vital_signs_content_description" msgid="914944352640528612">"ອ່ານສັນຍານຊີບ"</string>
-    <string name="mindfulness_uppercase_label" msgid="7678646522566275472">"ສະຕິຊອບ"</string>
-    <string name="mindfulness_lowercase_label" msgid="5184488636180881614">"ສະຕິຊອບ"</string>
+    <string name="mindfulness_uppercase_label" msgid="7678646522566275472">"ການຈະເລີນສະຕິ"</string>
+    <string name="mindfulness_lowercase_label" msgid="5184488636180881614">"ການຈະເລີນສະຕິ"</string>
     <string name="mindfulness_read_content_description" msgid="739187536826062524">"ອ່ານຂໍ້ມູນສະຕິຊອບ"</string>
     <string name="mindfulness_write_content_description" msgid="7925112426563398421">"ຂຽນຂໍ້ມູນສະຕິຊອບ"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"ອະນຸຍາດໃຫ້ “<xliff:g id="APP_NAME">%1$s</xliff:g>” ອ່ານ"</string>

@@ -38,8 +38,8 @@ public final class BackupChange implements Parcelable {
     private final boolean mIsDeletion;
 
     // Only present if isDeletion is false.
-    // The data is returned as bytes rather than records to keep the data opaque from GMSCore.
-    // As long as GMSCore doesn't parse the data, it doesn't know what type of data this is.
+    // The data is returned as bytes rather than records to keep the data opaque from the client.
+    // As long as the client doesn't parse the data, it doesn't know what type of data this is.
     @Nullable private final byte[] mData;
 
     public BackupChange(@NonNull String uid, boolean isDeletion, @Nullable byte[] data) {
