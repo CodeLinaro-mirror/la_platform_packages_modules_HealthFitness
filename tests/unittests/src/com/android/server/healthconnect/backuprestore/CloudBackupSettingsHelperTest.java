@@ -16,26 +16,23 @@
 
 package com.android.server.healthconnect.backuprestore;
 
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.AUTO_DELETE_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.DISTANCE_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.ENERGY_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.HEIGHT_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.TEMPERATURE_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.WEIGHT_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.AutoDeleteFrequencyProto;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.DistanceUnitProto;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.EnergyUnitProto;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.HeightUnitProto;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.TemperatureUnitProto;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.WeightUnitProto;
-import static com.android.server.healthconnect.storage.ExportImportSettingsStorage.EXPORT_PERIOD_PREFERENCE_KEY;
-import static com.android.server.healthconnect.storage.ExportImportSettingsStorage.EXPORT_URI_PREFERENCE_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.AUTO_DELETE_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.DISTANCE_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.ENERGY_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.HEIGHT_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.TEMPERATURE_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.WEIGHT_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.AutoDeleteFrequencyProto;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.DistanceUnitProto;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.EnergyUnitProto;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.HeightUnitProto;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.TemperatureUnitProto;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.WeightUnitProto;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import android.content.Context;
 import android.health.connect.HealthDataCategory;
-import android.net.Uri;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -45,10 +42,9 @@ import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
-import com.android.server.healthconnect.proto.backuprestore.SettingsRecord;
-import com.android.server.healthconnect.proto.backuprestore.SettingsRecord.AppInfo;
-import com.android.server.healthconnect.proto.backuprestore.SettingsRecord.ExportSettingsProto;
-import com.android.server.healthconnect.proto.backuprestore.SettingsRecord.PrioritizedAppIds;
+import com.android.server.healthconnect.proto.backuprestore.Settings;
+import com.android.server.healthconnect.proto.backuprestore.Settings.AppInfo;
+import com.android.server.healthconnect.proto.backuprestore.Settings.PrioritizedAppIds;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
@@ -69,7 +65,7 @@ import java.util.List;
 import java.util.Map;
 
 @RunWith(AndroidJUnit4.class)
-public class BackupSettingsHelperTest {
+public class CloudBackupSettingsHelperTest {
 
     private static final String TEST_PACKAGE_NAME = "package.name";
     private static final String TEST_NEW_PACKAGE_NAME = "new.package.name";
@@ -77,13 +73,12 @@ public class BackupSettingsHelperTest {
     private static final String TEST_PACKAGE_NAME_2 = "other.app";
     private static final String TEST_PACKAGE_NAME_3 = "another.app";
     private static final String TEST_PACKAGE_NAME_4 = "not.installed.app";
-    private static final Uri TEST_URI = Uri.parse("content://exports/hcbackup.zip");
 
     private PreferenceHelper mPreferenceHelper;
     private HealthDataCategoryPriorityHelper mPriorityHelper;
 
     private AppInfoHelper mAppInfoHelper;
-    private BackupSettingsHelper mBackupSettingsHelper;
+    private CloudBackupSettingsHelper mCloudBackupSettingsHelper;
 
     @Rule(order = 1)
     public final ExtendedMockitoRule mExtendedMockitoRule =
@@ -118,8 +113,8 @@ public class BackupSettingsHelperTest {
 
         mPriorityHelper = healthConnectInjector.getHealthDataCategoryPriorityHelper();
         mAppInfoHelper = healthConnectInjector.getAppInfoHelper();
-        mBackupSettingsHelper =
-                new BackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
+        mCloudBackupSettingsHelper =
+                new CloudBackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
     }
 
     @Test
@@ -128,7 +123,7 @@ public class BackupSettingsHelperTest {
                 mPriorityHelper.getHealthDataCategoryToAppIdPriorityMapImmutable();
         assertThat(priorityMapImmutable).isEmpty();
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         Map<Integer, PrioritizedAppIds> actualResult = userSettings.getPriorityListMap();
 
@@ -144,11 +139,11 @@ public class BackupSettingsHelperTest {
 
         assertThat(expectedPriorityList).isNotEmpty();
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         Map<Integer, PrioritizedAppIds> actualPriorityList = userSettings.getPriorityListMap();
         Map<Integer, List<Long>> parsedPriorityList =
-                mBackupSettingsHelper.fromProtoToPriorityList(actualPriorityList);
+                mCloudBackupSettingsHelper.fromProtoToPriorityList(actualPriorityList);
 
         assertThat(parsedPriorityList).isEqualTo(expectedPriorityList);
     }
@@ -158,7 +153,7 @@ public class BackupSettingsHelperTest {
         mAppInfoHelper.addOrUpdateAppInfoIfNoAppInfoEntryExists(
                 TEST_NEW_PACKAGE_NAME, TEST_APP_NAME);
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         Map<String, AppInfo> appInfoMap = userSettings.getAppInfoMap();
 
@@ -192,10 +187,10 @@ public class BackupSettingsHelperTest {
                         TEST_NEW_PACKAGE_NAME,
                         AppInfo.newBuilder().setAppName(TEST_APP_NAME).build());
 
-        mBackupSettingsHelper.restoreAppInfo(appInfoToRestore);
+        mCloudBackupSettingsHelper.restoreAppInfo(appInfoToRestore);
 
         Map<String, AppInfo> restoredAppInfo =
-                mBackupSettingsHelper.collectUserSettings().getAppInfoMap();
+                mCloudBackupSettingsHelper.collectUserSettings().getAppInfoMap();
 
         assertThat(restoredAppInfo).isEqualTo(appInfoToRestore);
     }
@@ -213,7 +208,7 @@ public class BackupSettingsHelperTest {
         mPreferenceHelper.insertOrReplacePreference(
                 DISTANCE_UNIT_PREF_KEY, DistanceUnitProto.KILOMETERS.toString());
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         assertThat(userSettings.getTemperatureUnitSetting())
                 .isEqualTo(TemperatureUnitProto.CELSIUS);
@@ -236,7 +231,7 @@ public class BackupSettingsHelperTest {
         mPreferenceHelper.insertOrReplacePreference(
                 DISTANCE_UNIT_PREF_KEY, DistanceUnitProto.MILES.toString());
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         assertThat(userSettings.getTemperatureUnitSetting()).isEqualTo(TemperatureUnitProto.KELVIN);
         assertThat(userSettings.getEnergyUnitSetting()).isEqualTo(EnergyUnitProto.KILOJOULE);
@@ -246,74 +241,11 @@ public class BackupSettingsHelperTest {
     }
 
     @Test
-    public void exportSettingsDaily_setsExportSettingsCorrectly() {
-        mPreferenceHelper.insertOrReplacePreference(EXPORT_URI_PREFERENCE_KEY, TEST_URI.toString());
-        mPreferenceHelper.insertOrReplacePreference(EXPORT_PERIOD_PREFERENCE_KEY, "1");
-
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
-
-        ExportSettingsProto exportSettingsProto =
-                ExportSettingsProto.newBuilder()
-                        .setUri(TEST_URI.toString())
-                        .setFrequency(1)
-                        .build();
-
-        assertThat(userSettings.hasExportSettings()).isTrue();
-
-        ExportSettingsProto actualSettings = userSettings.getExportSettings();
-
-        assertThat(actualSettings).isNotNull();
-        assertThat(actualSettings).isEqualTo(exportSettingsProto);
-    }
-
-    @Test
-    public void exportSettingsWeekly_setsExportSettingsCorrectly() {
-        mPreferenceHelper.insertOrReplacePreference(EXPORT_URI_PREFERENCE_KEY, TEST_URI.toString());
-        mPreferenceHelper.insertOrReplacePreference(EXPORT_PERIOD_PREFERENCE_KEY, "7");
-
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
-
-        ExportSettingsProto exportSettingsProto =
-                ExportSettingsProto.newBuilder()
-                        .setUri(TEST_URI.toString())
-                        .setFrequency(7)
-                        .build();
-
-        assertThat(userSettings.hasExportSettings()).isTrue();
-
-        ExportSettingsProto actualSettings = userSettings.getExportSettings();
-
-        assertThat(actualSettings).isNotNull();
-        assertThat(actualSettings).isEqualTo(exportSettingsProto);
-    }
-
-    @Test
-    public void exportSettingsMonthly_setsExportSettingsCorrectly() {
-        mPreferenceHelper.insertOrReplacePreference(EXPORT_URI_PREFERENCE_KEY, TEST_URI.toString());
-        mPreferenceHelper.insertOrReplacePreference(EXPORT_PERIOD_PREFERENCE_KEY, "30");
-
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
-
-        ExportSettingsProto exportSettingsProto =
-                ExportSettingsProto.newBuilder()
-                        .setUri(TEST_URI.toString())
-                        .setFrequency(30)
-                        .build();
-
-        assertThat(userSettings.hasExportSettings()).isTrue();
-
-        ExportSettingsProto actualSettings = userSettings.getExportSettings();
-
-        assertThat(actualSettings).isNotNull();
-        assertThat(actualSettings).isEqualTo(exportSettingsProto);
-    }
-
-    @Test
     public void autoDeleteSettingsOff_setsAutoDeleteSettingsCorrectly() {
         mPreferenceHelper.insertOrReplacePreference(
                 AUTO_DELETE_PREF_KEY, AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_NEVER.toString());
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         assertThat(userSettings.getAutoDeleteFrequency())
                 .isEqualTo(AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_NEVER);
@@ -325,7 +257,7 @@ public class BackupSettingsHelperTest {
                 AUTO_DELETE_PREF_KEY,
                 AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_THREE_MONTHS.toString());
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         assertThat(userSettings.getAutoDeleteFrequency())
                 .isEqualTo(AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_THREE_MONTHS);
@@ -337,7 +269,7 @@ public class BackupSettingsHelperTest {
                 AUTO_DELETE_PREF_KEY,
                 AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_EIGHTEEN_MONTHS.toString());
 
-        SettingsRecord userSettings = mBackupSettingsHelper.collectUserSettings();
+        Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
         assertThat(userSettings.getAutoDeleteFrequency())
                 .isEqualTo(AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_EIGHTEEN_MONTHS);
@@ -363,7 +295,7 @@ public class BackupSettingsHelperTest {
         expectedMerged.put(
                 HealthDataCategory.BODY_MEASUREMENTS, List.of(testPackageAppId2, testPackageAppId));
 
-        mBackupSettingsHelper.mergePriorityLists(currentPriorityList, importedPriorityList);
+        mCloudBackupSettingsHelper.mergePriorityLists(currentPriorityList, importedPriorityList);
 
         assertThat(mPriorityHelper.getHealthDataCategoryToAppIdPriorityMapImmutable())
                 .isEqualTo(expectedMerged);
