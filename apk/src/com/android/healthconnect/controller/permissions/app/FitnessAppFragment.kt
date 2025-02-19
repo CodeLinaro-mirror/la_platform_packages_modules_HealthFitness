@@ -28,12 +28,6 @@ import androidx.fragment.app.commitNow
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceGroup
 import com.android.healthconnect.controller.R
-import com.android.healthconnect.controller.deletion.DeletionConstants.DELETION_TYPE
-import com.android.healthconnect.controller.deletion.DeletionConstants.FRAGMENT_TAG_DELETION
-import com.android.healthconnect.controller.deletion.DeletionConstants.START_DELETION_EVENT
-import com.android.healthconnect.controller.deletion.DeletionFragment
-import com.android.healthconnect.controller.deletion.DeletionType
-import com.android.healthconnect.controller.deletion.DeletionViewModel
 import com.android.healthconnect.controller.permissions.additionalaccess.AdditionalAccessViewModel
 import com.android.healthconnect.controller.permissions.additionalaccess.DisableExerciseRoutePermissionDialog
 import com.android.healthconnect.controller.permissions.app.AppPermissionViewModel.RevokeAllState
@@ -44,6 +38,8 @@ import com.android.healthconnect.controller.permissions.shared.DisconnectHealthP
 import com.android.healthconnect.controller.permissions.shared.DisconnectHealthPermissionsDialogFragment.Companion.DISCONNECT_ALL_EVENT
 import com.android.healthconnect.controller.permissions.shared.DisconnectHealthPermissionsDialogFragment.Companion.DISCONNECT_CANCELED_EVENT
 import com.android.healthconnect.controller.permissions.shared.DisconnectHealthPermissionsDialogFragment.Companion.KEY_DELETE_DATA
+import com.android.healthconnect.controller.selectabledeletion.DeletionFragment
+import com.android.healthconnect.controller.selectabledeletion.DeletionViewModel
 import com.android.healthconnect.controller.shared.Constants.EXTRA_APP_NAME
 import com.android.healthconnect.controller.shared.Constants.SHOW_MANAGE_APP_SECTION
 import com.android.healthconnect.controller.shared.HealthDataCategoryExtensions.fromFitnessPermissionType
@@ -62,7 +58,6 @@ import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.pref
 import com.android.healthconnect.controller.utils.showLoadingDialog
-import com.android.healthfitness.flags.Flags
 import com.android.settingslib.widget.AppHeaderPreference
 import com.android.settingslib.widget.FooterPreference
 import dagger.hilt.android.AndroidEntryPoint
@@ -84,6 +79,7 @@ class FitnessAppFragment : Hilt_FitnessAppFragment() {
         private const val FOOTER_KEY = "connected_app_footer"
         private const val KEY_ADDITIONAL_ACCESS = "additional_access"
         private const val DISABLE_EXERCISE_ROUTE_DIALOG_TAG = "disable_exercise_route"
+        private const val FRAGMENT_TAG_DELETION = "FRAGMENT_TAG_DELETION"
         private const val PARAGRAPH_SEPARATOR = "\n\n"
     }
 
@@ -169,7 +165,7 @@ class FitnessAppFragment : Hilt_FitnessAppFragment() {
             }
         }
 
-        deletionViewModel.appPermissionReloadNeeded.observe(viewLifecycleOwner) { isReloadNeeded ->
+        deletionViewModel.appPermissionTypesReloadNeeded.observe(viewLifecycleOwner) { isReloadNeeded ->
             if (isReloadNeeded) appPermissionViewModel.loadPermissionsForPackage(packageName)
         }
 
@@ -257,40 +253,23 @@ class FitnessAppFragment : Hilt_FitnessAppFragment() {
                 state.isAvailable()
         }
 
-        if (Flags.newInformationArchitecture()) {
-            manageDataCategory.addPreference(
-                HealthPreference(requireContext()).also {
-                    it.logName = AppAccessElement.SEE_APP_DATA_BUTTON
-                    it.title = getString(R.string.see_app_data)
-                    it.setOnPreferenceClickListener {
-                        findNavController()
-                            .navigate(
-                                R.id.action_fitnessApp_to_appData,
-                                bundleOf(
-                                    EXTRA_PACKAGE_NAME to packageName,
-                                    EXTRA_APP_NAME to appName,
-                                ),
-                            )
-                        true
-                    }
-                }
-            )
-        } else {
-            manageDataCategory.addPreference(
-                HealthPreference(requireContext()).also {
-                    it.logName = AppAccessElement.DELETE_APP_DATA_BUTTON
-                    it.title = getString(R.string.delete_app_data)
-                    it.setOnPreferenceClickListener {
-                        val deletionType = DeletionType.DeletionTypeAppData(packageName, appName)
-                        childFragmentManager.setFragmentResult(
-                            START_DELETION_EVENT,
-                            bundleOf(DELETION_TYPE to deletionType),
+        manageDataCategory.addPreference(
+            HealthPreference(requireContext()).also {
+                it.logName = AppAccessElement.SEE_APP_DATA_BUTTON
+                it.title = getString(R.string.see_app_data)
+                it.setOnPreferenceClickListener {
+                    findNavController()
+                        .navigate(
+                            R.id.action_fitnessApp_to_appData,
+                            bundleOf(
+                                EXTRA_PACKAGE_NAME to packageName,
+                                EXTRA_APP_NAME to appName,
+                            ),
                         )
-                        true
-                    }
+                    true
                 }
-            )
-        }
+            }
+        )
     }
 
     private fun shouldAddAdditionalAccessPref(): Boolean {
