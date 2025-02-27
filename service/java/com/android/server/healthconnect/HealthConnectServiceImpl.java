@@ -172,7 +172,6 @@ import android.util.Pair;
 import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
-import com.android.server.LocalManagerRegistry;
 import com.android.server.appop.AppOpsManagerLocal;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
 import com.android.server.healthconnect.backuprestore.CloudBackupManager;
@@ -188,6 +187,7 @@ import com.android.server.healthconnect.migration.MigrationCleaner;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.MigrationUiStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
+import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
 import com.android.server.healthconnect.permission.DataPermissionEnforcer;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
@@ -318,6 +318,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             MedicalDataSourceHelper medicalDataSourceHelper,
             ExportManager exportManager,
             ExportImportSettingsStorage exportImportSettingsStorage,
+            HealthConnectNotificationSender exportImportNotificationSender,
             BackupRestore backupRestore,
             AccessLogsHelper accessLogsHelper,
             HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
@@ -330,7 +331,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             PreferenceHelper preferenceHelper,
             DatabaseHelpers databaseHelpers,
             PreferencesManager preferencesManager,
-            ReadAccessLogsHelper readAccessLogsHelper) {
+            ReadAccessLogsHelper readAccessLogsHelper,
+            AppOpsManagerLocal appOpsManagerLocal) {
         mContext = context;
         mCurrentForegroundUser = context.getUser();
         mTimeSource = timeSource;
@@ -370,7 +372,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mReadAccessLogsHelper = readAccessLogsHelper;
 
         mPermissionManager = mContext.getSystemService(PermissionManager.class);
-        mAppOpsManagerLocal = LocalManagerRegistry.getManager(AppOpsManagerLocal.class);
+        mAppOpsManagerLocal = appOpsManagerLocal;
         mMedicalDataPermissionEnforcer = new MedicalDataPermissionEnforcer(mPermissionManager);
         mDataPermissionEnforcer =
                 new DataPermissionEnforcer(
@@ -384,7 +386,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         mTransactionManager,
                         mDeviceInfoHelper,
                         mHealthDataCategoryPriorityHelper,
-                        clockForLogging);
+                        clockForLogging,
+                        exportImportNotificationSender);
 
         mCloudBackupManager =
                 Flags.cloudBackupAndRestore()
@@ -3341,7 +3344,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Override
     @TargetApi(Build.VERSION_CODES.BAKLAVA)
     public void pushChangesForRestore(
-            List<RestoreChange> changes, IEmptyResponseCallback callback) {
+            List<RestoreChange> changes, byte[] appInfoMap, IEmptyResponseCallback callback) {
         if (mCloudRestoreManager == null) return;
         checkParamsNonNull(changes);
         final int uid = Binder.getCallingUid();
@@ -3359,7 +3362,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     uid,
                                     "Caller does not have permission to call"
                                             + " pushChangesForRestore.");
-                            mCloudRestoreManager.pushChangesForRestore(changes);
+                            mCloudRestoreManager.pushChangesForRestore(changes, appInfoMap);
                         }
                         callback.onResult();
                     } catch (Exception e) {
