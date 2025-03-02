@@ -20,6 +20,7 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.database.sqlite.SQLiteDatabase;
+import android.os.Environment;
 import android.os.UserHandle;
 import android.util.Slog;
 
@@ -52,14 +53,20 @@ public final class HealthConnectContext extends ContextWrapper {
     private final File mDatabaseDir;
 
     private HealthConnectContext(
-            Context context, UserHandle userHandle, @Nullable String databaseDirName) {
+            Context context,
+            UserHandle userHandle,
+            @Nullable String databaseDirName,
+            File environmentDataDirectory) {
         super(context.createContextAsUser(userHandle, 0));
 
         if (databaseDirName == null) {
-            mDatabaseDir = FilesUtil.getDataSystemCeHCDirectoryForUser(userHandle.getIdentifier());
+            mDatabaseDir =
+                    FilesUtil.getDataSystemCeHCDirectoryForUser(
+                            environmentDataDirectory, userHandle.getIdentifier());
         } else {
             File hcDirectory =
-                    FilesUtil.getDataSystemCeHCDirectoryForUser(userHandle.getIdentifier());
+                    FilesUtil.getDataSystemCeHCDirectoryForUser(
+                            environmentDataDirectory, userHandle.getIdentifier());
             mDatabaseDir = new File(hcDirectory, databaseDirName);
         }
     }
@@ -99,12 +106,23 @@ public final class HealthConnectContext extends ContextWrapper {
 
     /** Factory method */
     public static HealthConnectContext create(Context context, UserHandle userHandle) {
-        return create(context, userHandle, null);
+        return create(context, userHandle, null, Environment.getDataDirectory());
     }
 
     /** Factory method */
     public static HealthConnectContext create(
             Context context, UserHandle userHandle, @Nullable String databaseDirName) {
-        return new HealthConnectContext(context, userHandle, databaseDirName);
+        return new HealthConnectContext(
+                context, userHandle, databaseDirName, Environment.getDataDirectory());
+    }
+
+    /** Factory method */
+    public static HealthConnectContext create(
+            Context context,
+            UserHandle userHandle,
+            @Nullable String databaseDirName,
+            File environmentDataDirectory) {
+        return new HealthConnectContext(
+                context, userHandle, databaseDirName, environmentDataDirectory);
     }
 }
