@@ -50,32 +50,30 @@ public class HealthConnectThreadSchedulerTest {
     private long mForegroundTaskSchedulerCompletedJobs;
     private long mBackgroundTaskSchedulerCompletedJobs;
     private Context mContext;
-    private HealthConnectThreadScheduler mHealthConnectThreadScheduler;
 
     @Mock private Context mMockContext;
     @Mock private ActivityManager mActivityManager;
 
     @Before
     public void setUp() {
-        mHealthConnectThreadScheduler = new HealthConnectThreadScheduler();
         MockitoAnnotations.initMocks(this);
 
-        mHealthConnectThreadScheduler.resetThreadPools();
+        HealthConnectThreadScheduler.resetThreadPools();
 
-        mInternalTaskScheduler = mHealthConnectThreadScheduler.mInternalBackgroundExecutor;
+        mInternalTaskScheduler = HealthConnectThreadScheduler.sInternalBackgroundExecutor;
         mInternalTaskSchedulerCompletedJobs = mInternalTaskScheduler.getCompletedTaskCount();
-        mControllerTaskScheduler = mHealthConnectThreadScheduler.mControllerExecutor;
+        mControllerTaskScheduler = HealthConnectThreadScheduler.sControllerExecutor;
         mControllerTaskSchedulerCompletedJobs = mControllerTaskScheduler.getCompletedTaskCount();
-        mForegroundTaskScheduler = mHealthConnectThreadScheduler.mForegroundExecutor;
+        mForegroundTaskScheduler = HealthConnectThreadScheduler.sForegroundExecutor;
         mForegroundTaskSchedulerCompletedJobs = mForegroundTaskScheduler.getCompletedTaskCount();
-        mBackgroundTaskScheduler = mHealthConnectThreadScheduler.mBackgroundThreadExecutor;
+        mBackgroundTaskScheduler = HealthConnectThreadScheduler.sBackgroundThreadExecutor;
         mBackgroundTaskSchedulerCompletedJobs = mBackgroundTaskScheduler.getCompletedTaskCount();
         mContext = InstrumentationRegistry.getInstrumentation().getContext();
     }
 
     @Test
     public void testHealthConnectSchedulerScheduleInternal() throws Exception {
-        mHealthConnectThreadScheduler.scheduleInternalTask(() -> {});
+        HealthConnectThreadScheduler.scheduleInternalTask(() -> {});
         TestUtils.waitForTaskToFinishSuccessfully(
                 () -> {
                     if (mInternalTaskScheduler.getCompletedTaskCount()
@@ -83,7 +81,7 @@ public class HealthConnectThreadSchedulerTest {
                         throw new RuntimeException();
                     }
                 });
-        mHealthConnectThreadScheduler.scheduleControllerTask(() -> {});
+        HealthConnectThreadScheduler.scheduleControllerTask(() -> {});
         TestUtils.waitForTaskToFinishSuccessfully(
                 () -> {
                     if (mControllerTaskScheduler.getCompletedTaskCount()
@@ -91,7 +89,7 @@ public class HealthConnectThreadSchedulerTest {
                         throw new RuntimeException();
                     }
                 });
-        mHealthConnectThreadScheduler.schedule(mContext, () -> {}, Process.myUid(), false);
+        HealthConnectThreadScheduler.schedule(mContext, () -> {}, Process.myUid(), false);
         TestUtils.waitForTaskToFinishSuccessfully(
                 () -> {
                     if (mBackgroundTaskScheduler.getCompletedTaskCount()
@@ -108,7 +106,7 @@ public class HealthConnectThreadSchedulerTest {
                 ActivityManager.RunningAppProcessInfo.IMPORTANCE_FOREGROUND;
         when(mActivityManager.getRunningAppProcesses()).thenReturn(List.of(runningAppProcessInfo));
 
-        mHealthConnectThreadScheduler.schedule(mMockContext, () -> {}, Process.myUid(), false);
+        HealthConnectThreadScheduler.schedule(mMockContext, () -> {}, Process.myUid(), false);
         TestUtils.waitForTaskToFinishSuccessfully(
                 () -> {
                     if (mForegroundTaskScheduler.getCompletedTaskCount()
@@ -123,7 +121,7 @@ public class HealthConnectThreadSchedulerTest {
         when(mMockContext.getSystemService(ActivityManager.class)).thenReturn(mActivityManager);
         when(mActivityManager.getRunningAppProcesses()).thenReturn(null);
 
-        mHealthConnectThreadScheduler.scheduleInternalTask(() -> {});
+        HealthConnectThreadScheduler.scheduleInternalTask(() -> {});
         TestUtils.waitForTaskToFinishSuccessfully(
                 () -> {
                     if (mInternalTaskScheduler.getCompletedTaskCount()
@@ -143,12 +141,12 @@ public class HealthConnectThreadSchedulerTest {
 
     @Test
     public void testScheduleAfterTheSchedulersAreShutdown_expectNoException() {
-        mHealthConnectThreadScheduler.shutdownThreadPools();
+        HealthConnectThreadScheduler.shutdownThreadPools();
 
-        mHealthConnectThreadScheduler.schedule(mContext, () -> {}, Process.myUid(), false);
-        mHealthConnectThreadScheduler.schedule(mContext, () -> {}, Process.myUid(), true);
-        mHealthConnectThreadScheduler.scheduleInternalTask(() -> {});
-        mHealthConnectThreadScheduler.scheduleControllerTask(() -> {});
+        HealthConnectThreadScheduler.schedule(mContext, () -> {}, Process.myUid(), false);
+        HealthConnectThreadScheduler.schedule(mContext, () -> {}, Process.myUid(), true);
+        HealthConnectThreadScheduler.scheduleInternalTask(() -> {});
+        HealthConnectThreadScheduler.scheduleControllerTask(() -> {});
     }
 
     @Test

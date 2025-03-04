@@ -45,13 +45,11 @@ public class HealthConnectManagerService extends SystemService {
     private final HealthConnectServiceImpl mHealthConnectService;
     private final UserManager mUserManager;
     private final HealthConnectInjector mHealthConnectInjector;
-    private final RateLimiter mRateLimiter;
 
     private UserHandle mCurrentForegroundUser;
 
     public HealthConnectManagerService(Context context) {
         super(context);
-        mRateLimiter = new RateLimiter();
         mContext = context;
         mCurrentForegroundUser = context.getUser();
         mUserManager = context.getSystemService(UserManager.class);
@@ -74,7 +72,6 @@ public class HealthConnectManagerService extends SystemService {
                         mHealthConnectInjector.getMedicalDataSourceHelper(),
                         mHealthConnectInjector.getExportManager(),
                         mHealthConnectInjector.getExportImportSettingsStorage(),
-                        mHealthConnectInjector.getExportImportNotificationSender(),
                         mHealthConnectInjector.getBackupRestore(),
                         mHealthConnectInjector.getAccessLogsHelper(),
                         mHealthConnectInjector.getHealthDataCategoryPriorityHelper(),
@@ -87,10 +84,7 @@ public class HealthConnectManagerService extends SystemService {
                         mHealthConnectInjector.getPreferenceHelper(),
                         mHealthConnectInjector.getDatabaseHelpers(),
                         mHealthConnectInjector.getPreferencesManager(),
-                        mHealthConnectInjector.getReadAccessLogsHelper(),
-                        mHealthConnectInjector.getAppOpsManagerLocal(),
-                        mHealthConnectInjector.getThreadScheduler(),
-                        mRateLimiter);
+                        mHealthConnectInjector.getReadAccessLogsHelper());
     }
 
     @Override
@@ -115,14 +109,13 @@ public class HealthConnectManagerService extends SystemService {
             mHealthConnectService.cancelBackupRestoreTimeouts();
         }
 
-        HealthConnectThreadScheduler threadScheduler = mHealthConnectInjector.getThreadScheduler();
-        threadScheduler.shutdownThreadPools();
-        mRateLimiter.clearCache();
+        HealthConnectThreadScheduler.shutdownThreadPools();
+        RateLimiter.clearCache();
         HealthConnectDailyJobs.cancelAllJobs(mContext);
         mHealthConnectInjector.getDatabaseHelpers().clearAllCache();
         mHealthConnectInjector.getTransactionManager().shutDownCurrentUser();
         mHealthConnectInjector.getMigrationStateManager().shutDownCurrentUser(mContext);
-        threadScheduler.resetThreadPools();
+        HealthConnectThreadScheduler.resetThreadPools();
 
         mCurrentForegroundUser = to.getUserHandle();
 
@@ -185,8 +178,7 @@ public class HealthConnectManagerService extends SystemService {
             mHealthConnectInjector.getPreferenceHelper().clearCache();
         }
 
-        HealthConnectThreadScheduler threadScheduler = mHealthConnectInjector.getThreadScheduler();
-        threadScheduler.scheduleInternalTask(
+        HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
                         HealthConnectDailyJobs.schedule(mContext, mCurrentForegroundUser);
@@ -195,7 +187,7 @@ public class HealthConnectManagerService extends SystemService {
                     }
                 });
 
-        threadScheduler.scheduleInternalTask(
+        HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
                         mHealthConnectInjector
@@ -208,7 +200,7 @@ public class HealthConnectManagerService extends SystemService {
                     }
                 });
 
-        threadScheduler.scheduleInternalTask(
+        HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
                         mHealthConnectInjector
@@ -218,7 +210,7 @@ public class HealthConnectManagerService extends SystemService {
                         Slog.e(TAG, "Failed to start user unlocked state changes actions", e);
                     }
                 });
-        threadScheduler.scheduleInternalTask(
+        HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
                         mHealthConnectInjector.getPreferenceHelper().initializePreferences();
@@ -227,7 +219,7 @@ public class HealthConnectManagerService extends SystemService {
                     }
                 });
 
-        threadScheduler.scheduleInternalTask(
+        HealthConnectThreadScheduler.scheduleInternalTask(
                 () -> {
                     try {
                         ExportImportJobs.schedulePeriodicJobIfNotScheduled(

@@ -74,7 +74,6 @@ public final class FirstGrantTimeManager implements PackageManager.OnPermissions
 
     private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
     private final MigrationStateManager mMigrationStateManager;
-    private final HealthConnectThreadScheduler mThreadScheduler;
 
     public FirstGrantTimeManager(
             Context context,
@@ -82,8 +81,7 @@ public final class FirstGrantTimeManager implements PackageManager.OnPermissions
             FirstGrantTimeDatastore datastore,
             PackageInfoUtils packageInfoUtils,
             HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
-            MigrationStateManager migrationStateManager,
-            HealthConnectThreadScheduler threadScheduler) {
+            MigrationStateManager migrationStateManager) {
         mContext = context;
         mTracker = tracker;
         mDatastore = datastore;
@@ -95,7 +93,6 @@ public final class FirstGrantTimeManager implements PackageManager.OnPermissions
         mUserManager = context.getSystemService(UserManager.class);
         mPackageManager = context.getPackageManager();
         mPackageManager.addOnPermissionsChangeListener(this);
-        mThreadScheduler = threadScheduler;
     }
 
     /**
@@ -192,7 +189,7 @@ public final class FirstGrantTimeManager implements PackageManager.OnPermissions
             updateFirstGrantTimesFromPermissionState(uid, user, packageNames);
         } else {
             try {
-                mThreadScheduler.scheduleInternalTask(
+                HealthConnectThreadScheduler.scheduleInternalTask(
                         () -> updateFirstGrantTimesFromPermissionState(uid, user, packageNames));
             } catch (RejectedExecutionException executionException) {
                 Log.e(
@@ -229,7 +226,7 @@ public final class FirstGrantTimeManager implements PackageManager.OnPermissions
                     // Update priority table only if migration is not in progress as it should
                     // already take care of merging permissions.
                     if (!mMigrationStateManager.isMigrationInProgress()) {
-                        mThreadScheduler.scheduleInternalTask(
+                        HealthConnectThreadScheduler.scheduleInternalTask(
                                 () -> removeAppsFromPriorityList(packageNames));
                     }
                 } else {
@@ -248,7 +245,7 @@ public final class FirstGrantTimeManager implements PackageManager.OnPermissions
                 // Update priority table only if migration is not in progress as it should already
                 // take care of merging permissions
                 if (!mMigrationStateManager.isMigrationInProgress()) {
-                    mThreadScheduler.scheduleInternalTask(
+                    HealthConnectThreadScheduler.scheduleInternalTask(
                             () -> {
                                 for (String packageName : packageNames) {
                                     mHealthDataCategoryPriorityHelper

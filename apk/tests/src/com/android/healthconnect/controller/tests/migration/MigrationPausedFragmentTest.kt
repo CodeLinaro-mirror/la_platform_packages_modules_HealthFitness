@@ -2,7 +2,6 @@ package com.android.healthconnect.controller.tests.migration
 
 import android.content.Context
 import android.os.Bundle
-import androidx.test.espresso.Espresso.onIdle
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions
 import androidx.test.espresso.assertion.ViewAssertions.matches
@@ -16,11 +15,9 @@ import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.MigrationElement
 import com.android.healthconnect.controller.utils.logging.PageName
 import com.google.common.truth.Truth
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
-import javax.inject.Inject
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -41,8 +38,6 @@ class MigrationPausedFragmentTest {
     @get:Rule val hiltRule = HiltAndroidRule(this)
     @BindValue val navigationUtils: NavigationUtils = Mockito.mock(NavigationUtils::class.java)
     @BindValue val healthConnectLogger: HealthConnectLogger = mock()
-
-    @Inject @ApplicationContext lateinit var applicationContext: Context
 
     @Before
     fun setup() {
@@ -77,17 +72,13 @@ class MigrationPausedFragmentTest {
     @Test
     fun migrationPausedFragment_whenCancelButtonPressed_setsSharedPreferences() {
         Mockito.doNothing().whenever(navigationUtils).navigate(any(), any())
-        launchFragment<MigrationPausedFragment>(Bundle())
+        val scenario = launchFragment<MigrationPausedFragment>(Bundle())
         onView(withText("Cancel")).check(matches(isDisplayed()))
         onView(withText("Cancel")).perform(ViewActions.click())
 
-        // Can't use onActivity as it may already be destroyed
-        onIdle {
+        scenario.onActivity { activity ->
             val preferences =
-                applicationContext.getSharedPreferences(
-                    "USER_ACTIVITY_TRACKER",
-                    Context.MODE_PRIVATE,
-                )
+                activity.getSharedPreferences("USER_ACTIVITY_TRACKER", Context.MODE_PRIVATE)
             Truth.assertThat(preferences.getBoolean("integration_paused_seen", false)).isTrue()
         }
         verify(healthConnectLogger)

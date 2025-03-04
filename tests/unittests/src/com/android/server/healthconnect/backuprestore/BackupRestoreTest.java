@@ -180,8 +180,7 @@ public class BackupRestoreTest {
                         healthConnectInjector.getTransactionManager(),
                         mServiceContext,
                         healthConnectInjector.getDeviceInfoHelper(),
-                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
-                        healthConnectInjector.getThreadScheduler());
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper());
     }
 
     @After

@@ -56,22 +56,21 @@ public final class TestUtils {
         }
     }
 
-    /** Wait for all the tasks to complete on the given scheduler. */
-    public static void waitForAllScheduledTasksToComplete(
-            HealthConnectThreadScheduler threadScheduler) throws TimeoutException {
+    public static void waitForAllScheduledTasksToComplete() throws TimeoutException {
         waitForCondition(
                 (unused) ->
-                        (threadScheduler.mInternalBackgroundExecutor.getTaskCount()
-                                        == threadScheduler.mInternalBackgroundExecutor
+                        (HealthConnectThreadScheduler.sInternalBackgroundExecutor.getTaskCount()
+                                        == HealthConnectThreadScheduler.sInternalBackgroundExecutor
                                                 .getCompletedTaskCount())
-                                && (threadScheduler.mControllerExecutor.getTaskCount()
-                                        == threadScheduler.mControllerExecutor
+                                && (HealthConnectThreadScheduler.sControllerExecutor.getTaskCount()
+                                        == HealthConnectThreadScheduler.sControllerExecutor
                                                 .getCompletedTaskCount())
-                                && (threadScheduler.mBackgroundThreadExecutor.getTaskCount()
-                                        == threadScheduler.mBackgroundThreadExecutor
+                                && (HealthConnectThreadScheduler.sBackgroundThreadExecutor
+                                                .getTaskCount()
+                                        == HealthConnectThreadScheduler.sBackgroundThreadExecutor
                                                 .getCompletedTaskCount())
-                                && (threadScheduler.mForegroundExecutor.getTaskCount()
-                                        == threadScheduler.mForegroundExecutor
+                                && (HealthConnectThreadScheduler.sForegroundExecutor.getTaskCount()
+                                        == HealthConnectThreadScheduler.sForegroundExecutor
                                                 .getCompletedTaskCount()),
                 15);
     }

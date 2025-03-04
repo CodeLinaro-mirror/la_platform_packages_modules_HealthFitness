@@ -146,11 +146,7 @@ public class ExportManagerTest {
         mExportImportSettingsStorage = healthConnectInjector.getExportImportSettingsStorage();
         mExportManager =
                 new ExportManager(
-                        mContext,
-                        fakeClock,
-                        mExportImportSettingsStorage,
-                        transactionManager,
-                        healthConnectInjector.getExportImportNotificationSender());
+                        mContext, fakeClock, mExportImportSettingsStorage, transactionManager);
 
         mPhrTestUtils = new PhrTestUtils(healthConnectInjector);
 

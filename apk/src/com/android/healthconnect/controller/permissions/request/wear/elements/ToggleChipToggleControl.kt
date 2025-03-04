@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2025 The Android Open Source Project
+ * Copyright (C) 2023 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,14 +13,11 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.healthconnect.controller.shared.preference
 
-import android.content.Context
-import android.util.AttributeSet
-import com.android.settingslib.widget.GroupSectionDividerMixin
+package com.android.healthconnect.controller.permissions.request.wear.elements
 
-/** A [HealthPreference] with no background in expressive theming. */
-class HealthNoBackgroundPreference
-@JvmOverloads
-constructor(context: Context, attrs: AttributeSet? = null) :
-    HealthPreference(context, attrs), GroupSectionDividerMixin
+public enum class ToggleChipToggleControl {
+    Switch,
+    Radio,
+    Checkbox
+}

@@ -99,13 +99,12 @@ public class ExportManager {
             Context context,
             Clock clock,
             ExportImportSettingsStorage exportImportSettingsStorage,
-            TransactionManager transactionManager,
-            HealthConnectNotificationSender notificationSender) {
+            TransactionManager transactionManager) {
         mContext = context;
         mClock = clock;
         mExportImportSettingsStorage = exportImportSettingsStorage;
         mTransactionManager = transactionManager;
-        mNotificationSender = notificationSender;
+        mNotificationSender = ExportImportNotificationSender.createSender(context);
     }
 
     /**

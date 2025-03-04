@@ -23,8 +23,7 @@
         android:layout_height="@dimen/app_header_icon_size"
         android:contentDescription="@string/app_label"
         android:layout_gravity="center_horizontal"
-        android:background="@drawable/health_connect_logo"
-        android:backgroundTint="@color/settingslib_materialColorPrimary"/>
+        android:background="@drawable/health_connect_logo"/>
 
     <TextView
         android:id="@+id/title"
@@ -32,7 +31,7 @@
         android:layout_height="wrap_content"
         android:gravity="start"
         android:paddingVertical="@dimen/spacing_large"
-        style="?attr/headerTitle" />
+        style="?attr/textAppearanceHeadline4" />
 
     <TextView
         android:id="@+id/summary"

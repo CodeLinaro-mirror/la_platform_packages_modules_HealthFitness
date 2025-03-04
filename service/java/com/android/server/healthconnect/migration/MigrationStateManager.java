@@ -85,18 +85,15 @@ public final class MigrationStateManager {
 
     private final Object mLock = new Object();
     private final MigrationBroadcastScheduler mMigrationBroadcastScheduler;
-    private final HealthConnectThreadScheduler mThreadScheduler;
     private UserHandle mUserHandle;
 
     public MigrationStateManager(
             UserHandle userHandle,
             PreferenceHelper preferenceHelper,
-            MigrationBroadcastScheduler migrationBroadcastScheduler,
-            HealthConnectThreadScheduler threadScheduler) {
+            MigrationBroadcastScheduler migrationBroadcastScheduler) {
         mUserHandle = userHandle;
         mPreferenceHelper = preferenceHelper;
         mMigrationBroadcastScheduler = migrationBroadcastScheduler;
-        mThreadScheduler = threadScheduler;
     }
 
     /** Re-initialize this class instance with the new user */
@@ -430,7 +427,7 @@ public final class MigrationStateManager {
         mPreferenceHelper.insertOrReplacePreferencesTransaction(preferences);
 
         //noinspection Convert2Lambda
-        mThreadScheduler.scheduleInternalTask(
+        HealthConnectThreadScheduler.scheduleInternalTask(
                 new Runnable() {
                     @Override
                     public void run() {

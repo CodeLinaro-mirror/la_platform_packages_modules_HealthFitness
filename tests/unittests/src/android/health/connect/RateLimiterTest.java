@@ -50,20 +50,18 @@ public class RateLimiterTest {
     public final ExtendedMockitoRule mExtendedMockitoRule =
             new ExtendedMockitoRule.Builder(this).setStrictness(Strictness.LENIENT).build();
 
-    private RateLimiter mRateLimiter = new RateLimiter();
-
     @Test
     public void testTryAcquireApiCallQuota_invalidQuotaCategory() {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategory = 0;
         exception.expect(IllegalArgumentException.class);
         exception.expectMessage("Quota category not defined.");
-        mRateLimiter.tryAcquireApiCallQuota(UID, quotaCategory, IS_IN_FOREGROUND_TRUE);
+        RateLimiter.tryAcquireApiCallQuota(UID, quotaCategory, IS_IN_FOREGROUND_TRUE);
     }
 
     @Test
     public void testTryAcquireApiCallQuota_unmeteredForegroundCalls() {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategory = 1;
         tryAcquireCallQuotaNTimes(
                 quotaCategory, IS_IN_FOREGROUND_TRUE, MAX_FOREGROUND_READ_CALL_15M + 1);
@@ -71,7 +69,7 @@ public class RateLimiterTest {
 
     @Test
     public void testTryAcquireApiCallQuota_unmeteredBackgroundCalls() {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategory = 1;
         tryAcquireCallQuotaNTimes(
                 quotaCategory, IS_IN_FOREGROUND_TRUE, MAX_BACKGROUND_CALL_15M + 1);
@@ -79,7 +77,7 @@ public class RateLimiterTest {
 
     @Test
     public void testTryAcquireApiCallQuota_meteredForegroundCallsInLimit() {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategoryRead = 2;
         tryAcquireCallQuotaNTimes(
                 quotaCategoryRead, IS_IN_FOREGROUND_TRUE, MAX_FOREGROUND_READ_CALL_15M);
@@ -87,7 +85,7 @@ public class RateLimiterTest {
 
     @Test
     public void testTryAcquireApiCallQuota_meteredBackgroundCallsInLimit() {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategoryWrite = 3;
         tryAcquireCallQuotaNTimes(
                 quotaCategoryWrite, IS_IN_FOREGROUND_FALSE, MAX_BACKGROUND_CALL_15M);
@@ -95,7 +93,7 @@ public class RateLimiterTest {
 
     @Test
     public void testTryAcquireApiCallQuota_meteredForegroundCallsLimitExceeded() {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategoryRead = 2;
         Instant startTime = Instant.now();
         tryAcquireCallQuotaNTimes(
@@ -110,7 +108,7 @@ public class RateLimiterTest {
 
     @Test
     public void testTryAcquireApiCallQuota_meteredBackgroundCallsLimitExceeded() {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategoryWrite = 3;
         Instant startTime = Instant.now();
         tryAcquireCallQuotaNTimes(
@@ -125,7 +123,7 @@ public class RateLimiterTest {
 
     @Test
     public void testRecordMemoryRollingQuota_exceedBackgroundLimit() throws InterruptedException {
-        mRateLimiter.clearCache();
+        RateLimiter.clearCache();
         @QuotaCategory.Type int quotaCategoryWrite = 3;
         exception.expect(HealthConnectException.class);
         exception.expectMessage(containsString("API call quota exceeded"));
@@ -139,13 +137,13 @@ public class RateLimiterTest {
         exception.expect(HealthConnectException.class);
         exception.expectMessage(
                 "Records chunk size exceeded the max chunk limit: 5000000, was: 5000001");
-        mRateLimiter.checkMaxChunkMemoryUsage(valueExceeding);
+        RateLimiter.checkMaxChunkMemoryUsage(valueExceeding);
     }
 
     @Test
     public void checkMaxChunkMemoryUsage_inLimit() {
         long value = 5000000;
-        mRateLimiter.checkMaxChunkMemoryUsage(value);
+        RateLimiter.checkMaxChunkMemoryUsage(value);
     }
 
     @Test
@@ -154,13 +152,13 @@ public class RateLimiterTest {
         exception.expect(HealthConnectException.class);
         exception.expectMessage(
                 "Record size exceeded the single record size limit: 1000000, was: 1000001");
-        mRateLimiter.checkMaxRecordMemoryUsage(valueExceeding);
+        RateLimiter.checkMaxRecordMemoryUsage(valueExceeding);
     }
 
     @Test
     public void checkMaxRecordMemoryUsage_inLimit() {
         long value = 1000000;
-        mRateLimiter.checkMaxRecordMemoryUsage(value);
+        RateLimiter.checkMaxRecordMemoryUsage(value);
     }
 
     private int getCeilQuotaAcquired(
@@ -177,12 +175,11 @@ public class RateLimiterTest {
 
         if (quotaCategory == QuotaCategory.QUOTA_CATEGORY_WRITE) {
             for (int i = 0; i < nTimes; i++) {
-                mRateLimiter.tryAcquireApiCallQuota(
-                        UID, quotaCategory, isInForeground, MEMORY_COST);
+                RateLimiter.tryAcquireApiCallQuota(UID, quotaCategory, isInForeground, MEMORY_COST);
             }
         } else {
             for (int i = 0; i < nTimes; i++) {
-                mRateLimiter.tryAcquireApiCallQuota(UID, quotaCategory, isInForeground);
+                RateLimiter.tryAcquireApiCallQuota(UID, quotaCategory, isInForeground);
             }
         }
     }
@@ -193,7 +190,7 @@ public class RateLimiterTest {
             int nTimes,
             int memoryCost) {
         for (int i = 0; i < nTimes; i++) {
-            mRateLimiter.tryAcquireApiCallQuota(UID, quotaCategory, isInForeground, memoryCost);
+            RateLimiter.tryAcquireApiCallQuota(UID, quotaCategory, isInForeground, memoryCost);
         }
     }
 }

@@ -97,13 +97,12 @@ public class HealthConnectDailyService extends JobService {
                 new EcosystemStatsCollector(
                         healthConnectInjector.getReadAccessLogsHelper(),
                         healthConnectInjector.getChangeLogsHelper());
-        HealthConnectThreadScheduler threadScheduler = healthConnectInjector.getThreadScheduler();
 
         // This service executes each incoming job on a Handler running on the application's
         // main thread. This means that we must offload the execution logic to background executor.
         switch (jobName) {
             case HC_DAILY_JOB:
-                threadScheduler.scheduleInternalTask(
+                HealthConnectThreadScheduler.scheduleInternalTask(
                         () -> {
                             HealthConnectDailyJobs.execute(
                                     usageStatsCollector,
@@ -114,7 +113,7 @@ public class HealthConnectDailyService extends JobService {
                         });
                 return true;
             case MIGRATION_COMPLETE_JOB_NAME:
-                threadScheduler.scheduleInternalTask(
+                HealthConnectThreadScheduler.scheduleInternalTask(
                         () -> {
                             MigrationStateChangeJob.executeMigrationCompletionJob(
                                     context, preferenceHelper, migrationStateManager);
@@ -122,7 +121,7 @@ public class HealthConnectDailyService extends JobService {
                         });
                 return true;
             case MIGRATION_PAUSE_JOB_NAME:
-                threadScheduler.scheduleInternalTask(
+                HealthConnectThreadScheduler.scheduleInternalTask(
                         () -> {
                             MigrationStateChangeJob.executeMigrationPauseJob(
                                     context, preferenceHelper, migrationStateManager);
@@ -130,7 +129,7 @@ public class HealthConnectDailyService extends JobService {
                         });
                 return true;
             case PERIODIC_EXPORT_JOB_NAME:
-                threadScheduler.scheduleInternalTask(
+                HealthConnectThreadScheduler.scheduleInternalTask(
                         () -> {
                             boolean isExportSuccessful =
                                     ExportImportJobs.executePeriodicExportJob(

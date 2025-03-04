@@ -130,8 +130,7 @@ public class BackupRestoreWithoutMocksTest {
                         transactionManager,
                         mContext,
                         healthConnectInjector.getDeviceInfoHelper(),
-                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
-                        healthConnectInjector.getThreadScheduler());
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper());
 
         mPhrTestUtils = new PhrTestUtils(healthConnectInjector);
     }

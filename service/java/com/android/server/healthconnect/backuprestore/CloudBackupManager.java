@@ -78,9 +78,7 @@ public final class CloudBackupManager {
                         healthConnectMappings,
                         internalHealthConnectMappings,
                         changeLogsHelper,
-                        changeLogsRequestHelper,
-                        priorityHelper,
-                        preferenceHelper);
+                        changeLogsRequestHelper);
     }
 
     /**
