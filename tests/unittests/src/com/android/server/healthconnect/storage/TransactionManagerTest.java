@@ -55,10 +55,10 @@ import android.health.connect.datatypes.HeartRateRecord;
 import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.internal.datatypes.RecordInternal;
+import android.os.UserHandle;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.util.ArrayMap;
 import android.util.Pair;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -72,13 +72,11 @@ import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.AppOpLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ReadAccessLogsHelper;
 import com.android.server.healthconnect.storage.request.DeleteTransactionRequest;
-import com.android.server.healthconnect.storage.request.ReadTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
-import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
 import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
 import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
@@ -121,6 +119,7 @@ public class TransactionManagerTest {
     @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
     // TODO(b/373322447): Remove the mock HealthPermissionIntentAppsTracker
     @Mock private HealthPermissionIntentAppsTracker mPermissionIntentAppsTracker;
+    @Mock private AppOpLogsHelper mAppOpLogsHelper;
 
     private TransactionTestUtils mTransactionTestUtils;
     private TransactionManager mTransactionManager;
@@ -128,6 +127,7 @@ public class TransactionManagerTest {
     private AccessLogsHelper mAccessLogsHelper;
     private DeviceInfoHelper mDeviceInfoHelper;
     private ReadAccessLogsHelper mReadAccessLogsHelper;
+    private UserHandle mUserHandle;
 
     @Before
     public void setup() {
@@ -136,12 +136,14 @@ public class TransactionManagerTest {
                 HealthConnectInjectorImpl.newBuilderForTest(context)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
+                        .setAppOpLogsHelper(mAppOpLogsHelper)
                         .build();
         mTransactionManager = healthConnectInjector.getTransactionManager();
         mAppInfoHelper = healthConnectInjector.getAppInfoHelper();
         mAccessLogsHelper = healthConnectInjector.getAccessLogsHelper();
         mDeviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
         mReadAccessLogsHelper = spy(healthConnectInjector.getReadAccessLogsHelper());
+        mUserHandle = context.getUser();
 
         mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
@@ -263,7 +265,7 @@ public class TransactionManagerTest {
                 mReadAccessLogsHelper,
                 /* shouldRecordAccessLog= */ false);
 
-        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs();
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mUserHandle);
         assertThat(result).isEmpty();
     }
 
@@ -349,7 +351,7 @@ public class TransactionManagerTest {
                 mReadAccessLogsHelper,
                 /* packageNamesByAppIds= */ null);
 
-        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs();
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mUserHandle);
         assertThat(result).hasSize(1);
         AccessLog log = result.get(0);
         assertThat(log.getPackageName()).isEqualTo(TEST_PACKAGE_NAME);
@@ -377,7 +379,7 @@ public class TransactionManagerTest {
                 mReadAccessLogsHelper,
                 /* packageNamesByAppIds= */ null);
 
-        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs();
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mUserHandle);
         assertThat(result).isEmpty();
     }
 
@@ -490,7 +492,7 @@ public class TransactionManagerTest {
                 /* shouldRecordDeleteAccessLogs= */ true,
                 mAccessLogsHelper);
 
-        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs();
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mUserHandle);
         assertThat(result).hasSize(1);
         AccessLog log = result.get(0);
         assertThat(log.getPackageName()).isEqualTo(TEST_PACKAGE_NAME);
@@ -516,59 +518,8 @@ public class TransactionManagerTest {
                 /* shouldRecordDeleteAccessLogs= */ false,
                 mAccessLogsHelper);
 
-        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs();
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mUserHandle);
         assertThat(result).isEmpty();
-    }
-
-    @Test
-    public void insertAllRecords_noChangeLogs() {
-        UpsertTransactionRequest upsertTransactionRequest =
-                UpsertTransactionRequest.createForRestore(
-                        List.of(
-                                createStepsRecord(500, 750, 100)
-                                        .setPackageName(TEST_PACKAGE_NAME)
-                                        .setUuid(UUID.randomUUID())),
-                        mDeviceInfoHelper,
-                        mAppInfoHelper);
-        mTransactionManager.insertOrIgnoreAllOnConflict(
-                upsertTransactionRequest.getUpsertRequests());
-
-        assertThat(mTransactionManager.count(new ReadTableRequest(ChangeLogsHelper.TABLE_NAME)))
-                .isEqualTo(0);
-    }
-
-    @Test
-    public void insertAllRecordsForRestore_addChangeLogs_withNoAccessLogs() {
-        UpsertTransactionRequest upsertTransactionRequest =
-                UpsertTransactionRequest.createForRestore(
-                        List.of(
-                                createStepsRecord(500, 750, 100)
-                                        .setPackageName(TEST_PACKAGE_NAME)
-                                        .setUuid(UUID.randomUUID())),
-                        mDeviceInfoHelper,
-                        mAppInfoHelper);
-        mTransactionManager.insertAllRecords(mAppInfoHelper, null, upsertTransactionRequest);
-
-        assertThat(mTransactionManager.count(new ReadTableRequest(ChangeLogsHelper.TABLE_NAME)))
-                .isEqualTo(1);
-        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs();
-        assertThat(result).isEmpty();
-    }
-
-    @Test
-    public void insertAllRecords_addAccessLogs() {
-        UpsertTransactionRequest upsertTransactionRequest =
-                UpsertTransactionRequest.createForInsert(
-                        TEST_PACKAGE_NAME /* packageName */,
-                        List.of(createStepsRecord(500, 750, 100).setPackageName(TEST_PACKAGE_NAME)),
-                        mDeviceInfoHelper,
-                        mAppInfoHelper,
-                        new ArrayMap<>());
-        mTransactionManager.insertAllRecords(
-                mAppInfoHelper, mAccessLogsHelper, upsertTransactionRequest);
-
-        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs();
-        assertThat(result).isNotEmpty();
     }
 
     @Test

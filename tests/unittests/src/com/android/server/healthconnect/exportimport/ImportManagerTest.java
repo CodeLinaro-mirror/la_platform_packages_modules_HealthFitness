@@ -53,6 +53,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.healthfitness.flags.Flags;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.logging.ExportImportLogger;
@@ -137,6 +138,7 @@ public class ImportManagerTest {
     private DeviceInfoHelper mDeviceInfoHelper;
     private ReadAccessLogsHelper mReadAccessLogsHelper;
     private InternalHealthConnectMappings mInternalHealthConnectMappings;
+    private HealthConnectThreadScheduler mThreadScheduler;
 
     @Mock private HealthConnectNotificationSender mNotificationSender;
     // TODO(b/373322447): Remove the mock FirstGrantTimeManager
@@ -161,6 +163,7 @@ public class ImportManagerTest {
         mDeviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
         mInternalHealthConnectMappings = healthConnectInjector.getInternalHealthConnectMappings();
         mReadAccessLogsHelper = healthConnectInjector.getReadAccessLogsHelper();
+        mThreadScheduler = healthConnectInjector.getThreadScheduler();
 
         mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
@@ -191,7 +194,7 @@ public class ImportManagerTest {
 
     @After
     public void tearDown() throws Exception {
-        TestUtils.waitForAllScheduledTasksToComplete();
+        TestUtils.waitForAllScheduledTasksToComplete(mThreadScheduler);
 
         File testDir = mContext.getDir(TEST_DIRECTORY_NAME, Context.MODE_PRIVATE);
         File[] allContents = testDir.listFiles();
@@ -253,21 +256,20 @@ public class ImportManagerTest {
 
     @Test
     public void mergesPriorityList() throws Exception {
-        // Insert data so that getPriorityOrder doesn't remove apps from priority list.
-        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, createStepsRecord(123, 345, 100));
-        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME_2, createStepsRecord(234, 432, 200));
-        mAppInfoHelper.syncAppInfoRecordTypesUsed();
-
         mPriorityHelper.setPriorityOrder(
                 HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2));
-        assertThat(mPriorityHelper.syncAndGetPriorityOrder(HealthDataCategory.ACTIVITY))
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.ACTIVITY)))
                 .containsExactly(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2)
                 .inOrder();
 
         File zipToImport = zipExportedDb(exportCurrentDb());
 
         mPriorityHelper.setPriorityOrder(HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME_2));
-        assertThat(mPriorityHelper.syncAndGetPriorityOrder(HealthDataCategory.ACTIVITY))
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.ACTIVITY)))
                 .containsExactly(TEST_PACKAGE_NAME_2)
                 .inOrder();
 
@@ -282,22 +284,20 @@ public class ImportManagerTest {
                         ExportImportNotificationSender.NOTIFICATION_TYPE_IMPORT_COMPLETE,
                         DEFAULT_USER_HANDLE);
 
-        assertThat(mPriorityHelper.syncAndGetPriorityOrder(HealthDataCategory.ACTIVITY))
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.ACTIVITY)))
                 .containsExactly(TEST_PACKAGE_NAME_2, TEST_PACKAGE_NAME)
                 .inOrder();
     }
 
     @Test
     public void mergesPriorityList_handlesDifferentPackageNames() throws Exception {
-        // Insert data so that getPriorityOrder doesn't remove apps from priority list.
-        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, createStepsRecord(123, 345, 100));
-        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME_2, createStepsRecord(234, 432, 200));
-        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME_3, createStepsRecord(400, 510, 305));
-        mAppInfoHelper.syncAppInfoRecordTypesUsed();
-
         mPriorityHelper.setPriorityOrder(
                 HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2));
-        assertThat(mPriorityHelper.syncAndGetPriorityOrder(HealthDataCategory.ACTIVITY))
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.ACTIVITY)))
                 .containsExactly(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2)
                 .inOrder();
 
@@ -305,7 +305,9 @@ public class ImportManagerTest {
 
         mPriorityHelper.setPriorityOrder(
                 HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME_2, TEST_PACKAGE_NAME_3));
-        assertThat(mPriorityHelper.syncAndGetPriorityOrder(HealthDataCategory.ACTIVITY))
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.ACTIVITY)))
                 .containsExactly(TEST_PACKAGE_NAME_2, TEST_PACKAGE_NAME_3)
                 .inOrder();
 
@@ -320,7 +322,9 @@ public class ImportManagerTest {
                         ExportImportNotificationSender.NOTIFICATION_TYPE_IMPORT_COMPLETE,
                         DEFAULT_USER_HANDLE);
 
-        assertThat(mPriorityHelper.syncAndGetPriorityOrder(HealthDataCategory.ACTIVITY))
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.ACTIVITY)))
                 .containsExactly(TEST_PACKAGE_NAME_2, TEST_PACKAGE_NAME_3, TEST_PACKAGE_NAME)
                 .inOrder();
     }

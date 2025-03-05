@@ -21,6 +21,9 @@ import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_STEPS;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_UNKNOWN;
 
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
+import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createBloodPressureRecord;
 import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createStepsRecord;
@@ -55,7 +58,6 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.healthfitness.flags.Flags;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
@@ -90,7 +92,11 @@ import java.util.UUID;
 
 /** Unit test for class {@link CloudBackupDatabaseHelper}. */
 @RunWith(AndroidJUnit4.class)
-@EnableFlags({Flags.FLAG_CLOUD_BACKUP_AND_RESTORE, Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB})
+@EnableFlags({
+    FLAG_CLOUD_BACKUP_AND_RESTORE,
+    FLAG_CLOUD_BACKUP_AND_RESTORE_DB,
+    FLAG_ECOSYSTEM_METRICS_DB_CHANGES
+})
 public class CloudBackupDatabaseHelperTest {
 
     private static final String TEST_PACKAGE_NAME = "test.package.name";
@@ -154,7 +160,9 @@ public class CloudBackupDatabaseHelperTest {
                         healthConnectMappings,
                         internalHealthConnectMappings,
                         changeLogsHelper,
-                        changeLogsRequestHelper);
+                        changeLogsRequestHelper,
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                        healthConnectInjector.getPreferenceHelper());
     }
 
     @Test
@@ -185,7 +193,7 @@ public class CloudBackupDatabaseHelperTest {
         StepsRecordInternal stepsRecord =
                 (StepsRecordInternal) parseRecordInternal(stepsRecordBackupChange);
         String uuid = stepsRecord.getUuid() != null ? stepsRecord.getUuid().toString() : null;
-        assertThat(stepsRecordBackupChange.getUid()).isEqualTo(uuid);
+        assertThat(stepsRecordBackupChange.getRecordId()).isEqualTo(uuid);
         assertThat(stepsRecord.getCount()).isEqualTo(TEST_STEP_COUNT);
         assertThat(stepsRecord.getStartTimeInMillis()).isEqualTo(TEST_START_TIME_IN_MILLIS);
         assertThat(stepsRecord.getEndTimeInMillis()).isEqualTo(TEST_END_TIME_IN_MILLIS);
@@ -541,7 +549,7 @@ public class CloudBackupDatabaseHelperTest {
         UUID bloodPressureRecordUuid = bloodPressureRecordInternal.getUuid();
         assertThat(bloodPressureRecordUuid).isNotNull();
         assertThat(deletedBloodPressureBackupChange.isDeletion()).isTrue();
-        assertThat(deletedBloodPressureBackupChange.getUid())
+        assertThat(deletedBloodPressureBackupChange.getRecordId())
                 .isEqualTo(bloodPressureRecordUuid.toString());
         assertThat(deletedBloodPressureBackupChange.getData()).isNull();
     }

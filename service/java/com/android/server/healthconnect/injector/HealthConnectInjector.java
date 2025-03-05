@@ -21,6 +21,8 @@ import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.android.server.appop.AppOpsManagerLocal;
+import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
 import com.android.server.healthconnect.exportimport.ExportManager;
 import com.android.server.healthconnect.logging.UsageStatsCollector;
@@ -29,6 +31,7 @@ import com.android.server.healthconnect.migration.MigrationCleaner;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.MigrationUiStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
+import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
@@ -223,6 +226,23 @@ public abstract class HealthConnectInjector {
      * Getter for {@link ReadAccessLogsHelper} instance initialised by the Health Connect Injector.
      */
     public abstract ReadAccessLogsHelper getReadAccessLogsHelper();
+
+    /**
+     * Getter for {@link HealthConnectNotificationSender} instance for export or import initialised
+     * by the Health Connect Injector.
+     */
+    public abstract HealthConnectNotificationSender getExportImportNotificationSender();
+
+    /**
+     * Getter for {@link AppOpsManagerLocal} instance initialised by the Health Connect Injector.
+     */
+    public abstract AppOpsManagerLocal getAppOpsManagerLocal();
+
+    /**
+     * Getter for {@link HealthConnectThreadScheduler} instance initialised by the Health Connect
+     * Injector.
+     */
+    public abstract HealthConnectThreadScheduler getThreadScheduler();
 
     /** Used to initialize the Injector. */
     public static void setInstance(HealthConnectInjector healthConnectInjector) {

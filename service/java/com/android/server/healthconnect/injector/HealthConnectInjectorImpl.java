@@ -16,14 +16,20 @@
 
 package com.android.server.healthconnect.injector;
 
+import android.app.AppOpsManager;
 import android.content.Context;
+import android.health.connect.HealthConnectManager;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.os.Environment;
 import android.os.UserHandle;
 
 import androidx.annotation.Nullable;
 
+import com.android.server.LocalManagerRegistry;
+import com.android.server.appop.AppOpsManagerLocal;
+import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
+import com.android.server.healthconnect.exportimport.ExportImportNotificationSender;
 import com.android.server.healthconnect.exportimport.ExportManager;
 import com.android.server.healthconnect.logging.UsageStatsCollector;
 import com.android.server.healthconnect.migration.MigrationBroadcastScheduler;
@@ -32,6 +38,7 @@ import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.MigrationUiStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
 import com.android.server.healthconnect.migration.notification.MigrationNotificationSender;
+import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
 import com.android.server.healthconnect.permission.FirstGrantTimeDatastore;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
@@ -45,6 +52,7 @@ import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ActivityDateHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.AppOpLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DatabaseHelper.DatabaseHelpers;
@@ -85,6 +93,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final MigrationStateManager mMigrationStateManager;
     private final DeviceInfoHelper mDeviceInfoHelper;
     private final AppInfoHelper mAppInfoHelper;
+    private final AppOpLogsHelper mAppOpLogsHelper;
     private final AccessLogsHelper mAccessLogsHelper;
     private final ActivityDateHelper mActivityDateHelper;
     private final HealthConnectMappings mHealthConnectMappings;
@@ -106,6 +115,9 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final BackupRestore mBackupRestore;
     private final PreferencesManager mPreferencesManager;
     private final ReadAccessLogsHelper mReadAccessLogsHelper;
+    private final HealthConnectNotificationSender mExportImportNotificationSender;
+    private final AppOpsManagerLocal mAppOpsManagerLocal;
+    private final HealthConnectThreadScheduler mThreadScheduler;
 
     public HealthConnectInjectorImpl(Context context) {
         this(new Builder(context));
@@ -119,7 +131,6 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         // Any class that is using this user below are responsible for making sure that they
         // update any reference to user when it changes.
         UserHandle userHandle = builder.mUserHandle;
-
         HealthConnectContext hcContext =
                 builder.mEnvironmentDataDirectory == null
                         ? HealthConnectContext.create(context, userHandle)
@@ -138,10 +149,19 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         mInternalHealthConnectMappings = InternalHealthConnectMappings.getInstance();
         mHealthConnectMappings = HealthConnectMappings.getInstance();
         mTimeSource = builder.mTimeSource == null ? new TimeSourceImpl() : builder.mTimeSource;
+        mThreadScheduler =
+                builder.mThreadScheduler == null
+                        ? new HealthConnectThreadScheduler()
+                        : builder.mThreadScheduler;
         mMigrationEntityHelper =
                 builder.mMigrationEntityHelper == null
                         ? new MigrationEntityHelper(mDatabaseHelpers)
                         : builder.mMigrationEntityHelper;
+        mExportImportNotificationSender =
+                builder.mExportImportNotificationSender == null
+                        ? ExportImportNotificationSender.createSender(context)
+                        : builder.mExportImportNotificationSender;
+
         mTransactionManager =
                 builder.mTransactionManager == null
                         ? TransactionManager.create(hcContext, mInternalHealthConnectMappings)
@@ -171,7 +191,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mPreferenceHelper,
                                 mPackageInfoUtils,
                                 mHealthConnectMappings,
-                                mDatabaseHelpers)
+                                mDatabaseHelpers,
+                                mThreadScheduler)
                         : builder.mHealthDataCategoryPriorityHelper;
         mPriorityMigrationHelper =
                 builder.mPriorityMigrationHelper == null
@@ -190,7 +211,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 context,
                                 Clock.systemUTC(),
                                 mExportImportSettingsStorage,
-                                mTransactionManager)
+                                mTransactionManager,
+                                mExportImportNotificationSender)
                         : builder.mExportManager;
         mMigrationBroadcastScheduler =
                 builder.mMigrationBroadcastScheduler == null
@@ -199,16 +221,29 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         mMigrationStateManager =
                 builder.mMigrationStateManager == null
                         ? new MigrationStateManager(
-                                userHandle, mPreferenceHelper, mMigrationBroadcastScheduler)
+                                userHandle,
+                                mPreferenceHelper,
+                                mMigrationBroadcastScheduler,
+                                mThreadScheduler)
                         : builder.mMigrationStateManager;
         mDeviceInfoHelper =
                 builder.mDeviceInfoHelper == null
                         ? new DeviceInfoHelper(mTransactionManager, mDatabaseHelpers)
                         : builder.mDeviceInfoHelper;
+        mAppOpLogsHelper =
+                builder.mAppOpLogsHelper == null
+                        ? new AppOpLogsHelper(
+                                context.getSystemService(AppOpsManager.class),
+                                context.getPackageManager(),
+                                HealthConnectManager.getHealthPermissions(context))
+                        : builder.mAppOpLogsHelper;
         mAccessLogsHelper =
                 builder.mAccessLogsHelper == null
                         ? new AccessLogsHelper(
-                                mTransactionManager, mAppInfoHelper, mDatabaseHelpers)
+                                mTransactionManager,
+                                mAppInfoHelper,
+                                mAppOpLogsHelper,
+                                mDatabaseHelpers)
                         : builder.mAccessLogsHelper;
         mActivityDateHelper =
                 builder.mActivityDateHelper == null
@@ -240,7 +275,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                         : builder.mFirstGrantTimeDatastore,
                                 mPackageInfoUtils,
                                 mHealthDataCategoryPriorityHelper,
-                                mMigrationStateManager)
+                                mMigrationStateManager,
+                                mThreadScheduler)
                         : builder.mFirstGrantTimeManager;
         mHealthConnectPermissionHelper =
                 builder.mHealthConnectPermissionHelper == null
@@ -260,7 +296,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mFirstGrantTimeManager,
                                 mHealthConnectPermissionHelper,
                                 userHandle,
-                                mHealthDataCategoryPriorityHelper)
+                                mHealthDataCategoryPriorityHelper,
+                                mThreadScheduler)
                         : builder.mPermissionPackageChangesOrchestrator;
         mMigrationCleaner =
                 builder.mMigrationCleaner == null
@@ -300,7 +337,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                         mTransactionManager,
                         context,
                         mDeviceInfoHelper,
-                        mHealthDataCategoryPriorityHelper);
+                        mHealthDataCategoryPriorityHelper,
+                        mThreadScheduler);
         mPreferencesManager =
                 builder.mPreferencesManager == null
                         ? new PreferencesManager(mPreferenceHelper)
@@ -310,6 +348,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                         ? new ReadAccessLogsHelper(
                                 mAppInfoHelper, mTransactionManager, mDatabaseHelpers)
                         : builder.mReadAccessLogsHelper;
+        mAppOpsManagerLocal =
+                builder.mAppOpsManagerLocal == null
+                        ? LocalManagerRegistry.getManager(AppOpsManagerLocal.class)
+                        : builder.mAppOpsManagerLocal;
     }
 
     @Override
@@ -345,6 +387,11 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     @Override
     public ExportManager getExportManager() {
         return mExportManager;
+    }
+
+    @Override
+    public HealthConnectNotificationSender getExportImportNotificationSender() {
+        return mExportImportNotificationSender;
     }
 
     @Override
@@ -500,6 +547,16 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         return mReadAccessLogsHelper;
     }
 
+    @Override
+    public AppOpsManagerLocal getAppOpsManagerLocal() {
+        return mAppOpsManagerLocal;
+    }
+
+    @Override
+    public HealthConnectThreadScheduler getThreadScheduler() {
+        return mThreadScheduler;
+    }
+
     /**
      * Returns a new Builder of Health Connect Injector
      *
@@ -530,6 +587,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private MigrationStateManager mMigrationStateManager;
         @Nullable private DeviceInfoHelper mDeviceInfoHelper;
         @Nullable private AppInfoHelper mAppInfoHelper;
+        @Nullable private AppOpLogsHelper mAppOpLogsHelper;
         @Nullable private AccessLogsHelper mAccessLogsHelper;
         @Nullable private ActivityDateHelper mActivityDateHelper;
         @Nullable private ChangeLogsHelper mChangeLogsHelper;
@@ -542,6 +600,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         private PermissionPackageChangesOrchestrator mPermissionPackageChangesOrchestrator;
 
         @Nullable private HealthConnectPermissionHelper mHealthConnectPermissionHelper;
+        @Nullable private HealthConnectNotificationSender mExportImportNotificationSender;
         @Nullable private MigrationCleaner mMigrationCleaner;
         @Nullable private TimeSource mTimeSource;
         @Nullable private MedicalDataSourceHelper mMedicalDataSourceHelper;
@@ -554,6 +613,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private UsageStatsCollector mUsageStatsCollector;
         @Nullable private ReadAccessLogsHelper mReadAccessLogsHelper;
         @Nullable private File mEnvironmentDataDirectory;
+        @Nullable private AppOpsManagerLocal mAppOpsManagerLocal;
+        @Nullable private HealthConnectThreadScheduler mThreadScheduler;
 
         private Builder(Context context) {
             mContext = context;
@@ -632,6 +693,13 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
             return this;
         }
 
+        /** Set fake or custom {@link AppOpLogsHelper} */
+        public Builder setAppOpLogsHelper(AppOpLogsHelper appOpLogsHelper) {
+            Objects.requireNonNull(appOpLogsHelper);
+            mAppOpLogsHelper = appOpLogsHelper;
+            return this;
+        }
+
         /** Set fake or custom {@link AccessLogsHelper} */
         public Builder setAccessLogsHelper(AccessLogsHelper accessLogsHelper) {
             Objects.requireNonNull(accessLogsHelper);
@@ -695,6 +763,13 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                 HealthConnectPermissionHelper healthConnectPermissionHelper) {
             Objects.requireNonNull(healthConnectPermissionHelper);
             mHealthConnectPermissionHelper = healthConnectPermissionHelper;
+            return this;
+        }
+
+        /** Set fake or custom {@link HealthConnectNotificationSender} for export/import. */
+        public Builder setExportImportNotificationSender(
+                HealthConnectNotificationSender notificationSender) {
+            mExportImportNotificationSender = Objects.requireNonNull(notificationSender);
             return this;
         }
 
@@ -779,6 +854,18 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         /** Set a custom directory to use instead of {@link Environment#getDataDirectory()}. */
         public Builder setEnvironmentDataDirectory(File environmentDataDirectory) {
             mEnvironmentDataDirectory = Objects.requireNonNull(environmentDataDirectory);
+            return this;
+        }
+
+        /** Set fake or custom {@link AppOpsManagerLocal}. */
+        public Builder setAppOpsManagerLocal(AppOpsManagerLocal appOpsManagerLocal) {
+            mAppOpsManagerLocal = Objects.requireNonNull(appOpsManagerLocal);
+            return this;
+        }
+
+        /** Set fake or custom {@link AppOpsManagerLocal}. */
+        public Builder setThreadScheduler(HealthConnectThreadScheduler threadScheduler) {
+            mThreadScheduler = Objects.requireNonNull(threadScheduler);
             return this;
         }
 
