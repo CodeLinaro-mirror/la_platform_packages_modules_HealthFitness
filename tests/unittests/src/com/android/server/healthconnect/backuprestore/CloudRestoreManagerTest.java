@@ -16,21 +16,19 @@
 
 package com.android.server.healthconnect.backuprestore;
 
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.AUTO_DELETE_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.DISTANCE_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.ENERGY_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.HEIGHT_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.TEMPERATURE_UNIT_PREF_KEY;
-import static com.android.server.healthconnect.backuprestore.BackupSettingsHelper.WEIGHT_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.AUTO_DELETE_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.DISTANCE_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.ENERGY_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.HEIGHT_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.TEMPERATURE_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.WEIGHT_UNIT_PREF_KEY;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_UNSPECIFIED;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.DistanceUnitProto.DISTANCE_UNIT_UNSPECIFIED;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.EnergyUnitProto.ENERGY_UNIT_UNSPECIFIED;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.HeightUnitProto.HEIGHT_UNIT_UNSPECIFIED;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.TemperatureUnitProto.TEMPERATURE_UNIT_UNSPECIFIED;
-import static com.android.server.healthconnect.proto.backuprestore.SettingsRecord.WeightUnitProto.WEIGHT_UNIT_UNSPECIFIED;
-import static com.android.server.healthconnect.storage.ExportImportSettingsStorage.EXPORT_PERIOD_PREFERENCE_KEY;
-import static com.android.server.healthconnect.storage.ExportImportSettingsStorage.EXPORT_URI_PREFERENCE_KEY;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_UNSPECIFIED;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.DistanceUnitProto.DISTANCE_UNIT_UNSPECIFIED;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.EnergyUnitProto.ENERGY_UNIT_UNSPECIFIED;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.HeightUnitProto.HEIGHT_UNIT_UNSPECIFIED;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.TemperatureUnitProto.TEMPERATURE_UNIT_UNSPECIFIED;
+import static com.android.server.healthconnect.proto.backuprestore.Settings.WeightUnitProto.WEIGHT_UNIT_UNSPECIFIED;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -55,7 +53,7 @@ import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.proto.backuprestore.BackupData;
 import com.android.server.healthconnect.proto.backuprestore.Record;
-import com.android.server.healthconnect.proto.backuprestore.SettingsRecord;
+import com.android.server.healthconnect.proto.backuprestore.Settings;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
@@ -89,8 +87,6 @@ public class CloudRestoreManagerTest {
     private static final String TEST_PACKAGE_NAME = "package.name";
     private static final String TEST_PACKAGE_NAME_2 = "other.app";
     private static final String TEST_PACKAGE_NAME_3 = "another.app";
-    private static final String EXPORT_URI = "content://path/to/export/location";
-    private static final String EXPORT_URI_2 = "content://different/path/to/export/to";
 
     @Rule(order = 1)
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
@@ -172,6 +168,7 @@ public class CloudRestoreManagerTest {
                                 .setRecord(bloodPressureRecord)
                                 .build()
                                 .toByteArray());
+        mTransactionTestUtils.insertApp("packageName");
 
         mCloudRestoreManager.pushChangesForRestore(List.of(stepsChange, bloodPressureChange));
 
@@ -191,11 +188,9 @@ public class CloudRestoreManagerTest {
                         mReadAccessLogsHelper,
                         /* shouldRecordAccessLog= */ false);
         assertThat(records).hasSize(2);
-        // TODO: b/369801384 - Handle missing app name
-        assertThat(mRecordProtoConverter.toRecordProto(records.get(0)))
-                .isEqualTo(stepsRecord.toBuilder().clearAppName().build());
+        assertThat(mRecordProtoConverter.toRecordProto(records.get(0))).isEqualTo(stepsRecord);
         assertThat(mRecordProtoConverter.toRecordProto(records.get(1)))
-                .isEqualTo(bloodPressureRecord.toBuilder().clearAppName().build());
+                .isEqualTo(bloodPressureRecord);
         assertThat(mAppInfoHelper.getRecordTypesToContributingPackagesMap())
                 .containsExactly(
                         RecordTypeIdentifier.RECORD_TYPE_STEPS,
@@ -205,155 +200,112 @@ public class CloudRestoreManagerTest {
     }
 
     @Test
-    public void whenPushSettingsForRestoreCalled_noExportSettings_settingsSuccessfullyRestored() {
-        BackupSettingsHelper backupSettingsHelper =
-                new BackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
+    public void whenPushSettingsForRestoreCalled_settingsSuccessfullyRestored() {
+        CloudBackupSettingsHelper cloudBackupSettingsHelper =
+                new CloudBackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
 
-        SettingsRecord.PrioritizedAppIds expectedAppIds =
-                SettingsRecord.PrioritizedAppIds.newBuilder()
+        Settings.PrioritizedAppIds expectedAppIds =
+                Settings.PrioritizedAppIds.newBuilder()
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME))
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2))
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_3))
                         .build();
-        Map<Integer, SettingsRecord.PrioritizedAppIds> expectedPriorityList = new HashMap<>();
+        Map<Integer, Settings.PrioritizedAppIds> expectedPriorityList = new HashMap<>();
         expectedPriorityList.put(HealthDataCategory.ACTIVITY, expectedAppIds);
 
-        setupInitialSettings(false);
-        SettingsRecord settingsToRestore = createSettingsToRestore(false, false);
-        BackupSettings backupSettings = new BackupSettings(1, settingsToRestore.toByteArray());
+        setupInitialSettings();
+        Settings settingsToRestore = createSettingsToRestore(false);
+        BackupSettings backupSettings = new BackupSettings(settingsToRestore.toByteArray());
 
         mCloudRestoreManager.pushSettingsForRestore(backupSettings);
 
-        SettingsRecord currentSettings = backupSettingsHelper.collectUserSettings();
+        Settings currentSettings = cloudBackupSettingsHelper.collectUserSettings();
 
-        assertSettingsRecordCorrectlyUpdated(
-                settingsToRestore, currentSettings, expectedPriorityList);
-    }
-
-    @Test
-    public void whenPushSettingsForRestoreCalled_withExportSettings_settingsSuccessfullyRestored() {
-        BackupSettingsHelper backupSettingsHelper =
-                new BackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
-
-        SettingsRecord.PrioritizedAppIds expectedAppIds =
-                SettingsRecord.PrioritizedAppIds.newBuilder()
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_3))
-                        .build();
-        Map<Integer, SettingsRecord.PrioritizedAppIds> expectedPriorityList = new HashMap<>();
-        expectedPriorityList.put(HealthDataCategory.ACTIVITY, expectedAppIds);
-
-        setupInitialSettings(true);
-        SettingsRecord settingsToRestore = createSettingsToRestore(true, false);
-
-        BackupSettings backupSettings = new BackupSettings(1, settingsToRestore.toByteArray());
-
-        mCloudRestoreManager.pushSettingsForRestore(backupSettings);
-
-        SettingsRecord currentSettings = backupSettingsHelper.collectUserSettings();
-
-        assertSettingsRecordCorrectlyUpdated(
-                settingsToRestore, currentSettings, expectedPriorityList);
+        assertSettingsCorrectlyUpdated(settingsToRestore, currentSettings, expectedPriorityList);
     }
 
     @Test
     public void
             whenPushSettingsForRestoreCalled_withUnspecifiedEnums_settingsSuccessfullyRestored() {
-        BackupSettingsHelper backupSettingsHelper =
-                new BackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
+        CloudBackupSettingsHelper cloudBackupSettingsHelper =
+                new CloudBackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
 
         mPreferenceHelper.insertOrReplacePreference(
-                ENERGY_UNIT_PREF_KEY, SettingsRecord.EnergyUnitProto.CALORIE.toString());
+                ENERGY_UNIT_PREF_KEY, Settings.EnergyUnitProto.CALORIE.toString());
 
-        SettingsRecord.PrioritizedAppIds expectedAppIds =
-                SettingsRecord.PrioritizedAppIds.newBuilder()
+        Settings.PrioritizedAppIds expectedAppIds =
+                Settings.PrioritizedAppIds.newBuilder()
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME))
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2))
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_3))
                         .build();
-        Map<Integer, SettingsRecord.PrioritizedAppIds> expectedPriorityList = new HashMap<>();
+        Map<Integer, Settings.PrioritizedAppIds> expectedPriorityList = new HashMap<>();
         expectedPriorityList.put(HealthDataCategory.ACTIVITY, expectedAppIds);
 
-        setupInitialSettings(false);
-        SettingsRecord settingsToRestore = createSettingsToRestore(false, true);
-        BackupSettings backupSettings = new BackupSettings(1, settingsToRestore.toByteArray());
+        setupInitialSettings();
+        Settings settingsToRestore = createSettingsToRestore(true);
+        BackupSettings backupSettings = new BackupSettings(settingsToRestore.toByteArray());
 
         mCloudRestoreManager.pushSettingsForRestore(backupSettings);
 
-        SettingsRecord currentSettings = backupSettingsHelper.collectUserSettings();
+        Settings currentSettings = cloudBackupSettingsHelper.collectUserSettings();
 
-        assertSettingsRecordCorrectlyUpdated(
-                settingsToRestore, currentSettings, expectedPriorityList);
+        assertSettingsCorrectlyUpdated(settingsToRestore, currentSettings, expectedPriorityList);
     }
 
-    private void setupInitialSettings(boolean includeExportSettings) {
+    private void setupInitialSettings() {
         mPriorityHelper.setPriorityOrder(
                 HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2));
         mPreferenceHelper.insertOrReplacePreference(
                 AUTO_DELETE_PREF_KEY,
-                SettingsRecord.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_NEVER.toString());
+                Settings.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_NEVER.toString());
         mPreferenceHelper.insertOrReplacePreference(
-                ENERGY_UNIT_PREF_KEY, SettingsRecord.EnergyUnitProto.CALORIE.toString());
+                ENERGY_UNIT_PREF_KEY, Settings.EnergyUnitProto.CALORIE.toString());
         mPreferenceHelper.insertOrReplacePreference(
-                TEMPERATURE_UNIT_PREF_KEY, SettingsRecord.TemperatureUnitProto.CELSIUS.toString());
+                TEMPERATURE_UNIT_PREF_KEY, Settings.TemperatureUnitProto.CELSIUS.toString());
         mPreferenceHelper.insertOrReplacePreference(
-                HEIGHT_UNIT_PREF_KEY, SettingsRecord.HeightUnitProto.CENTIMETERS.toString());
+                HEIGHT_UNIT_PREF_KEY, Settings.HeightUnitProto.CENTIMETERS.toString());
         mPreferenceHelper.insertOrReplacePreference(
-                WEIGHT_UNIT_PREF_KEY, SettingsRecord.WeightUnitProto.POUND.toString());
+                WEIGHT_UNIT_PREF_KEY, Settings.WeightUnitProto.POUND.toString());
         mPreferenceHelper.insertOrReplacePreference(
-                DISTANCE_UNIT_PREF_KEY, SettingsRecord.DistanceUnitProto.KILOMETERS.toString());
-
-        if (includeExportSettings) {
-            mPreferenceHelper.insertOrReplacePreference(EXPORT_URI_PREFERENCE_KEY, EXPORT_URI);
-            mPreferenceHelper.insertOrReplacePreference(EXPORT_PERIOD_PREFERENCE_KEY, "7");
-        }
+                DISTANCE_UNIT_PREF_KEY, Settings.DistanceUnitProto.KILOMETERS.toString());
     }
 
-    private SettingsRecord createSettingsToRestore(
-            boolean includeExportSettings, boolean setEnergyUnitAsUnspecified) {
+    private Settings createSettingsToRestore(boolean setEnergyUnitAsUnspecified) {
 
-        SettingsRecord.PrioritizedAppIds newAppIds =
-                SettingsRecord.PrioritizedAppIds.newBuilder()
+        Settings.PrioritizedAppIds newAppIds =
+                Settings.PrioritizedAppIds.newBuilder()
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2))
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_3))
                         .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME))
                         .build();
-        Map<Integer, SettingsRecord.PrioritizedAppIds> newPriorityList = new HashMap<>();
+        Map<Integer, Settings.PrioritizedAppIds> newPriorityList = new HashMap<>();
         newPriorityList.put(HealthDataCategory.ACTIVITY, newAppIds);
 
-        SettingsRecord.Builder settingsRecordBuilder = SettingsRecord.newBuilder();
+        Settings.Builder settingsRecordBuilder = Settings.newBuilder();
 
-        if (includeExportSettings) {
-            settingsRecordBuilder.setExportSettings(
-                    SettingsRecord.ExportSettingsProto.newBuilder()
-                            .setFrequency(30)
-                            .setUri(EXPORT_URI_2)
-                            .build());
-        }
-
-        SettingsRecord.EnergyUnitProto energyUnitSetting =
+        Settings.EnergyUnitProto energyUnitSetting =
                 setEnergyUnitAsUnspecified
                         ? ENERGY_UNIT_UNSPECIFIED
-                        : SettingsRecord.EnergyUnitProto.KILOJOULE;
+                        : Settings.EnergyUnitProto.KILOJOULE;
 
         settingsRecordBuilder
                 .putAllPriorityList(newPriorityList)
                 .setAutoDeleteFrequency(
-                        SettingsRecord.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_THREE_MONTHS)
+                        Settings.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_THREE_MONTHS)
                 .setEnergyUnitSetting(energyUnitSetting)
-                .setTemperatureUnitSetting(SettingsRecord.TemperatureUnitProto.KELVIN)
-                .setHeightUnitSetting(SettingsRecord.HeightUnitProto.FEET)
-                .setWeightUnitSetting(SettingsRecord.WeightUnitProto.KILOGRAM)
-                .setDistanceUnitSetting(SettingsRecord.DistanceUnitProto.MILES);
+                .setTemperatureUnitSetting(Settings.TemperatureUnitProto.KELVIN)
+                .setHeightUnitSetting(Settings.HeightUnitProto.FEET)
+                .setWeightUnitSetting(Settings.WeightUnitProto.KILOGRAM)
+                .setDistanceUnitSetting(Settings.DistanceUnitProto.MILES);
 
         return settingsRecordBuilder.build();
     }
 
-    private void assertSettingsRecordCorrectlyUpdated(
-            SettingsRecord settingsFromBackup,
-            SettingsRecord restoredSettings,
-            Map<Integer, SettingsRecord.PrioritizedAppIds> expectedMergedPriorityList) {
+    private void assertSettingsCorrectlyUpdated(
+            Settings settingsFromBackup,
+            Settings restoredSettings,
+            Map<Integer, Settings.PrioritizedAppIds> expectedMergedPriorityList) {
 
         if (settingsFromBackup.getEnergyUnitSetting() == ENERGY_UNIT_UNSPECIFIED) {
             assertNotSame(ENERGY_UNIT_UNSPECIFIED, restoredSettings.getEnergyUnitSetting());
@@ -385,11 +337,6 @@ public class CloudRestoreManagerTest {
         assertSame(
                 settingsFromBackup.getDistanceUnitSetting(),
                 restoredSettings.getDistanceUnitSetting());
-
-        if (settingsFromBackup.hasExportSettings()) {
-            assertThat(settingsFromBackup.getExportSettings())
-                    .isEqualTo(restoredSettings.getExportSettings());
-        }
 
         assertThat(expectedMergedPriorityList.get(HealthDataCategory.ACTIVITY).getAppIdList())
                 .isEqualTo(
