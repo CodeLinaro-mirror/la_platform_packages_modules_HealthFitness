@@ -35,6 +35,7 @@
         <item name="seeAllCompatibleAppsIcon">@drawable/ic_see_all_compatible_apps</item>
         <item name="sendFeedbackIcon">@drawable/ic_send_feedback</item>
         <item name="searchIcon">@drawable/ic_find_in_page</item>
+        <item name="emptySearchIcon">@drawable/ic_search</item>
 
         <!-- Categories page -->
         <item name="autoDeleteIcon">@drawable/ic_auto_delete</item>
@@ -145,6 +146,8 @@
         <item name="textAppearanceRouteRequest">@style/TextAppearance.HealthConnect.RouteRequest</item>
         <item name="textAppearancePreferenceCategory">@style/TextAppearance.HealthConnect.CategoryTitle</item>
         <item name="textAppearanceErrorMessage">@style/TextAppearance.HealthConnect.ErrorMessage</item>
+        <item name="headerTitle">@style/TextAppearance.HealthConnect.Headline4</item>
+        <item name="headerDetails">@style/TextAppearance.HealthConnect.SummaryLarge</item>
 
         <!-- Buttons -->
         <item name="dialogButtonFull">@style/Widget.HealthConnect.DialogButton.Full</item>
