@@ -17,6 +17,7 @@ package com.android.server.healthconnect.backuprestore;
 
 import static android.health.connect.Constants.DEFAULT_PAGE_SIZE;
 import static android.health.connect.PageTokenWrapper.EMPTY_PAGE_TOKEN;
+import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_UNKNOWN;
 
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createStepsRecord;
@@ -155,7 +156,7 @@ public class CloudBackupManagerTest {
         BackupChangeTokenHelper.BackupChangeToken secondBackupChangeToken =
                 BackupChangeTokenHelper.getBackupChangeToken(
                         mTransactionManager, secondResponse.getNextChangeToken());
-        assertThat(secondBackupChangeToken.getDataTableName()).isNull();
+        assertThat(secondBackupChangeToken.getRecordType()).isEqualTo(RECORD_TYPE_UNKNOWN);
         assertThat(secondBackupChangeToken.getDataTablePageToken())
                 .isEqualTo(EMPTY_PAGE_TOKEN.encode());
         // Same change logs token so the next incremental call will start from the same point.
@@ -185,7 +186,7 @@ public class CloudBackupManagerTest {
     }
 
     @Test
-    public void getChangesForBackup_changeLogsTokenInvalid_invalidateToken() {
+    public void getChangesForBackup_changeLogsTokenInvalid_throwsException() {
         List<RecordInternal<?>> records = new ArrayList<>();
         // Use DEFAULT_PAGE_SIZE + 1 to make sure the returned change token, which to be used for
         // the second call of getChangesForBackup, is not empty.
@@ -203,15 +204,9 @@ public class CloudBackupManagerTest {
         // Delete change logs.
         mTransactionManager.delete(new DeleteTableRequest(ChangeLogsHelper.TABLE_NAME));
 
-        GetChangesForBackupResponse secondResponse =
-                mCloudBackupManager.getChangesForBackup(response.getNextChangeToken());
-        assertThat(secondResponse.getChanges()).isEmpty();
-        BackupChangeTokenHelper.BackupChangeToken backupChangeToken =
-                BackupChangeTokenHelper.getBackupChangeToken(
-                        mTransactionManager, secondResponse.getNextChangeToken());
-        assertThat(backupChangeToken.getChangeLogsRequestToken()).isEqualTo(null);
-        assertThat(backupChangeToken.getDataTablePageToken()).isEqualTo(EMPTY_PAGE_TOKEN.encode());
-        assertThat(backupChangeToken.getDataTableName()).isEqualTo(null);
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> mCloudBackupManager.getChangesForBackup(response.getNextChangeToken()));
     }
 
     @Test

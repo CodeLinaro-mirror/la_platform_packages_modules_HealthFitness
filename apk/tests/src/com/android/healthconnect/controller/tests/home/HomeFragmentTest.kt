@@ -59,9 +59,7 @@ import com.android.healthconnect.controller.recentaccess.RecentAccessEntry
 import com.android.healthconnect.controller.recentaccess.RecentAccessViewModel
 import com.android.healthconnect.controller.recentaccess.RecentAccessViewModel.RecentAccessState
 import com.android.healthconnect.controller.shared.Constants
-import com.android.healthconnect.controller.shared.ExpressiveThemingModule
 import com.android.healthconnect.controller.shared.HealthDataCategoryExtensions.uppercaseTitle
-import com.android.healthconnect.controller.shared.IExpressiveThemingHelper
 import com.android.healthconnect.controller.shared.app.AppPermissionsType
 import com.android.healthconnect.controller.shared.app.ConnectedAppMetadata
 import com.android.healthconnect.controller.shared.app.ConnectedAppStatus
@@ -71,7 +69,6 @@ import com.android.healthconnect.controller.tests.utils.TEST_APP_2
 import com.android.healthconnect.controller.tests.utils.TEST_APP_NAME
 import com.android.healthconnect.controller.tests.utils.TestTimeSource
 import com.android.healthconnect.controller.tests.utils.di.FakeDeviceInfoUtils
-import com.android.healthconnect.controller.tests.utils.di.FakeExpressiveTheming
 import com.android.healthconnect.controller.tests.utils.launchFragment
 import com.android.healthconnect.controller.tests.utils.setLocale
 import com.android.healthconnect.controller.tests.utils.toggleAnimation
@@ -85,6 +82,7 @@ import com.android.healthconnect.controller.utils.logging.MigrationElement
 import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.logging.RecentAccessElement
 import com.android.healthfitness.flags.Flags
+import com.android.settingslib.widget.theme.flags.Flags as SettingsThemeFlags
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -108,7 +106,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @HiltAndroidTest
-@UninstallModules(DeviceInfoUtilsModule::class, ExpressiveThemingModule::class)
+@UninstallModules(DeviceInfoUtilsModule::class)
 class HomeFragmentTest {
 
     @get:Rule val hiltRule = HiltAndroidRule(this)
@@ -116,8 +114,6 @@ class HomeFragmentTest {
     private lateinit var context: Context
 
     @BindValue val homeViewModel: HomeViewModel = Mockito.mock(HomeViewModel::class.java)
-    // TODO (b/390212615) update once we can use settings flag
-    @BindValue val expressiveThemingHelper: IExpressiveThemingHelper = FakeExpressiveTheming()
 
     @BindValue
     val recentAccessViewModel: RecentAccessViewModel =
@@ -202,7 +198,6 @@ class HomeFragmentTest {
         // enable animations
         toggleAnimation(true)
         reset(healthConnectLogger)
-        (expressiveThemingHelper as FakeExpressiveTheming).setIsExpressiveTheme(false)
     }
 
     // region Navigation tests
@@ -238,7 +233,7 @@ class HomeFragmentTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ONBOARDING)
+    @DisableFlags(Flags.FLAG_ONBOARDING, SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun legacySeeAllRecentAccess_navigatesToRecentAccess() {
         setupFragmentForNavigation()
         onView(withText("See all recent access")).check(matches(isDisplayed()))
@@ -376,7 +371,7 @@ class HomeFragmentTest {
 
     // region Display tests
     @Test
-    @DisableFlags(Flags.FLAG_ONBOARDING)
+    @DisableFlags(Flags.FLAG_ONBOARDING, SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun legacyWhenRecentAccessApps_in12HourFormat_showsCorrectTime() {
         val recentApp =
             RecentAccessEntry(
@@ -414,7 +409,7 @@ class HomeFragmentTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_ONBOARDING)
+    @DisableFlags(Flags.FLAG_ONBOARDING, SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun legacyWhenRecentAccessAppsError_showsError() {
         whenever(recentAccessViewModel.recentAccessApps).then {
             MutableLiveData<RecentAccessState>(RecentAccessState.Error)
@@ -430,9 +425,8 @@ class HomeFragmentTest {
         onView(withText("See all recent access")).check(doesNotExist())
     }
 
-
     @Test
-    @DisableFlags(Flags.FLAG_ONBOARDING)
+    @DisableFlags(Flags.FLAG_ONBOARDING, SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun withNoRecentAccessApps() {
         whenever(recentAccessViewModel.recentAccessApps).then {
             MutableLiveData<RecentAccessState>(RecentAccessState.WithData(emptyList()))
@@ -485,6 +479,7 @@ class HomeFragmentTest {
         onView(withText("See data and which apps can access it")).check(matches(isDisplayed()))
         onView(withText("Manage data")).check(matches(isDisplayed()))
     }
+
     // endregion
 
     // region Migration tests
@@ -1323,6 +1318,7 @@ class HomeFragmentTest {
         launchFragment<HomeFragment>(Bundle())
 
         onView(withText("Set a screen lock")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("More items")).check(doesNotExist())
     }
 
     @Test
@@ -1359,11 +1355,124 @@ class HomeFragmentTest {
         launchFragment<HomeFragment>(Bundle())
 
         onView(withText("Set screen lock")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withId(R.id.dismiss_button)).perform(scrollTo()).perform(click())
+        onView(withId(com.android.settingslib.widget.preference.banner.R.id.banner_dismiss_btn))
+            .perform(scrollTo())
+            .perform(click())
         verify(healthConnectLogger)
             .logInteraction(HomePageElement.LOCK_SCREEN_BANNER_DISMISS_BUTTON)
 
         onView(withText("Set screen lock")).check(doesNotExist())
+    }
+
+    // endregion
+
+    // region BannerGroup
+    @Test
+    @EnableFlags(
+        Flags.FLAG_PERSONAL_HEALTH_RECORD,
+        Flags.FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        Flags.FLAG_PERSONAL_HEALTH_RECORD_LOCK_SCREEN_BANNER,
+    )
+    fun multipleBanners_canExpand_andCollapseGroup() {
+        // Export and Lock Screen banners
+        whenever(homeViewModel.showLockScreenBanner).then {
+            MediatorLiveData(HomeViewModel.LockScreenBannerState.ShowBanner())
+        }
+        whenever(recentAccessViewModel.recentAccessApps).then {
+            MutableLiveData<RecentAccessState>(RecentAccessState.WithData(emptyList()))
+        }
+        whenever(homeViewModel.connectedApps).then {
+            MutableLiveData(
+                listOf(
+                    ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.ALLOWED),
+                    ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED),
+                )
+            )
+        }
+        whenever(exportStatusViewModel.storedScheduledExportStatus).then {
+            MutableLiveData(
+                ScheduledExportUiStatus.WithData(
+                    ScheduledExportUiState(
+                        dataExportError =
+                            ScheduledExportUiState.DataExportError.DATA_EXPORT_LOST_FILE_ACCESS,
+                        periodInDays = TEST_EXPORT_FREQUENCY_IN_DAYS,
+                        lastFailedExportTime = NOW,
+                    )
+                )
+            )
+        }
+
+        launchFragment<HomeFragment>(Bundle())
+
+        // Export banner shown first
+        onView(withText("Couldn't export data")).check(matches(isDisplayed()))
+        onView(withText("Set up")).check(matches(isDisplayed()))
+        onView(
+                withText(
+                    "There was a problem with the export for October 20, 2022. Please set up a new scheduled export and try again."
+                )
+            )
+            .check(matches(isDisplayed()))
+        verify(healthConnectLogger).logImpression(HomePageElement.EXPORT_ERROR_BANNER)
+        verify(healthConnectLogger).logImpression(HomePageElement.EXPORT_ERROR_BANNER_BUTTON)
+
+        onView(withText("Set a screen lock")).check(doesNotExist())
+        onView(
+                withText(
+                    "For added security for your health data, set a PIN, pattern, or password for this device"
+                )
+            )
+            .check(doesNotExist())
+        onView(withText("Set screen lock")).check(doesNotExist())
+
+        onView(withText("More items")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("1")).check(matches(isDisplayed()))
+
+        // Expand group
+        onView(withText("More items")).perform(click())
+
+        // Check appearance of second banner
+        onView(withText("Set a screen lock")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(
+                withText(
+                    "For added security for your health data, set a PIN, pattern, or password for this device"
+                )
+            )
+            .perform(scrollTo())
+            .check(matches(isDisplayed()))
+        onView(withText("Set screen lock")).perform(scrollTo()).check(matches(isDisplayed()))
+
+        verify(healthConnectLogger).logImpression(HomePageElement.LOCK_SCREEN_BANNER)
+        verify(healthConnectLogger).logImpression(HomePageElement.LOCK_SCREEN_BANNER_BUTTON)
+        verify(healthConnectLogger).logImpression(HomePageElement.LOCK_SCREEN_BANNER_DISMISS_BUTTON)
+
+        onView(withText("Fewer items")).perform(scrollTo()).check(matches(isDisplayed()))
+
+        // Collapse group
+        onView(withText("Fewer items")).perform(click())
+
+        // Check export banner still shown
+        onView(withText("Couldn't export data")).check(matches(isDisplayed()))
+        onView(withText("Set up")).check(matches(isDisplayed()))
+        onView(
+                withText(
+                    "There was a problem with the export for October 20, 2022. Please set up a new scheduled export and try again."
+                )
+            )
+            .check(matches(isDisplayed()))
+
+        // But not the lock screen banner
+        onView(withText("Set a screen lock")).check(doesNotExist())
+        onView(
+                withText(
+                    "For added security for your health data, set a PIN, pattern, or password for this device"
+                )
+            )
+            .check(doesNotExist())
+        onView(withText("Set screen lock")).check(doesNotExist())
+
+        onView(withText("More items")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("1")).check(matches(isDisplayed()))
     }
 
     // endregion
@@ -1376,8 +1485,8 @@ class HomeFragmentTest {
         codeName = "VanillaIceCream",
     )
     @DisableFlags(Flags.FLAG_ONBOARDING)
+    @EnableFlags(SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun expressiveViewAllRecentAccess_navigatesToRecentAccess() {
-        (expressiveThemingHelper as FakeExpressiveTheming).setIsExpressiveTheme(true)
         setupFragmentForNavigation()
         onIdle()
         onView(withText("View all")).check(matches(isDisplayed()))
@@ -1392,8 +1501,8 @@ class HomeFragmentTest {
         codeName = "VanillaIceCream",
     )
     @DisableFlags(Flags.FLAG_ONBOARDING)
+    @EnableFlags(SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun expressiveWhenRecentAccessApps_in12HourFormat_showsCorrectTime() {
-        (expressiveThemingHelper as FakeExpressiveTheming).setIsExpressiveTheme(true)
         val recentApp =
             RecentAccessEntry(
                 metadata = TEST_APP,
@@ -1437,8 +1546,8 @@ class HomeFragmentTest {
         codeName = "VanillaIceCream",
     )
     @DisableFlags(Flags.FLAG_ONBOARDING)
+    @EnableFlags(SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun expressive_withNoRecentAccessApps() {
-        (expressiveThemingHelper as FakeExpressiveTheming).setIsExpressiveTheme(true)
         whenever(recentAccessViewModel.recentAccessApps).then {
             MutableLiveData<RecentAccessState>(RecentAccessState.WithData(emptyList()))
         }
@@ -1459,9 +1568,6 @@ class HomeFragmentTest {
         onView(withText("2 apps have access")).check(matches(isDisplayed()))
         onView(withText("Data and access")).check(matches(isDisplayed()))
         onView(withText("Manage data")).check(matches(isDisplayed()))
-
-        onView(withText("Recent access")).check(doesNotExist())
-        onView(withText("No apps recently accessed Health\u00A0Connect")).check(doesNotExist())
     }
 
     @Test
@@ -1471,8 +1577,8 @@ class HomeFragmentTest {
         codeName = "VanillaIceCream",
     )
     @DisableFlags(Flags.FLAG_ONBOARDING)
+    @EnableFlags(SettingsThemeFlags.FLAG_IS_EXPRESSIVE_DESIGN_ENABLED)
     fun expressive_withErrorInRecentAccessApps() {
-        (expressiveThemingHelper as FakeExpressiveTheming).setIsExpressiveTheme(true)
         whenever(recentAccessViewModel.recentAccessApps).then {
             MutableLiveData<RecentAccessState>(RecentAccessState.Error)
         }

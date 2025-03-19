@@ -17,7 +17,6 @@ package com.android.healthconnect.controller.tests.permissions.connectedapps
 
 import android.content.Intent
 import android.content.Intent.*
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.core.os.bundleOf
 import androidx.lifecycle.MediatorLiveData
@@ -25,12 +24,14 @@ import androidx.lifecycle.MutableLiveData
 import androidx.navigation.Navigation
 import androidx.navigation.testing.TestNavHostController
 import androidx.preference.PreferenceCategory
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.espresso.Espresso.onIdle
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.contrib.RecyclerViewActions.scrollToLastPosition
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
@@ -70,7 +71,6 @@ import com.android.healthconnect.controller.utils.logging.AppAccessElement
 import com.android.healthconnect.controller.utils.logging.DisconnectAppDialogElement
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.PageName
-import com.android.healthfitness.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -760,6 +760,9 @@ class FitnessAppFragmentTest {
         )
 
         onIdle()
+        onView(withId(androidx.preference.R.id.recycler_view))
+            .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
+        onIdle()
         onView(
                 withText(
                     "To manage other Android permissions this app can " +
@@ -768,9 +771,8 @@ class FitnessAppFragmentTest {
                         "You can learn how $TEST_APP_NAME handles your data in the developer's privacy policy"
                 )
             )
-            .perform(scrollTo())
             .check(matches(isDisplayed()))
-        onView(withText("Read privacy policy")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("Read privacy policy")).check(matches(isDisplayed()))
         verify(healthConnectLogger).logImpression(AppAccessElement.PRIVACY_POLICY_LINK)
     }
 
@@ -805,9 +807,8 @@ class FitnessAppFragmentTest {
         verify(healthConnectLogger).logImpression(AppAccessElement.PRIVACY_POLICY_LINK)
     }
 
-    // TODO unignore when stable
     @Test
-    @Ignore
+    @Ignore("b/353512381") // TODO(b/353512381): Unignore when not flaky.
     fun whenClickOnPrivacyPolicyLink_startsRationaleActivity() {
         val rationaleAction = "android.intent.action.VIEW_PERMISSION_USAGE"
         val permission = FitnessPermission(DISTANCE, READ)
@@ -825,6 +826,10 @@ class FitnessAppFragmentTest {
             bundleOf(EXTRA_PACKAGE_NAME to TEST_APP_PACKAGE_NAME, EXTRA_APP_NAME to TEST_APP_NAME)
         )
 
+        onIdle()
+        onView(withId(androidx.preference.R.id.recycler_view))
+            .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
+        onIdle()
         onView(
                 withText(
                     "To manage other Android permissions this app can " +
@@ -833,12 +838,11 @@ class FitnessAppFragmentTest {
                         "You can learn how $TEST_APP_NAME handles your data in the developer's privacy policy"
                 )
             )
-            .perform(scrollTo())
             .check(matches(isDisplayed()))
-        onView(withText("Read privacy policy")).perform(scrollTo()).check(matches(isDisplayed()))
+        onView(withText("Read privacy policy")).check(matches(isDisplayed()))
         verify(healthConnectLogger).logImpression(AppAccessElement.PRIVACY_POLICY_LINK)
 
-        onView(withText("Read privacy policy")).perform(scrollTo()).perform(click())
+        onView(withText("Read privacy policy")).perform(click())
         intended(hasAction(rationaleAction))
     }
 
@@ -916,9 +920,11 @@ class FitnessAppFragmentTest {
             bundleOf(EXTRA_PACKAGE_NAME to TEST_APP_PACKAGE_NAME, EXTRA_APP_NAME to TEST_APP_NAME)
         )
 
-        onView(withText(R.string.additional_access_label))
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
+        onIdle()
+        onView(withId(androidx.preference.R.id.recycler_view))
+            .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
+        onIdle()
+        onView(withText(R.string.additional_access_label)).check(matches(isDisplayed()))
     }
 
     @Test
@@ -940,14 +946,15 @@ class FitnessAppFragmentTest {
             bundleOf(EXTRA_PACKAGE_NAME to TEST_APP_PACKAGE_NAME, EXTRA_APP_NAME to TEST_APP_NAME)
         )
 
-        onView(withText(R.string.additional_access_label))
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
+        onIdle()
+        onView(withId(androidx.preference.R.id.recycler_view))
+            .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
+        onIdle()
+        onView(withText(R.string.additional_access_label)).check(matches(isDisplayed()))
         verify(healthConnectLogger).logImpression(AppAccessElement.ADDITIONAL_ACCESS_BUTTON)
     }
 
     @Test
-    @Ignore // TODO(b/352003559): Unignore when fixed flakiness.
     fun additionalAccessState_onClick_navigatesToAdditionalAccessFragment() {
         val validState =
             AdditionalAccessViewModel.State(
@@ -965,7 +972,11 @@ class FitnessAppFragmentTest {
             navHostController.setCurrentDestination(R.id.fitnessAppFragment)
             Navigation.setViewNavController(requireView(), navHostController)
         }
-        onView(withText(R.string.additional_access_label)).perform(scrollTo()).perform(click())
+        onIdle()
+        onView(withId(androidx.preference.R.id.recycler_view))
+            .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
+        onIdle()
+        onView(withText(R.string.additional_access_label)).perform(click())
 
         onIdle()
         assertThat(navHostController.currentDestination?.id)
@@ -984,5 +995,4 @@ class FitnessAppFragmentTest {
     ): PreferenceCategory? {
         return fragment.preferenceScreen.findPreference(id) as PreferenceCategory?
     }
-    // TODO (b/369832891) add tests for deletion dialogs for old IA
 }
