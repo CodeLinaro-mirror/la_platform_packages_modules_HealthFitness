@@ -1,17 +1,17 @@
-/**
- * Copyright (C) 2023 The Android Open Source Project
+/*
+ * Copyright (C) 2025 The Android Open Source Project
  *
- * Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except
- * in compliance with the License. You may obtain a copy of the License at
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
  *
- * ```
  *      http://www.apache.org/licenses/LICENSE-2.0
- * ```
  *
- * Unless required by applicable law or agreed to in writing, software distributed under the License
- * is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express
- * or implied. See the License for the specific language governing permissions and limitations under
- * the License.
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
  */
 package com.android.healthconnect.controller.data.entries
 
@@ -56,7 +56,6 @@ import com.android.healthconnect.controller.selectabledeletion.DeletionType
 import com.android.healthconnect.controller.selectabledeletion.DeletionViewModel
 import com.android.healthconnect.controller.shared.Constants
 import com.android.healthconnect.controller.shared.DataType
-import com.android.healthconnect.controller.shared.recyclerview.RecyclerViewAdapter
 import com.android.healthconnect.controller.utils.TimeSource
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.PageName
@@ -65,6 +64,7 @@ import com.android.healthconnect.controller.utils.setTitle
 import com.android.healthconnect.controller.utils.setupMenu
 import com.android.healthconnect.controller.utils.setupSharedMenu
 import com.android.healthconnect.controller.utils.toInstant
+import com.android.settingslib.widget.SettingsThemeHelper
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Instant
 import javax.inject.Inject
@@ -93,7 +93,7 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
     private lateinit var noDataView: TextView
     private lateinit var loadingView: View
     private lateinit var errorView: View
-    private lateinit var adapter: RecyclerViewAdapter
+    private lateinit var adapter: EntriesAdapter
     private var aggregation: FormattedEntry.FormattedAggregation? = null
 
     // VIEW state click listener
@@ -283,33 +283,11 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
         errorView = view.findViewById(R.id.error_view)
         loadingView = view.findViewById(R.id.loading)
         adapter =
-            RecyclerViewAdapter.Builder()
-                .setViewBinder(FormattedEntry.SelectAllHeader::class.java, selectAllViewBinder)
-                .setViewBinder(FormattedEntry.FormattedDataEntry::class.java, entryViewBinder)
-                .setViewBinder(
-                    FormattedEntry.FormattedMedicalDataEntry::class.java,
-                    medicalEntryViewBinder,
-                )
-                .setViewBinder(FormattedEntry.SleepSessionEntry::class.java, sleepSessionViewBinder)
-                .setViewBinder(
-                    FormattedEntry.ExerciseSessionEntry::class.java,
-                    exerciseSessionItemViewBinder,
-                )
-                .setViewBinder(FormattedEntry.SeriesDataEntry::class.java, seriesDataItemViewBinder)
-                .setViewBinder(
-                    FormattedEntry.FormattedAggregation::class.java,
-                    aggregationViewBinder,
-                )
-                .setViewBinder(
-                    FormattedEntry.EntryDateSectionHeader::class.java,
-                    sectionTitleViewBinder,
-                )
-                .setViewBinder(
-                    FormattedEntry.PlannedExerciseSessionEntry::class.java,
-                    plannedExerciseSessionItemViewBinder,
-                )
-                .setViewModel(entriesViewModel)
-                .build()
+            if (SettingsThemeHelper.isExpressiveTheme(requireContext())) {
+                getExpressiveEntriesAdapter()
+            } else {
+                getEntriesAdapter()
+            }
         entriesRecyclerView =
             view.findViewById<RecyclerView?>(R.id.data_entries_list).also {
                 it.adapter = adapter
@@ -321,6 +299,60 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
         }
 
         return view
+    }
+
+    private fun getEntriesAdapter(): EntriesAdapter {
+        return EntriesAdapter.Builder()
+            .setViewBinder(FormattedEntry.SelectAllHeader::class.java, selectAllViewBinder)
+            .setViewBinder(FormattedEntry.FormattedDataEntry::class.java, entryViewBinder)
+            .setViewBinder(
+                FormattedEntry.FormattedMedicalDataEntry::class.java,
+                medicalEntryViewBinder,
+            )
+            .setViewBinder(FormattedEntry.SleepSessionEntry::class.java, sleepSessionViewBinder)
+            .setViewBinder(
+                FormattedEntry.ExerciseSessionEntry::class.java,
+                exerciseSessionItemViewBinder,
+            )
+            .setViewBinder(FormattedEntry.SeriesDataEntry::class.java, seriesDataItemViewBinder)
+            .setViewBinder(FormattedEntry.FormattedAggregation::class.java, aggregationViewBinder)
+            .setViewBinder(
+                FormattedEntry.EntryDateSectionHeader::class.java,
+                sectionTitleViewBinder,
+            )
+            .setViewBinder(
+                FormattedEntry.PlannedExerciseSessionEntry::class.java,
+                plannedExerciseSessionItemViewBinder,
+            )
+            .setViewModel(entriesViewModel)
+            .build()
+    }
+
+    private fun getExpressiveEntriesAdapter(): ExpressiveEntriesAdapter {
+        return ExpressiveEntriesAdapter.Builder()
+            .setViewBinder(FormattedEntry.SelectAllHeader::class.java, selectAllViewBinder)
+            .setViewBinder(FormattedEntry.FormattedDataEntry::class.java, entryViewBinder)
+            .setViewBinder(
+                FormattedEntry.FormattedMedicalDataEntry::class.java,
+                medicalEntryViewBinder,
+            )
+            .setViewBinder(FormattedEntry.SleepSessionEntry::class.java, sleepSessionViewBinder)
+            .setViewBinder(
+                FormattedEntry.ExerciseSessionEntry::class.java,
+                exerciseSessionItemViewBinder,
+            )
+            .setViewBinder(FormattedEntry.SeriesDataEntry::class.java, seriesDataItemViewBinder)
+            .setViewBinder(FormattedEntry.FormattedAggregation::class.java, aggregationViewBinder)
+            .setViewBinder(
+                FormattedEntry.EntryDateSectionHeader::class.java,
+                sectionTitleViewBinder,
+            )
+            .setViewBinder(
+                FormattedEntry.PlannedExerciseSessionEntry::class.java,
+                plannedExerciseSessionItemViewBinder,
+            )
+            .setViewModel(entriesViewModel)
+            .build(requireContext())
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {

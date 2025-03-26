@@ -16,7 +16,6 @@
 
 package com.android.server.healthconnect.storage;
 
-import static android.health.connect.Constants.DEFAULT_PAGE_SIZE;
 import static android.health.connect.HealthConnectException.ERROR_INTERNAL;
 import static android.health.connect.accesslog.AccessLog.OperationType.OPERATION_TYPE_DELETE;
 import static android.health.connect.accesslog.AccessLog.OperationType.OPERATION_TYPE_UPSERT;
@@ -36,34 +35,24 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.health.connect.Constants;
 import android.health.connect.HealthConnectException;
-import android.health.connect.PageTokenWrapper;
 import android.health.connect.internal.datatypes.RecordInternal;
-import android.util.Pair;
 import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.ReadAccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.RecordHelper;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
 import com.android.server.healthconnect.storage.request.DeleteTransactionRequest;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
-import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
 import com.android.server.healthconnect.storage.request.UpsertTableRequest;
-import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
 import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 import com.android.server.healthconnect.storage.utils.StorageUtils;
 import com.android.server.healthconnect.storage.utils.TableColumnPair;
 
 import java.io.File;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -109,67 +98,6 @@ public final class TransactionManager {
     /** Setup the transaction manager for the new user. */
     public void setupForUser(HealthConnectContext hcContext) {
         mHealthConnectDatabase = new HealthConnectDatabase(hcContext);
-    }
-
-    /**
-     * Inserts all the {@link RecordInternal} in {@code request} into the HealthConnect database.
-     *
-     * @param request an insert request.
-     * @return List of uids of the inserted {@link RecordInternal}, in the same order as they
-     *     presented to {@code request}.
-     */
-    // TODO(b/382009199): Refactor this class so that the helpers can be send in the constructor.
-    public List<String> insertAllRecords(
-            AppInfoHelper appInfoHelper,
-            @Nullable AccessLogsHelper accessLogsHelper,
-            UpsertTransactionRequest request)
-            throws SQLiteException {
-        if (Constants.DEBUG) {
-            Slog.d(TAG, "Inserting " + request.getUpsertRequests().size() + " requests.");
-        }
-
-        long currentTime = Instant.now().toEpochMilli();
-        ChangeLogsHelper.ChangeLogs insertionChangelogs =
-                new ChangeLogsHelper.ChangeLogs(OPERATION_TYPE_UPSERT, currentTime);
-        ChangeLogsHelper.ChangeLogs modificationChangelogs =
-                new ChangeLogsHelper.ChangeLogs(OPERATION_TYPE_UPSERT, currentTime);
-
-        return runAsTransaction(
-                db -> {
-                    for (UpsertTableRequest upsertRequest : request.getUpsertRequests()) {
-                        insertionChangelogs.addUUID(
-                                upsertRequest.getRecordInternal().getRecordType(),
-                                upsertRequest.getRecordInternal().getAppInfoId(),
-                                upsertRequest.getRecordInternal().getUuid());
-                        addChangelogsForOtherModifiedRecords(
-                                appInfoHelper.getAppInfoId(
-                                        upsertRequest.getRecordInternal().getPackageName()),
-                                upsertRequest,
-                                modificationChangelogs);
-                        if (request.shouldPreferNewRecord()) {
-                            insertOrReplaceOnConflict(db, upsertRequest);
-                        } else {
-                            insertOrIgnoreOnConflict(db, upsertRequest);
-                        }
-                    }
-                    for (UpsertTableRequest insertRequestsForChangeLog :
-                            insertionChangelogs.getUpsertTableRequests()) {
-                        insert(db, insertRequestsForChangeLog);
-                    }
-                    for (UpsertTableRequest modificationChangelog :
-                            modificationChangelogs.getUpsertTableRequests()) {
-                        insert(db, modificationChangelog);
-                    }
-
-                    if (request.shouldGenerateAccessLogs()) {
-                        Objects.requireNonNull(accessLogsHelper)
-                                .recordUpsertAccessLog(
-                                        db,
-                                        Objects.requireNonNull(request.getPackageName()),
-                                        request.getRecordTypeIds());
-                    }
-                    return request.getUUIdsInOrder();
-                });
     }
 
     /**
@@ -257,7 +185,7 @@ public final class TransactionManager {
      *
      * <p>Note: This function updates rather than the traditional delete + insert in SQLite
      */
-    private long insertOrReplaceOnConflict(SQLiteDatabase db, UpsertTableRequest request) {
+    public long insertOrReplaceOnConflict(SQLiteDatabase db, UpsertTableRequest request) {
         try {
             if (request.getUniqueColumnsCount() == 0) {
                 throw new RuntimeException(
@@ -327,51 +255,6 @@ public final class TransactionManager {
         }
 
         return rowId;
-    }
-
-    /**
-     * Updates all the {@link RecordInternal} in {@code request} into the HealthConnect database.
-     */
-    public void updateAllRecords(
-            AppInfoHelper appInfoHelper,
-            AccessLogsHelper accessLogsHelper,
-            UpsertTransactionRequest request) {
-        long currentTime = Instant.now().toEpochMilli();
-        ChangeLogsHelper.ChangeLogs updateChangelogs =
-                new ChangeLogsHelper.ChangeLogs(OPERATION_TYPE_UPSERT, currentTime);
-        ChangeLogsHelper.ChangeLogs modificationChangelogs =
-                new ChangeLogsHelper.ChangeLogs(OPERATION_TYPE_UPSERT, currentTime);
-        runAsTransaction(
-                db -> {
-                    for (UpsertTableRequest upsertRequest : request.getUpsertRequests()) {
-                        updateChangelogs.addUUID(
-                                upsertRequest.getRecordInternal().getRecordType(),
-                                upsertRequest.getRecordInternal().getAppInfoId(),
-                                upsertRequest.getRecordInternal().getUuid());
-                        // Add changelogs for affected records, e.g. a training plan being deleted
-                        // will create changelogs for affected exercise sessions.
-                        addChangelogsForOtherModifiedRecords(
-                                appInfoHelper.getAppInfoId(
-                                        upsertRequest.getRecordInternal().getPackageName()),
-                                upsertRequest,
-                                modificationChangelogs);
-                        update(db, upsertRequest);
-                    }
-
-                    for (UpsertTableRequest insertRequestsForChangeLog :
-                            updateChangelogs.getUpsertTableRequests()) {
-                        insert(db, insertRequestsForChangeLog);
-                    }
-                    for (UpsertTableRequest modificationChangelog :
-                            modificationChangelogs.getUpsertTableRequests()) {
-                        insert(db, modificationChangelog);
-                    }
-
-                    accessLogsHelper.recordUpsertAccessLog(
-                            db,
-                            Objects.requireNonNull(request.getPackageName()),
-                            request.getRecordTypeIds());
-                });
     }
 
     /** Updates data for the given request. */
@@ -552,170 +435,6 @@ public final class TransactionManager {
     /** Delete data for the given request, from the given db. */
     public void delete(SQLiteDatabase db, DeleteTableRequest request) {
         db.execSQL(request.getDeleteCommand());
-    }
-
-    /**
-     * Reads the records {@link RecordInternal} stored in the HealthConnect database without
-     * generating any access logs.
-     *
-     * @param request a read request.
-     * @return List of records read {@link RecordInternal} from table based on ids.
-     * @throws IllegalArgumentException if the {@link ReadTransactionRequest} contains pagination
-     *     information, which should use {@link #readRecordsAndPageToken(ReadTransactionRequest)}
-     *     instead.
-     */
-    public List<RecordInternal<?>> readRecordsByIdsWithoutAccessLogs(
-            ReadTransactionRequest request,
-            AppInfoHelper appInfoHelper,
-            DeviceInfoHelper deviceInfoHelper)
-            throws SQLiteException {
-        return readRecordsByIds(request, appInfoHelper, deviceInfoHelper, null, null, false);
-    }
-
-    /**
-     * Reads the records {@link RecordInternal} stored in the HealthConnect database.
-     *
-     * @param request a read request.
-     * @return List of records read {@link RecordInternal} from table based on ids.
-     * @throws IllegalArgumentException if the {@link ReadTransactionRequest} contains pagination
-     *     information, which should use {@link #readRecordsAndPageToken(ReadTransactionRequest)}
-     *     instead.
-     */
-    public List<RecordInternal<?>> readRecordsByIds(
-            ReadTransactionRequest request,
-            AppInfoHelper appInfoHelper,
-            DeviceInfoHelper deviceInfoHelper,
-            @Nullable AccessLogsHelper accessLogsHelper,
-            @Nullable ReadAccessLogsHelper readAccessLogsHelper,
-            boolean shouldRecordAccessLog)
-            throws SQLiteException {
-        // TODO(b/308158714): Make this build time check once we have different classes.
-        checkArgument(
-                request.getPageToken() == null && request.getPageSize().isEmpty(),
-                "Expect read by id request, but request contains pagination info.");
-        List<RecordInternal<?>> recordInternals = new ArrayList<>();
-        for (ReadTableRequest readTableRequest : request.getReadRequests()) {
-            RecordHelper<?> helper = readTableRequest.getRecordHelper();
-            requireNonNull(helper);
-            try (Cursor cursor = read(readTableRequest)) {
-                List<RecordInternal<?>> internalRecords =
-                        helper.getInternalRecords(cursor, deviceInfoHelper, appInfoHelper);
-                populateInternalRecordsWithExtraData(internalRecords, readTableRequest);
-                recordInternals.addAll(internalRecords);
-            }
-        }
-
-        if (Flags.ecosystemMetrics() && shouldRecordAccessLog && !request.isReadingSelfData()) {
-            Objects.requireNonNull(readAccessLogsHelper)
-                    .recordAccessLogForNonAggregationReads(
-                            getWritableDb(),
-                            request.getPackageName(),
-                            /* readTimeStamp= */ Instant.now().toEpochMilli(),
-                            recordInternals);
-        }
-        if (Flags.addMissingAccessLogs()) {
-            if (!request.isReadingSelfData() && shouldRecordAccessLog) {
-                Objects.requireNonNull(accessLogsHelper)
-                        .recordReadAccessLog(
-                                getWritableDb(),
-                                request.getPackageName(),
-                                request.getRecordTypeIds());
-            }
-        }
-        return recordInternals;
-    }
-
-    /**
-     * Reads the records {@link RecordInternal} stored in the HealthConnect database and returns the
-     * next page token. Does not generate access logs.
-     *
-     * @param request a read request. Only one {@link ReadTableRequest} is expected in the {@link
-     *     ReadTransactionRequest request}.
-     * @return Pair containing records list read {@link RecordInternal} from the table and a page
-     *     token for pagination.
-     * @throws IllegalArgumentException if the {@link ReadTransactionRequest} doesn't contain
-     *     pagination information, which should use {@link
-     *     #readRecordsByIds(ReadTransactionRequest)} instead.
-     */
-    public Pair<List<RecordInternal<?>>, PageTokenWrapper> readRecordsAndPageTokenWithoutAccessLogs(
-            ReadTransactionRequest request,
-            AppInfoHelper appInfoHelper,
-            DeviceInfoHelper deviceInfoHelper,
-            @Nullable Map<Long, String> packageNamesByAppIds)
-            throws SQLiteException {
-        return readRecordsAndPageToken(
-                request, appInfoHelper, deviceInfoHelper, false, null, null, packageNamesByAppIds);
-    }
-
-    /**
-     * Reads the records {@link RecordInternal} stored in the HealthConnect database and returns the
-     * next page token.
-     *
-     * @param request a read request. Only one {@link ReadTableRequest} is expected in the {@link
-     *     ReadTransactionRequest request}.
-     * @return Pair containing records list read {@link RecordInternal} from the table and a page
-     *     token for pagination.
-     * @throws IllegalArgumentException if the {@link ReadTransactionRequest} doesn't contain
-     *     pagination information, which should use {@link
-     *     #readRecordsByIds(ReadTransactionRequest)} instead.
-     */
-    public Pair<List<RecordInternal<?>>, PageTokenWrapper> readRecordsAndPageToken(
-            ReadTransactionRequest request,
-            AppInfoHelper appInfoHelper,
-            DeviceInfoHelper deviceInfoHelper,
-            boolean shouldRecordAccessLog,
-            @Nullable AccessLogsHelper accessLogsHelper,
-            @Nullable ReadAccessLogsHelper readAccessLogsHelper,
-            @Nullable Map<Long, String> packageNamesByAppIds)
-            throws SQLiteException {
-        // TODO(b/308158714): Make these build time checks once we have different classes.
-        checkArgument(
-                request.getPageToken() != null && request.getPageSize().isPresent(),
-                "Expect read by filter request, but request doesn't contain pagination info.");
-        checkArgument(
-                request.getReadRequests().size() == 1,
-                "Expected read by filter request, but request contains multiple read requests.");
-        checkArgument(!shouldRecordAccessLog || accessLogsHelper != null);
-        checkArgument(!shouldRecordAccessLog || readAccessLogsHelper != null);
-        ReadTableRequest readTableRequest = request.getReadRequests().get(0);
-        List<RecordInternal<?>> recordInternalList;
-        RecordHelper<?> helper = readTableRequest.getRecordHelper();
-        requireNonNull(helper);
-
-        PageTokenWrapper pageToken;
-        try (Cursor cursor = read(readTableRequest)) {
-            Pair<List<RecordInternal<?>>, PageTokenWrapper> readResult =
-                    helper.getNextInternalRecordsPageAndToken(
-                            deviceInfoHelper,
-                            cursor,
-                            request.getPageSize().orElse(DEFAULT_PAGE_SIZE),
-                            // pageToken is never null for read by filter requests
-                            requireNonNull(request.getPageToken()),
-                            packageNamesByAppIds,
-                            appInfoHelper);
-            recordInternalList = readResult.first;
-            pageToken = readResult.second;
-            populateInternalRecordsWithExtraData(recordInternalList, readTableRequest);
-            if (Flags.ecosystemMetrics() && shouldRecordAccessLog && !request.isReadingSelfData()) {
-                Objects.requireNonNull(readAccessLogsHelper)
-                        .recordAccessLogForNonAggregationReads(
-                                getWritableDb(),
-                                request.getPackageName(),
-                                /* readTimeStamp= */ Instant.now().toEpochMilli(),
-                                recordInternalList);
-            }
-        }
-
-        if (Flags.addMissingAccessLogs()) {
-            if (!request.isReadingSelfData() && shouldRecordAccessLog) {
-                Objects.requireNonNull(accessLogsHelper)
-                        .recordReadAccessLog(
-                                getWritableDb(),
-                                request.getPackageName(),
-                                request.getRecordTypeIds());
-            }
-        }
-        return Pair.create(recordInternalList, pageToken);
     }
 
     /** Note: It is the responsibility of the caller to close the returned cursor */
@@ -906,26 +625,6 @@ public final class TransactionManager {
         return sqLiteDatabase;
     }
 
-    /**
-     * Do extra sql requests to populate optional extra data. Used to populate {@link
-     * android.health.connect.internal.datatypes.ExerciseRouteInternal}.
-     */
-    public void populateInternalRecordsWithExtraData(
-            List<RecordInternal<?>> records, ReadTableRequest request) {
-        if (request.getExtraReadRequests() == null) {
-            return;
-        }
-        for (ReadTableRequest extraDataRequest : request.getExtraReadRequests()) {
-            Cursor cursorExtraData = read(extraDataRequest);
-            RecordHelper<?> recordHelper = request.getRecordHelper();
-            if (recordHelper == null) {
-                throw new IllegalArgumentException(
-                        "Extra read request with no attached record helper.");
-            }
-            recordHelper.updateInternalRecordsWithExtraFields(records, cursorExtraData);
-        }
-    }
-
     private long updateEntriesIfRequired(
             SQLiteDatabase db, UpsertTableRequest request, Cursor cursor) {
         if (!request.requiresUpdate(cursor, request)) {
@@ -968,32 +667,6 @@ public final class TransactionManager {
             ContentValues contentValues = childTableRequest.withParentKey(rowId).getContentValues();
             long childRowId = db.insertOrThrow(tableName, null, contentValues);
             insertChildTableRequest(childTableRequest, childRowId, db);
-        }
-    }
-
-    private void addChangelogsForOtherModifiedRecords(
-            long callingPackageAppInfoId,
-            UpsertTableRequest upsertRequest,
-            ChangeLogsHelper.ChangeLogs modificationChangelogs) {
-        // Carries out read requests provided by the record helper and uses the results to add
-        // changelogs to the transaction.
-        final RecordHelper<?> recordHelper =
-                mInternalHealthConnectMappings.getRecordHelper(upsertRequest.getRecordType());
-        for (ReadTableRequest additionalChangelogUuidRequest :
-                recordHelper.getReadRequestsForRecordsModifiedByUpsertion(
-                        upsertRequest.getRecordInternal().getUuid(),
-                        upsertRequest,
-                        callingPackageAppInfoId)) {
-            Cursor cursorAdditionalUuids = read(additionalChangelogUuidRequest);
-            while (cursorAdditionalUuids.moveToNext()) {
-                RecordHelper<?> extraRecordHelper =
-                        requireNonNull(additionalChangelogUuidRequest.getRecordHelper());
-                modificationChangelogs.addUUID(
-                        extraRecordHelper.getRecordIdentifier(),
-                        StorageUtils.getCursorLong(cursorAdditionalUuids, APP_INFO_ID_COLUMN_NAME),
-                        StorageUtils.getCursorUUID(cursorAdditionalUuids, UUID_COLUMN_NAME));
-            }
-            cursorAdditionalUuids.close();
         }
     }
 }

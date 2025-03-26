@@ -20,6 +20,7 @@ package com.android.healthconnect.controller.permissions.connectedapps.wear
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -31,13 +32,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Text
 import com.android.healthconnect.controller.R
+import com.android.healthconnect.controller.permissions.data.FitnessPermissionStrings
 import com.android.healthconnect.controller.permissions.data.HealthPermission
 import com.android.healthconnect.controller.permissions.data.HealthPermission.FitnessPermission.Companion.fromPermissionString
-import com.android.healthconnect.controller.permissions.request.wear.elements.ScrollableScreen
 import com.android.permissioncontroller.wear.permission.components.ScrollableScreen
 import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionButton
 import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionIconBuilder
-import com.android.permissioncontroller.wear.permission.components.theme.ResourceHelper
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
@@ -52,15 +52,20 @@ fun PerDataTypeScreen(
     showRecentAccess: Boolean,
     onAppChipClick: (String, String, String) -> Unit,
     onRemoveAllAppAccessButtonClick: (String, String) -> Unit,
+    onShowSystemClick: (Boolean) -> Unit,
 ) {
-    val materialUIVersion = ResourceHelper.materialUIVersionInApp
+    // TODO: b/401597500 - The HealthPermission should be passed into these composables.
     val healthPermission = fromPermissionString(permissionStr)
-    ScrollableScreen(
-        materialUIVersion = materialUIVersion,
-        asScalingList = true,
-        showTimeText = false,
-        title = dataTypeStr,
-    ) {
+    val lowercaseDataTypetSr =
+        stringResource(
+            FitnessPermissionStrings.fromPermissionType(
+                    (healthPermission as HealthPermission.FitnessPermission).fitnessPermissionType
+                )
+                .lowercaseLabel
+        )
+    val showSystem by viewModel.showSystemFlow.collectAsState()
+
+    ScrollableScreen(asScalingList = true, showTimeText = false, title = dataTypeStr) {
         // Allowed apps.
         item {
             AllowedAppsList(
@@ -76,7 +81,7 @@ fun PerDataTypeScreen(
         // Notes on what this permission is about.
         item {
             Row(horizontalArrangement = Arrangement.Start) {
-                Text(stringResource(R.string.access_sensor_note, dataTypeStr))
+                Text(stringResource(R.string.access_sensor_note, lowercaseDataTypetSr))
             }
         }
 
@@ -88,6 +93,21 @@ fun PerDataTypeScreen(
                 dataTypeStr,
                 showRecentAccess,
                 onAppChipClick,
+            )
+        }
+
+        // Show system apps button.
+        item {
+            WearPermissionButton(
+                label =
+                    if (showSystem) {
+                        stringResource(R.string.menu_hide_system)
+                    } else {
+                        stringResource(R.string.menu_show_system)
+                    },
+                labelMaxLines = Int.MAX_VALUE,
+                onClick = { onShowSystemClick(!showSystem) },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -103,10 +123,16 @@ fun AllowedAppsList(
     onRemoveAllAppAccessButtonClick: (String, String) -> Unit,
 ) {
     val dataTypeToAllowedApps by viewModel.dataTypeToAllowedApps.collectAsState()
-    val allowedApps = dataTypeToAllowedApps[healthPermission]
+    val showSystem by viewModel.showSystemFlow.collectAsState()
     val dataTypeToAppToLastAccessTime by viewModel.dataTypeToAppToLastAccessTime.collectAsState()
-    val usedApps =
+    var allowedApps = dataTypeToAllowedApps[healthPermission]
+    var usedApps =
         dataTypeToAppToLastAccessTime.find { it.permission == healthPermission }?.appAccesses
+    if (!showSystem) {
+        allowedApps = allowedApps?.filter { !it.isSystem }?.toMutableList()
+        usedApps = usedApps?.filter { !it.app.isSystem }?.toMutableList()
+    }
+
     if (allowedApps?.isNotEmpty() == true) {
         val nApps = allowedApps.size
         Column {
@@ -163,10 +189,16 @@ fun DeniedAppsList(
     onAppChipClick: (String, String, String) -> Unit,
 ) {
     val dataTypeToDeniedApps by viewModel.dataTypeToDeniedApps.collectAsState()
-    val deniedApps = dataTypeToDeniedApps[healthPermission]
+    val showSystem by viewModel.showSystemFlow.collectAsState()
     val dataTypeToAppToLastAccessTime by viewModel.dataTypeToAppToLastAccessTime.collectAsState()
-    val usedApps =
+    var deniedApps = dataTypeToDeniedApps[healthPermission]
+    var usedApps =
         dataTypeToAppToLastAccessTime.find { it.permission == healthPermission }?.appAccesses
+    if (!showSystem) {
+        deniedApps = deniedApps?.filter { !it.isSystem }?.toMutableList()
+        usedApps = usedApps?.filter { !it.app.isSystem }?.toMutableList()
+    }
+
     if (deniedApps?.isNotEmpty() == true) {
         val nApps = deniedApps.size
         Column {

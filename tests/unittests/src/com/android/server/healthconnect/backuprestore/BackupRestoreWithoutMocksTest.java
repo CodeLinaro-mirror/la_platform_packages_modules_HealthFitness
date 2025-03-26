@@ -24,6 +24,7 @@ import static com.android.server.healthconnect.testing.storage.TransactionTestUt
 
 import static com.google.common.truth.Truth.assertThat;
 
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
@@ -44,7 +45,6 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.healthfitness.flags.Flags;
-import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
@@ -56,17 +56,17 @@ import com.android.server.healthconnect.storage.HealthConnectDatabase;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.testing.fakes.FakePreferenceHelper;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.PhrTestUtils;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.quality.Strictness;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.io.File;
 import java.io.IOException;
@@ -82,16 +82,9 @@ public class BackupRestoreWithoutMocksTest {
     private static final Instant INSTANT_NOW_PLUS_TEN_SEC = INSTANT_NOW.plusSeconds(10);
     private static final Instant INSTANT_NOW_PLUS_TWENTY_SEC = INSTANT_NOW.plusSeconds(20);
 
-    @Rule(order = 1)
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
-    @Rule(order = 2)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .mockStatic(BackupRestore.BackupRestoreJobService.class)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .setStrictness(Strictness.LENIENT)
-                    .build();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final TemporaryFolder mEnvironmentDataDirectory = new TemporaryFolder();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     @Rule
     public AssumptionCheckerRule mSupportedHardwareRule =
@@ -115,6 +108,7 @@ public class BackupRestoreWithoutMocksTest {
                         .setPreferenceHelper(new FakePreferenceHelper())
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDirectory.getRoot())
                         .build();
         mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
@@ -128,9 +122,14 @@ public class BackupRestoreWithoutMocksTest {
                         healthConnectInjector.getMigrationStateManager(),
                         healthConnectInjector.getPreferenceHelper(),
                         transactionManager,
+                        healthConnectInjector.getFitnessRecordReadHelper(),
                         mContext,
                         healthConnectInjector.getDeviceInfoHelper(),
-                        healthConnectInjector.getHealthDataCategoryPriorityHelper());
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                        healthConnectInjector.getThreadScheduler(),
+                        healthConnectInjector.getEnvironmentDataDirectory(),
+                        // Don't actually schedule jobs
+                        mock(BackupRestore.BackupRestoreJobScheduler.class));
 
         mPhrTestUtils = new PhrTestUtils(healthConnectInjector);
     }
@@ -155,7 +154,12 @@ public class BackupRestoreWithoutMocksTest {
         assertThat(mTransactionTestUtils.queryNumEntries("steps_record_table")).isEqualTo(1);
 
         // Create the files where the database and the grant time files will be backed up to.
-        HealthConnectContext dbContext = HealthConnectContext.create(mContext, mContext.getUser());
+        HealthConnectContext dbContext =
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        /* databaseDirName= */ null,
+                        mEnvironmentDataDirectory.getRoot());
         File dbFileBacked = createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
         File grantTimeFileBacked =
                 createAndGetEmptyFile(dbContext.getDataDir(), GRANT_TIME_FILE_NAME);
@@ -204,7 +208,12 @@ public class BackupRestoreWithoutMocksTest {
         assertThat(mTransactionTestUtils.queryNumEntries("steps_record_table")).isEqualTo(1);
 
         // Create the files where the database and the grant time files will be backed up to.
-        HealthConnectContext dbContext = HealthConnectContext.create(mContext, mContext.getUser());
+        HealthConnectContext dbContext =
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        /* databaseDirName= */ null,
+                        mEnvironmentDataDirectory.getRoot());
         File dbFileBacked = createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
         File grantTimeFileBacked =
                 createAndGetEmptyFile(dbContext.getDataDir(), GRANT_TIME_FILE_NAME);
@@ -245,7 +254,11 @@ public class BackupRestoreWithoutMocksTest {
     public void testMerge_withPhrMergeEnabled_over5000Resources_copiesAllPhrData()
             throws Exception {
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        STAGED_DATABASE_DIR,
+                        mEnvironmentDataDirectory.getRoot());
         createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
         HealthConnectDatabase stagedDb = new HealthConnectDatabase(dbContext, STAGED_DATABASE_NAME);
         mTransactionTestUtils.insertApp(stagedDb, TEST_PACKAGE_NAME);
@@ -299,7 +312,11 @@ public class BackupRestoreWithoutMocksTest {
     })
     public void testMerge_withPhrMergeEnabled_copiesAllPhrData() throws Exception {
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        STAGED_DATABASE_DIR,
+                        mEnvironmentDataDirectory.getRoot());
         createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
         HealthConnectDatabase stagedDb = new HealthConnectDatabase(dbContext, STAGED_DATABASE_NAME);
         mTransactionTestUtils.insertApp(stagedDb, TEST_PACKAGE_NAME);
@@ -369,7 +386,11 @@ public class BackupRestoreWithoutMocksTest {
                 .isEqualTo(1);
         // Create the staged db file.
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        STAGED_DATABASE_DIR,
+                        mEnvironmentDataDirectory.getRoot());
         createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
         HealthConnectDatabase stagedDb = new HealthConnectDatabase(dbContext, STAGED_DATABASE_NAME);
         mTransactionTestUtils.insertApp(stagedDb, TEST_PACKAGE_NAME);
@@ -430,7 +451,11 @@ public class BackupRestoreWithoutMocksTest {
                 .isEqualTo(1);
         // Create the staged db file.
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        STAGED_DATABASE_DIR,
+                        mEnvironmentDataDirectory.getRoot());
         createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
         HealthConnectDatabase stagedDb = new HealthConnectDatabase(dbContext, STAGED_DATABASE_NAME);
         mTransactionTestUtils.insertApp(stagedDb, TEST_PACKAGE_NAME);
@@ -477,7 +502,11 @@ public class BackupRestoreWithoutMocksTest {
     @DisableFlags({Flags.FLAG_PERSONAL_HEALTH_RECORD_ENABLE_D2D_AND_EXPORT_IMPORT})
     public void testMerge_withPhrMergeDisabled_doesNotCopyPhrData() throws Exception {
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, mContext.getUser(), STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        STAGED_DATABASE_DIR,
+                        mEnvironmentDataDirectory.getRoot());
         createAndGetEmptyFile(dbContext.getDataDir(), STAGED_DATABASE_NAME);
         HealthConnectDatabase stagedDb = new HealthConnectDatabase(dbContext, STAGED_DATABASE_NAME);
         mTransactionTestUtils.insertApp(stagedDb, TEST_PACKAGE_NAME);

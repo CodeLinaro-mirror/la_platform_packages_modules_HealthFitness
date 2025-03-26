@@ -20,66 +20,59 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 import android.provider.DocumentsContract
-import android.view.LayoutInflater
 import android.view.View
-import android.view.View.GONE
-import android.view.View.VISIBLE
-import android.view.ViewGroup
 import android.widget.Button
-import android.widget.ImageView
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import com.android.healthconnect.controller.R
+import com.android.healthconnect.controller.exportimport.DocumentProviderGroupHelper.Companion.FOOTER_PREF
+import com.android.healthconnect.controller.exportimport.DocumentProviderGroupHelper.Companion.RADIO_GROUP_PREF
+import com.android.healthconnect.controller.exportimport.api.DocumentProviderInfo
+import com.android.healthconnect.controller.exportimport.api.DocumentProviderRoot
 import com.android.healthconnect.controller.exportimport.api.DocumentProviders
 import com.android.healthconnect.controller.exportimport.api.ExportSettingsViewModel
 import com.android.healthconnect.controller.exportimport.api.isLocalFile
+import com.android.healthconnect.controller.shared.preference.HealthSetupFragment
 import com.android.healthconnect.controller.utils.DeviceInfoUtils
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.ImportSourceLocationElement
 import com.android.healthconnect.controller.utils.logging.PageName
-import com.android.settingslib.widget.LinkTextView
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
 /** Fragment to allow the user to find and select the backup file to import and restore. */
-@AndroidEntryPoint(Fragment::class)
+@AndroidEntryPoint(HealthSetupFragment::class)
 class ImportSourceLocationFragment : Hilt_ImportSourceLocationFragment() {
     private val contract = ActivityResultContracts.StartActivityForResult()
     private val saveResultLauncher: ActivityResultLauncher<Intent> =
         registerForActivityResult(contract, ::onSave)
 
     private val viewModel: ExportSettingsViewModel by viewModels()
+    private lateinit var nextButton: Button
 
     @Inject lateinit var deviceInfoUtils: DeviceInfoUtils
     @Inject lateinit var logger: HealthConnectLogger
 
-    override fun onCreateView(
-        inflater: LayoutInflater,
-        container: ViewGroup?,
-        savedInstanceState: Bundle?,
-    ): View? {
-        logger.setPageId(PageName.IMPORT_SOURCE_LOCATION_PAGE)
-        val view = inflater.inflate(R.layout.import_source_location_screen, container, false)
-        val pageHeaderView = view.findViewById<TextView>(R.id.page_header_text)
-        val pageHeaderIconView = view.findViewById<ImageView>(R.id.page_header_icon)
-        val footerView = view.findViewById<View>(R.id.export_import_footer)
-        val footerIconView = view.findViewById<View>(R.id.export_import_footer_icon)
-        val footerTextView = view.findViewById<TextView>(R.id.export_import_footer_text)
-        val playStoreView = view.findViewById<LinkTextView>(R.id.export_import_go_to_play_store)
-        val cancelButton = view.findViewById<Button>(R.id.export_import_cancel_button)
-        val nextButton = view.findViewById<Button>(R.id.export_import_next_button)
+    init {
+        this.setPageName(PageName.IMPORT_SOURCE_LOCATION_PAGE)
+    }
 
-        pageHeaderView.text = getString(R.string.import_source_location_title)
-        pageHeaderIconView.setImageResource(R.drawable.ic_import_data)
-        nextButton.text = getString(R.string.import_next_button)
-        cancelButton.text = getString(R.string.import_cancel_button)
+    override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        setPreferencesFromResource(R.xml.import_source_location_screen, rootKey)
+    }
 
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        nextButton = getPrimaryButtonFull()
+        val cancelButton: Button = getSecondaryButton()
+
+        cancelButton.text = getString(R.string.export_cancel_button)
+        nextButton.text = getString(R.string.export_next_button)
         logger.logImpression(ImportSourceLocationElement.IMPORT_SOURCE_LOCATION_CANCEL_BUTTON)
         logger.logImpression(ImportSourceLocationElement.IMPORT_SOURCE_LOCATION_NEXT_BUTTON)
 
@@ -88,80 +81,73 @@ class ImportSourceLocationFragment : Hilt_ImportSourceLocationFragment() {
             requireActivity().finish()
         }
 
-        if (deviceInfoUtils.isPlayStoreAvailable(requireContext())) {
-            playStoreView?.setVisibility(VISIBLE)
-            playStoreView?.setOnClickListener {
-                findNavController().navigate(R.id.action_importSourceLocationFragment_to_playStore)
-            }
-        }
+        val documentHelper =
+            DocumentProviderGroupHelper(
+                requireContext(),
+                preferenceScreen = preferenceScreen,
+                logger = logger,
+                childFragmentManager = childFragmentManager,
+                isPlayStoreAvailable = deviceInfoUtils.isPlayStoreAvailable(requireContext()),
+                ::onSelectionChanged,
+            )
 
-        val documentProvidersViewBinder = DocumentProvidersViewBinder()
-        val documentProvidersList = view.findViewById<ViewGroup>(R.id.import_document_providers)
         viewModel.documentProviders.observe(viewLifecycleOwner) { providers: DocumentProviders ->
-            documentProvidersList.removeAllViews()
+            preferenceScreen.removePreferenceRecursively(RADIO_GROUP_PREF)
+            preferenceScreen.removePreferenceRecursively(FOOTER_PREF)
             nextButton.setOnClickListener {}
-            nextButton.setEnabled(false)
-
-            footerView.setVisibility(GONE)
+            nextButton.isEnabled = false
 
             when (providers) {
                 is DocumentProviders.Loading -> {
                     // Do nothing
                 }
+
                 is DocumentProviders.LoadingFailed -> {
                     Toast.makeText(activity, R.string.default_error, Toast.LENGTH_LONG).show()
                 }
+
                 is DocumentProviders.WithData -> {
-                    documentProvidersViewBinder.bindDocumentProvidersView(
-                        providers.providers,
-                        viewModel.selectedDocumentProvider.value,
-                        viewModel.selectedDocumentProviderRoot.value,
-                        viewModel.selectedRootsForDocumentProviders,
-                        documentProvidersList,
-                        inflater,
-                    ) { provider, root ->
-                        viewModel.updateSelectedDocumentProvider(provider, root)
-                        nextButton.setOnClickListener {
-                            logger.logInteraction(
-                                ImportSourceLocationElement.IMPORT_SOURCE_LOCATION_NEXT_BUTTON
-                            )
-                            saveResultLauncher.launch(
-                                Intent(Intent.ACTION_OPEN_DOCUMENT)
-                                    .addFlags(
-                                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
-                                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-                                    )
-                                    .setType("application/zip")
-                                    .addCategory(Intent.CATEGORY_OPENABLE)
-                                    .putExtra(DocumentsContract.EXTRA_INITIAL_URI, root.uri)
-                            )
-                        }
-                        nextButton.setEnabled(true)
-                    }
+                    val radioGroup =
+                        documentHelper.setupRadioButtons(
+                            documentProviders = providers.providers,
+                            selectedDocumentProvider = viewModel.selectedDocumentProvider.value,
+                            selectedDocumentProviderRoot =
+                                viewModel.selectedDocumentProviderRoot.value,
+                            selectedRootsForDocumentProviders =
+                                viewModel.selectedRootsForDocumentProviders,
+                        )
 
-                    if (providers.providers.size > 1) {
-                        footerView.setVisibility(GONE)
-                    } else {
-                        footerView.setVisibility(VISIBLE)
+                    preferenceScreen.addPreference(radioGroup)
 
-                        if (providers.providers.isEmpty()) {
-                            footerIconView.setVisibility(GONE)
-                            footerTextView.setText(R.string.export_import_no_apps_text)
-                        } else {
-                            footerIconView.setVisibility(VISIBLE)
-                            footerTextView.setText(R.string.export_import_install_apps_text)
-                        }
+                    documentHelper.setupFooter(providers.providers) {
+                        findNavController()
+                            .navigate(R.id.action_importSourceLocationFragment_to_playStore)
                     }
                 }
             }
         }
 
-        return view
+        viewModel.selectedDocumentProvider.observe(viewLifecycleOwner) { documentProvider ->
+            documentProvider?.let { provider -> documentHelper.updateSelectedOption(provider) }
+        }
     }
 
-    override fun onResume() {
-        super.onResume()
-        logger.logPageImpression()
+    private fun onSelectionChanged(provider: DocumentProviderInfo, root: DocumentProviderRoot) {
+        viewModel.updateSelectedDocumentProvider(provider, root)
+        nextButton.setOnClickListener {
+            logger.logInteraction(ImportSourceLocationElement.IMPORT_SOURCE_LOCATION_NEXT_BUTTON)
+            saveResultLauncher.launch(
+                Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addFlags(
+                        Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or
+                            Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    )
+                    .setType("application/zip")
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .putExtra(DocumentsContract.EXTRA_INITIAL_URI, root.uri)
+            )
+        }
+        nextButton.isEnabled = true
     }
 
     private fun onSave(result: ActivityResult) {
