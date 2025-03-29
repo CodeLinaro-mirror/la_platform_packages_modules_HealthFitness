@@ -48,10 +48,10 @@ import static android.healthconnect.cts.phr.utils.PhrDataFactory.getCreateMedica
 import static android.healthconnect.cts.phr.utils.PhrDataFactory.getGetMedicalDataSourceRequest;
 import static android.healthconnect.cts.phr.utils.PhrDataFactory.getMedicalDataSourceRequiredFieldsOnly;
 import static android.healthconnect.cts.phr.utils.PhrDataFactory.getMedicalResourceId;
+import static android.healthconnect.cts.phr.utils.PhrDataFactory.getUpsertMedicalResourceRequest;
 import static android.healthconnect.cts.utils.DataFactory.MAXIMUM_PAGE_SIZE;
 import static android.healthconnect.cts.utils.DataFactory.NOW;
 
-import static com.android.compatibility.common.util.SystemUtil.eventually;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPersonalHealthRecordEnabled;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.healthfitness.flags.Flags.FLAG_IMMEDIATE_EXPORT;
@@ -59,6 +59,8 @@ import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD;
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD_DATABASE;
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY;
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW;
+import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_RESOURCE_VALIDATOR_USE_WEAK_REFERENCE;
+import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_STRUCTURAL_VALIDATION;
 import static com.android.healthfitness.flags.Flags.FLAG_REPLACE_BODY_SENSOR_PERMISSION_ENABLED;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_DOWNLOAD_STATE_KEY;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_RESTORE_STATE_KEY;
@@ -95,12 +97,12 @@ import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
-import static org.mockito.Mockito.verifyZeroInteractions;
 import static org.mockito.Mockito.when;
 
 import android.app.ActivityManager;
 import android.content.AttributionSource;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PermissionGroupInfo;
@@ -121,7 +123,7 @@ import android.health.connect.aidl.ICanRestoreResponseCallback;
 import android.health.connect.aidl.IDataStagingFinishedCallback;
 import android.health.connect.aidl.IEmptyResponseCallback;
 import android.health.connect.aidl.IGetChangesForBackupResponseCallback;
-import android.health.connect.aidl.IGetSettingsForBackupResponseCallback;
+import android.health.connect.aidl.IGetLatestMetadataForBackupResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IMedicalDataSourceResponseCallback;
 import android.health.connect.aidl.IMedicalDataSourcesResponseCallback;
@@ -131,7 +133,7 @@ import android.health.connect.aidl.IMedicalResourcesResponseCallback;
 import android.health.connect.aidl.IMigrationCallback;
 import android.health.connect.aidl.IReadMedicalResourcesResponseCallback;
 import android.health.connect.aidl.UpsertMedicalResourceRequestsParcel;
-import android.health.connect.backuprestore.BackupSettings;
+import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.exportimport.ScheduledExportSettings;
 import android.health.connect.migration.MigrationEntityParcel;
@@ -139,6 +141,7 @@ import android.health.connect.migration.MigrationException;
 import android.health.connect.ratelimiter.RateLimiter;
 import android.health.connect.restore.StageRemoteDataRequest;
 import android.healthconnect.cts.utils.AssumptionCheckerRule;
+import android.healthconnect.cts.utils.DeviceSupportUtils;
 import android.net.Uri;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
@@ -168,7 +171,6 @@ import com.android.server.healthconnect.permission.HealthConnectPermissionHelper
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.phr.PhrPageTokenWrapper;
 import com.android.server.healthconnect.phr.ReadMedicalResourcesInternalResponse;
-import com.android.server.healthconnect.proto.backuprestore.AppInfoMap;
 import com.android.server.healthconnect.proto.backuprestore.Settings;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
@@ -198,6 +200,7 @@ import java.io.IOException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -266,8 +269,8 @@ public class HealthConnectServiceImplTest {
                     "queryAllMedicalResourceTypeInfos",
                     "runImmediateExport",
                     "getChangesForBackup",
-                    "getSettingsForBackup",
-                    "restoreSettings",
+                    "getLatestMetadataForBackup",
+                    "restoreLatestMetadata",
                     "canRestore",
                     "restoreChanges");
 
@@ -296,6 +299,10 @@ public class HealthConnectServiceImplTest {
 
     /** Package name where {@link HealthConnectServiceImplTest this test} runs in. */
     private static final String THIS_TEST_PACKAGE_NAME = "com.android.healthconnect.unittests";
+
+    private static final int TIMEOUT_MILLIS = 10_000;
+    private static final int VACCINES_INVOKED =
+            HEALTH_CONNECT_PHR_API_INVOKED__MEDICAL_RESOURCE_TYPE__MEDICAL_RESOURCE_TYPE_VACCINES;
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
     @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
@@ -342,7 +349,7 @@ public class HealthConnectServiceImplTest {
     @Rule
     public AssumptionCheckerRule mSupportedHardwareRule =
             new AssumptionCheckerRule(
-                    android.healthconnect.cts.utils.TestUtils::isHealthConnectFullySupported,
+                    DeviceSupportUtils::isHealthConnectFullySupported,
                     "Tests should run on supported hardware only.");
 
     @Before
@@ -365,6 +372,9 @@ public class HealthConnectServiceImplTest {
         mAttributionSource = mContext.getAttributionSource();
         mTestPackageName = mAttributionSource.getPackageName();
         setUpAllMedicalPermissionChecksHardDenied();
+        when(mPackageManager.getPackageInfo(eq(mAttributionSource.getPackageName()), any()))
+                .thenReturn(
+                        buildPackageInfo(mAttributionSource.getPackageName(), /* targetSdk= */ 34));
 
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(mServiceContext)
@@ -401,7 +411,10 @@ public class HealthConnectServiceImplTest {
                         healthConnectInjector.getMigrationStateManager(),
                         healthConnectInjector.getMigrationUiStateManager(),
                         healthConnectInjector.getMigrationCleaner(),
+                        healthConnectInjector.getFitnessRecordUpsertHelper(),
                         healthConnectInjector.getFitnessRecordReadHelper(),
+                        healthConnectInjector.getFitnessRecordDeleteHelper(),
+                        healthConnectInjector.getFitnessRecordAggregateHelper(),
                         healthConnectInjector.getMedicalResourceHelper(),
                         healthConnectInjector.getMedicalDataSourceHelper(),
                         healthConnectInjector.getExportManager(),
@@ -473,19 +486,25 @@ public class HealthConnectServiceImplTest {
     @Test
     public void testStageRemoteData_withNotReadMode_onlyValidFilesStaged() throws Exception {
         File dataDir = mContext.getDataDir();
-        File testRestoreFile1 = createAndGetNonEmptyFile(dataDir, "testRestoreFile1");
-        File testRestoreFile2 = createAndGetNonEmptyFile(dataDir, "testRestoreFile2");
+        File writeOnlyFile = createAndGetNonEmptyFile(dataDir, "testRestoreFile1");
+        File readOnlyFile = createAndGetNonEmptyFile(dataDir, "testRestoreFile2");
 
-        assertThat(testRestoreFile1.exists()).isTrue();
-        assertThat(testRestoreFile2.exists()).isTrue();
+        assertThat(writeOnlyFile.exists()).isTrue();
+        assertThat(readOnlyFile.exists()).isTrue();
+
+        ParcelFileDescriptor writeOnlyFd =
+                ParcelFileDescriptor.open(writeOnlyFile, ParcelFileDescriptor.MODE_WRITE_ONLY);
+        // The MODE_WRITE_ONLY is enough to cause an error when running on device.
+        // But when running under Robolectric this does not error for
+        // ShadowParcelFileDescriptor.
+        // So close the file descriptor as well to force an error in both cases.
+        writeOnlyFd.close();
 
         Map<String, ParcelFileDescriptor> pfdsByFileName = new ArrayMap<>();
+        pfdsByFileName.put(writeOnlyFile.getName(), writeOnlyFd);
         pfdsByFileName.put(
-                testRestoreFile1.getName(),
-                ParcelFileDescriptor.open(testRestoreFile1, ParcelFileDescriptor.MODE_WRITE_ONLY));
-        pfdsByFileName.put(
-                testRestoreFile2.getName(),
-                ParcelFileDescriptor.open(testRestoreFile2, ParcelFileDescriptor.MODE_READ_ONLY));
+                readOnlyFile.getName(),
+                ParcelFileDescriptor.open(readOnlyFile, ParcelFileDescriptor.MODE_READ_ONLY));
 
         final IDataStagingFinishedCallback callback = mock(IDataStagingFinishedCallback.class);
         mHealthConnectService.stageAllHealthConnectRemoteData(
@@ -494,7 +513,7 @@ public class HealthConnectServiceImplTest {
         verify(callback, timeout(5000).times(1)).onError(any());
         var stagedFileNames = mBackupRestore.getStagedRemoteFileNames(mUserHandle);
         assertThat(stagedFileNames.size()).isEqualTo(1);
-        assertThat(stagedFileNames.contains(testRestoreFile2.getName())).isTrue();
+        assertThat(stagedFileNames.contains(readOnlyFile.getName())).isTrue();
     }
 
     // Imitates the state when we are not actively staging but the disk reflects that.
@@ -574,7 +593,7 @@ public class HealthConnectServiceImplTest {
         mHealthConnectService.startMigration(
                 MigrationTestUtils.MOCK_CONFIGURED_PACKAGE, mMigrationCallback);
         awaitAllExecutorsIdle();
-        verifyZeroInteractions(mMigrationStateManager);
+        verifyNoMoreInteractions(mMigrationStateManager);
         verify(mMigrationCallback).onError(any(MigrationException.class));
     }
 
@@ -598,7 +617,7 @@ public class HealthConnectServiceImplTest {
         mHealthConnectService.finishMigration(
                 MigrationTestUtils.MOCK_CONFIGURED_PACKAGE, mMigrationCallback);
         awaitAllExecutorsIdle();
-        verifyZeroInteractions(mMigrationStateManager);
+        verifyNoMoreInteractions(mMigrationStateManager);
         verify(mMigrationCallback).onError(any(MigrationException.class));
     }
 
@@ -624,7 +643,7 @@ public class HealthConnectServiceImplTest {
                 mock(MigrationEntityParcel.class),
                 mMigrationCallback);
         awaitAllExecutorsIdle();
-        verifyZeroInteractions(mMigrationStateManager);
+        verifyNoMoreInteractions(mMigrationStateManager);
         verify(mMigrationCallback).onError(any(MigrationException.class));
     }
 
@@ -651,7 +670,7 @@ public class HealthConnectServiceImplTest {
         mHealthConnectService.insertMinDataMigrationSdkExtensionVersion(
                 MigrationTestUtils.MOCK_CONFIGURED_PACKAGE, 0, mMigrationCallback);
         awaitAllExecutorsIdle();
-        verifyZeroInteractions(mMigrationStateManager);
+        verifyNoMoreInteractions(mMigrationStateManager);
         verify(mMigrationCallback).onError(any(MigrationException.class));
     }
 
@@ -782,7 +801,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testGetMedicalDataSourcesByIds_telemetryFlagOn_expectCorrectLogs() {
+    public void testGetMedicalDataSourcesByIds_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.getMedicalDataSourcesByIds(
@@ -790,18 +810,17 @@ public class HealthConnectServiceImplTest {
                 List.of(UUID.randomUUID().toString()),
                 mMedicalDataSourcesResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(GET_MEDICAL_DATA_SOURCES_BY_IDS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(GET_MEDICAL_DATA_SOURCES_BY_IDS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // Wait for callback before making assertions.
+        verify(mMedicalDataSourcesResponseCallback, timeout(TIMEOUT_MILLIS))
+                .onResult(Collections.EMPTY_LIST);
+        assertPhrApiWestWorldWrites(
+                () -> eq(GET_MEDICAL_DATA_SOURCES_BY_IDS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(GET_MEDICAL_DATA_SOURCES_BY_IDS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -1074,7 +1093,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testGetMedicalDataSourcesByRequests_telemetryFlagOn_expectCorrectLogs() {
+    public void testGetMedicalDataSourcesByRequests_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.getMedicalDataSourcesByRequest(
@@ -1082,18 +1102,16 @@ public class HealthConnectServiceImplTest {
                 getGetMedicalDataSourceRequest(Set.of("com.abc")),
                 mMedicalDataSourcesResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(GET_MEDICAL_DATA_SOURCES_BY_REQUESTS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(GET_MEDICAL_DATA_SOURCES_BY_REQUESTS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // wait for callback before asserting logs
+        verify(mMedicalDataSourcesResponseCallback, timeout(TIMEOUT_MILLIS)).onResult(any());
+        assertPhrApiWestWorldWrites(
+                () -> eq(GET_MEDICAL_DATA_SOURCES_BY_REQUESTS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(GET_MEDICAL_DATA_SOURCES_BY_REQUESTS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -1357,6 +1375,46 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
+    @EnableFlags({
+        FLAG_PERSONAL_HEALTH_RECORD,
+        FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        FLAG_PHR_FHIR_STRUCTURAL_VALIDATION
+    })
+    @DisableFlags({FLAG_PHR_FHIR_RESOURCE_VALIDATOR_USE_WEAK_REFERENCE})
+    public void testUpsertMedicalResources_weakReferenceFlagOff_succeeds() throws RemoteException {
+        setUpPhrMocksWithIrrelevantResponses();
+        setDataManagementPermission(PERMISSION_DENIED);
+        setDataReadWritePermissionGranted(WRITE_MEDICAL_DATA);
+
+        mHealthConnectService.upsertMedicalResources(
+                mAttributionSource,
+                List.of(getUpsertMedicalResourceRequest()),
+                mMedicalResourcesResponseCallback);
+
+        verify(mMedicalResourcesResponseCallback, timeout(5000)).onResult(any());
+    }
+
+    @Test
+    @EnableFlags({
+        FLAG_PERSONAL_HEALTH_RECORD,
+        FLAG_PERSONAL_HEALTH_RECORD_DATABASE,
+        FLAG_PHR_FHIR_STRUCTURAL_VALIDATION,
+        FLAG_PHR_FHIR_RESOURCE_VALIDATOR_USE_WEAK_REFERENCE
+    })
+    public void testUpsertMedicalResources_weakReferenceFlagOn_succeeds() throws RemoteException {
+        setUpPhrMocksWithIrrelevantResponses();
+        setDataManagementPermission(PERMISSION_DENIED);
+        setDataReadWritePermissionGranted(WRITE_MEDICAL_DATA);
+
+        mHealthConnectService.upsertMedicalResources(
+                mAttributionSource,
+                List.of(getUpsertMedicalResourceRequest()),
+                mMedicalResourcesResponseCallback);
+
+        verify(mMedicalResourcesResponseCallback, timeout(5000)).onResult(any());
+    }
+
+    @Test
     @EnableFlags({FLAG_PERSONAL_HEALTH_RECORD, FLAG_PERSONAL_HEALTH_RECORD_DATABASE})
     @DisableFlags({
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
@@ -1412,7 +1470,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testUpsertMedicalResources_telemetryFlagOn_expectCorrectLogs() {
+    public void testUpsertMedicalResources_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.upsertMedicalResources(
@@ -1423,18 +1482,16 @@ public class HealthConnectServiceImplTest {
                                 .build()),
                 mMedicalResourcesResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(UPSERT_MEDICAL_RESOURCES),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(UPSERT_MEDICAL_RESOURCES),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // wait for callback before asserting logs
+        verify(mMedicalResourcesResponseCallback, timeout(TIMEOUT_MILLIS)).onResult(any());
+        assertPhrApiWestWorldWrites(
+                () -> eq(UPSERT_MEDICAL_RESOURCES),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(UPSERT_MEDICAL_RESOURCES),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -1444,7 +1501,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testUpsertMedicalResourcesFromRequestsParcel_telemetryFlagOn_expectCorrectLogs() {
+    public void testUpsertMedicalResourcesFromRequestsParcel_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.upsertMedicalResourcesFromRequestsParcel(
@@ -1458,18 +1516,16 @@ public class HealthConnectServiceImplTest {
                                         .build())),
                 mMedicalResourceListParcelResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(UPSERT_MEDICAL_RESOURCES),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(UPSERT_MEDICAL_RESOURCES),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // wait for callback before asserting logs
+        verify(mMedicalResourceListParcelResponseCallback, timeout(TIMEOUT_MILLIS)).onResult(any());
+        assertPhrApiWestWorldWrites(
+                () -> eq(UPSERT_MEDICAL_RESOURCES),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(UPSERT_MEDICAL_RESOURCES),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -1542,7 +1598,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testReadMedicalResourcesByRequests_telemetryFlagOn_expectCorrectLogs() {
+    public void testReadMedicalResourcesByRequests_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
         mFakeTimeSource.setInstant(NOW);
 
@@ -1553,22 +1610,18 @@ public class HealthConnectServiceImplTest {
                         .toParcel(),
                 mReadMedicalResourcesResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(READ_MEDICAL_RESOURCES_BY_REQUESTS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(READ_MEDICAL_RESOURCES_BY_REQUESTS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            List.of(
-                                    HEALTH_CONNECT_PHR_API_INVOKED__MEDICAL_RESOURCE_TYPE__MEDICAL_RESOURCE_TYPE_VACCINES),
-                            1);
-                    verify(mPreferencesManager, times(1))
-                            .setLastPhrReadMedicalResourcesApiTimeStamp(eq(NOW));
-                });
+        // wait for callback before asserting logs
+        verify(mReadMedicalResourcesResponseCallback, timeout(TIMEOUT_MILLIS)).onResult(any());
+        assertPhrApiWestWorldWrites(
+                () -> eq(READ_MEDICAL_RESOURCES_BY_REQUESTS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(READ_MEDICAL_RESOURCES_BY_REQUESTS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                List.of(VACCINES_INVOKED),
+                1);
+        verify(mPreferencesManager, times(1)).setLastPhrReadMedicalResourcesApiTimeStamp(eq(NOW));
     }
 
     @Test
@@ -1626,7 +1679,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testReadMedicalResourcesByIds_telemetryFlagOn_expectCorrectLogs() {
+    public void testReadMedicalResourcesByIds_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
         mFakeTimeSource.setInstant(NOW);
 
@@ -1635,20 +1689,17 @@ public class HealthConnectServiceImplTest {
                 List.of(getMedicalResourceId()),
                 mReadMedicalResourcesResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(READ_MEDICAL_RESOURCES_BY_IDS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(READ_MEDICAL_RESOURCES_BY_IDS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    verify(mPreferencesManager, times(1))
-                            .setLastPhrReadMedicalResourcesApiTimeStamp(eq(NOW));
-                });
+        // wait for callback before asserting logs
+        verify(mReadMedicalResourcesResponseCallback, timeout(TIMEOUT_MILLIS)).onResult(any());
+        assertPhrApiWestWorldWrites(
+                () -> eq(READ_MEDICAL_RESOURCES_BY_IDS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(READ_MEDICAL_RESOURCES_BY_IDS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        verify(mPreferencesManager, times(1)).setLastPhrReadMedicalResourcesApiTimeStamp(eq(NOW));
     }
 
     @Test
@@ -2289,7 +2340,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testCreateMedicalDataSource_telemetryFlagOn_expectCorrectLogs() {
+    public void testCreateMedicalDataSource_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.createMedicalDataSource(
@@ -2297,18 +2349,16 @@ public class HealthConnectServiceImplTest {
                 getCreateMedicalDataSourceRequest(),
                 mMedicalDataSourceCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(CREATE_MEDICAL_DATA_SOURCE),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(CREATE_MEDICAL_DATA_SOURCE),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // wait for callback before asserting logs
+        verify(mMedicalDataSourceCallback, timeout(TIMEOUT_MILLIS)).onResult(any());
+        assertPhrApiWestWorldWrites(
+                () -> eq(CREATE_MEDICAL_DATA_SOURCE),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(CREATE_MEDICAL_DATA_SOURCE),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -2352,24 +2402,23 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testDeleteMedicalDataSourceWithData_telemetryFlagOn_expectCorrectLogs() {
+    public void testDeleteMedicalDataSourceWithData_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.deleteMedicalDataSourceWithData(
                 mAttributionSource, UUID.randomUUID().toString(), mEmptyResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(DELETE_MEDICAL_DATA_SOURCE_WITH_DATA),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(DELETE_MEDICAL_DATA_SOURCE_WITH_DATA),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // Wait for the callback before making assertions
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onResult();
+        assertPhrApiWestWorldWrites(
+                () -> eq(DELETE_MEDICAL_DATA_SOURCE_WITH_DATA),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(DELETE_MEDICAL_DATA_SOURCE_WITH_DATA),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -2527,24 +2576,23 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testDeleteMedicalResourcesByIds_telemetryFlagOn_expectCorrectLogs() {
+    public void testDeleteMedicalResourcesByIds_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.deleteMedicalResourcesByIds(
                 mAttributionSource, List.of(getMedicalResourceId()), mEmptyResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(DELETE_MEDICAL_RESOURCES_BY_IDS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(DELETE_MEDICAL_RESOURCES_BY_IDS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // wait for callback before asserting logs
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onResult();
+        assertPhrApiWestWorldWrites(
+                () -> eq(DELETE_MEDICAL_RESOURCES_BY_IDS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(DELETE_MEDICAL_RESOURCES_BY_IDS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -2634,7 +2682,8 @@ public class HealthConnectServiceImplTest {
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY,
         FLAG_PERSONAL_HEALTH_RECORD_TELEMETRY_PRIVATE_WW
     })
-    public void testDeleteMedicalResourcesByRequests_telemetryFlagOn_expectCorrectLogs() {
+    public void testDeleteMedicalResourcesByRequests_telemetryFlagOn_expectCorrectLogs()
+            throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
         DeleteMedicalResourcesRequest request =
                 new DeleteMedicalResourcesRequest.Builder()
@@ -2644,18 +2693,16 @@ public class HealthConnectServiceImplTest {
         mHealthConnectService.deleteMedicalResourcesByRequest(
                 mAttributionSource, request, mEmptyResponseCallback);
 
-        // TODO(b/381409385): Block on the callback instead.
-        eventually(
-                () -> {
-                    assertPhrApiWestWorldWrites(
-                            () -> eq(DELETE_MEDICAL_RESOURCES_BY_REQUESTS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                    assertPhrApiPrivateWestWorldWrites(
-                            () -> eq(DELETE_MEDICAL_RESOURCES_BY_REQUESTS),
-                            () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
-                            1);
-                });
+        // wait for callback before asserting logs
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onResult();
+        assertPhrApiWestWorldWrites(
+                () -> eq(DELETE_MEDICAL_RESOURCES_BY_REQUESTS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
+        assertPhrApiPrivateWestWorldWrites(
+                () -> eq(DELETE_MEDICAL_RESOURCES_BY_REQUESTS),
+                () -> eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                1);
     }
 
     @Test
@@ -2803,10 +2850,11 @@ public class HealthConnectServiceImplTest {
 
     @Test
     @DisableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE)
-    public void getSettingsForBackup_flagDisabled_unsupportedOperation() throws RemoteException {
-        IGetSettingsForBackupResponseCallback callback =
-                mock(IGetSettingsForBackupResponseCallback.class);
-        mHealthConnectService.getSettingsForBackup(callback);
+    public void getLatestMetadataForBackup_flagDisabled_unsupportedOperation()
+            throws RemoteException {
+        IGetLatestMetadataForBackupResponseCallback callback =
+                mock(IGetLatestMetadataForBackupResponseCallback.class);
+        mHealthConnectService.getLatestMetadataForBackup(callback);
 
         verify(callback, timeout(5000).times(1)).onError(mErrorCaptor.capture());
         assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
@@ -2826,7 +2874,7 @@ public class HealthConnectServiceImplTest {
 
     @Test
     @DisableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE)
-    public void restoreSettings_flagDisabled_unsupportedOperation() throws RemoteException {
+    public void restoreLatestMetadata_flagDisabled_unsupportedOperation() throws RemoteException {
         IEmptyResponseCallback callback = mock(IEmptyResponseCallback.class);
         Settings settings =
                 Settings.newBuilder()
@@ -2834,7 +2882,8 @@ public class HealthConnectServiceImplTest {
                         .setDistanceUnitSetting(Settings.DistanceUnitProto.MILES)
                         .build();
 
-        mHealthConnectService.restoreSettings(new BackupSettings(settings.toByteArray()), callback);
+        mHealthConnectService.restoreLatestMetadata(
+                new BackupMetadata(settings.toByteArray()), callback);
 
         verify(callback, timeout(5000).times(1)).onError(mErrorCaptor.capture());
         assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
@@ -2845,13 +2894,7 @@ public class HealthConnectServiceImplTest {
     @DisableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE)
     public void restoreChanges_flagDisabled_unsupportedOperation() throws RemoteException {
         IEmptyResponseCallback callback = mock(IEmptyResponseCallback.class);
-        AppInfoMap appInfoMap =
-                AppInfoMap.newBuilder()
-                        .putAppInfo(
-                                "random.package.name",
-                                Settings.AppInfo.newBuilder().setAppName("app name 1").build())
-                        .build();
-        mHealthConnectService.restoreChanges(List.of(), appInfoMap.toByteArray(), callback);
+        mHealthConnectService.restoreChanges(List.of(), callback);
 
         verify(callback, timeout(5000).times(1)).onError(mErrorCaptor.capture());
         assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
@@ -3072,5 +3115,14 @@ public class HealthConnectServiceImplTest {
      */
     private static void awaitAllExecutorsIdle() throws InterruptedException {
         Thread.sleep(500);
+    }
+
+    private static PackageInfo buildPackageInfo(String packageName, int targetSdk) {
+        PackageInfo info = new PackageInfo();
+        ApplicationInfo aInfo = new ApplicationInfo();
+        aInfo.targetSdkVersion = targetSdk;
+        info.applicationInfo = aInfo;
+        info.packageName = info.applicationInfo.packageName = packageName;
+        return info;
     }
 }

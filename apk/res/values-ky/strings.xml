@@ -19,6 +19,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4768580772453324183">"Health Connect"</string>
     <string name="health_connect_summary" msgid="6401520186678972547">"Колдонмо үчүн ден соолукка байланыштуу нерселердин жеткиликтүүлүгүн тескейсиз"</string>
+    <!-- no translation found for health_connect_notification_channel_name (5189243942800749782) -->
+    <skip />
     <string name="permissions_and_data_header" msgid="4406105506837487805">"Уруксаттар жана маалыматтар"</string>
     <string name="home_subtitle" msgid="2154213430054477787">"Түзмөгүңүздөн ден соолук жана дене-бойду чыңдоо маалыматын тескеп, алар кайсы колдонмолорго жеткиликтүү болорун көзөмөлдөйсүз"</string>
     <string name="data_title" msgid="4456619761533380816">"Колдонмодогу нерселер жана жеткиликтүүлүк"</string>
@@ -41,6 +43,14 @@
     <string name="manage_data_summary" msgid="8537870912521944449">"Автоматтык түрдө жок кылуу, маалымат булактары, камдык көчүрмөнү сактоо жана калыбына келтирүү"</string>
     <string name="banner_group_more_items" msgid="1071243933488973950">"Дагы башка нерселер"</string>
     <string name="banner_group_fewer_items" msgid="3792478123282046349">"Азыраак нерселер"</string>
+    <!-- no translation found for settings_manage_permission (3805037674102124581) -->
+    <skip />
+    <!-- no translation found for settings_combined_permissions (3660209476196545539) -->
+    <skip />
+    <!-- no translation found for settings_fitness_permissions (8133228907519227359) -->
+    <skip />
+    <!-- no translation found for settings_medical_permissions (4621535972501674863) -->
+    <skip />
     <string name="backup_title" msgid="211503191266235085">"Камдык көчүрмөнү сактоо"</string>
     <string name="data_sources_and_priority_title" msgid="2360222350913604558">"Маалымат булактары жана маанилүүлүгү"</string>
     <string name="set_units_title" msgid="2657822539603758029">"Бирдиктерди тууралоо"</string>
@@ -62,6 +72,8 @@
     <string name="recent_access_empty_state_description" msgid="6334951450158128989">"Жакында маалыматтарыңызды көргөн колдонмолор автоматтык түрдө ушул жерде көрүнөт"</string>
     <string name="recent_access_view_all_button" msgid="825946958049641541">"Баарын көрүү"</string>
     <string name="recent_access_error" msgid="2258399573560888960">"Акыркы жолу колдонулган убакыт жүктөлгөн жок"</string>
+    <!-- no translation found for recent_access_inactive_app (8754221676902025802) -->
+    <skip />
     <string name="activity_category_uppercase" msgid="136628843341377088">"Кыймылдуулук"</string>
     <string name="activity_category_lowercase" msgid="3007220578865400601">"кыймылдуулук"</string>
     <string name="body_measurements_category_uppercase" msgid="422923782603313038">"Дене-бой өлчөмдөрү"</string>
@@ -367,12 +379,20 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Уруксат берүү"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Баарына уруксат берүү"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Тыюу салуу"</string>
-    <string name="request_permissions_data_access_type_read_write" msgid="3179244850699732544">"Бул колдонмо окуп же Health Connect\'ке жаза турган нерселерди тандаңыз"</string>
-    <string name="request_permissions_data_access_type_read" msgid="6005792244220381045">"Бул колдонмо Health Connect\'тен окуй турган нерселерди тандаңыз"</string>
-    <string name="request_permissions_data_access_type_write" msgid="6369810467678676337">"Бул колдонмо Health Connect\'ке жаза турган нерселерди тандаңыз"</string>
+    <!-- no translation found for request_fitness_permissions_data_access_type_read_write (4803850894991591079) -->
+    <skip />
+    <!-- no translation found for request_fitness_permissions_data_access_type_read (1936040466183377312) -->
+    <skip />
+    <!-- no translation found for request_fitness_permissions_data_access_type_write (953067161810334338) -->
+    <skip />
+    <!-- no translation found for request_medical_permissions_data_access_type_read_write (3777178665662806833) -->
+    <skip />
+    <!-- no translation found for request_medical_permissions_data_access_type_read (2155961852937520094) -->
+    <skip />
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Эгер окуу мүмкүнчүлүгүн берсеңиз, бул колдонмо жаңы жана соңку 30 күндөгү маалыматтарды окуй алат"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Эгер окуу мүмкүнчүлүгүн берсеңиз, бул колдонмо жаңы жана мурунку маалыматтарды окуй алат"</string>
-    <string name="request_permissions_header_title" msgid="4264236128614363479">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосуна Health Connect\'ке кирүүгө уруксат бересизби?"</string>
+    <!-- no translation found for request_fitness_permissions_header_title (5330395074131008360) -->
+    <skip />
     <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосуна дене-бойду чыңдоо маалыматын көрүүгө уруксат бересизби?"</string>
     <string name="request_permissions_rationale" msgid="2642076968583316986">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосу маалыматыңызды кантип иштете турганын анын <xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g> купуялык эрежелеринен биле аласыз"</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"купуялык эрежелери"</string>
@@ -410,7 +430,8 @@
     <string name="navigation_selected_day" msgid="2510843479734091348">"Тандалган күн"</string>
     <string name="navigation_previous_day" msgid="718353386484938584">"Мурунку күн"</string>
     <string name="default_error" msgid="7966868260616403475">"Бир жерден ката кетти. Кайталап көрүңүз."</string>
-    <string name="unkwown_resource" msgid="7932225227431922125">"Белгисиз булак"</string>
+    <!-- no translation found for unkwown_resource (5414479649607888981) -->
+    <skip />
     <string name="raw_fhir_title" msgid="1295744907036066319">"Баштапкы маалымат"</string>
     <string name="raw_fhir_open_bracket" msgid="7974657451368655325">"<xliff:g id="PREFIX">%1$s</xliff:g>Чарчы кашаа."</string>
     <string name="raw_fhir_closed_bracket" msgid="9084379463440675078">"<xliff:g id="PREFIX">%1$s</xliff:g>Жабык кашаа."</string>
@@ -1012,11 +1033,9 @@
     <string name="action_drag_label_move_bottom" msgid="3117764196696569512">"Аягына жылдыруу"</string>
     <string name="reorder_button_content_description" msgid="2685032520710743533">"<xliff:g id="SELECTED_APP">%s</xliff:g> колдонмосун маанилүүлөр тизмесинде түзөтүү үчүн сүйрөө баскычы"</string>
     <string name="remove_button_content_description" msgid="6170490900032612048">"<xliff:g id="SELECTED_APP">%s</xliff:g> колдонмосун маанилүүлөр тизмесинен өчүрүү баскычы"</string>
-    <!-- no translation found for see_actions_button_content_description (2004104767369363475) -->
-    <skip />
+    <string name="see_actions_button_content_description" msgid="2004104767369363475">"<xliff:g id="SELECTED_APP">%s</xliff:g> колдонмосун кайра иреттөө же колдонмо булактарынын тизмесинен алып салуу баскычы"</string>
     <string name="reorder_button_action_description" msgid="5197462036756192214">"Иретин өзгөртүү үчүн эки жолу басып, сүйрөңүз"</string>
-    <!-- no translation found for priority_list_item_content_description (8792727829749801217) -->
-    <skip />
+    <string name="priority_list_item_content_description" msgid="8792727829749801217">"<xliff:g id="SELECTED_APP">%2$s</xliff:g> колдонмосу тизмеде <xliff:g id="POSITION">%1$s</xliff:g>-орунда"</string>
     <string name="search_keywords_home" msgid="5386515593026555327">"фитнес, саламаттык"</string>
     <string name="search_keywords_permissions" msgid="7821010295153350533">"уруксаттар"</string>
     <string name="search_keywords_data" msgid="5359602744325490523">"health connect, ден соолукка байланыштуу нерселер, ден соолук категориялары, маалыматка мүмкүнчүлүк алуу, кыймылдуулук, дене-бой өлчөмдөрү, циклге көз салуу, тамактануу, уйку, организмдин негизги көрсөткүчтөрү"</string>
@@ -1110,12 +1129,9 @@
     <string name="data_sources_add_app" msgid="319926596123692514">"Колдонмо кошуу"</string>
     <string name="edit_data_sources" msgid="79641360876849547">"Колдонмо булактарын түзөтүү"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Түзмөктүн демейки параметри"</string>
-    <!-- no translation found for move_up (9136155291380319606) -->
-    <skip />
-    <!-- no translation found for move_down (4404970288236170693) -->
-    <skip />
-    <!-- no translation found for remove (1340423400489007362) -->
-    <skip />
+    <string name="move_up" msgid="9136155291380319606">"Жогору жылдыруу"</string>
+    <string name="move_down" msgid="4404970288236170693">"Төмөн жылдыруу"</string>
+    <string name="remove" msgid="1340423400489007362">"Өчүрүү"</string>
     <string name="app_data_title" msgid="6499967982291000837">"Колдонмонун дайындары"</string>
     <string name="app_data_no_data_footer" msgid="7027700714577530371">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосундагы маалымат бул жерде көрсөтүлөт"</string>
     <string name="all_data_no_data_footer" msgid="2553443887019153340">"Колдонмолордогу Health Connect кызматына байланыштуу нерселер ушул жерде көрүнөт"</string>
@@ -1170,10 +1186,8 @@
     <string name="some_app_entries_selected_month_deletion_confirmation_dialog" msgid="6617805533334875710">"Белгилүү бир ай (<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>) боюнча тандалган <xliff:g id="APP_NAME">%1$s</xliff:g> маалыматы биротоло өчүрүлсүнбү?"</string>
     <string name="one_app_entry_selected_deletion_confirmation_dialog" msgid="7101939753210640660">"<xliff:g id="APP_NAME">%s</xliff:g> маалыматын биротоло өчүрөсүзбү?"</string>
     <string name="inactive_app_data_selected_deletion_confirmation_dialog" msgid="3192411589802497811">"<xliff:g id="APP_NAME">%2$s</xliff:g> колдонмосундагы <xliff:g id="DATA_TYPE">%1$s</xliff:g> биротоло өчүрүлсүнбү?"</string>
-    <!-- no translation found for menu_show_system (5608880605989914394) -->
-    <skip />
-    <!-- no translation found for menu_hide_system (9218325603953186714) -->
-    <skip />
+    <string name="menu_show_system" msgid="5608880605989914394">"Системаны көрсөтүү"</string>
+    <string name="menu_hide_system" msgid="9218325603953186714">"Системаны жашыруу"</string>
     <string name="on" msgid="8266542510798355807">"Күйүк"</string>
     <string name="off" msgid="6996623844428550649">"Өчүк"</string>
     <string name="wear_app_perms_24h_access" msgid="2997184871873750357">"Cаат <xliff:g id="TIME_DATE">%1$s</xliff:g> колдонулду"</string>
