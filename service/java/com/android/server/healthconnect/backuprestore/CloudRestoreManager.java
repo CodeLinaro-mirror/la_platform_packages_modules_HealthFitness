@@ -16,14 +16,10 @@
 
 package com.android.server.healthconnect.backuprestore;
 
-import static android.health.connect.Constants.DEFAULT_LONG;
-
-import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Nullable;
-import android.health.connect.backuprestore.BackupSettings;
+import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.backuprestore.RestoreChange;
 import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.internal.datatypes.ExerciseSessionRecordInternal;
@@ -32,8 +28,8 @@ import android.health.connect.internal.datatypes.RecordInternal;
 import android.util.Slog;
 
 import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
+import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.logging.BackupRestoreLogger;
-import com.android.server.healthconnect.proto.backuprestore.AppInfoMap;
 import com.android.server.healthconnect.proto.backuprestore.BackupData;
 import com.android.server.healthconnect.proto.backuprestore.Record;
 import com.android.server.healthconnect.proto.backuprestore.Settings;
@@ -42,11 +38,9 @@ import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
-import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
 import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 
 import java.time.Clock;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,6 +60,7 @@ public class CloudRestoreManager {
     private static final String TAG = "CloudRestoreManager";
 
     private final TransactionManager mTransactionManager;
+    private final FitnessRecordUpsertHelper mFitnessRecordUpsertHelper;
     private final FitnessRecordReadHelper mFitnessRecordReadHelper;
     private final InternalHealthConnectMappings mInternalHealthConnectMappings;
     private final DeviceInfoHelper mDeviceInfoHelper;
@@ -79,6 +74,7 @@ public class CloudRestoreManager {
 
     public CloudRestoreManager(
             TransactionManager transactionManager,
+            FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
             FitnessRecordReadHelper fitnessRecordReadHelper,
             InternalHealthConnectMappings internalHealthConnectMappings,
             DeviceInfoHelper deviceInfoHelper,
@@ -88,6 +84,7 @@ public class CloudRestoreManager {
             Clock clock,
             BackupRestoreLogger backupRestoreLogger) {
         mTransactionManager = transactionManager;
+        mFitnessRecordUpsertHelper = fitnessRecordUpsertHelper;
         mFitnessRecordReadHelper = fitnessRecordReadHelper;
         mInternalHealthConnectMappings = internalHealthConnectMappings;
         mDeviceInfoHelper = deviceInfoHelper;
@@ -101,7 +98,7 @@ public class CloudRestoreManager {
     }
 
     /** Takes the serialized user settings and overwrites existing settings. */
-    public void restoreSettings(BackupSettings newSettings) {
+    public void restoreSettings(BackupMetadata newSettings) {
         Slog.i(TAG, "Restoring user settings.");
         CloudBackupSettingsHelper cloudBackupSettingsHelper =
                 new CloudBackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
@@ -125,31 +122,25 @@ public class CloudRestoreManager {
     }
 
     /** Restores backup data changes. */
-    public void restoreChanges(List<RestoreChange> changes, byte[] appInfoMap) {
-        Slog.i(TAG, "Restoring app info");
-        AppInfoMap appInfoMapProto;
-        try {
-            appInfoMapProto = AppInfoMap.parseFrom(appInfoMap);
-        } catch (Exception e) {
-            throw new IllegalArgumentException("Could not parse app info map", e);
-        }
-        mSettingsHelper.restoreAppInfo(appInfoMapProto.getAppInfoMap());
-        Slog.i(TAG, "Restored app info");
+    public void restoreChanges(List<RestoreChange> changes) {
+        var protoRecords = changes.stream().map(this::toRecord).filter(Objects::nonNull).toList();
+
+        Slog.i(TAG, "Creating app info");
+        protoRecords.stream()
+                .map(Record::getPackageName)
+                .distinct()
+                .forEach(
+                        packageName ->
+                                mAppInfoHelper.addAppInfoIfNoAppInfoEntryExists(packageName, null));
+        Slog.i(TAG, "Created app info");
 
         Slog.i(TAG, "Restoring " + changes.size() + " changes");
-        var protoRecords = changes.stream().map(this::toRecord).filter(Objects::nonNull).toList();
         var internalRecords =
                 protoRecords.stream().map(this::toRecordInternal).filter(Objects::nonNull).toList();
         removeNonExistentReferences(internalRecords);
-
-        UpsertTransactionRequest upsertRequest =
-                UpsertTransactionRequest.createForRestore(
-                        internalRecords,
-                        mTransactionManager,
-                        mInternalHealthConnectMappings,
-                        mDeviceInfoHelper,
-                        mAppInfoHelper);
-        var insertedRecords = upsertRequest.execute();
+        var insertedRecords =
+                mFitnessRecordUpsertHelper.insertRecordsUnrestricted(
+                        internalRecords, /* shouldGenerateChangeLog= */ true);
 
         protoRecords.stream()
                 .collect(
@@ -186,9 +177,8 @@ public class CloudRestoreManager {
             }
         }
         List<RecordInternal<?>> existingPlannedSessions =
-                mFitnessRecordReadHelper.readRecords(
+                mFitnessRecordReadHelper.readRecordsUnrestricted(
                         mTransactionManager,
-                        /* callingPackageName= */ "",
                         Map.of(
                                 RecordTypeIdentifier.RECORD_TYPE_PLANNED_EXERCISE_SESSION,
                                 sessionsToCheck.stream()
@@ -196,12 +186,7 @@ public class CloudRestoreManager {
                                                 ExerciseSessionRecordInternal
                                                         ::getPlannedExerciseSessionId)
                                         .filter(Objects::nonNull)
-                                        .toList()),
-                        DEFAULT_LONG,
-                        Collections.emptySet(),
-                        /* isInForeground= */ true,
-                        /* shouldRecordAccessLog= */ false,
-                        /* isReadingSelfData= */ false);
+                                        .toList()));
         Set<UUID> existingPlannedSessionIds =
                 existingPlannedSessions.stream()
                         .map(RecordInternal::getUuid)

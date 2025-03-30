@@ -27,10 +27,11 @@ import static com.google.common.truth.Truth.assertThat;
 
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
-import android.health.connect.backuprestore.BackupSettings;
+import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.backuprestore.GetChangesForBackupResponse;
-import android.health.connect.backuprestore.GetSettingsForBackupResponse;
+import android.health.connect.backuprestore.GetLatestMetadataForBackupResponse;
 import android.healthconnect.cts.utils.AssumptionCheckerRule;
+import android.healthconnect.cts.utils.DeviceSupportUtils;
 import android.healthconnect.cts.utils.HealthConnectReceiver;
 import android.healthconnect.cts.utils.TestUtils;
 import android.os.Build;
@@ -65,7 +66,7 @@ public class CloudBackupRestoreNoPermissionsGrantedTest {
     @Rule
     public AssumptionCheckerRule mSupportedHardwareRule =
             new AssumptionCheckerRule(
-                    TestUtils::isHealthConnectFullySupported,
+                    DeviceSupportUtils::isHealthConnectFullySupported,
                     "Tests should run on supported hardware only.");
 
     private HealthConnectManager mManager;
@@ -82,10 +83,11 @@ public class CloudBackupRestoreNoPermissionsGrantedTest {
     }
 
     @Test
-    public void getSettingsForBackup_noPermission_securityException() throws InterruptedException {
-        HealthConnectReceiver<GetSettingsForBackupResponse> receiver =
+    public void getLatestMetadataForBackup_noPermission_securityException()
+            throws InterruptedException {
+        HealthConnectReceiver<GetLatestMetadataForBackupResponse> receiver =
                 new HealthConnectReceiver<>();
-        mManager.getSettingsForBackup(Executors.newSingleThreadExecutor(), receiver);
+        mManager.getLatestMetadataForBackup(Executors.newSingleThreadExecutor(), receiver);
 
         HealthConnectException e = receiver.assertAndGetException();
         assertThat(e.getErrorCode()).isEqualTo(HealthConnectException.ERROR_SECURITY);
@@ -113,18 +115,17 @@ public class CloudBackupRestoreNoPermissionsGrantedTest {
     @Test
     public void restoreChanges_noPermission_securityException() throws InterruptedException {
         HealthConnectReceiver<Void> receiver = new HealthConnectReceiver<>();
-        mManager.restoreChanges(
-                List.of(), new byte[0], Executors.newSingleThreadExecutor(), receiver);
+        mManager.restoreChanges(List.of(), Executors.newSingleThreadExecutor(), receiver);
 
         HealthConnectException e = receiver.assertAndGetException();
         assertThat(e.getErrorCode()).isEqualTo(HealthConnectException.ERROR_SECURITY);
     }
 
     @Test
-    public void restoreSettings_noPermission_securityException() throws InterruptedException {
+    public void restoreLatestMetadata_noPermission_securityException() throws InterruptedException {
         HealthConnectReceiver<Void> receiver = new HealthConnectReceiver<>();
-        mManager.restoreSettings(
-                new BackupSettings(new byte[0]), Executors.newSingleThreadExecutor(), receiver);
+        mManager.restoreLatestMetadata(
+                new BackupMetadata(new byte[0]), Executors.newSingleThreadExecutor(), receiver);
 
         HealthConnectException e = receiver.assertAndGetException();
         assertThat(e.getErrorCode()).isEqualTo(HealthConnectException.ERROR_SECURITY);

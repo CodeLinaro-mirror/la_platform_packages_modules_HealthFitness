@@ -64,7 +64,7 @@ android_test {
         "flag-junit",
     ],
     min_sdk_version: "34",
-    sdk_version: "module_current",
+    sdk_version: "test_current",
     data: [
         ":HealthFitnessCtsTestApp",
         ":HealthFitnessCtsTestApp2",
@@ -226,7 +226,6 @@ android_test {
         "testng",
         "cts-healthconnect-lib",
         "cts-healthconnect-phr-lib",
-        "cts-install-lib",
         "cts-healthconnect-utils",
         "aconfig_settingstheme_exported_flags_java_lib",
     ],
