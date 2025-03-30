@@ -32,7 +32,10 @@ import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
 import com.android.server.healthconnect.exportimport.ExportImportNotificationSender;
 import com.android.server.healthconnect.exportimport.ExportManager;
+import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
+import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
+import com.android.server.healthconnect.fitness.aggregation.FitnessRecordAggregateHelper;
 import com.android.server.healthconnect.logging.BackupRestoreLogger;
 import com.android.server.healthconnect.logging.ExportImportLogger;
 import com.android.server.healthconnect.logging.UsageStatsCollector;
@@ -112,7 +115,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final HealthConnectPermissionHelper mHealthConnectPermissionHelper;
     private final MigrationCleaner mMigrationCleaner;
     private final TimeSource mTimeSource;
+    private final FitnessRecordUpsertHelper mFitnessRecordUpsertHelper;
     private final FitnessRecordReadHelper mFitnessRecordReadHelper;
+    private final FitnessRecordDeleteHelper mFitnessRecordDeleteHelper;
+    private final FitnessRecordAggregateHelper mFitnessRecordAggregateHelper;
     private final MedicalDataSourceHelper mMedicalDataSourceHelper;
     private final MedicalResourceHelper mMedicalResourceHelper;
     private final MigrationBroadcastScheduler mMigrationBroadcastScheduler;
@@ -328,14 +334,42 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mPriorityMigrationHelper,
                                 mMigrationEntityHelper)
                         : builder.mMigrationCleaner;
+        mFitnessRecordUpsertHelper =
+                builder.mFitnessRecordUpsertHelper == null
+                        ? new FitnessRecordUpsertHelper(
+                                mTransactionManager,
+                                mDeviceInfoHelper,
+                                mAppInfoHelper,
+                                mAccessLogsHelper,
+                                mInternalHealthConnectMappings)
+                        : builder.mFitnessRecordUpsertHelper;
         mFitnessRecordReadHelper =
                 builder.mFitnessRecordReadHelper == null
                         ? new FitnessRecordReadHelper(
                                 mDeviceInfoHelper,
                                 mAppInfoHelper,
                                 mAccessLogsHelper,
-                                mReadAccessLogsHelper)
+                                mReadAccessLogsHelper,
+                                mInternalHealthConnectMappings)
                         : builder.mFitnessRecordReadHelper;
+        mFitnessRecordDeleteHelper =
+                builder.mFitnessRecordDeleteHelper == null
+                        ? new FitnessRecordDeleteHelper(
+                                mTransactionManager,
+                                mAppInfoHelper,
+                                mAccessLogsHelper,
+                                mInternalHealthConnectMappings)
+                        : builder.mFitnessRecordDeleteHelper;
+        mFitnessRecordAggregateHelper =
+                builder.mFitnessRecordAggregateHelper == null
+                        ? new FitnessRecordAggregateHelper(
+                                mTransactionManager,
+                                mAppInfoHelper,
+                                mHealthDataCategoryPriorityHelper,
+                                mAccessLogsHelper,
+                                mReadAccessLogsHelper,
+                                mInternalHealthConnectMappings)
+                        : builder.mFitnessRecordAggregateHelper;
         mMedicalDataSourceHelper =
                 builder.mMedicalDataSourceHelper == null
                         ? new MedicalDataSourceHelper(
@@ -365,6 +399,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                         mMigrationStateManager,
                         mPreferenceHelper,
                         mTransactionManager,
+                        mFitnessRecordUpsertHelper,
                         mFitnessRecordReadHelper,
                         context,
                         mDeviceInfoHelper,
@@ -496,8 +531,23 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     }
 
     @Override
+    public FitnessRecordUpsertHelper getFitnessRecordUpsertHelper() {
+        return mFitnessRecordUpsertHelper;
+    }
+
+    @Override
     public FitnessRecordReadHelper getFitnessRecordReadHelper() {
         return mFitnessRecordReadHelper;
+    }
+
+    @Override
+    public FitnessRecordDeleteHelper getFitnessRecordDeleteHelper() {
+        return mFitnessRecordDeleteHelper;
+    }
+
+    @Override
+    public FitnessRecordAggregateHelper getFitnessRecordAggregateHelper() {
+        return mFitnessRecordAggregateHelper;
     }
 
     @Override
@@ -552,7 +602,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                 getPreferencesManager(),
                 getAppInfoHelper(),
                 getTransactionManager(),
-                getAccessLogsHelper(),
+                getFitnessRecordDeleteHelper(),
                 getActivityDateHelper());
     }
 
@@ -664,7 +714,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private HealthConnectNotificationSender mExportImportNotificationSender;
         @Nullable private MigrationCleaner mMigrationCleaner;
         @Nullable private TimeSource mTimeSource;
+        @Nullable private FitnessRecordUpsertHelper mFitnessRecordUpsertHelper;
         @Nullable private FitnessRecordReadHelper mFitnessRecordReadHelper;
+        @Nullable private FitnessRecordDeleteHelper mFitnessRecordDeleteHelper;
+        @Nullable private FitnessRecordAggregateHelper mFitnessRecordAggregateHelper;
         @Nullable private MedicalDataSourceHelper mMedicalDataSourceHelper;
         @Nullable private MedicalResourceHelper mMedicalResourceHelper;
         @Nullable private MigrationBroadcastScheduler mMigrationBroadcastScheduler;
@@ -851,11 +904,35 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
             return this;
         }
 
+        /** Set fake or custom {@link FitnessRecordUpsertHelper} */
+        public Builder setFitnessRecordUpsertHelper(
+                FitnessRecordUpsertHelper fitnessRecordUpsertHelper) {
+            Objects.requireNonNull(fitnessRecordUpsertHelper);
+            mFitnessRecordUpsertHelper = fitnessRecordUpsertHelper;
+            return this;
+        }
+
         /** Set fake or custom {@link FitnessRecordReadHelper} */
         public Builder setFitnessReadRequestHandler(
                 FitnessRecordReadHelper fitnessRecordReadHelper) {
             Objects.requireNonNull(fitnessRecordReadHelper);
             mFitnessRecordReadHelper = fitnessRecordReadHelper;
+            return this;
+        }
+
+        /** Set fake or custom {@link FitnessRecordDeleteHelper} */
+        public Builder setFitnessRecordDeleteHelper(
+                FitnessRecordDeleteHelper fitnessRecordDeleteHelper) {
+            Objects.requireNonNull(fitnessRecordDeleteHelper);
+            mFitnessRecordDeleteHelper = fitnessRecordDeleteHelper;
+            return this;
+        }
+
+        /** Set fake or custom {@link FitnessRecordDeleteHelper} */
+        public Builder setFitnessRecordDeleteHelper(
+                FitnessRecordAggregateHelper fitnessRecordAggregateHelper) {
+            Objects.requireNonNull(fitnessRecordAggregateHelper);
+            mFitnessRecordAggregateHelper = fitnessRecordAggregateHelper;
             return this;
         }
 
