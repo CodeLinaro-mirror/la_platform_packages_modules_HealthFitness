@@ -17,11 +17,12 @@
  */
 package com.android.healthconnect.controller.permissions.request.wear
 
-import android.icu.text.ListFormatter;
+import android.icu.text.ListFormatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.expandableButton
@@ -43,6 +45,7 @@ import androidx.wear.compose.foundation.rememberExpandableState
 import androidx.wear.compose.material.ChipDefaults
 import androidx.wear.compose.material.CompactChip
 import androidx.wear.compose.material.Icon
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
 import com.android.healthconnect.controller.R
@@ -66,37 +69,25 @@ fun WearGrantPermissionsScreen(viewModel: RequestPermissionViewModel, onButtonCl
     val appMetadata: State<AppMetadata?> = viewModel.appMetadata.observeAsState(null)
     val appName = appMetadata.value?.appName ?: ""
     val fitnessPermissions = viewModel.fitnessPermissionsList.observeAsState(emptyList())
-    val dataTypes =
-        fitnessPermissions.value.map { permission ->
-            stringResource(
-                FitnessPermissionStrings.fromPermissionType(permission.fitnessPermissionType)
-                    .lowercaseLabel
-            )
-        }
     val additionalPermissions = viewModel.additionalPermissionsList.observeAsState(emptyList())
     val backgroundPermission =
         additionalPermissions.value.filter { it.isBackgroundReadPermission() }
 
-    if (dataTypes.size > 1) {
-        GrantMultipleFitnessPermissions(
-            fitnessPermissions,
-            appName,
-            dataTypes,
-            onButtonClicked,
-            viewModel,
-        )
-    } else if (dataTypes.size == 1) {
-        GrantSingleFitnessPermission(appName, dataTypes[0], onButtonClicked, viewModel)
-    } else if (dataTypes.size == 0 && !backgroundPermission.isEmpty()) {
+    val fitnessPermissionsList = fitnessPermissions.value
+    if (fitnessPermissionsList.size > 1) {
+        GrantMultipleFitnessPermissions(fitnessPermissionsList, appName, onButtonClicked, viewModel)
+    } else if (fitnessPermissionsList.size == 1) {
+        GrantSingleFitnessPermission(appName, fitnessPermissionsList[0], onButtonClicked, viewModel)
+    } else if (fitnessPermissionsList.size == 0 && !backgroundPermission.isEmpty()) {
         GrantReadBackgroundHealthPermission(appName, onButtonClicked, viewModel)
     }
 }
 
+// TODO: b/402848385 - Consider passing in a callback rather than viewmodel.
 @Composable
 fun GrantMultipleFitnessPermissions(
-    fitnessPermissions: State<List<FitnessPermission>>,
+    fitnessPermissions: List<FitnessPermission>,
     appName: String,
-    dataTypes: List<String>,
     onButtonClicked: () -> Unit,
     viewModel: RequestPermissionViewModel,
 ) {
@@ -104,41 +95,65 @@ fun GrantMultipleFitnessPermissions(
     val materialUIVersion = ResourceHelper.materialUIVersionInApp
     // Represents whether user has toggled-on a granular data type permission, by default toggled.
     val checkedStates =
-        remember(fitnessPermissions.value) { // Recalculate when fitness permissions change.
-            mutableStateListOf(*(fitnessPermissions.value).map { true }.toTypedArray())
+        remember(fitnessPermissions) { // Recalculate when fitness permissions change.
+            mutableStateListOf(*(fitnessPermissions).map { true }.toTypedArray())
         }
     val expandableState = rememberExpandableState()
 
+    val lowercaseLabels =
+        fitnessPermissions.map {
+            stringResource(
+                FitnessPermissionStrings.fromPermissionType(it.fitnessPermissionType).lowercaseLabel
+            )
+        }
     ScrollableScreen(
         materialUIVersion = materialUIVersion,
         asScalingList = true,
         showTimeText = false,
+        image = R.drawable.ic_health_connect,
         title = res.getString(R.string.wear_allow_app_access_fitness_and_wellness_data, appName),
         subtitle =
             res.getString(
                 R.string.wear_request_multiple_data_type_permissions,
                 appName,
-                ListFormatter.getInstance().format(dataTypes),
+                ListFormatter.getInstance().format(lowercaseLabels),
             ),
     ) {
 
         // Granular health data types. By default hidden, will show up once user clicks expand
         // button.
-        expandableItems(expandableState, dataTypes.size) { index ->
-            val dataType = dataTypes[index]
+        expandableItems(expandableState, fitnessPermissions.size) { index ->
+            val uppercaseLabel =
+                stringResource(
+                    FitnessPermissionStrings.fromPermissionType(
+                            fitnessPermissions[index].fitnessPermissionType
+                        )
+                        .uppercaseLabel
+                )
             val isChecked = checkedStates[index]
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+            ) {
                 SwitchButton(
-                    label = { Text(dataType, maxLines = 3, overflow = TextOverflow.Ellipsis) },
+                    label = {
+                        Text(
+                            uppercaseLabel,
+                            maxLines = 3,
+                            overflow = TextOverflow.Ellipsis,
+                            style = LocalTextStyle.current.copy(hyphens = Hyphens.Auto),
+                        )
+                    },
                     checked = isChecked,
                     onCheckedChange = { newCheckedValue ->
                         checkedStates[index] = newCheckedValue
                         viewModel.updateHealthPermission(
-                            fitnessPermissions.value[index],
+                            fitnessPermissions[index],
                             newCheckedValue as Boolean,
                         )
                     },
                     enabled = true,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
@@ -159,7 +174,7 @@ fun GrantMultipleFitnessPermissions(
                     }
                     onButtonClicked()
                 },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                 labelMaxLines = Integer.MAX_VALUE,
                 materialUIVersion = materialUIVersion,
             )
@@ -211,16 +226,28 @@ fun GrantMultipleFitnessPermissions(
 @Composable
 fun GrantSingleFitnessPermission(
     appName: String,
-    dataType: String,
+    permission: FitnessPermission,
     onButtonClicked: () -> Unit,
     viewModel: RequestPermissionViewModel,
 ) {
     val res = LocalContext.current.resources
     val materialUIVersion = ResourceHelper.materialUIVersionInApp
+    val permissionLabel =
+        stringResource(
+            FitnessPermissionStrings.fromPermissionType(permission.fitnessPermissionType)
+                .lowercaseLabel
+        )
     ScrollableScreen(
         materialUIVersion = materialUIVersion,
         showTimeText = false,
-        title = res.getString(R.string.wear_request_single_data_type_permission, appName, dataType),
+        asScalingList = true,
+        image = R.drawable.ic_health_connect,
+        title =
+            res.getString(
+                R.string.wear_request_single_data_type_permission,
+                appName,
+                permissionLabel,
+            ),
     ) {
         // Allow button.
         item {
@@ -275,6 +302,8 @@ fun GrantReadBackgroundHealthPermission(
     ScrollableScreen(
         materialUIVersion = materialUIVersion,
         showTimeText = false,
+        asScalingList = true,
+        image = R.drawable.ic_health_connect,
         title = res.getString(R.string.wear_allow_app_access_fitness_and_wellness_data, appName),
     ) {
         // Allow all the time button.

@@ -19,6 +19,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4768580772453324183">"Health Connect"</string>
     <string name="health_connect_summary" msgid="6401520186678972547">"Pārvaldiet lietotņu piekļuvi veselības datiem."</string>
+    <!-- no translation found for health_connect_notification_channel_name (5189243942800749782) -->
+    <skip />
     <string name="permissions_and_data_header" msgid="4406105506837487805">"Atļaujas un dati"</string>
     <string name="home_subtitle" msgid="2154213430054477787">"Pārvaldiet ierīcē saglabātos veselības un fitnesa datus un kontrolējiet, kuras lietotnes tiem var piekļūt."</string>
     <string name="data_title" msgid="4456619761533380816">"Dati un piekļuve"</string>
@@ -41,6 +43,14 @@
     <string name="manage_data_summary" msgid="8537870912521944449">"Automātiska dzēšana, datu avoti, dublēšana un atjaunošana"</string>
     <string name="banner_group_more_items" msgid="1071243933488973950">"Vairāk vienumu"</string>
     <string name="banner_group_fewer_items" msgid="3792478123282046349">"Mazāk vienumu"</string>
+    <!-- no translation found for settings_manage_permission (3805037674102124581) -->
+    <skip />
+    <!-- no translation found for settings_combined_permissions (3660209476196545539) -->
+    <skip />
+    <!-- no translation found for settings_fitness_permissions (8133228907519227359) -->
+    <skip />
+    <!-- no translation found for settings_medical_permissions (4621535972501674863) -->
+    <skip />
     <string name="backup_title" msgid="211503191266235085">"Dublēšana"</string>
     <string name="data_sources_and_priority_title" msgid="2360222350913604558">"Datu avoti un prioritāte"</string>
     <string name="set_units_title" msgid="2657822539603758029">"Iestatīt mērvienības"</string>
@@ -62,6 +72,8 @@
     <string name="recent_access_empty_state_description" msgid="6334951450158128989">"Šeit tiks automātiski rādītas lietotnes, kas nesen piekļuva jūsu datiem."</string>
     <string name="recent_access_view_all_button" msgid="825946958049641541">"Skatīt visu"</string>
     <string name="recent_access_error" msgid="2258399573560888960">"Nevarēja ielādēt informāciju par nesenu piekļuvi"</string>
+    <!-- no translation found for recent_access_inactive_app (8754221676902025802) -->
+    <skip />
     <string name="activity_category_uppercase" msgid="136628843341377088">"Aktivitāte"</string>
     <string name="activity_category_lowercase" msgid="3007220578865400601">"aktivitāte"</string>
     <string name="body_measurements_category_uppercase" msgid="422923782603313038">"Ķermeņa rādītāji"</string>
@@ -367,12 +379,20 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Atļaut"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Atļaut visu"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Neatļaut"</string>
-    <string name="request_permissions_data_access_type_read_write" msgid="3179244850699732544">"Izvēlieties, kādus datus šī lietotne drīkst lasīt vai rakstīt platformā Health Connect"</string>
-    <string name="request_permissions_data_access_type_read" msgid="6005792244220381045">"Izvēlieties, kādus datus šī lietotne drīkst lasīt platformā Health Connect"</string>
-    <string name="request_permissions_data_access_type_write" msgid="6369810467678676337">"Izvēlieties, kādus datus šī lietotne drīkst rakstīt platformā Health Connect"</string>
+    <!-- no translation found for request_fitness_permissions_data_access_type_read_write (4803850894991591079) -->
+    <skip />
+    <!-- no translation found for request_fitness_permissions_data_access_type_read (1936040466183377312) -->
+    <skip />
+    <!-- no translation found for request_fitness_permissions_data_access_type_write (953067161810334338) -->
+    <skip />
+    <!-- no translation found for request_medical_permissions_data_access_type_read_write (3777178665662806833) -->
+    <skip />
+    <!-- no translation found for request_medical_permissions_data_access_type_read (2155961852937520094) -->
+    <skip />
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Ja piešķirsiet lasīšanas piekļuvi, šī lietotne varēs lasīt jaunus datus, kā arī datus, kas pievienoti pēdējo 30 dienu laikā."</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Ja piešķirsiet lasīšanas piekļuvi, šī lietotne varēs lasīt gan jaunos, gan iepriekšējos datus."</string>
-    <string name="request_permissions_header_title" msgid="4264236128614363479">"Vai atļaut lietotnei <xliff:g id="APP_NAME">%1$s</xliff:g> piekļūt platformai Health Connect?"</string>
+    <!-- no translation found for request_fitness_permissions_header_title (5330395074131008360) -->
+    <skip />
     <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"Vai atļaut lietotnei <xliff:g id="APP_NAME">%1$s</xliff:g> piekļūt fitnesa un labsajūtas datiem?"</string>
     <string name="request_permissions_rationale" msgid="2642076968583316986">"Lai uzzinātu, kā lietotnē <xliff:g id="APP_NAME">%1$s</xliff:g> tiek apstrādāti jūsu dati, skatiet: <xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g>."</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"konfidencialitātes politiku"</string>
@@ -410,7 +430,8 @@
     <string name="navigation_selected_day" msgid="2510843479734091348">"Atlasītā diena"</string>
     <string name="navigation_previous_day" msgid="718353386484938584">"Iepriekšējā diena"</string>
     <string name="default_error" msgid="7966868260616403475">"Radās kļūda. Lūdzu, mēģiniet vēlreiz."</string>
-    <string name="unkwown_resource" msgid="7932225227431922125">"Nezināms resurss"</string>
+    <!-- no translation found for unkwown_resource (5414479649607888981) -->
+    <skip />
     <string name="raw_fhir_title" msgid="1295744907036066319">"Avota dati"</string>
     <string name="raw_fhir_open_bracket" msgid="7974657451368655325">"<xliff:g id="PREFIX">%1$s</xliff:g>Atverošā figūriekava."</string>
     <string name="raw_fhir_closed_bracket" msgid="9084379463440675078">"<xliff:g id="PREFIX">%1$s</xliff:g>Aizverošā figūriekava."</string>
@@ -613,7 +634,7 @@
     <string name="steps_value" msgid="5779393974668105298">"{count,plural, =1{1 solis}zero{# soļu}one{# solis}other{# soļi}}"</string>
     <string name="steps_per_minute" msgid="5527133010067502098">"{value,plural, =1{1 solis/min}zero{# soļu/min}one{# solis/min}other{# soļi/min}}"</string>
     <string name="steps_per_minute_long" msgid="6146224261144843301">"{value,plural, =1{1 solis minūtē}zero{# soļu minūtē}one{# solis minūtē}other{# soļi minūtē}}"</string>
-    <string name="heart_rate_value" msgid="6936476566204248578">"{count,plural, =1{1 sit./min}zero{# sit./min}one{# sit./min}other{# sit./min}}"</string>
+    <string name="heart_rate_value" msgid="6936476566204248578">"{count,plural, =1{1 bpm}zero{# bpm}one{# bpm}other{# bpm}}"</string>
     <string name="heart_rate_long_value" msgid="7865319425119507300">"{count,plural, =1{1 sitiens minūtē}zero{# sitienu minūtē}one{# sitiens minūtē}other{# sitieni minūtē}}"</string>
     <string name="velocity_speed_miles" msgid="616312758726506781">"{value,plural, =1{1 jūdze/h}zero{# jūdžu/h}one{# jūdze/h}other{# jūdzes/h}}"</string>
     <string name="velocity_speed_km" msgid="2807705003203399350">"{value,plural, =1{1 km/h}zero{# km/h}one{# km/h}other{# km/h}}"</string>
@@ -635,7 +656,7 @@
     <string name="floors_climbed" msgid="7483572478744998930">"{count,plural, =1{1 stāvs}zero{# stāvu}one{# stāvs}other{# stāvi}}"</string>
     <string name="elevation_meters" msgid="5099783382361572761">"{count,plural, =1{1 m}zero{# m}one{# m}other{# m}}"</string>
     <string name="elevation_meters_long" msgid="3163136353148567981">"{count,plural, =1{1 metrs}zero{# metru}one{# metrs}other{# metri}}"</string>
-    <string name="cycling_rpm" msgid="2271215098150068276">"{count,plural, =1{1 elpas v./min}zero{# elpas v./min}one{# elpas v./min}other{# elpas v./min}}"</string>
+    <string name="cycling_rpm" msgid="2271215098150068276">"{count,plural, =1{1 rpm}zero{# rpm}one{# rpm}other{# rpm}}"</string>
     <string name="cycling_rpm_long" msgid="4914848042733587007">"{count,plural, =1{1 apgrieziens minūtē}zero{# apgriezienu minūtē}one{# apgrieziens minūtē}other{# apgriezieni minūtē}}"</string>
     <string name="cycling_cadence_series_range_long" msgid="6852892013260504985">"<xliff:g id="MIN">%1$s</xliff:g>–<xliff:g id="MAX">%2$s</xliff:g>"</string>
     <string name="sexual_activity_protected" msgid="4259473257597274326">"Aizsargāts"</string>
@@ -897,7 +918,7 @@
     <string name="meal_name" msgid="6060648788040408308">"Nosaukums"</string>
     <string name="gram_short_format" msgid="2355009811799735134">"{count,plural, =1{1 g}zero{# g}one{# g}other{# g}}"</string>
     <string name="gram_long_format" msgid="6160392101513066663">"{count,plural, =1{1 grams}zero{# gramu}one{# grams}other{# grami}}"</string>
-    <string name="respiratory_rate_value" msgid="4546418213418344364">"{count,plural, =1{1 elpas v./min}zero{# elpas v./min}one{# elpas v./min}other{# elpas v./min}}"</string>
+    <string name="respiratory_rate_value" msgid="4546418213418344364">"{count,plural, =1{1 rpm}zero{# rpm}one{# rpm}other{# rpm}}"</string>
     <string name="respiratory_rate_value_long" msgid="3822748008700697049">"{count,plural, =1{1 elpas vilciens minūtē}zero{# elpas vilcienu minūtē}one{# elpas vilciens minūtē}other{# elpas vilcieni minūtē}}"</string>
     <string name="kilograms_short_label" msgid="9098342853218050689">"{count,plural, =1{1 kg}zero{# kg}one{# kg}other{# kg}}"</string>
     <string name="pounds_short_label" msgid="6256277330455003180">"{count,plural, =1{1 mārc.}zero{# mārc.}one{# mārc.}other{# mārc.}}"</string>
@@ -1012,11 +1033,9 @@
     <string name="action_drag_label_move_bottom" msgid="3117764196696569512">"Pārvietot uz beigām"</string>
     <string name="reorder_button_content_description" msgid="2685032520710743533">"Poga lietotnes <xliff:g id="SELECTED_APP">%s</xliff:g> vilkšanai un pārvietošanai prioritāšu sarakstā"</string>
     <string name="remove_button_content_description" msgid="6170490900032612048">"Poga lietotnes <xliff:g id="SELECTED_APP">%s</xliff:g> noņemšanai no prioritāšu saraksta"</string>
-    <!-- no translation found for see_actions_button_content_description (2004104767369363475) -->
-    <skip />
+    <string name="see_actions_button_content_description" msgid="2004104767369363475">"Poga, ar kuru pārkārtot vai noņemt lietotni <xliff:g id="SELECTED_APP">%s</xliff:g> no lietotņu avotu saraksta"</string>
     <string name="reorder_button_action_description" msgid="5197462036756192214">"Veikt dubultskārienu un vilkt, lai pārvietotu"</string>
-    <!-- no translation found for priority_list_item_content_description (8792727829749801217) -->
-    <skip />
+    <string name="priority_list_item_content_description" msgid="8792727829749801217">"<xliff:g id="POSITION">%1$s</xliff:g> sarakstā <xliff:g id="SELECTED_APP">%2$s</xliff:g>"</string>
     <string name="search_keywords_home" msgid="5386515593026555327">"fiziskā sagatavotība, labsajūta"</string>
     <string name="search_keywords_permissions" msgid="7821010295153350533">"atļaujas"</string>
     <string name="search_keywords_data" msgid="5359602744325490523">"health connect, veselības dati, veselības kategorijas, piekļuve datiem, aktivitātes, ķermeņa rādītāji, cikla uzskaite, uzturs, miegs, veselības rādījumi"</string>
@@ -1110,12 +1129,9 @@
     <string name="data_sources_add_app" msgid="319926596123692514">"Pievienot lietotni"</string>
     <string name="edit_data_sources" msgid="79641360876849547">"Rediģēt lietotņu avotus"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Ierīces noklusējuma lietotne"</string>
-    <!-- no translation found for move_up (9136155291380319606) -->
-    <skip />
-    <!-- no translation found for move_down (4404970288236170693) -->
-    <skip />
-    <!-- no translation found for remove (1340423400489007362) -->
-    <skip />
+    <string name="move_up" msgid="9136155291380319606">"Pārvietot uz augšu"</string>
+    <string name="move_down" msgid="4404970288236170693">"Pārvietot uz leju"</string>
+    <string name="remove" msgid="1340423400489007362">"Noņemt"</string>
     <string name="app_data_title" msgid="6499967982291000837">"Lietotnes dati"</string>
     <string name="app_data_no_data_footer" msgid="7027700714577530371">"Šeit tiks rādīti dati no lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g>."</string>
     <string name="all_data_no_data_footer" msgid="2553443887019153340">"Šeit būs redzami dati no lietotnēm, kurām ir piekļuve platformai Health Connect."</string>
@@ -1170,10 +1186,8 @@
     <string name="some_app_entries_selected_month_deletion_confirmation_dialog" msgid="6617805533334875710">"Vai neatgriezeniski dzēst atlasītos lietotnes <xliff:g id="APP_NAME">%1$s</xliff:g> ierakstus par šo mēnesi: <xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>?"</string>
     <string name="one_app_entry_selected_deletion_confirmation_dialog" msgid="7101939753210640660">"Vai neatgriezeniski dzēst šo lietotnes <xliff:g id="APP_NAME">%s</xliff:g> ierakstu?"</string>
     <string name="inactive_app_data_selected_deletion_confirmation_dialog" msgid="3192411589802497811">"Vai neatgriezeniski dzēst datus (<xliff:g id="DATA_TYPE">%1$s</xliff:g>) lietotnei <xliff:g id="APP_NAME">%2$s</xliff:g>?"</string>
-    <!-- no translation found for menu_show_system (5608880605989914394) -->
-    <skip />
-    <!-- no translation found for menu_hide_system (9218325603953186714) -->
-    <skip />
+    <string name="menu_show_system" msgid="5608880605989914394">"Rādīt sistēmas lietotnes"</string>
+    <string name="menu_hide_system" msgid="9218325603953186714">"Paslēpt sistēmas lietotnes"</string>
     <string name="on" msgid="8266542510798355807">"Ieslēgts"</string>
     <string name="off" msgid="6996623844428550649">"Izslēgts"</string>
     <string name="wear_app_perms_24h_access" msgid="2997184871873750357">"Pēdējā piekļuves reize: <xliff:g id="TIME_DATE">%1$s</xliff:g>"</string>

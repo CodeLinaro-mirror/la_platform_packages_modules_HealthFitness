@@ -33,6 +33,9 @@ import static java.time.Duration.ofMinutes;
 
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.health.connect.RecordIdFilter;
+import android.health.connect.aidl.DeleteUsingFiltersRequestParcel;
+import android.health.connect.aidl.RecordIdFiltersParcel;
 import android.health.connect.datatypes.BloodPressureRecord;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.internal.datatypes.BloodPressureRecordInternal;
@@ -43,7 +46,9 @@ import android.health.connect.internal.datatypes.SpeedRecordInternal;
 import android.health.connect.internal.datatypes.StepsRecordInternal;
 import android.util.ArrayMap;
 
+import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
+import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.storage.HealthConnectDatabase;
 import com.android.server.healthconnect.storage.TransactionManager;
@@ -52,7 +57,6 @@ import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
 import com.android.server.healthconnect.storage.request.UpsertTableRequest;
-import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
 import com.android.server.healthconnect.storage.utils.WhereClauses;
 
 import com.google.common.collect.ImmutableList;
@@ -69,12 +73,16 @@ public final class TransactionTestUtils {
     private static final Set<String> NO_EXTRA_PERMS = Set.of();
     private static final String TEST_PACKAGE_NAME = "package.name";
     private final TransactionManager mTransactionManager;
+    private final FitnessRecordUpsertHelper mFitnessRecordUpsertHelper;
     private final FitnessRecordReadHelper mFitnessRecordReadHelper;
+    private final FitnessRecordDeleteHelper mFitnessRecordDeleteHelper;
     private final HealthConnectInjector mHealthConnectInjector;
 
     public TransactionTestUtils(HealthConnectInjector injector) {
         mTransactionManager = injector.getTransactionManager();
+        mFitnessRecordUpsertHelper = injector.getFitnessRecordUpsertHelper();
         mFitnessRecordReadHelper = injector.getFitnessRecordReadHelper();
+        mFitnessRecordDeleteHelper = injector.getFitnessRecordDeleteHelper();
         mHealthConnectInjector = injector;
     }
 
@@ -106,16 +114,8 @@ public final class TransactionTestUtils {
 
     /** Inserts records attributed to the given package. */
     public List<String> insertRecords(String packageName, List<RecordInternal<?>> records) {
-        return UpsertTransactionRequest.createForInsert(
-                        packageName,
-                        records,
-                        mTransactionManager,
-                        mHealthConnectInjector.getInternalHealthConnectMappings(),
-                        mHealthConnectInjector.getDeviceInfoHelper(),
-                        mHealthConnectInjector.getAppInfoHelper(),
-                        mHealthConnectInjector.getAccessLogsHelper(),
-                        /* extraPermsStateMap= */ new ArrayMap<>())
-                .execute();
+        return mFitnessRecordUpsertHelper.insertRecords(
+                packageName, records, /* extraPermsStateMap= */ new ArrayMap<>());
     }
 
     /** Inserts records attributed to the given package. */
@@ -125,16 +125,24 @@ public final class TransactionTestUtils {
 
     /** Inserts records attributed to the given package. */
     public void updateRecords(String packageName, List<RecordInternal<?>> records) {
-        UpsertTransactionRequest.createForUpdate(
-                        packageName,
-                        records,
-                        mTransactionManager,
-                        mHealthConnectInjector.getInternalHealthConnectMappings(),
-                        mHealthConnectInjector.getDeviceInfoHelper(),
-                        mHealthConnectInjector.getAppInfoHelper(),
-                        mHealthConnectInjector.getAccessLogsHelper(),
-                        /* extraPermsStateMap= */ new ArrayMap<>())
-                .execute();
+        mFitnessRecordUpsertHelper.updateRecords(
+                packageName, records, /* extraPermsStateMap= */ new ArrayMap<>());
+    }
+
+    /** Deletes records with the given IDs from storage. */
+    public void deleteRecords(String packageName, RecordIdFilter... recordIdFilters) {
+        deleteRecords(packageName, List.of(recordIdFilters));
+    }
+
+    private void deleteRecords(String packageName, List<RecordIdFilter> recordIdFilters) {
+        DeleteUsingFiltersRequestParcel parcel =
+                new DeleteUsingFiltersRequestParcel(
+                        new RecordIdFiltersParcel(recordIdFilters), packageName);
+        mFitnessRecordDeleteHelper.deleteRecords(
+                packageName,
+                parcel,
+                /* holdsDataManagementPermission= */ false,
+                /* shouldRecordAccessLog= */ false);
     }
 
     /** Read records with the given IDs from storage. */
@@ -145,28 +153,22 @@ public final class TransactionTestUtils {
     /** Read records with the given IDs from storage, as the given package name. */
     public List<RecordInternal<?>> readRecordsByIds(
             String packageName, Map<Integer, List<UUID>> recordTypeToUuids) {
-        return readRecordsByIds(
-                packageName,
-                recordTypeToUuids,
-                /* shouldRecordAccessLog */ false,
-                /* isReadingSelfData= */ false);
+        return readRecordsByIds(packageName, recordTypeToUuids, /* shouldRecordAccessLog */ false);
     }
 
     /** Read records with the given IDs from storage, as the given package name. */
     public List<RecordInternal<?>> readRecordsByIds(
             String packageName,
             Map<Integer, List<UUID>> recordTypeToUuids,
-            boolean shouldRecordAccessLogs,
-            boolean isReadingSelfData) {
+            boolean shouldRecordAccessLogs) {
         return mFitnessRecordReadHelper.readRecords(
                 mTransactionManager,
                 packageName,
                 recordTypeToUuids,
-                /* startDateAccessMillis= */ 0,
-                NO_EXTRA_PERMS,
+                /* startDateAccessMillis= */ NO_EXTRA_PERMS,
+                0,
                 /* isInForeground= */ true,
-                shouldRecordAccessLogs,
-                isReadingSelfData);
+                shouldRecordAccessLogs);
     }
 
     public static RecordInternal<StepsRecord> createStepsRecord(
