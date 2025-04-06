@@ -36,24 +36,22 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ReadAccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ReadAccessLogsHelper.ReadAccessLog;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.mockito.quality.Strictness;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -72,15 +70,9 @@ public class EcosystemStatsCollectorTest {
     private static final String TEST_APP_PACKAGE_WRITER_TWO = "test.app.package.writer.two";
     private static final String TEST_APP_PACKAGE_WRITER_THREE = "test.app.package.writer.three";
 
-    @Rule(order = 1)
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
-    @Rule(order = 2)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .setStrictness(Strictness.LENIENT)
-                    .build();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final TemporaryFolder mTemporaryFolder = new TemporaryFolder();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     @Mock private ReadAccessLogsHelper mReadAccessLogsHelper;
     @Mock private ChangeLogsHelper mChangeLogsHelper;
@@ -88,14 +80,13 @@ public class EcosystemStatsCollectorTest {
 
     @Before
     public void setup() {
-        MockitoAnnotations.initMocks(this);
-
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(context)
                         .setReadAccessLogsHelper(mReadAccessLogsHelper)
                         .setChangeLogsHelper(mChangeLogsHelper)
                         .setFirstGrantTimeManager(mock(FirstGrantTimeManager.class))
+                        .setEnvironmentDataDirectory(mTemporaryFolder.getRoot())
                         .build();
         mReadAccessLogsHelper = healthConnectInjector.getReadAccessLogsHelper();
         mEcosystemStatsCollector =

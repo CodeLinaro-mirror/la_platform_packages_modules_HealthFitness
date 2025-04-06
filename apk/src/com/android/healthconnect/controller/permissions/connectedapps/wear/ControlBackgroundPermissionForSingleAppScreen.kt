@@ -17,18 +17,21 @@
  */
 package com.android.healthconnect.controller.permissions.connectedapps.wear
 
+import android.icu.text.ListFormatter
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionStrings
 import com.android.healthconnect.controller.permissions.data.HealthPermission
 import com.android.healthconnect.controller.permissions.data.HealthPermission.AdditionalPermission.Companion.READ_HEALTH_DATA_IN_BACKGROUND
 import com.android.permissioncontroller.wear.permission.components.ScrollableScreen
 import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionButton
-import com.android.permissioncontroller.wear.permission.components.theme.ResourceHelper
 
 /** Wear Settings Permissions Screen to allow/disallow background permission for an app. */
 @Composable
@@ -38,31 +41,38 @@ fun ControlBackgroundReadForSingleAppScreen(
     onBackClick: () -> Unit,
     onAppInfoPermissionClick: () -> Unit,
 ) {
-    val materialUIVersion = ResourceHelper.materialUIVersionInApp
     // Get app metadata. PackageName is passed from allowed/denied apps page and must be in the
     // connectedApps list, thus it's safe to have nonnull!! assert.
     val appMetadata by viewModel.getAppMetadataByPackageName(packageName).collectAsState()
     val appName = appMetadata!!.appName
 
     val allowedDataTypePermissions by viewModel.appToAllowedDataTypes.collectAsState()
-    val allowedDataTypesStr =
-        allowedDataTypePermissions[appMetadata!!]
-            ?.map { permission ->
-                stringResource(
-                    FitnessPermissionStrings.fromPermissionType(
-                            (permission as HealthPermission.FitnessPermission).fitnessPermissionType
-                        )
-                        .lowercaseLabel
-                )
-            }
-            ?.joinToString(", ") ?: ""
+    val allowedDataTypesStrings =
+        allowedDataTypePermissions[appMetadata!!]?.map { permission ->
+            stringResource(
+                FitnessPermissionStrings.fromPermissionType(
+                        (permission as HealthPermission.FitnessPermission).fitnessPermissionType
+                    )
+                    .lowercaseLabel
+            )
+        }
+    val anyDataTypesAllowed = !allowedDataTypesStrings.isNullOrEmpty()
+    val subtitle =
+        if (anyDataTypesAllowed) {
+            stringResource(
+                R.string.current_access,
+                appName,
+                ListFormatter.getInstance().format(allowedDataTypesStrings),
+            )
+        } else {
+            stringResource(R.string.additional_access_background_footer)
+        }
 
     ScrollableScreen(
-        materialUIVersion = materialUIVersion,
         asScalingList = true,
-        showTimeText = false,
+        showTimeText = true,
         title = stringResource(R.string.allow_all_the_time_prompt, appName),
-        subtitle = stringResource(R.string.current_access, appName, allowedDataTypesStr),
+        subtitle = subtitle,
     ) {
         // Allow all the time button.
         item {
@@ -77,6 +87,7 @@ fun ControlBackgroundReadForSingleAppScreen(
                     )
                     onBackClick()
                 },
+                enabled = anyDataTypesAllowed,
             )
         }
 
@@ -93,6 +104,7 @@ fun ControlBackgroundReadForSingleAppScreen(
                     )
                     onBackClick()
                 },
+                enabled = anyDataTypesAllowed,
             )
         }
 
@@ -102,6 +114,7 @@ fun ControlBackgroundReadForSingleAppScreen(
                 label = stringResource(R.string.manage_fitness_and_wellness_permissions),
                 labelMaxLines = 3,
                 onClick = { onAppInfoPermissionClick() },
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }

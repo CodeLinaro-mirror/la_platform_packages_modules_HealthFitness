@@ -42,6 +42,8 @@ import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
 import com.android.internal.annotations.VisibleForTesting;
+import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
+import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.logging.ExportImportLogger;
 import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
 import com.android.server.healthconnect.storage.ExportImportSettingsStorage;
@@ -76,48 +78,71 @@ public class ImportManager {
     private final TransactionManager mTransactionManager;
     private final HealthConnectNotificationSender mNotificationSender;
     private final ExportImportSettingsStorage mExportImportSettingsStorage;
+    private final File mEnvironmentDataDirectory;
+    private final ExportImportLogger mExportImportLogger;
     @Nullable private final Clock mClock;
+    private final Compressor mCompressor;
 
     public ImportManager(
             AppInfoHelper appInfoHelper,
             Context context,
             ExportImportSettingsStorage exportImportSettingsStorage,
             TransactionManager transactionManager,
+            FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
+            FitnessRecordReadHelper fitnessRecordReadHelper,
             DeviceInfoHelper deviceInfoHelper,
             HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
-            @Nullable Clock clock) {
+            @Nullable Clock clock,
+            HealthConnectNotificationSender notificationSender,
+            File environmentDataDirectory,
+            ExportImportLogger exportImportLogger) {
         this(
                 appInfoHelper,
                 context,
                 exportImportSettingsStorage,
                 transactionManager,
+                fitnessRecordUpsertHelper,
+                fitnessRecordReadHelper,
                 deviceInfoHelper,
                 healthDataCategoryPriorityHelper,
                 clock,
-                ExportImportNotificationSender.createSender(context));
+                notificationSender,
+                environmentDataDirectory,
+                exportImportLogger,
+                new Compressor());
     }
 
     @VisibleForTesting
-    public ImportManager(
+    ImportManager(
             AppInfoHelper appInfoHelper,
             Context context,
             ExportImportSettingsStorage exportImportSettingsStorage,
             TransactionManager transactionManager,
+            FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
+            FitnessRecordReadHelper fitnessRecordReadHelper,
             DeviceInfoHelper deviceInfoHelper,
             HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
             @Nullable Clock clock,
-            HealthConnectNotificationSender notificationSender) {
+            HealthConnectNotificationSender notificationSender,
+            File environmentDataDirectory,
+            ExportImportLogger exportImportLogger,
+            Compressor compressor) {
         mContext = context;
         mDatabaseMerger =
                 new DatabaseMerger(
                         appInfoHelper,
                         deviceInfoHelper,
                         healthDataCategoryPriorityHelper,
-                        transactionManager);
+                        transactionManager,
+                        fitnessRecordUpsertHelper,
+                        fitnessRecordReadHelper);
         mTransactionManager = transactionManager;
         mExportImportSettingsStorage = exportImportSettingsStorage;
         mClock = clock;
         mNotificationSender = notificationSender;
+        mEnvironmentDataDirectory = environmentDataDirectory;
+        mExportImportLogger = exportImportLogger;
+        mCompressor = compressor;
     }
 
     /** Reads and merges the backup data from a local file. */
@@ -128,7 +153,7 @@ public class ImportManager {
         mNotificationSender.sendNotificationAsUser(
                 NOTIFICATION_TYPE_IMPORT_IN_PROGRESS, userHandle);
 
-        ExportImportLogger.logImportStatus(
+        mExportImportLogger.logImportStatus(
                 DATA_IMPORT_STARTED,
                 ExportImportLogger.NO_VALUE_RECORDED,
                 ExportImportLogger.NO_VALUE_RECORDED,
@@ -136,7 +161,8 @@ public class ImportManager {
 
         Context userContext = mContext.createContextAsUser(userHandle, 0);
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, userHandle, IMPORT_DATABASE_DIR_NAME);
+                HealthConnectContext.create(
+                        mContext, userHandle, IMPORT_DATABASE_DIR_NAME, mEnvironmentDataDirectory);
         File importDbFile = dbContext.getDatabasePath(IMPORT_DATABASE_FILE_NAME);
 
         int zipFileSize = getZipFileSize(userContext, uri);
@@ -144,7 +170,7 @@ public class ImportManager {
         try {
             try {
                 Slog.d(TAG, "Starting to unzip file: " + importDbFile.getAbsolutePath());
-                Compressor.decompress(
+                mCompressor.decompress(
                         uri, LOCAL_EXPORT_DATABASE_FILE_NAME, importDbFile, userContext);
                 Slog.i(TAG, "Import file unzipped: " + importDbFile.getAbsolutePath());
             } catch (IllegalArgumentException e) {
@@ -329,7 +355,7 @@ public class ImportManager {
         if (!Flags.exportImportFastFollow()) return;
         // Convert to int to save on logs storage, int can hold about 68 years
         int timeToErrorMillis = mClock != null ? (int) (mClock.millis() - startTimeMillis) : -1;
-        ExportImportLogger.logImportStatus(
+        mExportImportLogger.logImportStatus(
                 importStatus, timeToErrorMillis, originalDataSizeKb, compressedDataSizeKb);
     }
 
@@ -339,7 +365,7 @@ public class ImportManager {
         if (!Flags.exportImportFastFollow()) return;
         // Convert to int to save on logs storage, int can hold about 68 years
         int timeToErrorMillis = mClock != null ? (int) (mClock.millis() - startTimeMillis) : -1;
-        ExportImportLogger.logImportStatus(
+        mExportImportLogger.logImportStatus(
                 DATA_IMPORT_ERROR_NONE,
                 timeToErrorMillis,
                 originalDataSizeKb,

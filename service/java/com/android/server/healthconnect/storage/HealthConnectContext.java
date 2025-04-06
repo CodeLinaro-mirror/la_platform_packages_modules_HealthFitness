@@ -20,11 +20,9 @@ import android.annotation.Nullable;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.database.sqlite.SQLiteDatabase;
-import android.os.Environment;
 import android.os.UserHandle;
 import android.util.Slog;
 
-import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.utils.FilesUtil;
 
 import java.io.File;
@@ -85,35 +83,19 @@ public final class HealthConnectContext extends ContextWrapper {
 
     @Override
     public boolean deleteDatabase(String name) {
-        if (Flags.d2dFileDeletionBugFix()) {
-            try {
-                File f = getDatabasePath(name);
-                return SQLiteDatabase.deleteDatabase(f);
-            } catch (Exception e) {
-                Slog.e(TAG, "Failed to delete database = " + getDatabasePath(name));
-            }
-            return false;
-        } else {
-            return super.deleteDatabase(name);
+        try {
+            File f = getDatabasePath(name);
+            return SQLiteDatabase.deleteDatabase(f);
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to delete database = " + getDatabasePath(name));
         }
+        return false;
     }
 
     /** Returns the file of the staged database with the given name */
     @Override
     public File getDatabasePath(String name) {
         return new File(getDataDir(), name);
-    }
-
-    /** Factory method */
-    public static HealthConnectContext create(Context context, UserHandle userHandle) {
-        return create(context, userHandle, null, Environment.getDataDirectory());
-    }
-
-    /** Factory method */
-    public static HealthConnectContext create(
-            Context context, UserHandle userHandle, @Nullable String databaseDirName) {
-        return new HealthConnectContext(
-                context, userHandle, databaseDirName, Environment.getDataDirectory());
     }
 
     /** Factory method */

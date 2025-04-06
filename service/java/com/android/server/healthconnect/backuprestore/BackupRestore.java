@@ -65,6 +65,8 @@ import com.android.healthfitness.flags.Flags;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.exportimport.DatabaseMerger;
+import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
+import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.GrantTimeXmlHelper;
@@ -202,10 +204,13 @@ public final class BackupRestore {
 
     private final PreferenceHelper mPreferenceHelper;
     private final TransactionManager mTransactionManager;
+    private final File mEnvironmentDataDirectory;
 
     private boolean mActivelyStagingRemoteData = false;
 
     private volatile UserHandle mCurrentForegroundUser;
+    private final HealthConnectThreadScheduler mThreadScheduler;
+    private final BackupRestoreJobScheduler mJobScheduler;
 
     @SuppressWarnings("NullAway.Init") // TODO(b/317029272): fix this suppression
     public BackupRestore(
@@ -214,9 +219,44 @@ public final class BackupRestore {
             MigrationStateManager migrationStateManager,
             PreferenceHelper preferenceHelper,
             TransactionManager transactionManager,
+            FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
+            FitnessRecordReadHelper fitnessRecordReadHelper,
             Context context,
             DeviceInfoHelper deviceInfoHelper,
-            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper) {
+            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            HealthConnectThreadScheduler threadScheduler,
+            File environmentDataDirectory) {
+        this(
+                appInfoHelper,
+                firstGrantTimeManager,
+                migrationStateManager,
+                preferenceHelper,
+                transactionManager,
+                fitnessRecordUpsertHelper,
+                fitnessRecordReadHelper,
+                context,
+                deviceInfoHelper,
+                healthDataCategoryPriorityHelper,
+                threadScheduler,
+                environmentDataDirectory,
+                new BackupRestoreJobScheduler());
+    }
+
+    @VisibleForTesting
+    BackupRestore(
+            AppInfoHelper appInfoHelper,
+            FirstGrantTimeManager firstGrantTimeManager,
+            MigrationStateManager migrationStateManager,
+            PreferenceHelper preferenceHelper,
+            TransactionManager transactionManager,
+            FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
+            FitnessRecordReadHelper fitnessRecordReadHelper,
+            Context context,
+            DeviceInfoHelper deviceInfoHelper,
+            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            HealthConnectThreadScheduler threadScheduler,
+            File environmentDataDirectory,
+            BackupRestoreJobScheduler jobScheduler) {
         mFirstGrantTimeManager = firstGrantTimeManager;
         mMigrationStateManager = migrationStateManager;
         mContext = context;
@@ -226,15 +266,20 @@ public final class BackupRestore {
                         appInfoHelper,
                         deviceInfoHelper,
                         healthDataCategoryPriorityHelper,
-                        transactionManager);
+                        transactionManager,
+                        fitnessRecordUpsertHelper,
+                        fitnessRecordReadHelper);
         mPreferenceHelper = preferenceHelper;
         mTransactionManager = transactionManager;
+        mThreadScheduler = threadScheduler;
+        mEnvironmentDataDirectory = environmentDataDirectory;
+        mJobScheduler = jobScheduler;
     }
 
     public void setupForUser(UserHandle currentForegroundUser) {
         Slog.d(TAG, "Performing user switch operations.");
         mCurrentForegroundUser = currentForegroundUser;
-        HealthConnectThreadScheduler.scheduleInternalTask(this::scheduleAllJobs);
+        mThreadScheduler.scheduleInternalTask(this::scheduleAllJobs);
     }
 
     /**
@@ -277,7 +322,8 @@ public final class BackupRestore {
             UserHandle userHandle,
             IDataStagingFinishedCallback callback) {
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, userHandle, STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext, userHandle, STAGED_DATABASE_DIR, mEnvironmentDataDirectory);
         File stagedRemoteDataDir = dbContext.getDataDir();
         try {
             stagedRemoteDataDir.mkdirs();
@@ -375,7 +421,8 @@ public final class BackupRestore {
         // is enabled, it will be updated to be database copy path.
         File databasePath = mTransactionManager.getDatabasePath();
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, userHandle, BACKUP_DIR);
+                HealthConnectContext.create(
+                        mContext, userHandle, BACKUP_DIR, mEnvironmentDataDirectory);
         File backupDataDir = dbContext.getDataDir();
         if (Flags.personalHealthRecordDisableD2d()) {
             databasePath = new File(backupDataDir, DATABASE_BACKUP_FILE_NAME);
@@ -416,9 +463,7 @@ public final class BackupRestore {
                     }
                 });
 
-        if (Flags.d2dFileDeletionBugFix()) {
-            deleteBackupFiles(backupDataDir);
-        }
+        deleteBackupFiles(backupDataDir);
     }
 
     /** Get the file names of all the files that are transported during backup / restore. */
@@ -477,7 +522,8 @@ public final class BackupRestore {
     @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
     public void deleteAndResetEverything(UserHandle userHandle) {
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, userHandle, STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext, userHandle, STAGED_DATABASE_DIR, mEnvironmentDataDirectory);
 
         // Don't delete anything while we are in the process of merging staged data.
         synchronized (mMergingLock) {
@@ -533,7 +579,8 @@ public final class BackupRestore {
     @VisibleForTesting
     public Set<String> getStagedRemoteFileNames(UserHandle userHandle) {
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, userHandle, STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext, userHandle, STAGED_DATABASE_DIR, mEnvironmentDataDirectory);
         File[] allFiles = dbContext.getDataDir().listFiles();
         if (allFiles == null) {
             return Collections.emptySet();
@@ -566,7 +613,7 @@ public final class BackupRestore {
 
     /** Cancel all the jobs and sets the cancelled time. */
     public void cancelAllJobs() {
-        BackupRestoreJobService.cancelAllJobs(mContext);
+        mJobScheduler.cancelAllJobs(mContext);
         setJobCancelledTimeIfExists(DATA_DOWNLOAD_TIMEOUT_KEY, DATA_DOWNLOAD_TIMEOUT_CANCELLED_KEY);
         setJobCancelledTimeIfExists(DATA_STAGING_TIMEOUT_KEY, DATA_STAGING_TIMEOUT_CANCELLED_KEY);
         setJobCancelledTimeIfExists(DATA_MERGING_TIMEOUT_KEY, DATA_MERGING_TIMEOUT_CANCELLED_KEY);
@@ -674,7 +721,11 @@ public final class BackupRestore {
 
         int currentDbVersion = mTransactionManager.getDatabaseVersion();
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, mCurrentForegroundUser, STAGED_DATABASE_DIR);
+                HealthConnectContext.create(
+                        mContext,
+                        mCurrentForegroundUser,
+                        STAGED_DATABASE_DIR,
+                        mEnvironmentDataDirectory);
         File stagedDbFile = dbContext.getDatabasePath(STAGED_DATABASE_NAME);
         if (stagedDbFile.exists()) {
             try (SQLiteDatabase stagedDb =
@@ -824,7 +875,7 @@ public final class BackupRestore {
         Slog.i(
                 TAG,
                 "Scheduling download state timeout job with period: " + timeoutMillis + " millis");
-        BackupRestoreJobService.schedule(mContext, jobInfoBuilder.build(), this);
+        mJobScheduler.schedule(mContext, jobInfoBuilder.build(), this);
 
         // Set the start time
         mPreferenceHelper.insertOrReplacePreference(
@@ -878,7 +929,7 @@ public final class BackupRestore {
                         .setMinimumLatency(timeoutMillis)
                         .setOverrideDeadline(timeoutMillis + MINIMUM_LATENCY_WINDOW_MILLIS);
         Slog.i(TAG, "Scheduling staging timeout job with period: " + timeoutMillis + " millis");
-        BackupRestoreJobService.schedule(mContext, jobInfoBuilder.build(), this);
+        mJobScheduler.schedule(mContext, jobInfoBuilder.build(), this);
 
         // Set the start time
         mPreferenceHelper.insertOrReplacePreference(
@@ -931,7 +982,7 @@ public final class BackupRestore {
                         .setMinimumLatency(timeoutMillis)
                         .setOverrideDeadline(timeoutMillis + MINIMUM_LATENCY_WINDOW_MILLIS);
         Slog.i(TAG, "Scheduling merging timeout job with period: " + timeoutMillis + " millis");
-        BackupRestoreJobService.schedule(mContext, jobInfoBuilder.build(), this);
+        mJobScheduler.schedule(mContext, jobInfoBuilder.build(), this);
 
         // Set the start time
         mPreferenceHelper.insertOrReplacePreference(
@@ -982,7 +1033,7 @@ public final class BackupRestore {
                         .setMinimumLatency(timeoutMillis)
                         .setOverrideDeadline(timeoutMillis + MINIMUM_LATENCY_WINDOW_MILLIS);
         Slog.i(TAG, "Scheduling retry merging job with period: " + timeoutMillis + " millis");
-        BackupRestoreJobService.schedule(mContext, jobInfoBuilder.build(), this);
+        mJobScheduler.schedule(mContext, jobInfoBuilder.build(), this);
 
         // Set the start time
         mPreferenceHelper.insertOrReplacePreference(
@@ -1006,7 +1057,7 @@ public final class BackupRestore {
     }
 
     private void triggerMergingIfApplicable() {
-        HealthConnectThreadScheduler.scheduleInternalTask(
+        mThreadScheduler.scheduleInternalTask(
                 () -> {
                     if (shouldAttemptMerging()) {
                         Slog.i(TAG, "Attempting merging.");
@@ -1047,10 +1098,8 @@ public final class BackupRestore {
         mFirstGrantTimeManager.applyAndStageGrantTimeStateForUser(
                 mCurrentForegroundUser, userGrantTimeState);
 
-        if (Flags.d2dFileDeletionBugFix()) {
-            Slog.i(TAG, "Deleting staged grant times after merging.");
-            restoredGrantTimeFile.delete();
-        }
+        Slog.i(TAG, "Deleting staged grant times after merging.");
+        restoredGrantTimeFile.delete();
     }
 
     private void mergeDatabase(HealthConnectContext dbContext) {
@@ -1081,6 +1130,36 @@ public final class BackupRestore {
         }
     }
 
+    /** Inner class to separate out the scheduling layer to make it more testable. */
+    static class BackupRestoreJobScheduler {
+        void schedule(Context context, JobInfo jobInfo, BackupRestore backupRestore) {
+            BackupRestoreJobService.setCurrentBackupRestore(backupRestore);
+            final long token = Binder.clearCallingIdentity();
+            try {
+                int result =
+                        requireNonNull(context.getSystemService(JobScheduler.class))
+                                .forNamespace(BackupRestoreJobService.BACKUP_RESTORE_JOBS_NAMESPACE)
+                                .schedule(jobInfo);
+
+                if (result != JobScheduler.RESULT_SUCCESS) {
+                    Slog.e(
+                            TAG,
+                            "Failed to schedule: "
+                                    + jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY));
+                }
+            } finally {
+                Binder.restoreCallingIdentity(token);
+            }
+        }
+
+        /** Cancels all jobs for our namespace. */
+        void cancelAllJobs(Context context) {
+            requireNonNull(context.getSystemService(JobScheduler.class))
+                    .forNamespace(BackupRestoreJobService.BACKUP_RESTORE_JOBS_NAMESPACE)
+                    .cancelAll();
+        }
+    }
+
     /** Schedules the jobs for {@link BackupRestore} */
     public static final class BackupRestoreJobService extends JobService {
         public static final String BACKUP_RESTORE_JOBS_NAMESPACE = "BACKUP_RESTORE_JOBS_NAMESPACE";
@@ -1089,7 +1168,18 @@ public final class BackupRestore {
         private static final int BACKUP_RESTORE_JOB_ID = 1000;
 
         @SuppressWarnings("NullAway.Init") // TODO(b/317029272): fix this suppression
-        static volatile BackupRestore sBackupRestore;
+        private static volatile BackupRestore sBackupRestore;
+
+        /**
+         * Set the current backup restore.
+         *
+         * <p>Used for detecting user changes.
+         *
+         * @param backupRestore the current {@link BackupRestore}
+         */
+        public static void setCurrentBackupRestore(BackupRestore backupRestore) {
+            sBackupRestore = backupRestore;
+        }
 
         @Override
         public boolean onStartJob(JobParameters params) {
@@ -1110,7 +1200,7 @@ public final class BackupRestore {
                 return false;
             }
 
-            HealthConnectThreadScheduler.scheduleInternalTask(
+            sBackupRestore.mThreadScheduler.scheduleInternalTask(
                     () -> jobFinished(params, sBackupRestore.handleJob(params.getExtras())));
 
             return true;
@@ -1119,33 +1209,6 @@ public final class BackupRestore {
         @Override
         public boolean onStopJob(JobParameters params) {
             return false;
-        }
-
-        static void schedule(Context context, JobInfo jobInfo, BackupRestore backupRestore) {
-            sBackupRestore = backupRestore;
-            final long token = Binder.clearCallingIdentity();
-            try {
-                int result =
-                        requireNonNull(context.getSystemService(JobScheduler.class))
-                                .forNamespace(BACKUP_RESTORE_JOBS_NAMESPACE)
-                                .schedule(jobInfo);
-
-                if (result != JobScheduler.RESULT_SUCCESS) {
-                    Slog.e(
-                            TAG,
-                            "Failed to schedule: "
-                                    + jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY));
-                }
-            } finally {
-                Binder.restoreCallingIdentity(token);
-            }
-        }
-
-        /** Cancels all jobs for our namespace. */
-        public static void cancelAllJobs(Context context) {
-            requireNonNull(context.getSystemService(JobScheduler.class))
-                    .forNamespace(BACKUP_RESTORE_JOBS_NAMESPACE)
-                    .cancelAll();
         }
     }
 }

@@ -108,40 +108,114 @@ constructor(
     /**
      * Returns a list of app packageNames that have declared at least one health permission
      * (additional or data type).
+     *
+     * @return a map of apps to a boolean representing whether this app is a system app
      */
-    fun getAppsWithHealthPermissions(): List<String> {
-        if (
+    fun getAppsWithHealthPermissions(): Map<String, Boolean> {
+        return if (
             context.packageManager.hasSystemFeature(PackageManager.FEATURE_WATCH) &&
                 Flags.replaceBodySensorPermissionEnabled()
         ) {
-            // On Wear, do not depend on intent filter, instead, query apps by requested permissions
-            // and filter out system apps.
-            return getPackagesRequestingSystemHealthPermissions()
+            // On Wear, do not depend on intent filter, instead, query apps by requested
+            // permissions.
+            getPackagesRequestingSystemHealthPermissions()
+        } else {
+            // On handheld devices, require intent filter or split permission.
+            getPackagesRequestingHealthPermissions()
         }
-        return try {
-            appsWithDeclaredIntent().filter { getValidHealthPermissions(it).isNotEmpty() }
-        } catch (e: Exception) {
-            emptyList()
+    }
+
+    /**
+     * Identifies apps that have health permissions requested.
+     *
+     * This function queries all apps and search for non-system apps that have requested at least
+     * one health permissions. This function relies on either health rationale intent filter or
+     * split permission.
+     *
+     * @return a map from app package names that have requested at least one health permission to a
+     *   boolean representing they are system apps
+     */
+    private fun getPackagesRequestingHealthPermissions(): Map<String, Boolean> {
+        val packages =
+            context.packageManager.getInstalledPackagesAsUser(
+                PackageManager.GET_PERMISSIONS,
+                Process.myUserHandle().identifier,
+            )
+        // TODO: b/402532889 - Retrieve intent filter from packageInfo
+        val appsWithHealthIntent = appsWithDeclaredIntent()
+        val healthPermissions = getHealthPermissions()
+        val healthApps = mutableMapOf<String, Boolean>()
+
+        for (info in packages) {
+            val packageName = info.packageName
+            val hasIntentFilter = appsWithHealthIntent.contains(packageName)
+            val requestedPermissions =
+                info.requestedPermissions?.filter { it in healthPermissions } ?: continue
+            if (requestedPermissions.isEmpty()) continue
+
+            // Select the permissions we will later check flags for.
+            val permissionsToCheckFlags =
+                when {
+                    hasIntentFilter -> filterInvalidAdditionalPermissions(requestedPermissions)
+                    Flags.replaceBodySensorPermissionEnabled() &&
+                        requestedPermissions.size == 1 &&
+                        requestedPermissions.contains(HealthPermissions.READ_HEART_RATE) ->
+                        requestedPermissions
+                    Flags.replaceBodySensorPermissionEnabled() &&
+                        requestedPermissions.size == 2 &&
+                        requestedPermissions.contains(HealthPermissions.READ_HEART_RATE) &&
+                        requestedPermissions.contains(
+                            HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND
+                        ) -> requestedPermissions
+                    else -> continue
+                }
+            if (permissionsToCheckFlags.isEmpty()) continue
+
+            val permissionToFlags =
+                getHealthPermissionsFlagsUseCase(packageName, permissionsToCheckFlags)
+
+            // Check if split permission has right flags.
+            if (
+                !hasIntentFilter &&
+                    permissionsToCheckFlags.any {
+                        permissionToFlags[it]?.and(
+                            PackageManager.FLAG_PERMISSION_REVOKE_WHEN_REQUESTED
+                        ) == 0
+                    }
+            )
+                continue
+
+            // Check if this app is a system app.
+            val isSystem =
+                permissionsToCheckFlags.all { permission ->
+                    val index = info.requestedPermissions!!.indexOf(permission)
+                    !isUserSensitive(
+                        permissionToFlags[permission],
+                        info.requestedPermissionsFlags?.getOrNull(index),
+                    )
+                }
+            healthApps[packageName] = isSystem
         }
+
+        return healthApps
     }
 
     /**
      * Identifies apps that have system health permissions requested.
      *
      * This function queries all apps and search for non-system apps that have requested at least
-     * one health permissions. This function does not rely on health rationale intent filter. The
-     * processing time of this function will be longer than the intent filter approach.
+     * one health permissions. This function does not rely on health rationale intent filter.
      *
-     * @return a list of app package names that have requested at least one health permission and
-     *   that are not system apps
+     * @return a map from app package names that have requested at least one system health
+     *   permission to a boolean representing they are system apps
      */
-    private fun getPackagesRequestingSystemHealthPermissions(): List<String> {
+    private fun getPackagesRequestingSystemHealthPermissions(): Map<String, Boolean> {
         val packages =
             context.packageManager.getInstalledPackagesAsUser(
                 PackageManager.GET_PERMISSIONS,
-                Process.myUserHandle().getIdentifier(),
+                Process.myUserHandle().identifier,
             )
-        val healthApps = mutableListOf<String>()
+        val healthApps = mutableMapOf<String, Boolean>()
         val systemHealthPermissions = getSystemHealthPermissions()
 
         for (info in packages) {
@@ -163,30 +237,73 @@ constructor(
                 continue
             }
 
-            // Only display non-system apps who are considered user-sensitive for health permission
-            // group. Use permission flags to determine whether an app is user-sensitive.
+            // Use permission flags to determine whether an app is user-sensitive.
             // This is a HealthConnect service call to get permission flags.
             val allPermFlags =
                 getHealthPermissionsFlagsUseCase(
                     packageName,
                     requestedSystemHealthPermissions.values.toList(),
                 )
-            if (
+            val isNotSystemApp =
                 requestedSystemHealthPermissions.any { (index, permissionName) ->
                     isUserSensitive(
                         allPermFlags[permissionName],
                         info.requestedPermissionsFlags?.getOrNull(index),
                     )
                 }
-            ) {
-                healthApps.add(packageName)
-            }
+            healthApps.put(packageName, !isNotSystemApp)
         }
         return healthApps
     }
 
+    /**
+     * Returns whether the app is considered a "split-permission" app (i.e. an app that is only
+     * using health permissions as a result of a split-permission auto-migration of the legacy
+     * body-sensor permission).
+     */
+    public fun isBodySensorSplitPermissionApp(packageName: String): Boolean {
+        if (!Flags.replaceBodySensorPermissionEnabled()) return false
+        return try {
+            val packageInfo =
+                context.packageManager.getPackageInfo(
+                    packageName,
+                    PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong()),
+                )
+            val requestedPermissions = packageInfo.requestedPermissions?.toList() ?: return false
+            val healthPermissions = getHealthPermissions()
+            val filteredPermissions = requestedPermissions.filter { it in healthPermissions }
+
+            if (filteredPermissions.isEmpty()) {
+                return false
+            }
+
+            val canPotentiallyBeSplitPermissions =
+                when (filteredPermissions.size) {
+                    1 -> filteredPermissions.contains(HealthPermissions.READ_HEART_RATE)
+                    2 ->
+                        filteredPermissions.contains(HealthPermissions.READ_HEART_RATE) &&
+                            filteredPermissions.contains(
+                                HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND
+                            )
+                    else -> false
+                }
+
+            if (!canPotentiallyBeSplitPermissions) {
+                return false
+            }
+
+            getHealthPermissionsFlagsUseCase(packageName, filteredPermissions).values.all { flags ->
+                flags?.and(PackageManager.FLAG_PERMISSION_REVOKE_WHEN_REQUESTED) ==
+                    PackageManager.FLAG_PERMISSION_REVOKE_WHEN_REQUESTED
+            }
+        } catch (e: NameNotFoundException) {
+            false
+        }
+    }
+
     fun getAppsWithFitnessPermissions(): List<String> {
         return try {
+            // TODO: b/400346245 - Should we include the split permission apps?
             appsWithDeclaredIntent().filter {
                 getValidHealthPermissions(it)
                     .filterIsInstance<HealthPermission.FitnessPermission>()
@@ -246,17 +363,24 @@ constructor(
      */
     fun getValidHealthPermissions(packageName: String): List<HealthPermission> {
         return try {
-            val permissions = getDeclaredHealthPermissions(packageName)
-            val declaredPermissions =
-                permissions.mapNotNull { permission -> parsePermission(permission) }
-            if (isPersonalHealthRecordEnabled()) {
-                maybeFilterOutAdditionalIfNotValid(declaredPermissions)
-            } else {
-                declaredPermissions
-            }
+            filterInvalidAdditionalPermissions(getDeclaredHealthPermissions(packageName))
+                .mapNotNull { permission -> parsePermission(permission) }
         } catch (e: NameNotFoundException) {
             emptyList()
         }
+    }
+
+    private fun filterInvalidAdditionalPermissions(
+        declaredPermissions: List<String>
+    ): List<String> {
+        val unfilteredPermissions = declaredPermissions.mapNotNull { parsePermission(it) }
+        val filteredPermissions =
+            if (isPersonalHealthRecordEnabled()) {
+                maybeFilterOutAdditionalIfNotValid(unfilteredPermissions)
+            } else {
+                unfilteredPermissions
+            }
+        return filteredPermissions.map { it.toString() }
     }
 
     /**

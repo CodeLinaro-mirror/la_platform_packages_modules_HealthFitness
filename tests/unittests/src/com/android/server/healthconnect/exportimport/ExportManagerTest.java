@@ -16,8 +16,10 @@
 
 package com.android.server.healthconnect.exportimport;
 
+import static android.health.connect.exportimport.ScheduledExportStatus.DATA_EXPORT_ERROR_CLEARING_LOG_TABLES;
 import static android.health.connect.exportimport.ScheduledExportStatus.DATA_EXPORT_ERROR_NONE;
 import static android.health.connect.exportimport.ScheduledExportStatus.DATA_EXPORT_ERROR_UNKNOWN;
+import static android.health.connect.exportimport.ScheduledExportStatus.DATA_EXPORT_ERROR_UNSPECIFIED;
 import static android.health.connect.exportimport.ScheduledExportStatus.DATA_EXPORT_STARTED;
 
 import static com.android.server.healthconnect.exportimport.ExportManager.LOCAL_EXPORT_DATABASE_FILE_NAME;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.ContentResolver;
@@ -44,21 +47,20 @@ import android.health.connect.exportimport.ScheduledExportSettings;
 import android.health.connect.exportimport.ScheduledExportStatus;
 import android.healthconnect.cts.phr.utils.PhrDataFactory;
 import android.healthconnect.cts.utils.AssumptionCheckerRule;
-import android.healthconnect.cts.utils.TestUtils;
+import android.healthconnect.cts.utils.DeviceSupportUtils;
 import android.net.Uri;
 import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.util.Slog;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
 import com.android.healthfitness.flags.Flags;
 import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.modules.utils.testing.ExtendedMockitoRule.MockStatic;
 import com.android.modules.utils.testing.ExtendedMockitoRule.MockStaticClasses;
+import com.android.server.healthconnect.exportimport.ExportManager.ErrorReporter;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.logging.ExportImportLogger;
@@ -67,10 +69,7 @@ import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTra
 import com.android.server.healthconnect.storage.ExportImportSettingsStorage;
 import com.android.server.healthconnect.storage.HealthConnectContext;
 import com.android.server.healthconnect.storage.HealthConnectDatabase;
-import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.testing.fakes.FakePreferenceHelper;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.PhrTestUtils;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
@@ -78,6 +77,7 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.quality.Strictness;
@@ -102,19 +102,18 @@ public class ExportManagerTest {
 
     @Rule(order = 2)
     public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .mockStatic(ExportImportLogger.class)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .setStrictness(Strictness.LENIENT)
-                    .build();
+            new ExtendedMockitoRule.Builder(this).setStrictness(Strictness.LENIENT).build();
+
+    @Rule public final TemporaryFolder mEnvironmentDataDirectory = new TemporaryFolder();
 
     @Rule
-    public AssumptionCheckerRule mSupportedHardwareRule =
+    public final AssumptionCheckerRule mSupportedHardwareRule =
             new AssumptionCheckerRule(
-                    TestUtils::isHealthConnectFullySupported,
+                    DeviceSupportUtils::isHealthConnectFullySupported,
                     "Tests should run on supported hardware only.");
 
     private Context mContext;
+    private HealthConnectInjector mHealthConnectInjector;
     private TransactionTestUtils mTransactionTestUtils;
     private ExportManager mExportManager;
     private HealthConnectContext mExportedDbContext;
@@ -126,34 +125,49 @@ public class ExportManagerTest {
     @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
     // TODO(b/373322447): Remove the mock HealthPermissionIntentAppsTracker
     @Mock private HealthPermissionIntentAppsTracker mPermissionIntentAppsTracker;
+    @Mock private ExportImportLogger mExportImportLogger;
+    @Mock private ErrorReporter mErrorReporter;
 
     @Before
     public void setUp() throws Exception {
         mContext = ApplicationProvider.getApplicationContext();
-        HealthConnectInjector healthConnectInjector =
+        mHealthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(mContext)
                         .setPreferenceHelper(new FakePreferenceHelper())
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDirectory.getRoot())
                         .build();
-        mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
+
+        mExportImportSettingsStorage = mHealthConnectInjector.getExportImportSettingsStorage();
+        mTransactionTestUtils = new TransactionTestUtils(mHealthConnectInjector);
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
-        TransactionManager transactionManager = healthConnectInjector.getTransactionManager();
-
-        mTimeStamp = Instant.parse("2024-06-04T16:39:12Z");
-        Clock fakeClock = Clock.fixed(mTimeStamp, ZoneId.of("UTC"));
-
-        mExportImportSettingsStorage = healthConnectInjector.getExportImportSettingsStorage();
-        mExportManager =
-                new ExportManager(
-                        mContext, fakeClock, mExportImportSettingsStorage, transactionManager);
-
-        mPhrTestUtils = new PhrTestUtils(healthConnectInjector);
+        mPhrTestUtils = new PhrTestUtils(mHealthConnectInjector);
 
         mExportedDbContext =
                 HealthConnectContext.create(
-                        mContext, mContext.getUser(), REMOTE_EXPORT_DATABASE_DIR_NAME);
+                        mContext,
+                        mContext.getUser(),
+                        REMOTE_EXPORT_DATABASE_DIR_NAME,
+                        mEnvironmentDataDirectory.getRoot());
         configureExportUri();
+        initialiseExportManager(new Compressor());
+    }
+
+    private void initialiseExportManager(Compressor compressor) {
+        mTimeStamp = Instant.parse("2024-06-04T16:39:12Z");
+        Clock fakeClock = Clock.fixed(mTimeStamp, ZoneId.of("UTC"));
+        mExportManager =
+                new ExportManager(
+                        mContext,
+                        fakeClock,
+                        mExportImportSettingsStorage,
+                        mHealthConnectInjector.getTransactionManager(),
+                        mHealthConnectInjector.getExportImportNotificationSender(),
+                        mHealthConnectInjector.getEnvironmentDataDirectory(),
+                        mExportImportLogger,
+                        mErrorReporter,
+                        compressor);
     }
 
     @After
@@ -296,14 +310,12 @@ public class ExportManagerTest {
         mExportManager.recordError(DATA_EXPORT_ERROR_UNKNOWN, exportStartTime, 100, 50);
 
         assertErrorStatusStored(DATA_EXPORT_ERROR_UNKNOWN, Instant.parse("2024-06-04T16:39:12Z"));
-        ExtendedMockito.verify(
-                () ->
-                        ExportImportLogger.logExportStatus(
-                                eq(DATA_EXPORT_ERROR_UNKNOWN),
-                                eq(/* timeToError= */ 2000),
-                                eq(/* originalFileSizeKb= */ 100),
-                                eq(/* compressedFileSizeKb= */ 50)),
-                times(1));
+        verify(mExportImportLogger, times(1))
+                .logExportStatus(
+                        eq(DATA_EXPORT_ERROR_UNKNOWN),
+                        eq(/* timeToError= */ 2000),
+                        eq(/* originalFileSizeKb= */ 100),
+                        eq(/* compressedFileSizeKb= */ 50));
     }
 
     @Test
@@ -329,13 +341,17 @@ public class ExportManagerTest {
         assertThat(mExportManager.runExport(mContext.getUser())).isTrue();
 
         HealthConnectContext hcContext =
-                HealthConnectContext.create(mContext, mContext.getUser(), LOCAL_EXPORT_DIR_NAME);
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        LOCAL_EXPORT_DIR_NAME,
+                        mEnvironmentDataDirectory.getRoot());
         assertThat(hcContext.getDatabasePath(LOCAL_EXPORT_DATABASE_FILE_NAME).exists()).isFalse();
         assertThat(hcContext.getDatabasePath(LOCAL_EXPORT_ZIP_FILE_NAME).exists()).isFalse();
     }
 
     @Test
-    @MockStaticClasses({@MockStatic(Files.class), @MockStatic(Slog.class)})
+    @MockStaticClasses({@MockStatic(Files.class)})
     public void runExport_localExportFails_logsWithGenericError() throws IOException {
         when(Files.copy((Path) any(), any(), any())).thenThrow(new IOException("Copy failed"));
 
@@ -343,47 +359,42 @@ public class ExportManagerTest {
 
         // Time not recorded due to fake clock.
         assertErrorStatusStored(DATA_EXPORT_ERROR_UNKNOWN, mTimeStamp);
-        ExtendedMockito.verify(
-                () ->
-                        ExportImportLogger.logExportStatus(
-                                eq(ScheduledExportStatus.DATA_EXPORT_ERROR_UNKNOWN),
-                                eq(/* timeToError= */ 0),
-                                /* originalFileSizeKb= */ anyInt(),
-                                /* compressedFileSizeKb= */ anyInt()),
-                times(1));
-        ExtendedMockito.verify(
-                () ->
-                        Slog.e(
-                                eq("HealthConnectExportImport"),
-                                eq("Failed to create local file for export"),
-                                any()),
-                times(1));
+        verify(mExportImportLogger, times(1))
+                .logExportStatus(
+                        eq(ScheduledExportStatus.DATA_EXPORT_ERROR_UNKNOWN),
+                        eq(/* timeToError= */ 0),
+                        /* originalFileSizeKb= */ anyInt(),
+                        /* compressedFileSizeKb= */ anyInt());
+        verify(mErrorReporter, times(1)).failed(eq(ErrorReporter.LOCAL_FILE), any(), anyInt());
     }
 
     @Test
-    // Compressor is mocked so no zip file will be exported.
-    @MockStaticClasses({@MockStatic(Compressor.class), @MockStatic(Slog.class)})
     public void runExport_noCompressedFile_logsWithGenericError() {
-        assertThat(mExportManager.runExport(mContext.getUser())).isFalse();
+        // Compressor is mocked so no zip file will be exported.
+        initialiseExportManager(mock(Compressor.class));
+
+        boolean success = mExportManager.runExport(mContext.getUser());
+
+        assertThat(success).isFalse();
         // Time not recorded due to fake clock.
         assertErrorStatusStored(DATA_EXPORT_ERROR_UNKNOWN, mTimeStamp);
-        ExtendedMockito.verify(
-                () ->
-                        ExportImportLogger.logExportStatus(
-                                eq(ScheduledExportStatus.DATA_EXPORT_ERROR_UNKNOWN),
-                                eq(/* timeToError= */ 0),
-                                /* originalFileSizeKb= */ anyInt(),
-                                /* compressedFileSizeKb= */ anyInt()),
-                times(1));
-        ExtendedMockito.verify(
-                () -> Slog.e(eq("HealthConnectExportImport"), eq("Failed to export to URI"), any()),
-                times(1));
+        verify(mExportImportLogger, times(1))
+                .logExportStatus(
+                        eq(ScheduledExportStatus.DATA_EXPORT_ERROR_UNKNOWN),
+                        eq(/* timeToError= */ 0),
+                        /* originalFileSizeKb= */ anyInt(),
+                        /* compressedFileSizeKb= */ anyInt());
+        verify(mErrorReporter, times(1)).failed(eq(ErrorReporter.URI_EXPORT), any(), anyInt());
     }
 
     @Test
     public void deleteLocalExportFiles_deletesLocalCopies() {
         HealthConnectContext hcContext =
-                HealthConnectContext.create(mContext, mContext.getUser(), LOCAL_EXPORT_DIR_NAME);
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        LOCAL_EXPORT_DIR_NAME,
+                        mEnvironmentDataDirectory.getRoot());
         new File(hcContext.getDataDir(), LOCAL_EXPORT_DATABASE_FILE_NAME).mkdirs();
         new File(hcContext.getDataDir(), LOCAL_EXPORT_ZIP_FILE_NAME).mkdirs();
 
@@ -408,7 +419,6 @@ public class ExportManagerTest {
     }
 
     @Test
-    @MockStatic(Slog.class)
     public void destinationUriDoesNotExist_exportFailsWithLostFileAccessError() {
         // Inserting multiple rows to vary the size for testing of size logging
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, createStepsRecord(123, 456, 7));
@@ -428,21 +438,14 @@ public class ExportManagerTest {
 
         // time not recorded due to fake clock
         assertErrorStatusStored(ScheduledExportStatus.DATA_EXPORT_LOST_FILE_ACCESS, mTimeStamp);
-        ExtendedMockito.verify(
-                () ->
-                        ExportImportLogger.logExportStatus(
-                                eq(ScheduledExportStatus.DATA_EXPORT_LOST_FILE_ACCESS),
-                                eq(/* timeToError= */ 0),
-                                /* originalFileSizeKb= */ anyInt(),
-                                /* compressedFileSizeKb= */ anyInt()),
-                times(1));
-        ExtendedMockito.verify(
-                () ->
-                        Slog.e(
-                                eq("HealthConnectExportImport"),
-                                eq("Lost access to export location"),
-                                any()),
-                times(1));
+        verify(mExportImportLogger, times(1))
+                .logExportStatus(
+                        eq(ScheduledExportStatus.DATA_EXPORT_LOST_FILE_ACCESS),
+                        eq(/* timeToError= */ 0),
+                        /* originalFileSizeKb= */ anyInt(),
+                        /* compressedFileSizeKb= */ anyInt());
+        verify(mErrorReporter, times(1))
+                .failed(eq(ErrorReporter.LOST_EXPORT_LOCATION_ACCESS), any(), anyInt());
     }
 
     @Test
@@ -522,6 +525,47 @@ public class ExportManagerTest {
                 .isEqualTo(REMOTE_EXPORT_ZIP_FILE_NAME);
     }
 
+    @Test
+    @EnableFlags({Flags.FLAG_EXTEND_EXPORT_IMPORT_TELEMETRY})
+    public void repeatErrorCount_updatedCorrectly() {
+        assertThat(mExportImportSettingsStorage.getLastExportError())
+                .isEqualTo(DATA_EXPORT_ERROR_UNSPECIFIED);
+        assertThat(mExportImportSettingsStorage.getExportRepeatErrorOnRetryCount()).isEqualTo(0);
+
+        // The first error isn't counted as a repeat error
+        mExportManager.recordError(DATA_EXPORT_ERROR_UNKNOWN, mTimeStamp.toEpochMilli(), 100, 50);
+        assertThat(mExportImportSettingsStorage.getLastExportError())
+                .isEqualTo(DATA_EXPORT_ERROR_UNKNOWN);
+        assertThat(mExportImportSettingsStorage.getExportRepeatErrorOnRetryCount()).isEqualTo(0);
+
+        // If there is more than one of the same error, count the repeat errors
+        mExportManager.recordError(
+                DATA_EXPORT_ERROR_UNKNOWN, Instant.now().toEpochMilli(), 100, 50);
+        mExportManager.recordError(
+                DATA_EXPORT_ERROR_UNKNOWN, Instant.now().toEpochMilli(), 100, 50);
+        assertThat(mExportImportSettingsStorage.getLastExportError())
+                .isEqualTo(DATA_EXPORT_ERROR_UNKNOWN);
+        assertThat(mExportImportSettingsStorage.getExportRepeatErrorOnRetryCount()).isEqualTo(2);
+
+        // If it is not a repetition of the same error, reset the repeat error count
+        mExportManager.recordError(
+                DATA_EXPORT_ERROR_CLEARING_LOG_TABLES, mTimeStamp.toEpochMilli(), 100, 50);
+        assertThat(mExportImportSettingsStorage.getLastExportError())
+                .isEqualTo(DATA_EXPORT_ERROR_CLEARING_LOG_TABLES);
+        mExportManager.recordError(DATA_EXPORT_ERROR_UNKNOWN, mTimeStamp.toEpochMilli(), 100, 50);
+        assertThat(mExportImportSettingsStorage.getLastExportError())
+                .isEqualTo(DATA_EXPORT_ERROR_UNKNOWN);
+        assertThat(mExportImportSettingsStorage.getExportRepeatErrorOnRetryCount()).isEqualTo(0);
+
+        // If an export was successful, the next error is not considered a repeat error
+        mExportManager.recordError(DATA_EXPORT_ERROR_UNKNOWN, mTimeStamp.toEpochMilli(), 100, 50);
+        assertThat(mExportImportSettingsStorage.getExportRepeatErrorOnRetryCount()).isEqualTo(1);
+        mExportManager.recordSuccess(mTimeStamp.toEpochMilli(), 100, 50, Uri.parse("uri"));
+        assertThat(mExportImportSettingsStorage.getLastExportError())
+                .isEqualTo(DATA_EXPORT_ERROR_UNSPECIFIED);
+        assertThat(mExportImportSettingsStorage.getExportRepeatErrorOnRetryCount()).isEqualTo(0);
+    }
+
     private void configureExportUri() {
         mExportImportSettingsStorage.configure(
                 new ScheduledExportSettings.Builder()
@@ -533,14 +577,12 @@ public class ExportManagerTest {
     }
 
     private void assertExportStartRecorded() {
-        ExtendedMockito.verify(
-                () ->
-                        ExportImportLogger.logExportStatus(
-                                eq(DATA_EXPORT_STARTED),
-                                eq(-1 /* no value recorded*/),
-                                eq(-1 /* no value recorded*/),
-                                eq(-1 /* no value recorded*/)),
-                times(1));
+        verify(mExportImportLogger, times(1))
+                .logExportStatus(
+                        eq(DATA_EXPORT_STARTED),
+                        eq(-1 /* no value recorded*/),
+                        eq(-1 /* no value recorded*/),
+                        eq(-1 /* no value recorded*/));
     }
 
     private void assertSuccessRecorded(
@@ -548,14 +590,12 @@ public class ExportManagerTest {
             int timeToSuccess,
             int originalFileSizeKb,
             int compressedFileSizeKb) {
-        ExtendedMockito.verify(
-                () ->
-                        ExportImportLogger.logExportStatus(
-                                eq(DATA_EXPORT_ERROR_NONE),
-                                eq(timeToSuccess),
-                                eq(originalFileSizeKb),
-                                eq(compressedFileSizeKb)),
-                times(1));
+        verify(mExportImportLogger, times(1))
+                .logExportStatus(
+                        eq(DATA_EXPORT_ERROR_NONE),
+                        eq(timeToSuccess),
+                        eq(originalFileSizeKb),
+                        eq(compressedFileSizeKb));
         Instant lastSuccessfulExport =
                 mExportImportSettingsStorage
                         .getScheduledExportStatus(mContext)
@@ -581,10 +621,12 @@ public class ExportManagerTest {
     }
 
     private void decompressExportedZip() throws IOException {
-        Compressor.decompress(
-                Uri.fromFile(mExportedDbContext.getDatabasePath(REMOTE_EXPORT_ZIP_FILE_NAME)),
-                LOCAL_EXPORT_DATABASE_FILE_NAME,
-                mExportedDbContext.getDatabasePath(REMOTE_EXPORT_DATABASE_FILE_NAME),
-                mContext);
+        new Compressor()
+                .decompress(
+                        Uri.fromFile(
+                                mExportedDbContext.getDatabasePath(REMOTE_EXPORT_ZIP_FILE_NAME)),
+                        LOCAL_EXPORT_DATABASE_FILE_NAME,
+                        mExportedDbContext.getDatabasePath(REMOTE_EXPORT_DATABASE_FILE_NAME),
+                        mContext);
     }
 }

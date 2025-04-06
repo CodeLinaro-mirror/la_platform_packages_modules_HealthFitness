@@ -19,6 +19,8 @@
     xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
     <string name="app_label" msgid="4768580772453324183">"Health Connect"</string>
     <string name="health_connect_summary" msgid="6401520186678972547">"স্বাস্থ্য সম্পর্কিত ডেটাতে অ্যাপের অ্যাক্সেস ম্যানেজ করুন"</string>
+    <!-- no translation found for health_connect_notification_channel_name (5189243942800749782) -->
+    <skip />
     <string name="permissions_and_data_header" msgid="4406105506837487805">"অনুমতি ও ডেটা"</string>
     <string name="home_subtitle" msgid="2154213430054477787">"আপনার ডিভাইসে স্বাস্থ্য ও ফিটনেস সংক্রান্ত ডেটা ম্যানেজ করুন ও কোন কোন অ্যাপ এই ডেটা অ্যাক্সেস করতে পারবে তা নিয়ন্ত্রণ করুন"</string>
     <string name="data_title" msgid="4456619761533380816">"ডেটা ও অ্যাক্সেস"</string>
@@ -39,9 +41,15 @@
     <string name="browse_data_title" msgid="5232691805953326097">"ডেটা ব্রাউজ করুন"</string>
     <string name="browse_data_subtitle" msgid="7025164374898103993">"ডেটা এবং কোন অ্যাপ এটি অ্যাক্সেস করতে পারবে তা দেখুন"</string>
     <string name="manage_data_summary" msgid="8537870912521944449">"অটোমেটিক মুছে দেওয়া, ডেটা সোর্স, ব্যাক-আপ নেওয়া ও ফিরিয়ে আনা"</string>
-    <!-- no translation found for banner_group_more_items (1071243933488973950) -->
+    <string name="banner_group_more_items" msgid="1071243933488973950">"আরও বেশি আইটেম"</string>
+    <string name="banner_group_fewer_items" msgid="3792478123282046349">"কম আইটেম"</string>
+    <!-- no translation found for settings_manage_permission (3805037674102124581) -->
     <skip />
-    <!-- no translation found for banner_group_fewer_items (3792478123282046349) -->
+    <!-- no translation found for settings_combined_permissions (3660209476196545539) -->
+    <skip />
+    <!-- no translation found for settings_fitness_permissions (8133228907519227359) -->
+    <skip />
+    <!-- no translation found for settings_medical_permissions (4621535972501674863) -->
     <skip />
     <string name="backup_title" msgid="211503191266235085">"ব্যাক-আপ নিন"</string>
     <string name="data_sources_and_priority_title" msgid="2360222350913604558">"ডেটা সোর্স ও প্রায়োরিটি"</string>
@@ -64,6 +72,8 @@
     <string name="recent_access_empty_state_description" msgid="6334951450158128989">"যেসব অ্যাপ আপনার ডেটা সম্প্রতি অ্যাক্সেস করেছে তা এখানে অটোমেটিক দেখা যাবে"</string>
     <string name="recent_access_view_all_button" msgid="825946958049641541">"সব দেখুন"</string>
     <string name="recent_access_error" msgid="2258399573560888960">"সাম্প্রতিক অ্যাক্সেস লোড করা যায়নি"</string>
+    <!-- no translation found for recent_access_inactive_app (8754221676902025802) -->
+    <skip />
     <string name="activity_category_uppercase" msgid="136628843341377088">"অ্যাক্টিভিটি"</string>
     <string name="activity_category_lowercase" msgid="3007220578865400601">"অ্যাক্টিভিটি"</string>
     <string name="body_measurements_category_uppercase" msgid="422923782603313038">"শরীরের পরিমাপ সংক্রান্ত ডেটা"</string>
@@ -369,12 +379,20 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"অনুমতি দিন"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"সব অনুমতি দিন"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"অনুমতি দেবেন না"</string>
-    <string name="request_permissions_data_access_type_read_write" msgid="3179244850699732544">"Health Connect-এর কোন কোন ডেটা এই অ্যাপকে দেখতে ও সেভ করতে দিতে চান তা বেছে নিন"</string>
-    <string name="request_permissions_data_access_type_read" msgid="6005792244220381045">"Health Connect থেকে কোন কোন ডেটা এই অ্যাপকে দেখতে দিতে চান তা বেছে নিন"</string>
-    <string name="request_permissions_data_access_type_write" msgid="6369810467678676337">"Health Connect-এর কোন কোন ডেটা এই অ্যাপকে সেভ করতে দিতে চান তা বেছে নিন"</string>
+    <!-- no translation found for request_fitness_permissions_data_access_type_read_write (4803850894991591079) -->
+    <skip />
+    <!-- no translation found for request_fitness_permissions_data_access_type_read (1936040466183377312) -->
+    <skip />
+    <!-- no translation found for request_fitness_permissions_data_access_type_write (953067161810334338) -->
+    <skip />
+    <!-- no translation found for request_medical_permissions_data_access_type_read_write (3777178665662806833) -->
+    <skip />
+    <!-- no translation found for request_medical_permissions_data_access_type_read (2155961852937520094) -->
+    <skip />
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"আপনি এই অ্যাপকে পড়ার অ্যাক্সেস দিলে অ্যাপটি নতুন ডেটা সহ গত ৩০ দিনের ডেটাও পড়তে পারবে"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"আপনি এই অ্যাপকে পড়ার অ্যাক্সেস দিলে অ্যাপটি নতুন ও পুরনো ডেটা পড়তে পারবে"</string>
-    <string name="request_permissions_header_title" msgid="4264236128614363479">"<xliff:g id="APP_NAME">%1$s</xliff:g>-কে Health Connect অ্যাক্সেস করার অনুমতি দেবেন?"</string>
+    <!-- no translation found for request_fitness_permissions_header_title (5330395074131008360) -->
+    <skip />
     <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"<xliff:g id="APP_NAME">%1$s</xliff:g>-কে ফিটনেস ও ওয়েলনেস সংক্রান্ত ডেটা অ্যাক্সেস করার অনুমতি দিতে চান?"</string>
     <string name="request_permissions_rationale" msgid="2642076968583316986">"<xliff:g id="APP_NAME">%1$s</xliff:g> কীভাবে তার <xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g> অনুযায়ী আপনার ডেটা ম্যানেজ করে আপনি তা জানতে পারবেন"</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"গোপনীয়তা নীতি"</string>
@@ -412,7 +430,8 @@
     <string name="navigation_selected_day" msgid="2510843479734091348">"দিন বেছে নেওয়া হয়েছে"</string>
     <string name="navigation_previous_day" msgid="718353386484938584">"আগের দিন"</string>
     <string name="default_error" msgid="7966868260616403475">"কিছু সমস্যা হয়েছে। আবার চেষ্টা করুন।"</string>
-    <string name="unkwown_resource" msgid="7932225227431922125">"অজানা রিসোর্স"</string>
+    <!-- no translation found for unkwown_resource (5414479649607888981) -->
+    <skip />
     <string name="raw_fhir_title" msgid="1295744907036066319">"সোর্স ডেটা"</string>
     <string name="raw_fhir_open_bracket" msgid="7974657451368655325">"<xliff:g id="PREFIX">%1$s</xliff:g>শুরুর ব্র্যাকেট।"</string>
     <string name="raw_fhir_closed_bracket" msgid="9084379463440675078">"<xliff:g id="PREFIX">%1$s</xliff:g>শেষ ব্র্যাকেট।"</string>
@@ -446,7 +465,7 @@
     <string name="manage_permissions_learn_more" msgid="2503189875093300767">"গোপনীয়তা নীতি পড়ুন"</string>
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"গত ২৪ ঘণ্টায় অ্যাক্সেস করা হয়েছে"</string>
     <string name="app_access_title" msgid="7137018424885371763">"অ্যাপের অ্যাক্সেস"</string>
-    <string name="connected_apps_empty_list_section_title" msgid="6821215432694207342">"বর্তমানে আপনার কাছে মানানসই কোনও অ্যাপ ইনস্টল করা নেই"</string>
+    <string name="connected_apps_empty_list_section_title" msgid="7684166767384190933">"এমন কোনও অ্যাপ ইনস্টল করা নেই যা ব্যবহার করা যেতে পারে"</string>
     <string name="additional_access_label" msgid="4645249249222528341">"অতিরিক্ত অ্যাক্সেস"</string>
     <string name="additional_access_summary" msgid="1076197455435130191">"পুরনো ডেটা, ব্যাকগ্রাউন্ড ডেটা"</string>
     <string name="removed_additional_permissions_toast" msgid="3443687215509477284">"এই অ্যাপের জন্য অতিরিক্ত অনুমতি সরানো হয়েছে"</string>
@@ -1014,7 +1033,9 @@
     <string name="action_drag_label_move_bottom" msgid="3117764196696569512">"নিচে সরিয়ে দিন"</string>
     <string name="reorder_button_content_description" msgid="2685032520710743533">"অগ্রাধিকারের তালিকায় <xliff:g id="SELECTED_APP">%s</xliff:g> টেনে এনে আবার সাজানোর বোতাম"</string>
     <string name="remove_button_content_description" msgid="6170490900032612048">"অগ্রাধিকারের তালিকা থেকে <xliff:g id="SELECTED_APP">%s</xliff:g> সরানোর বোতাম"</string>
+    <string name="see_actions_button_content_description" msgid="2004104767369363475">"অ্যাপ সোর্সের তালিকা থেকে <xliff:g id="SELECTED_APP">%s</xliff:g> অ্যাপ সরানো বা ক্রম পরিবর্তন করার বোতাম"</string>
     <string name="reorder_button_action_description" msgid="5197462036756192214">"নতুন করে সাজাতে, ডবল ট্যাপ করে টেনে আনুন"</string>
+    <string name="priority_list_item_content_description" msgid="8792727829749801217">"<xliff:g id="SELECTED_APP">%2$s</xliff:g>-এর তালিকায় <xliff:g id="POSITION">%1$s</xliff:g>"</string>
     <string name="search_keywords_home" msgid="5386515593026555327">"ফিটনেস, সুস্থতা"</string>
     <string name="search_keywords_permissions" msgid="7821010295153350533">"অনুমতি"</string>
     <string name="search_keywords_data" msgid="5359602744325490523">"Health Connect, স্বাস্থ্য সংক্রান্ত ডেটা, স্বাস্থ্য বিভাগ, ডেটা অ্যাক্সেস, অ্যাক্টিভিটি, শরীরের পরিমাপ সংক্রান্ত ডেটা, সাইকেল ট্র্যাকিং, নিউট্রিশন, স্লিপ, জরুরি তথ্য"</string>
@@ -1108,6 +1129,9 @@
     <string name="data_sources_add_app" msgid="319926596123692514">"অ্যাপ যোগ করুন"</string>
     <string name="edit_data_sources" msgid="79641360876849547">"অ্যাপের সোর্স এডিট করুন"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"ডিভাইসের ডিফল্ট অ্যাপ"</string>
+    <string name="move_up" msgid="9136155291380319606">"উপরে তুলুন"</string>
+    <string name="move_down" msgid="4404970288236170693">"নিচে নামান"</string>
+    <string name="remove" msgid="1340423400489007362">"সরান"</string>
     <string name="app_data_title" msgid="6499967982291000837">"অ্যাপ ডেটা"</string>
     <string name="app_data_no_data_footer" msgid="7027700714577530371">"<xliff:g id="APP_NAME">%1$s</xliff:g> থেকে পাওয়া ডেটা এখানে দেখানো হবে"</string>
     <string name="all_data_no_data_footer" msgid="2553443887019153340">"Health Connect-এর অ্যাক্সেস সহ অ্যাপ থেকে পাওয়া ডেটা এখানে দেখানো হবে"</string>
@@ -1162,6 +1186,8 @@
     <string name="some_app_entries_selected_month_deletion_confirmation_dialog" msgid="6617805533334875710">"<xliff:g id="SELECTED_DATE_RANGE">%2$s</xliff:g>-এর বেছে নেওয়া <xliff:g id="APP_NAME">%1$s</xliff:g> সম্পর্কিত ডেটা স্থায়ীভাবে মুছে দিতে চান?"</string>
     <string name="one_app_entry_selected_deletion_confirmation_dialog" msgid="7101939753210640660">"এই <xliff:g id="APP_NAME">%s</xliff:g> সম্পর্কিত এন্ট্রি স্থায়ীভাবে মুছে দিতে চান?"</string>
     <string name="inactive_app_data_selected_deletion_confirmation_dialog" msgid="3192411589802497811">"<xliff:g id="APP_NAME">%2$s</xliff:g>-এর <xliff:g id="DATA_TYPE">%1$s</xliff:g> ডেটা স্থায়ীভাবে মুছে ফেলতে চান?"</string>
+    <string name="menu_show_system" msgid="5608880605989914394">"সিস্টেম দেখুন"</string>
+    <string name="menu_hide_system" msgid="9218325603953186714">"সিস্টেম লুকান"</string>
     <string name="on" msgid="8266542510798355807">"চালু আছে"</string>
     <string name="off" msgid="6996623844428550649">"বন্ধ আছে"</string>
     <string name="wear_app_perms_24h_access" msgid="2997184871873750357">"<xliff:g id="TIME_DATE">%1$s</xliff:g>-এ অ্যাক্সেস করা হয়েছে"</string>
@@ -1186,7 +1212,7 @@
     <string name="no_apps_requesting" msgid="8088684445910698363">"কোনও অ্যাপ অনুমতি দেওয়ার অনুরোধ করেনি"</string>
     <string name="allowed" msgid="4158456017482263737">"অনুমোদিত"</string>
     <string name="not_allowed" msgid="6092523505093372147">"অননুমোদিত"</string>
-    <string name="access_sensor_note" msgid="7949933977197789634">"এই অনুমতি আছে এমন অ্যাপ আপনার ডিভাইসের সেন্সর থেকে <xliff:g id="DATA_TYPE">%s</xliff:g> ডেটা অ্যাক্সেস করতে পারবে।"</string>
+    <string name="access_sensor_note" msgid="7949933977197789634">"এই অনুমতি আছে এমন অ্যাপ আপনার ডিভাইসের সেন্সর থেকে <xliff:g id="DATA_TYPE">%s</xliff:g> অ্যাক্সেস করতে পারবে।"</string>
     <string name="remove_one_permission_for_all" msgid="6732728480265044938">"আপনার স্মার্টওয়াচে সব অ্যাপের জন্য <xliff:g id="DATA_TYPE">%s</xliff:g> অ্যাক্সেস সরাতে চান?"</string>
     <string name="icon_content_check_mark" msgid="358150681017987426">"টিক চিহ্ন"</string>
     <string name="icon_content_cross_mark" msgid="3007762424358780248">"ক্রস চিহ্ন"</string>
@@ -1196,6 +1222,6 @@
     <string name="current_access" msgid="1457167070428176139">"<xliff:g id="APP_NAME">%1$s</xliff:g> অ্যাপের <xliff:g id="DATA_TYPES">%2$s</xliff:g>-এ অ্যাক্সেস আছে"</string>
     <string name="manage_fitness_and_wellness_permissions" msgid="6198936108436598267">"ফিটনেস ও সুস্থতা সম্পর্কিত অনুমতি ম্যানেজ করুন"</string>
     <string name="used_by_apps_count" msgid="1384912521974773617">"{count,plural, =1{১টি অ্যাপ ব্যবহার করেছে}one{#টি অ্যাপ ব্যবহার করেছে}other{#টি অ্যাপ ব্যবহার করেছে}}"</string>
-    <string name="not_used_in_past_24_hours" msgid="7918784815693928054">"গত ২৪ ঘন্টায় ব্যবহার করা হয়নি"</string>
+    <string name="not_used_in_past_24_hours" msgid="7918784815693928054">"গত ২৪ ঘণ্টায় ব্যবহার করা হয়নি"</string>
     <string name="accessed" msgid="4424701457530587176">"<xliff:g id="RECENT_ACCESS_TIME">%1$s</xliff:g>-এ অ্যাক্সেস করা হয়েছে"</string>
 </resources>

@@ -20,6 +20,7 @@ package com.android.healthconnect.controller.permissions.app.wear
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,16 +35,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.wear.compose.material3.RadioButton
-import androidx.wear.compose.material3.SwitchButton
-import androidx.wear.compose.material3.Text
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material.Text
 import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.permissions.app.AppPermissionViewModel
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionStrings
 import com.android.healthconnect.controller.permissions.data.HealthPermission.AdditionalPermission
 import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.permissioncontroller.wear.permission.components.ScrollableScreen
-import com.android.permissioncontroller.wear.permission.components.theme.ResourceHelper
+import com.android.permissioncontroller.wear.permission.components.material2.ToggleChip
+import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionToggleControlType
 
 /**
  * Wear View App Permissions Screen. This screen includes: Allow/Deny foreground and background
@@ -78,18 +81,26 @@ fun WearViewAppPermissionsScreen(viewModel: AppPermissionViewModel) {
             )
         }
 
-    // Background read permission state.
+    // Background read permission request state.
+    val allRequestedAdditionalPermissions by
+        viewModel.additionalPermissions.observeAsState(emptyList())
+    val backgroundReadPermissionRequested by
+        remember(allRequestedAdditionalPermissions) {
+            derivedStateOf {
+                allRequestedAdditionalPermissions.any { it.isBackgroundReadPermission() }
+            }
+        }
+    // Background read permission grant state.
     val grantedAdditionalPermissions by
-        viewModel.grantedAdditionalPermissions.observeAsState(emptyList())
-    val allowAllTheTime by
+        viewModel.grantedAdditionalPermissions.observeAsState(emptySet())
+    val allowAllTheTimeGranted by
         remember(grantedAdditionalPermissions) {
             derivedStateOf { grantedAdditionalPermissions.any { it.isBackgroundReadPermission() } }
         }
 
     ScrollableScreen(
-        materialUIVersion = ResourceHelper.materialUIVersionInApp,
         asScalingList = true,
-        showTimeText = false,
+        showTimeText = true,
         title = res.getString(R.string.fitness_and_wellness),
     ) {
         // Allow all toggle.
@@ -101,11 +112,9 @@ fun WearViewAppPermissionsScreen(viewModel: AppPermissionViewModel) {
             LaunchedEffect(allFitnessPermissionsGranted) {
                 isAllowAllChecked = allFitnessPermissionsGranted
             }
-            SwitchButton(
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(res.getString(R.string.request_permissions_allow_all)) },
+            ToggleChip(
                 checked = isAllowAllChecked,
-                onCheckedChange = { isChecked ->
+                onCheckedChanged = { isChecked ->
                     isAllowAllChecked = isChecked
                     for (i in checkedStates.indices) {
                         checkedStates[i] = isChecked
@@ -116,24 +125,29 @@ fun WearViewAppPermissionsScreen(viewModel: AppPermissionViewModel) {
                         viewModel.revokeAllFitnessAndMaybeAdditionalPermissions(packageName)
                     }
                 },
+                label = res.getString(R.string.request_permissions_allow_all),
+                toggleControl = WearPermissionToggleControlType.Switch,
+                modifier = Modifier.fillMaxWidth(),
                 enabled = true,
             )
         }
 
         // Granular data type toggles.
         item {
-            Row(horizontalArrangement = Arrangement.Start) {
+            Row(
+                modifier =
+                    Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
+                horizontalArrangement = Arrangement.Start,
+            ) {
                 Text(res.getString(R.string.allowed_to_read))
             }
         }
         items(allDataTypes.size) { index ->
             val dataType = allDataTypes[index]
             val isChecked = checkedStates[index]
-            SwitchButton(
-                modifier = Modifier.fillMaxWidth(),
-                label = { Text(dataType) },
+            ToggleChip(
                 checked = isChecked,
-                onCheckedChange = { newCheckedValue ->
+                onCheckedChanged = { newCheckedValue ->
                     checkedStates[index] = newCheckedValue
                     viewModel.updatePermission(
                         packageName,
@@ -141,63 +155,90 @@ fun WearViewAppPermissionsScreen(viewModel: AppPermissionViewModel) {
                         newCheckedValue as Boolean,
                     )
                 },
+                label = dataType,
+                toggleControl = WearPermissionToggleControlType.Switch,
+                modifier = Modifier.fillMaxWidth(),
                 enabled = true,
             )
         }
         item {
-            Row(horizontalArrangement = Arrangement.Start) {
-                Text(res.getString(R.string.give_permission_prompt, appName))
+            Row(
+                horizontalArrangement = Arrangement.Start,
+                modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 16.dp),
+            ) {
+                Text(
+                    text = res.getString(R.string.give_permission_prompt, appName),
+                    style = TextStyle(fontSize = 12.sp),
+                )
             }
         }
 
-        // Background permission.
-        // Allow all the time.
-        item {
-            Row(horizontalArrangement = Arrangement.Start) {
-                Text(res.getString(R.string.allowed_to_access))
+        // Only render background permission selection if the app has requested it.
+        if (backgroundReadPermissionRequested) {
+            // Background permission.
+            // Allow all the time.
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp),
+                    horizontalArrangement = Arrangement.Start,
+                ) {
+                    Text(res.getString(R.string.allowed_to_access))
+                }
             }
-        }
-        item {
-            RadioButton(
-                modifier = Modifier.fillMaxWidth(),
-                enabled = true,
-                selected = allowAllTheTime,
-                onSelect = {
-                    viewModel.updateAdditionalPermission(
-                        packageName,
-                        AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND,
-                        true,
-                    )
-                },
-                label = { Text(res.getString(R.string.view_permissions_all_the_time_cap)) },
-            )
-        }
-        // Allow while in use. (Deny background read permission.)
-        item {
-            RadioButton(
-                modifier = Modifier.fillMaxWidth(),
-                enabled = true,
-                selected = !allowAllTheTime,
-                onSelect = {
-                    viewModel.updateAdditionalPermission(
-                        packageName,
-                        AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND,
-                        false,
-                    )
-                },
-                label = { Text(res.getString(R.string.view_permissions_while_in_use_cap)) },
-            )
-        }
+            item {
+                ToggleChip(
+                    checked = allowAllTheTimeGranted,
+                    onCheckedChanged = { checked ->
+                        if (checked) {
+                            viewModel.updateAdditionalPermission(
+                                packageName,
+                                AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND,
+                                true,
+                            )
+                        }
+                    },
+                    label = res.getString(R.string.view_permissions_all_the_time_cap),
+                    toggleControl = WearPermissionToggleControlType.Radio,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = true,
+                )
+            }
+            // Allow while in use. (Deny background read permission.)
+            item {
+                ToggleChip(
+                    checked = !allowAllTheTimeGranted,
+                    onCheckedChanged = { checked ->
+                        if (checked) {
+                            viewModel.updateAdditionalPermission(
+                                packageName,
+                                AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND,
+                                false,
+                            )
+                        }
+                    },
+                    label = res.getString(R.string.view_permissions_while_in_use_cap),
+                    toggleControl = WearPermissionToggleControlType.Radio,
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = true,
+                )
+            }
 
-        item {
-            Row(horizontalArrangement = Arrangement.Start) {
-                val resourceId =
-                    if (allowAllTheTime) {
-                        R.string.view_permissions_description_all_the_time
-                    } else {
-                        R.string.view_permissions_description_while_in_use
-                    }
-                Text(res.getString(resourceId, appName))
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, top = 8.dp),
+                    horizontalArrangement = Arrangement.Start,
+                ) {
+                    val resourceId =
+                        if (allowAllTheTimeGranted) {
+                            R.string.view_permissions_description_all_the_time
+                        } else {
+                            R.string.view_permissions_description_while_in_use
+                        }
+                    Text(
+                        text = res.getString(resourceId, appName),
+                        style = TextStyle(fontSize = 12.sp),
+                    )
+                }
             }
         }
     }

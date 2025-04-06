@@ -22,6 +22,11 @@ import static com.android.server.healthconnect.backuprestore.CloudBackupSettings
 import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.HEIGHT_UNIT_PREF_KEY;
 import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.TEMPERATURE_UNIT_PREF_KEY;
 import static com.android.server.healthconnect.backuprestore.CloudBackupSettingsHelper.WEIGHT_UNIT_PREF_KEY;
+import static com.android.server.healthconnect.backuprestore.ProtoTestData.TEST_PACKAGE_NAME;
+import static com.android.server.healthconnect.backuprestore.ProtoTestData.generateCoreRecord;
+import static com.android.server.healthconnect.backuprestore.ProtoTestData.generateExerciseSession;
+import static com.android.server.healthconnect.backuprestore.ProtoTestData.generateIntervalRecord;
+import static com.android.server.healthconnect.backuprestore.ProtoTestData.generateRecord;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 import static com.android.server.healthconnect.proto.backuprestore.Settings.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_UNSPECIFIED;
 import static com.android.server.healthconnect.proto.backuprestore.Settings.DistanceUnitProto.DISTANCE_UNIT_UNSPECIFIED;
@@ -34,10 +39,11 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 
 import android.content.Context;
 import android.health.connect.HealthDataCategory;
-import android.health.connect.backuprestore.BackupSettings;
+import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.backuprestore.RestoreChange;
 import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.internal.datatypes.RecordInternal;
@@ -46,7 +52,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
@@ -54,27 +60,31 @@ import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTra
 import com.android.server.healthconnect.proto.backuprestore.BackupData;
 import com.android.server.healthconnect.proto.backuprestore.Record;
 import com.android.server.healthconnect.proto.backuprestore.Settings;
+import com.android.server.healthconnect.proto.backuprestore.Settings.PriorityList;
 import com.android.server.healthconnect.storage.TransactionManager;
-import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.DatabaseHelper.DatabaseHelpers;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.ReadAccessLogsHelper;
-import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
+import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
 import com.google.common.collect.ImmutableMap;
 
+import org.jetbrains.annotations.NotNull;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
-import java.util.HashMap;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -84,29 +94,25 @@ import java.util.UUID;
 @RunWith(AndroidJUnit4.class)
 public class CloudRestoreManagerTest {
 
-    private static final String TEST_PACKAGE_NAME = "package.name";
     private static final String TEST_PACKAGE_NAME_2 = "other.app";
     private static final String TEST_PACKAGE_NAME_3 = "another.app";
 
-    @Rule(order = 1)
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
-    @Rule(order = 2)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .build();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
+    @Rule public final TemporaryFolder mEnvironmentDataDir = new TemporaryFolder();
 
     private AppInfoHelper mAppInfoHelper;
     private DeviceInfoHelper mDeviceInfoHelper;
-    private AccessLogsHelper mAccessLogsHelper;
-    private ReadAccessLogsHelper mReadAccessLogsHelper;
     private TransactionManager mTransactionManager;
+    private FitnessRecordReadHelper mFitnessRecordReadHelper;
     private TransactionTestUtils mTransactionTestUtils;
     private CloudRestoreManager mCloudRestoreManager;
     private RecordProtoConverter mRecordProtoConverter;
     private HealthDataCategoryPriorityHelper mPriorityHelper;
     private PreferenceHelper mPreferenceHelper;
+    private InternalHealthConnectMappings mMappings;
+    private DatabaseHelpers mDatabaseHelpers;
+    private Instant mTimeStamp;
 
     // TODO(b/373322447): Remove the mock FirstGrantTimeManager
     @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
@@ -120,28 +126,35 @@ public class CloudRestoreManagerTest {
                 HealthConnectInjectorImpl.newBuilderForTest(context)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDir.getRoot())
                         .build();
 
         mTransactionManager = healthConnectInjector.getTransactionManager();
+        mFitnessRecordReadHelper = healthConnectInjector.getFitnessRecordReadHelper();
         mAppInfoHelper = healthConnectInjector.getAppInfoHelper();
         mDeviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
-        mAccessLogsHelper = healthConnectInjector.getAccessLogsHelper();
-        mReadAccessLogsHelper = healthConnectInjector.getReadAccessLogsHelper();
         mPriorityHelper = healthConnectInjector.getHealthDataCategoryPriorityHelper();
         mPreferenceHelper = healthConnectInjector.getPreferenceHelper();
+        mMappings = healthConnectInjector.getInternalHealthConnectMappings();
+        mDatabaseHelpers = healthConnectInjector.getDatabaseHelpers();
+
+        mTimeStamp = Instant.parse("2024-06-04T16:39:12Z");
+        Clock fakeClock = Clock.fixed(mTimeStamp, ZoneId.of("UTC"));
 
         mRecordProtoConverter = new RecordProtoConverter();
         mCloudRestoreManager =
                 new CloudRestoreManager(
                         mTransactionManager,
+                        healthConnectInjector.getFitnessRecordUpsertHelper(),
+                        mFitnessRecordReadHelper,
+                        mMappings,
                         mDeviceInfoHelper,
                         mAppInfoHelper,
                         mPriorityHelper,
-                        mPreferenceHelper);
+                        mPreferenceHelper,
+                        fakeClock,
+                        healthConnectInjector.getBackupRestoreLogger());
         mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
-        mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
-        mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME_2);
-        mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME_3);
     }
 
     @Test
@@ -152,41 +165,29 @@ public class CloudRestoreManagerTest {
     }
 
     @Test
-    public void pushChangesForRestore_restoresChanges() {
-        Record stepsRecord =
-                com.android.server.healthconnect.backuprestore.ProtoTestData.generateRecord(
-                        RecordTypeIdentifier.RECORD_TYPE_STEPS);
+    public void restoreChanges_restoresChanges() {
+        Record stepsRecord = generateRecord(RecordTypeIdentifier.RECORD_TYPE_STEPS);
         RestoreChange stepsChange =
                 new RestoreChange(
                         BackupData.newBuilder().setRecord(stepsRecord).build().toByteArray());
         Record bloodPressureRecord =
-                com.android.server.healthconnect.backuprestore.ProtoTestData.generateRecord(
-                        RecordTypeIdentifier.RECORD_TYPE_BLOOD_PRESSURE);
+                generateRecord(RecordTypeIdentifier.RECORD_TYPE_BLOOD_PRESSURE);
         RestoreChange bloodPressureChange =
                 new RestoreChange(
                         BackupData.newBuilder()
                                 .setRecord(bloodPressureRecord)
                                 .build()
                                 .toByteArray());
-        mTransactionTestUtils.insertApp("packageName");
 
-        mCloudRestoreManager.pushChangesForRestore(List.of(stepsChange, bloodPressureChange));
+        mCloudRestoreManager.restoreChanges(List.of(stepsChange, bloodPressureChange));
 
-        ReadTransactionRequest request =
-                mTransactionTestUtils.getReadTransactionRequest(
+        List<RecordInternal<?>> records =
+                mTransactionTestUtils.readRecordsByIds(
                         ImmutableMap.of(
                                 RecordTypeIdentifier.RECORD_TYPE_STEPS,
                                 List.of(UUID.fromString(stepsRecord.getUuid())),
                                 RecordTypeIdentifier.RECORD_TYPE_BLOOD_PRESSURE,
                                 List.of(UUID.fromString(bloodPressureRecord.getUuid()))));
-        List<RecordInternal<?>> records =
-                mTransactionManager.readRecordsByIds(
-                        request,
-                        mAppInfoHelper,
-                        mAccessLogsHelper,
-                        mDeviceInfoHelper,
-                        mReadAccessLogsHelper,
-                        /* shouldRecordAccessLog= */ false);
         assertThat(records).hasSize(2);
         assertThat(mRecordProtoConverter.toRecordProto(records.get(0))).isEqualTo(stepsRecord);
         assertThat(mRecordProtoConverter.toRecordProto(records.get(1)))
@@ -200,60 +201,201 @@ public class CloudRestoreManagerTest {
     }
 
     @Test
-    public void whenPushSettingsForRestoreCalled_settingsSuccessfullyRestored() {
+    public void whenRestoreSettingsCalled_noExportSettings_settingsSuccessfullyRestored() {
         CloudBackupSettingsHelper cloudBackupSettingsHelper =
                 new CloudBackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
-
-        Settings.PrioritizedAppIds expectedAppIds =
-                Settings.PrioritizedAppIds.newBuilder()
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_3))
-                        .build();
-        Map<Integer, Settings.PrioritizedAppIds> expectedPriorityList = new HashMap<>();
-        expectedPriorityList.put(HealthDataCategory.ACTIVITY, expectedAppIds);
-
         setupInitialSettings();
         Settings settingsToRestore = createSettingsToRestore(false);
-        BackupSettings backupSettings = new BackupSettings(settingsToRestore.toByteArray());
-
-        mCloudRestoreManager.pushSettingsForRestore(backupSettings);
+        mCloudRestoreManager.restoreSettings(new BackupMetadata(settingsToRestore.toByteArray()));
 
         Settings currentSettings = cloudBackupSettingsHelper.collectUserSettings();
+        mDatabaseHelpers.clearAllData(mTransactionManager);
 
+        Map<Integer, PriorityList> expectedPriorityList =
+                Map.of(
+                        HealthDataCategory.ACTIVITY,
+                        PriorityList.newBuilder()
+                                .addPackageName(TEST_PACKAGE_NAME)
+                                .addPackageName(TEST_PACKAGE_NAME_2)
+                                .addPackageName(TEST_PACKAGE_NAME_3)
+                                .build());
         assertSettingsCorrectlyUpdated(settingsToRestore, currentSettings, expectedPriorityList);
     }
 
     @Test
-    public void
-            whenPushSettingsForRestoreCalled_withUnspecifiedEnums_settingsSuccessfullyRestored() {
+    public void whenRestoreSettingsCalled_withUnspecifiedEnums_settingsSuccessfullyRestored() {
         CloudBackupSettingsHelper cloudBackupSettingsHelper =
                 new CloudBackupSettingsHelper(mPriorityHelper, mPreferenceHelper, mAppInfoHelper);
-
         mPreferenceHelper.insertOrReplacePreference(
                 ENERGY_UNIT_PREF_KEY, Settings.EnergyUnitProto.CALORIE.toString());
-
-        Settings.PrioritizedAppIds expectedAppIds =
-                Settings.PrioritizedAppIds.newBuilder()
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_3))
-                        .build();
-        Map<Integer, Settings.PrioritizedAppIds> expectedPriorityList = new HashMap<>();
-        expectedPriorityList.put(HealthDataCategory.ACTIVITY, expectedAppIds);
-
         setupInitialSettings();
         Settings settingsToRestore = createSettingsToRestore(true);
-        BackupSettings backupSettings = new BackupSettings(settingsToRestore.toByteArray());
-
-        mCloudRestoreManager.pushSettingsForRestore(backupSettings);
+        mCloudRestoreManager.restoreSettings(new BackupMetadata(settingsToRestore.toByteArray()));
 
         Settings currentSettings = cloudBackupSettingsHelper.collectUserSettings();
+        mDatabaseHelpers.clearAllData(mTransactionManager);
 
+        Map<Integer, PriorityList> expectedPriorityList =
+                Map.of(
+                        HealthDataCategory.ACTIVITY,
+                        PriorityList.newBuilder()
+                                .addPackageName(TEST_PACKAGE_NAME)
+                                .addPackageName(TEST_PACKAGE_NAME_2)
+                                .addPackageName(TEST_PACKAGE_NAME_3)
+                                .build());
         assertSettingsCorrectlyUpdated(settingsToRestore, currentSettings, expectedPriorityList);
     }
 
+    @Test
+    public void restoreChanges_exerciseSession_withMissingTrainingPlan_removesReference() {
+        Record exerciseSessionRecord =
+                generateRecord(RecordTypeIdentifier.RECORD_TYPE_EXERCISE_SESSION);
+        Record sessionWithPlanReference =
+                exerciseSessionRecord.toBuilder()
+                        .setIntervalRecord(
+                                exerciseSessionRecord.getIntervalRecord().toBuilder()
+                                        .setExerciseSession(
+                                                exerciseSessionRecord
+                                                        .getIntervalRecord()
+                                                        .getExerciseSession()
+                                                        .toBuilder()
+                                                        .setPlannedExerciseSessionId(
+                                                                UUID.randomUUID().toString())))
+                        .build();
+
+        mCloudRestoreManager.restoreChanges(
+                List.of(
+                        new RestoreChange(
+                                BackupData.newBuilder()
+                                        .setRecord(sessionWithPlanReference)
+                                        .build()
+                                        .toByteArray())));
+
+        var restoredSession = readExerciseSession(exerciseSessionRecord.getUuid());
+        assertThat(mRecordProtoConverter.toRecordProto(restoredSession))
+                .isEqualTo(exerciseSessionRecord);
+    }
+
+    @Test
+    public void restoreChanges_exerciseSession_withTrainingPlanInChanges_keepsReference() {
+        Record plannedExerciseSessionRecord =
+                generateRecord(RecordTypeIdentifier.RECORD_TYPE_PLANNED_EXERCISE_SESSION);
+        Record exerciseSessionRecord =
+                generateCoreRecord()
+                        .setIntervalRecord(
+                                generateIntervalRecord()
+                                        .setExerciseSession(
+                                                generateExerciseSession().toBuilder()
+                                                        .setPlannedExerciseSessionId(
+                                                                plannedExerciseSessionRecord
+                                                                        .getUuid())))
+                        .build();
+
+        mCloudRestoreManager.restoreChanges(
+                List.of(
+                        new RestoreChange(
+                                BackupData.newBuilder()
+                                        .setRecord(plannedExerciseSessionRecord)
+                                        .build()
+                                        .toByteArray()),
+                        new RestoreChange(
+                                BackupData.newBuilder()
+                                        .setRecord(exerciseSessionRecord)
+                                        .build()
+                                        .toByteArray())));
+
+        var restoredSession = readExerciseSession(exerciseSessionRecord.getUuid());
+        assertThat(mRecordProtoConverter.toRecordProto(restoredSession))
+                .isEqualTo(exerciseSessionRecord);
+    }
+
+    @Test
+    public void restoreChanges_exerciseSession_withTrainingPlanRestoredEarlier_keepsReference() {
+        Record plannedExerciseSessionRecord =
+                generateRecord(RecordTypeIdentifier.RECORD_TYPE_PLANNED_EXERCISE_SESSION);
+        mCloudRestoreManager.restoreChanges(
+                List.of(
+                        new RestoreChange(
+                                BackupData.newBuilder()
+                                        .setRecord(plannedExerciseSessionRecord)
+                                        .build()
+                                        .toByteArray())));
+        Record exerciseSessionRecord =
+                generateCoreRecord()
+                        .setIntervalRecord(
+                                generateIntervalRecord()
+                                        .setExerciseSession(
+                                                generateExerciseSession().toBuilder()
+                                                        .setPlannedExerciseSessionId(
+                                                                plannedExerciseSessionRecord
+                                                                        .getUuid())))
+                        .build();
+        mCloudRestoreManager.restoreChanges(
+                List.of(
+                        new RestoreChange(
+                                BackupData.newBuilder()
+                                        .setRecord(exerciseSessionRecord)
+                                        .build()
+                                        .toByteArray())));
+
+        var restoredSession = readExerciseSession(exerciseSessionRecord.getUuid());
+        assertThat(mRecordProtoConverter.toRecordProto(restoredSession))
+                .isEqualTo(exerciseSessionRecord);
+    }
+
+    @Test
+    public void restoreInvalidSettings_throwsException() {
+        BackupMetadata backupSettings = new BackupMetadata(new byte[] {45, 36});
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> mCloudRestoreManager.restoreSettings(backupSettings));
+    }
+
+    @Test
+    public void restoreNotSupportedSettings_keepsOriginalSettings() {
+        setupInitialSettings();
+
+        int invalidEnumValue = 999;
+
+        Settings settings =
+                Settings.newBuilder()
+                        .setEnergyUnitSettingValue(invalidEnumValue)
+                        .setTemperatureUnitSettingValue(invalidEnumValue)
+                        .setHeightUnitSettingValue(invalidEnumValue)
+                        .setWeightUnitSettingValue(invalidEnumValue)
+                        .setDistanceUnitSettingValue(invalidEnumValue)
+                        .setAutoDeleteFrequencyValue(invalidEnumValue)
+                        .build();
+
+        BackupMetadata backupSettings = new BackupMetadata(settings.toByteArray());
+        mCloudRestoreManager.restoreSettings(backupSettings);
+
+        // stay the same as initial settings
+        assertThat(mPreferenceHelper.getPreference(TEMPERATURE_UNIT_PREF_KEY))
+                .isEqualTo(Settings.TemperatureUnitProto.CELSIUS.toString());
+        assertThat(mPreferenceHelper.getPreference(ENERGY_UNIT_PREF_KEY))
+                .isEqualTo(Settings.EnergyUnitProto.CALORIE.toString());
+        assertThat(mPreferenceHelper.getPreference(WEIGHT_UNIT_PREF_KEY))
+                .isEqualTo(Settings.WeightUnitProto.POUND.toString());
+        assertThat(mPreferenceHelper.getPreference(HEIGHT_UNIT_PREF_KEY))
+                .isEqualTo(Settings.HeightUnitProto.CENTIMETERS.toString());
+        assertThat(mPreferenceHelper.getPreference(DISTANCE_UNIT_PREF_KEY))
+                .isEqualTo(Settings.DistanceUnitProto.KILOMETERS.toString());
+        assertThat(mPreferenceHelper.getPreference(AUTO_DELETE_PREF_KEY))
+                .isEqualTo(Settings.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_NEVER.toString());
+    }
+
+    @Test
+    public void restoreInvalidChanges_skipsInvalidChange() {
+        RestoreChange restoreChange = new RestoreChange(new byte[] {45, 36});
+        // test that no exceptions are thrown
+        mCloudRestoreManager.restoreChanges(List.of(restoreChange));
+    }
+
     private void setupInitialSettings() {
+        mAppInfoHelper.addAppInfoIfNoAppInfoEntryExists(TEST_PACKAGE_NAME, "app name 1");
+        mAppInfoHelper.addAppInfoIfNoAppInfoEntryExists(TEST_PACKAGE_NAME_2, "app name 2");
+        mAppInfoHelper.addAppInfoIfNoAppInfoEntryExists(TEST_PACKAGE_NAME_3, "app name 3");
         mPriorityHelper.setPriorityOrder(
                 HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2));
         mPreferenceHelper.insertOrReplacePreference(
@@ -272,40 +414,46 @@ public class CloudRestoreManagerTest {
     }
 
     private Settings createSettingsToRestore(boolean setEnergyUnitAsUnspecified) {
+        Map<String, Settings.AppInfo> appInfoMap =
+                Map.of(
+                        TEST_PACKAGE_NAME,
+                                Settings.AppInfo.newBuilder().setAppName("app name 1").build(),
+                        TEST_PACKAGE_NAME_2,
+                                Settings.AppInfo.newBuilder().setAppName("app name 2").build(),
+                        TEST_PACKAGE_NAME_3,
+                                Settings.AppInfo.newBuilder().setAppName("app name 3").build());
 
-        Settings.PrioritizedAppIds newAppIds =
-                Settings.PrioritizedAppIds.newBuilder()
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_3))
-                        .addAppId(mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME))
-                        .build();
-        Map<Integer, Settings.PrioritizedAppIds> newPriorityList = new HashMap<>();
-        newPriorityList.put(HealthDataCategory.ACTIVITY, newAppIds);
-
-        Settings.Builder settingsRecordBuilder = Settings.newBuilder();
+        Map<Integer, PriorityList> priorityListMap =
+                Map.of(
+                        HealthDataCategory.ACTIVITY,
+                        PriorityList.newBuilder()
+                                .addPackageName(TEST_PACKAGE_NAME_2)
+                                .addPackageName(TEST_PACKAGE_NAME_3)
+                                .addPackageName(TEST_PACKAGE_NAME)
+                                .build());
 
         Settings.EnergyUnitProto energyUnitSetting =
                 setEnergyUnitAsUnspecified
                         ? ENERGY_UNIT_UNSPECIFIED
                         : Settings.EnergyUnitProto.KILOJOULE;
 
-        settingsRecordBuilder
-                .putAllPriorityList(newPriorityList)
+        return Settings.newBuilder()
+                .putAllAppInfo(appInfoMap)
+                .putAllPriorityList(priorityListMap)
                 .setAutoDeleteFrequency(
                         Settings.AutoDeleteFrequencyProto.AUTO_DELETE_RANGE_THREE_MONTHS)
                 .setEnergyUnitSetting(energyUnitSetting)
                 .setTemperatureUnitSetting(Settings.TemperatureUnitProto.KELVIN)
                 .setHeightUnitSetting(Settings.HeightUnitProto.FEET)
                 .setWeightUnitSetting(Settings.WeightUnitProto.KILOGRAM)
-                .setDistanceUnitSetting(Settings.DistanceUnitProto.MILES);
-
-        return settingsRecordBuilder.build();
+                .setDistanceUnitSetting(Settings.DistanceUnitProto.MILES)
+                .build();
     }
 
     private void assertSettingsCorrectlyUpdated(
             Settings settingsFromBackup,
             Settings restoredSettings,
-            Map<Integer, Settings.PrioritizedAppIds> expectedMergedPriorityList) {
+            Map<Integer, PriorityList> expectedMergedPriorityList) {
 
         if (settingsFromBackup.getEnergyUnitSetting() == ENERGY_UNIT_UNSPECIFIED) {
             assertNotSame(ENERGY_UNIT_UNSPECIFIED, restoredSettings.getEnergyUnitSetting());
@@ -338,11 +486,23 @@ public class CloudRestoreManagerTest {
                 settingsFromBackup.getDistanceUnitSetting(),
                 restoredSettings.getDistanceUnitSetting());
 
-        assertThat(expectedMergedPriorityList.get(HealthDataCategory.ACTIVITY).getAppIdList())
+        assertThat(expectedMergedPriorityList.get(HealthDataCategory.ACTIVITY).getPackageNameList())
                 .isEqualTo(
                         restoredSettings
                                 .getPriorityListMap()
                                 .get(HealthDataCategory.ACTIVITY)
-                                .getAppIdList());
+                                .getPackageNameList());
+    }
+
+    @NotNull
+    private RecordInternal<?> readExerciseSession(String sessionId) {
+        List<RecordInternal<?>> records =
+                mFitnessRecordReadHelper.readRecordsUnrestricted(
+                        mTransactionManager,
+                        ImmutableMap.of(
+                                RecordTypeIdentifier.RECORD_TYPE_EXERCISE_SESSION,
+                                List.of(UUID.fromString(sessionId))));
+        assertThat(records.size()).isEqualTo(1);
+        return records.get(0);
     }
 }

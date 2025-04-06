@@ -22,7 +22,7 @@ import static android.health.connect.PageTokenWrapper.EMPTY_PAGE_TOKEN;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_EXERCISE_SESSION;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_PLANNED_EXERCISE_SESSION;
 
-import static com.android.healthfitness.flags.Flags.cloudBackupAndRestore;
+import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper.APP_ID_PRIORITY_ORDER_COLUMN_NAME;
 import static com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper.HEALTH_DATA_CATEGORY_COLUMN_NAME;
 import static com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper.PRIORITY_TABLE_NAME;
@@ -50,6 +50,8 @@ import android.util.Pair;
 import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
+import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
+import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.phr.PhrPageTokenWrapper;
 import com.android.server.healthconnect.phr.ReadMedicalResourcesInternalResponse;
 import com.android.server.healthconnect.storage.HealthConnectDatabase;
@@ -64,8 +66,6 @@ import com.android.server.healthconnect.storage.datatypehelpers.MedicalResourceI
 import com.android.server.healthconnect.storage.datatypehelpers.RecordHelper;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
-import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
-import com.android.server.healthconnect.storage.request.UpsertTransactionRequest;
 import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 import com.android.server.healthconnect.storage.utils.StorageUtils;
 
@@ -73,7 +73,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -87,11 +86,12 @@ public final class DatabaseMerger {
     private static final String TAG = "HealthConnectDatabaseMerger";
 
     private final TransactionManager mTransactionManager;
+    private final FitnessRecordUpsertHelper mFitnessRecordUpsertHelper;
+    private final FitnessRecordReadHelper mFitnessRecordReadHelper;
     private final AppInfoHelper mAppInfoHelper;
     private final HealthConnectMappings mHealthConnectMappings;
     private final InternalHealthConnectMappings mInternalHealthConnectMappings;
     private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
-    private final DeviceInfoHelper mDeviceInfoHelper;
 
     /*
      * Record types in this list will always be migrated such that the ordering here is respected.
@@ -116,13 +116,16 @@ public final class DatabaseMerger {
             AppInfoHelper appInfoHelper,
             DeviceInfoHelper deviceInfoHelper,
             HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
-            TransactionManager transactionManager) {
+            TransactionManager transactionManager,
+            FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
+            FitnessRecordReadHelper fitnessRecordReadHelper) {
         mTransactionManager = transactionManager;
+        mFitnessRecordUpsertHelper = fitnessRecordUpsertHelper;
+        mFitnessRecordReadHelper = fitnessRecordReadHelper;
         mAppInfoHelper = appInfoHelper;
         mHealthConnectMappings = HealthConnectMappings.getInstance();
         mInternalHealthConnectMappings = InternalHealthConnectMappings.getInstance();
         mHealthDataCategoryPriorityHelper = healthDataCategoryPriorityHelper;
-        mDeviceInfoHelper = deviceInfoHelper;
     }
 
     /** Merge data */
@@ -145,7 +148,7 @@ public final class DatabaseMerger {
                 // If this package is not installed on the target device and is not present in the
                 // health db, then fill the health db with the info from source db. According to the
                 // security review b/341253579, we should not parse the imported icon.
-                mAppInfoHelper.addOrUpdateAppInfoIfNoAppInfoEntryExists(packageName, appName);
+                mAppInfoHelper.addAppInfoIfNoAppInfoEntryExists(packageName, appName);
             }
         }
 
@@ -381,7 +384,9 @@ public final class DatabaseMerger {
                     }
 
                     List<String> currentPriorityList =
-                            mHealthDataCategoryPriorityHelper.syncAndGetPriorityOrder(category);
+                            mAppInfoHelper.getPackageNames(
+                                    mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                            category));
                     List<String> newPriorityList =
                             Stream.concat(currentPriorityList.stream(), importPriorityList.stream())
                                     .distinct()
@@ -418,8 +423,7 @@ public final class DatabaseMerger {
                             stagedTransactionManager,
                             stagedPackageNamesByAppIds,
                             requireNonNull(recordTypeClass),
-                            currentToken,
-                            recordHelper);
+                            currentToken);
             List<RecordInternal<?>> records = recordsToMergeAndToken.first;
             PageTokenWrapper token = recordsToMergeAndToken.second;
             if (records.isEmpty()) {
@@ -438,13 +442,6 @@ public final class DatabaseMerger {
                             record.setCompletedExerciseSessionId(null);
                         });
             }
-            // Using null package name for making insertion for two reasons:
-            // 1. we don't want to update the logs for this package.
-            // 2. we don't want to update the package name in the records as they already have the
-            //    correct package name.
-            UpsertTransactionRequest upsertTransactionRequest =
-                    UpsertTransactionRequest.createForRestore(
-                            records, mDeviceInfoHelper, mAppInfoHelper);
 
             // Both methods use ON CONFLICT IGNORE strategy, which means that if the source data
             // being inserted into target db already exists, the source data will be ignored. We
@@ -452,15 +449,16 @@ public final class DatabaseMerger {
             //
             // Only generate change logs when any change logs token are present. Client apps can
             // only read change logs if they have ever requested a change logs token.
-            if (cloudBackupAndRestore()
+            if (isCloudBackupRestoreEnabled()
                     && mTransactionManager.checkTableExists(ChangeLogsRequestHelper.TABLE_NAME)
                     && mTransactionManager.queryNumEntries(ChangeLogsRequestHelper.TABLE_NAME)
                             != 0) {
-                mTransactionManager.insertAllRecords(
-                        mAppInfoHelper, /* accessLogsHelper */ null, upsertTransactionRequest);
+                mFitnessRecordUpsertHelper.insertRecordsUnrestricted(
+                        records, /* shouldGenerateChangeLog= */ true);
+
             } else {
-                mTransactionManager.insertOrIgnoreAllOnConflict(
-                        upsertTransactionRequest.getUpsertRequests());
+                mFitnessRecordUpsertHelper.insertRecordsUnrestricted(
+                        records, /* shouldGenerateChangeLog= */ false);
             }
             currentToken = token;
         } while (!currentToken.isEmpty());
@@ -494,36 +492,16 @@ public final class DatabaseMerger {
             TransactionManager stagedTransactionManager,
             Map<Long, String> stagedPackageNamesByAppIds,
             Class<? extends Record> recordTypeClass,
-            PageTokenWrapper requestToken,
-            RecordHelper<?> recordHelper) {
+            PageTokenWrapper requestToken) {
         ReadRecordsRequestUsingFilters<?> readRecordsRequest =
                 new ReadRecordsRequestUsingFilters.Builder<>(recordTypeClass)
                         .setPageSize(DEFAULT_PAGE_SIZE)
                         .setPageToken(requestToken.encode())
                         .build();
 
-        Set<String> grantedExtraReadPermissions =
-                Set.copyOf(recordHelper.getExtraReadPermissions());
-
-        // Working with startDateAccess of -1 as we don't want to have time based filtering in the
-        // query.
-        @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
-        ReadTransactionRequest readTransactionRequest =
-                new ReadTransactionRequest(
-                        mAppInfoHelper,
-                        null,
-                        readRecordsRequest.toReadRecordsRequestParcel(),
-                        // Avoid time based filtering.
-                        /* startDateAccessMillis= */ DEFAULT_LONG,
-                        /* enforceSelfRead= */ false,
-                        grantedExtraReadPermissions,
-                        // Make sure foreground only types get included in the response.
-                        /* isInForeground= */ true);
-
-        return stagedTransactionManager.readRecordsAndPageTokenWithoutAccessLogs(
-                readTransactionRequest,
-                mAppInfoHelper,
-                mDeviceInfoHelper,
+        return mFitnessRecordReadHelper.readRecordsUnrestricted(
+                stagedTransactionManager,
+                readRecordsRequest.toReadRecordsRequestParcel(),
                 stagedPackageNamesByAppIds);
     }
 

@@ -19,7 +19,11 @@ import static android.health.connect.Constants.DEFAULT_PAGE_SIZE;
 import static android.health.connect.PageTokenWrapper.EMPTY_PAGE_TOKEN;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_UNKNOWN;
 
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
+import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
+import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createBloodPressureRecord;
 import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createStepsRecord;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -28,8 +32,11 @@ import static org.junit.Assert.assertThrows;
 
 import android.content.Context;
 import android.database.sqlite.SQLiteException;
+import android.health.connect.RecordIdFilter;
 import android.health.connect.backuprestore.GetChangesForBackupResponse;
+import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.internal.datatypes.RecordInternal;
+import android.health.connect.internal.datatypes.StepsRecordInternal;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -37,8 +44,6 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.healthfitness.flags.Flags;
-import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
@@ -46,7 +51,6 @@ import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTra
 import com.android.server.healthconnect.storage.HealthConnectContext;
 import com.android.server.healthconnect.storage.HealthConnectDatabase;
 import com.android.server.healthconnect.storage.TransactionManager;
-import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.BackupChangeTokenHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
@@ -56,41 +60,51 @@ import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCatego
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
 import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Unit test for class {@link CloudBackupManager}. */
 @RunWith(AndroidJUnit4.class)
-@EnableFlags(Flags.FLAG_DEVELOPMENT_DATABASE)
+@EnableFlags({
+    FLAG_CLOUD_BACKUP_AND_RESTORE,
+    FLAG_CLOUD_BACKUP_AND_RESTORE_DB,
+    FLAG_ECOSYSTEM_METRICS_DB_CHANGES
+})
 public class CloudBackupManagerTest {
     private static final String TEST_PACKAGE_NAME = "test.package.name";
     private static final long TEST_START_TIME_IN_MILLIS = 2000;
     private static final long TEST_END_TIME_IN_MILLIS = 3000;
     private static final int TEST_STEP_COUNT = 1345;
+    private static final int TEST_TIME_IN_MILLIS = 1234;
+    private static final double TEST_SYSTOLIC = 60.2;
+    private static final double TEST_DIASTOLIC = 92.6;
 
     @Rule(order = 1)
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    @Rule(order = 2)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .build();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
+
+    @Rule public final TemporaryFolder mEnvironmentDataDirectory = new TemporaryFolder();
 
     private Context mContext;
     private TransactionManager mTransactionManager;
     private TransactionTestUtils mTransactionTestUtils;
     private CloudBackupManager mCloudBackupManager;
+    private Instant mTimeStamp;
 
     // TODO(b/373322447): Remove the mock FirstGrantTimeManager
     @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
@@ -104,13 +118,13 @@ public class CloudBackupManagerTest {
                 HealthConnectInjectorImpl.newBuilderForTest(mContext)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDirectory.getRoot())
                         .build();
 
         mTransactionManager = healthConnectInjector.getTransactionManager();
         mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
         AppInfoHelper appInfoHelper = healthConnectInjector.getAppInfoHelper();
-        AccessLogsHelper accessLogsHelper = healthConnectInjector.getAccessLogsHelper();
         DeviceInfoHelper deviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
         HealthDataCategoryPriorityHelper priorityHelper =
                 healthConnectInjector.getHealthDataCategoryPriorityHelper();
@@ -123,11 +137,14 @@ public class CloudBackupManagerTest {
         ChangeLogsRequestHelper changeLogsRequestHelper =
                 healthConnectInjector.getChangeLogsRequestHelper();
 
+        mTimeStamp = Instant.parse("2024-06-04T16:39:12Z");
+        Clock fakeClock = Clock.fixed(mTimeStamp, ZoneId.of("UTC"));
+
         mCloudBackupManager =
                 new CloudBackupManager(
                         mTransactionManager,
+                        healthConnectInjector.getFitnessRecordReadHelper(),
                         appInfoHelper,
-                        accessLogsHelper,
                         deviceInfoHelper,
                         healthConnectMappings,
                         internalHealthConnectMappings,
@@ -135,7 +152,8 @@ public class CloudBackupManagerTest {
                         changeLogsRequestHelper,
                         priorityHelper,
                         preferenceHelper,
-                        healthConnectInjector.getReadAccessLogsHelper());
+                        fakeClock,
+                        healthConnectInjector.getBackupRestoreLogger());
     }
 
     @Test
@@ -231,7 +249,12 @@ public class CloudBackupManagerTest {
                         TEST_START_TIME_IN_MILLIS, TEST_END_TIME_IN_MILLIS, TEST_STEP_COUNT));
 
         // Delete backup_change_token_table.
-        HealthConnectContext dbContext = HealthConnectContext.create(mContext, mContext.getUser());
+        HealthConnectContext dbContext =
+                HealthConnectContext.create(
+                        mContext,
+                        mContext.getUser(),
+                        /* databaseDirName= */ null,
+                        mEnvironmentDataDirectory.getRoot());
         try (HealthConnectDatabase database = new HealthConnectDatabase(dbContext)) {
             database.getWritableDatabase()
                     .execSQL("DROP TABLE IF EXISTS " + BackupChangeTokenHelper.getTableName());
@@ -246,6 +269,97 @@ public class CloudBackupManagerTest {
     @Test
     public void getSettingsForBackup_returnsProtoVersion() {
         var response = mCloudBackupManager.getSettingsForBackup();
-        assertThat(response.getVersion()).isEqualTo(PROTO_VERSION);
+        assertThat(response.getCurrentVersion()).isEqualTo(PROTO_VERSION);
+    }
+
+    @Test
+    public void insertRecordsDuringBackup_insertedRecordsReturnedInIncrementalBackup() {
+        // Full data has to be done with two pages.
+        List<RecordInternal<?>> records = createStepRecords(DEFAULT_PAGE_SIZE + 1);
+        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
+        // First full data backup call
+        GetChangesForBackupResponse firstResponse = mCloudBackupManager.getChangesForBackup(null);
+        // Insert one more record during the backup
+        var bloodPressureRecord =
+                createBloodPressureRecord(TEST_TIME_IN_MILLIS, TEST_SYSTOLIC, TEST_DIASTOLIC);
+        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, bloodPressureRecord);
+        // Second full data backup call
+        GetChangesForBackupResponse secondResponse =
+                mCloudBackupManager.getChangesForBackup(firstResponse.getNextChangeToken());
+
+        // Incremental backup call
+        GetChangesForBackupResponse thirdResponse =
+                mCloudBackupManager.getChangesForBackup(secondResponse.getNextChangeToken());
+
+        // Inserted record should be returned in the second response.
+        assertThat(secondResponse.getChanges().size()).isEqualTo(2);
+        assertThat(thirdResponse.getChanges().size()).isEqualTo(1);
+        assertThat(thirdResponse.getChanges().get(0).getChangeId())
+                .isEqualTo(bloodPressureRecord.getUuid().toString());
+    }
+
+    @Test
+    public void updatesRecordsDuringBackup_updatedRecordsReturnedInIncrementalBackup() {
+        // Full data has to be done with two pages.
+        List<RecordInternal<?>> records = createStepRecords(DEFAULT_PAGE_SIZE + 1);
+        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
+        // First full data backup call
+        GetChangesForBackupResponse firstResponse = mCloudBackupManager.getChangesForBackup(null);
+        // Modifies one record during the backup
+        var modifiedRecord = ((StepsRecordInternal) records.get(DEFAULT_PAGE_SIZE)).setCount(2);
+        mTransactionTestUtils.updateRecords(TEST_PACKAGE_NAME, modifiedRecord);
+        // Second full data backup call
+        GetChangesForBackupResponse secondResponse =
+                mCloudBackupManager.getChangesForBackup(firstResponse.getNextChangeToken());
+
+        // Incremental backup call
+        GetChangesForBackupResponse thirdResponse =
+                mCloudBackupManager.getChangesForBackup(secondResponse.getNextChangeToken());
+
+        // Modified record should be returned in the second and the third response.
+        assertThat(secondResponse.getChanges().size()).isEqualTo(1);
+        assertThat(thirdResponse.getChanges().size()).isEqualTo(1);
+        assertThat(thirdResponse.getChanges().get(0)).isEqualTo(secondResponse.getChanges().get(0));
+    }
+
+    @Test
+    public void deletesRecordsDuringBackup_deletedRecordsReturnedInIncrementalBackup() {
+        // Full data has to be done with two pages.
+        List<RecordInternal<?>> records = createStepRecords(DEFAULT_PAGE_SIZE + 2);
+        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
+        // First full data backup call
+        GetChangesForBackupResponse firstResponse = mCloudBackupManager.getChangesForBackup(null);
+        // Delete one record during the backup
+        mTransactionTestUtils.deleteRecords(
+                TEST_PACKAGE_NAME,
+                RecordIdFilter.fromId(
+                        StepsRecord.class, records.get(DEFAULT_PAGE_SIZE).getUuid().toString()));
+
+        // Second full data backup call
+        GetChangesForBackupResponse secondResponse =
+                mCloudBackupManager.getChangesForBackup(firstResponse.getNextChangeToken());
+
+        // Incremental backup call
+        GetChangesForBackupResponse thirdResponse =
+                mCloudBackupManager.getChangesForBackup(secondResponse.getNextChangeToken());
+
+        // Modified record should be returned in the second and the third response.
+        assertThat(secondResponse.getChanges().size()).isEqualTo(1);
+        assertThat(thirdResponse.getChanges().size()).isEqualTo(1);
+        assertThat(thirdResponse.getChanges().get(0).isDeletion()).isTrue();
+    }
+
+    private List<RecordInternal<?>> createStepRecords(int recordSize) {
+        List<RecordInternal<?>> records = new ArrayList<>();
+        for (int recordNumber = 0; recordNumber < recordSize; recordNumber++) {
+            records.add(
+                    createStepsRecord(
+                            // Add offsets to start time and end time for distinguishing different
+                            // records.
+                            TEST_START_TIME_IN_MILLIS + recordNumber,
+                            TEST_END_TIME_IN_MILLIS + recordNumber,
+                            TEST_STEP_COUNT));
+        }
+        return records;
     }
 }

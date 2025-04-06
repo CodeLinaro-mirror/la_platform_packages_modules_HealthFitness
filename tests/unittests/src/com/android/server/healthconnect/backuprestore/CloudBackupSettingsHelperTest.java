@@ -37,28 +37,27 @@ import android.health.connect.HealthDataCategory;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.proto.backuprestore.Settings;
 import com.android.server.healthconnect.proto.backuprestore.Settings.AppInfo;
-import com.android.server.healthconnect.proto.backuprestore.Settings.PrioritizedAppIds;
+import com.android.server.healthconnect.proto.backuprestore.Settings.PriorityList;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
 import com.android.server.healthconnect.testing.fakes.FakePreferenceHelper;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.quality.Strictness;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.util.HashMap;
 import java.util.List;
@@ -80,12 +79,8 @@ public class CloudBackupSettingsHelperTest {
     private AppInfoHelper mAppInfoHelper;
     private CloudBackupSettingsHelper mCloudBackupSettingsHelper;
 
-    @Rule(order = 1)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .setStrictness(Strictness.LENIENT)
-                    .build();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
+    @Rule public final TemporaryFolder mEnvironmentDataDir = new TemporaryFolder();
 
     // TODO(b/373322447): Remove the mock FirstGrantTimeManager
     @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
@@ -104,6 +99,7 @@ public class CloudBackupSettingsHelperTest {
                         .setPreferenceHelper(mPreferenceHelper)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDir.getRoot())
                         .build();
 
         TransactionTestUtils transactionTestUtils = new TransactionTestUtils(healthConnectInjector);
@@ -125,8 +121,7 @@ public class CloudBackupSettingsHelperTest {
 
         Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
-        Map<Integer, PrioritizedAppIds> actualResult = userSettings.getPriorityListMap();
-
+        Map<Integer, PriorityList> actualResult = userSettings.getPriorityListMap();
         assertThat(actualResult).isEmpty();
     }
 
@@ -134,24 +129,23 @@ public class CloudBackupSettingsHelperTest {
     public void oneCategoryPriorityList_setsPriorityListCorrectly() {
         mPriorityHelper.setPriorityOrder(
                 HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2));
-        Map<Integer, List<Long>> expectedPriorityList =
-                mPriorityHelper.getHealthDataCategoryToAppIdPriorityMapImmutable();
-
-        assertThat(expectedPriorityList).isNotEmpty();
 
         Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
-        Map<Integer, PrioritizedAppIds> actualPriorityList = userSettings.getPriorityListMap();
-        Map<Integer, List<Long>> parsedPriorityList =
-                mCloudBackupSettingsHelper.fromProtoToPriorityList(actualPriorityList);
-
-        assertThat(parsedPriorityList).isEqualTo(expectedPriorityList);
+        Map<Integer, PriorityList> actualPriorityList = userSettings.getPriorityListMap();
+        Map<Integer, PriorityList> expectedPriorityList =
+                Map.of(
+                        HealthDataCategory.ACTIVITY,
+                        PriorityList.newBuilder()
+                                .addPackageName(TEST_PACKAGE_NAME)
+                                .addPackageName(TEST_PACKAGE_NAME_2)
+                                .build());
+        assertThat(actualPriorityList).isEqualTo(expectedPriorityList);
     }
 
     @Test
     public void appInfoPresent_setsAppInfoCorrectly() {
-        mAppInfoHelper.addOrUpdateAppInfoIfNoAppInfoEntryExists(
-                TEST_NEW_PACKAGE_NAME, TEST_APP_NAME);
+        mAppInfoHelper.addAppInfoIfNoAppInfoEntryExists(TEST_NEW_PACKAGE_NAME, TEST_APP_NAME);
 
         Settings userSettings = mCloudBackupSettingsHelper.collectUserSettings();
 
@@ -278,26 +272,27 @@ public class CloudBackupSettingsHelperTest {
     @Test
     public void priorityListsMergedCorrectly() {
         mPriorityHelper.setPriorityOrder(HealthDataCategory.ACTIVITY, List.of(TEST_PACKAGE_NAME));
-        Map<Integer, List<Long>> currentPriorityList =
-                mPriorityHelper.getHealthDataCategoryToAppIdPriorityMapImmutable();
 
-        long testPackageAppId = mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME);
-        long testPackageAppId2 = mAppInfoHelper.getAppInfoId(TEST_PACKAGE_NAME_2);
-
-        Map<Integer, List<Long>> importedPriorityList = new HashMap<>();
-        importedPriorityList.put(HealthDataCategory.ACTIVITY, List.of(testPackageAppId2));
+        Map<Integer, PriorityList> importedPriorityList = new HashMap<>();
         importedPriorityList.put(
-                HealthDataCategory.BODY_MEASUREMENTS, List.of(testPackageAppId2, testPackageAppId));
+                HealthDataCategory.ACTIVITY,
+                PriorityList.newBuilder().addPackageName(TEST_PACKAGE_NAME_2).build());
+        importedPriorityList.put(
+                HealthDataCategory.VITALS,
+                PriorityList.newBuilder()
+                        .addPackageName(TEST_PACKAGE_NAME_2)
+                        .addPackageName(TEST_PACKAGE_NAME)
+                        .build());
 
-        Map<Integer, List<Long>> expectedMerged = new HashMap<>();
-        expectedMerged.put(
-                HealthDataCategory.ACTIVITY, List.of(testPackageAppId, testPackageAppId2));
-        expectedMerged.put(
-                HealthDataCategory.BODY_MEASUREMENTS, List.of(testPackageAppId2, testPackageAppId));
+        mCloudBackupSettingsHelper.mergePriorityLists(importedPriorityList);
 
-        mCloudBackupSettingsHelper.mergePriorityLists(currentPriorityList, importedPriorityList);
-
-        assertThat(mPriorityHelper.getHealthDataCategoryToAppIdPriorityMapImmutable())
-                .isEqualTo(expectedMerged);
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.ACTIVITY)))
+                .isEqualTo(List.of(TEST_PACKAGE_NAME, TEST_PACKAGE_NAME_2));
+        assertThat(
+                        mAppInfoHelper.getPackageNames(
+                                mPriorityHelper.getAppIdPriorityOrder(HealthDataCategory.VITALS)))
+                .isEqualTo(List.of(TEST_PACKAGE_NAME_2, TEST_PACKAGE_NAME));
     }
 }

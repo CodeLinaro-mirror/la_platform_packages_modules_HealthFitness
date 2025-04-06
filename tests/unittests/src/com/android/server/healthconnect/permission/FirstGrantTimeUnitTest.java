@@ -18,7 +18,6 @@ package com.android.server.healthconnect.permission;
 
 import static com.android.server.healthconnect.permission.FirstGrantTimeDatastore.DATA_TYPE_CURRENT;
 import static com.android.server.healthconnect.permission.FirstGrantTimeDatastore.DATA_TYPE_STAGED;
-import static com.android.server.healthconnect.testing.TestUtils.waitForAllScheduledTasksToComplete;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -33,7 +32,6 @@ import static org.mockito.Mockito.when;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
-import android.health.connect.HealthConnectManager;
 import android.health.connect.HealthPermissions;
 import android.os.Process;
 import android.os.UserHandle;
@@ -42,14 +40,12 @@ import android.util.Pair;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.dx.mockito.inline.extended.ExtendedMockito;
-import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
+import com.android.server.healthconnect.testing.HealthPermissionsMocker;
 
-import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -57,28 +53,21 @@ import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.ArgumentMatchers;
 import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
-import org.mockito.quality.Strictness;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.TimeoutException;
 
 // TODO(b/261432978): add test for sharedUser backup
 @RunWith(AndroidJUnit4.class)
 public class FirstGrantTimeUnitTest {
 
-    @Rule
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .mockStatic(HealthConnectManager.class)
-                    .mockStatic(HealthConnectThreadScheduler.class)
-                    .setStrictness(Strictness.LENIENT)
-                    .build();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     private static final String SELF_PACKAGE_NAME = "com.android.healthconnect.unittests";
     private static final UserHandle CURRENT_USER = Process.myUserHandle();
@@ -96,13 +85,12 @@ public class FirstGrantTimeUnitTest {
     @Mock private UserManager mUserManager;
     @Mock private Context mContext;
     @Mock private FirstGrantTimeDatastore mDatastore;
+    @Mock private HealthConnectThreadScheduler mThreadScheduler;
 
     private FirstGrantTimeManager mFirstGrantTimeManager;
 
     @Before
     public void setUp() throws PackageManager.NameNotFoundException {
-        MockitoAnnotations.initMocks(this);
-
         when(mMigrationStateManager.isMigrationInProgress()).thenReturn(false);
         when(mTracker.supportsPermissionUsageIntent(anyString(), any())).thenReturn(true);
 
@@ -132,12 +120,7 @@ public class FirstGrantTimeUnitTest {
         when(mPackageManager.getPackageInfo(eq(SELF_PACKAGE_NAME), any())).thenReturn(packageInfo);
         when(mPackageManager.getInstalledPackages(any())).thenReturn(List.of(packageInfo));
 
-        ExtendedMockito.when(
-                        HealthConnectManager.isHealthPermission(
-                                mContext, HealthPermissions.WRITE_STEPS))
-                .thenReturn(true);
-        ExtendedMockito.when(HealthConnectManager.getHealthPermissions(mContext))
-                .thenReturn(Set.of(HealthPermissions.WRITE_STEPS));
+        HealthPermissionsMocker.mockPackageManagerPermissions(mPackageManager);
 
         mFirstGrantTimeManager =
                 HealthConnectInjectorImpl.newBuilderForTest(mContext)
@@ -145,13 +128,9 @@ public class FirstGrantTimeUnitTest {
                         .setFirstGrantTimeDatastore(mDatastore)
                         .setHealthPermissionIntentAppsTracker(mTracker)
                         .setHealthDataCategoryPriorityHelper(mHealthDataCategoryPriorityHelper)
+                        .setThreadScheduler(mThreadScheduler)
                         .build()
                         .getFirstGrantTimeManager();
-    }
-
-    @After
-    public void tearDown() throws Exception {
-        waitForAllScheduledTasksToComplete();
     }
 
     @Test
@@ -231,7 +210,6 @@ public class FirstGrantTimeUnitTest {
         when(mDatastore.readForUser(CURRENT_USER, DATA_TYPE_CURRENT)).thenReturn(null);
         when(mDatastore.readForUser(CURRENT_USER, DATA_TYPE_STAGED)).thenReturn(null);
         mFirstGrantTimeManager.onPermissionsChanged(SELF_PACKAGE_UID);
-        waitForAllScheduledTasksToComplete();
         // after device is unlocked
         when(mUserManager.isUserUnlocked(any())).thenReturn(true);
         UserGrantTimeState currentGrantTimeState = new UserGrantTimeState(DEFAULT_VERSION);
@@ -248,8 +226,7 @@ public class FirstGrantTimeUnitTest {
     public void testOnPermissionsChanged_withHealthPermissionsUid_expectBackgroundTaskAdded() {
         mFirstGrantTimeManager.onPermissionsChanged(SELF_PACKAGE_UID);
 
-        ExtendedMockito.verify(
-                () -> HealthConnectThreadScheduler.scheduleInternalTask(any()), times(1));
+        verify(mThreadScheduler, times(1)).scheduleInternalTask(any());
     }
 
     @Test
@@ -259,8 +236,7 @@ public class FirstGrantTimeUnitTest {
 
         mFirstGrantTimeManager.onPermissionsChanged(SELF_PACKAGE_UID);
 
-        ExtendedMockito.verify(
-                () -> HealthConnectThreadScheduler.scheduleInternalTask(any()), times(0));
+        verify(mThreadScheduler, times(0)).scheduleInternalTask(any());
     }
 
     @Test

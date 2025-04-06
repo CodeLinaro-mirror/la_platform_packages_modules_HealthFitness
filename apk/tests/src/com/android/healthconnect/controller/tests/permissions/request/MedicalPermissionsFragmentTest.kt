@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.contrib.RecyclerViewActions
@@ -43,7 +44,6 @@ import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
-import com.android.compatibility.common.util.DisableAnimationRule
 import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.permissions.data.HealthPermission.MedicalPermission
 import com.android.healthconnect.controller.permissions.data.HealthPermission.MedicalPermission.Companion.fromPermissionString
@@ -60,7 +60,6 @@ import com.android.healthconnect.controller.tests.utils.any
 import com.android.healthconnect.controller.tests.utils.launchFragment
 import com.android.healthconnect.controller.tests.utils.setLocale
 import com.android.healthconnect.controller.tests.utils.toggleAnimation
-import com.android.healthconnect.controller.utils.logging.ErrorPageElement
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.logging.PermissionsElement
@@ -87,8 +86,6 @@ import org.mockito.kotlin.whenever
 @HiltAndroidTest
 class MedicalPermissionsFragmentTest {
     @get:Rule val hiltRule = HiltAndroidRule(this)
-
-    @get:Rule val disableAnimationRule = DisableAnimationRule()
 
     @BindValue
     val viewModel: RequestPermissionViewModel = mock(RequestPermissionViewModel::class.java)
@@ -312,7 +309,7 @@ class MedicalPermissionsFragmentTest {
                 false // makes sure the preference is on so OnPreferenceChecked is triggered
         }
 
-        onView(withText(allowAllPreference?.title?.toString())).perform(click())
+        onView(withText(allowAllPreference?.title?.toString())).perform(scrollTo()).perform(click())
 
         verify(viewModel).updateMedicalPermissions(eq(true))
         // TODO (b/325680041) this is not triggered?
@@ -348,7 +345,7 @@ class MedicalPermissionsFragmentTest {
                 true // makes sure the preference is on so OnPreferenceChecked is triggered
         }
 
-        onView(withText(allowAllPreference?.title?.toString())).perform(click())
+        onView(withText(allowAllPreference?.title?.toString())).perform(scrollTo()).perform(click())
 
         assertThat(viewModel.grantedMedicalPermissions.value).isEmpty()
     }

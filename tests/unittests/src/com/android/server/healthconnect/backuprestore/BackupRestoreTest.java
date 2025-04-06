@@ -71,7 +71,6 @@ import android.database.sqlite.SQLiteDatabase;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.restore.BackupFileNamesSet;
 import android.health.connect.restore.StageRemoteDataRequest;
-import android.os.Environment;
 import android.os.ParcelFileDescriptor;
 import android.os.PersistableBundle;
 import android.os.UserHandle;
@@ -95,13 +94,13 @@ import com.android.server.healthconnect.permission.UserGrantTimeState;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
 import com.android.server.healthconnect.testing.fakes.FakePreferenceHelper;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
 import com.android.server.healthconnect.utils.FilesUtil;
 
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Captor;
@@ -124,17 +123,15 @@ public class BackupRestoreTest {
     @Rule(order = 1)
     public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    private final EnvironmentFixture mEnvironmentFixture = new EnvironmentFixture();
-
     @Rule(order = 2)
     public final ExtendedMockitoRule mExtendedMockitoRule =
             new ExtendedMockitoRule.Builder(this)
-                    .mockStatic(BackupRestore.BackupRestoreJobService.class)
                     .mockStatic(SQLiteDatabase.class)
                     .spyStatic(GrantTimeXmlHelper.class)
                     .setStrictness(Strictness.LENIENT)
-                    .addStaticMockFixtures(() -> mEnvironmentFixture)
                     .build();
+
+    @Rule public final TemporaryFolder mEnvironmentDataDirectory = new TemporaryFolder();
 
     @Mock Context mServiceContext;
     @Mock private TransactionManager mTransactionManager;
@@ -144,6 +141,7 @@ public class BackupRestoreTest {
     @Mock private MigrationStateManager mMockMigrationStateManager;
     @Mock private Context mContext;
     @Mock private JobScheduler mJobScheduler;
+    @Mock private BackupRestore.BackupRestoreJobScheduler mBackupRestoreJobScheduler;
     @Captor ArgumentCaptor<JobInfo> mJobInfoArgumentCaptor;
     private BackupRestore mBackupRestore;
     private final PreferenceHelper mFakePreferenceHelper = new FakePreferenceHelper();
@@ -169,6 +167,7 @@ public class BackupRestoreTest {
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
                         .setTransactionManager(mTransactionManager)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDirectory.getRoot())
                         .build();
 
         mBackupRestore =
@@ -178,9 +177,14 @@ public class BackupRestoreTest {
                         healthConnectInjector.getMigrationStateManager(),
                         healthConnectInjector.getPreferenceHelper(),
                         healthConnectInjector.getTransactionManager(),
+                        healthConnectInjector.getFitnessRecordUpsertHelper(),
+                        healthConnectInjector.getFitnessRecordReadHelper(),
                         mServiceContext,
                         healthConnectInjector.getDeviceInfoHelper(),
-                        healthConnectInjector.getHealthDataCategoryPriorityHelper());
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                        healthConnectInjector.getThreadScheduler(),
+                        healthConnectInjector.getEnvironmentDataDirectory(),
+                        mBackupRestoreJobScheduler);
     }
 
     @After
@@ -214,7 +218,7 @@ public class BackupRestoreTest {
     @DisableFlags({Flags.FLAG_PERSONAL_HEALTH_RECORD_DISABLE_D2D})
     public void testGetAllBackupData_forDeviceToDevice_copiesAllData() throws Exception {
         File dbFileToBackup =
-                createAndGetNonEmptyFile(mEnvironmentFixture.getDataDirectory(), DATABASE_NAME);
+                createAndGetNonEmptyFile(mEnvironmentDataDirectory.getRoot(), DATABASE_NAME);
         File dbFileBacked = createAndGetEmptyFile(mMockBackedDataDirectory, STAGED_DATABASE_NAME);
         File grantTimeFileBacked =
                 createAndGetEmptyFile(mMockBackedDataDirectory, GRANT_TIME_FILE_NAME);
@@ -249,12 +253,9 @@ public class BackupRestoreTest {
 
         mBackupRestore.updateDataDownloadState(testDownloadStateSet);
 
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
 
         assertThat(mFakePreferenceHelper.getPreference(DATA_DOWNLOAD_STATE_KEY))
                 .isEqualTo(String.valueOf(testDownloadStateSet));
@@ -270,12 +271,9 @@ public class BackupRestoreTest {
                 DATA_DOWNLOAD_STATE_KEY, String.valueOf(testDownloadStateSet));
 
         mBackupRestore.updateDataDownloadState(testDownloadStateSet);
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         assertThat(mFakePreferenceHelper.getPreference(DATA_DOWNLOAD_STATE_KEY))
                 .isEqualTo(String.valueOf(testDownloadStateSet));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
@@ -290,12 +288,9 @@ public class BackupRestoreTest {
 
         // forcing the state because we want to this state to set even when it's already set.
         mBackupRestore.setInternalRestoreState(INTERNAL_RESTORE_STATE_WAITING_FOR_STAGING, true);
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         assertThat(mFakePreferenceHelper.getPreference(DATA_RESTORE_STATE_KEY))
                 .isEqualTo(String.valueOf(INTERNAL_RESTORE_STATE_WAITING_FOR_STAGING));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
@@ -310,12 +305,9 @@ public class BackupRestoreTest {
 
         // forcing the state because we want to this state to set even when it's already set.
         mBackupRestore.setInternalRestoreState(INTERNAL_RESTORE_STATE_STAGING_IN_PROGRESS, true);
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         assertThat(mFakePreferenceHelper.getPreference(DATA_RESTORE_STATE_KEY))
                 .isEqualTo(String.valueOf(INTERNAL_RESTORE_STATE_STAGING_IN_PROGRESS));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
@@ -330,12 +322,9 @@ public class BackupRestoreTest {
 
         // forcing the state because we want to this state to set even when it's already set.
         mBackupRestore.setInternalRestoreState(INTERNAL_RESTORE_STATE_MERGING_IN_PROGRESS, true);
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         assertThat(mFakePreferenceHelper.getPreference(DATA_RESTORE_STATE_KEY))
                 .isEqualTo(String.valueOf(INTERNAL_RESTORE_STATE_MERGING_IN_PROGRESS));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
@@ -350,12 +339,9 @@ public class BackupRestoreTest {
                 DATA_DOWNLOAD_STATE_KEY, String.valueOf(testDownloadStateSet));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
         assertThat(jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY))
                 .isEqualTo(DATA_DOWNLOAD_TIMEOUT_KEY);
@@ -368,12 +354,9 @@ public class BackupRestoreTest {
                 DATA_DOWNLOAD_STATE_KEY, String.valueOf(testDownloadStateSet));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
         assertThat(jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY))
                 .isEqualTo(DATA_DOWNLOAD_TIMEOUT_KEY);
@@ -385,12 +368,9 @@ public class BackupRestoreTest {
                 DATA_DOWNLOAD_STATE_KEY, String.valueOf(DATA_DOWNLOAD_STARTED));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
 
         assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(DATA_DOWNLOAD_TIMEOUT_INTERVAL_MILLIS);
@@ -411,12 +391,9 @@ public class BackupRestoreTest {
                         now.minusMillis(DATA_DOWNLOAD_TIMEOUT_INTERVAL_MILLIS).toEpochMilli()));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
 
         assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(0);
@@ -431,12 +408,9 @@ public class BackupRestoreTest {
                 DATA_RESTORE_STATE_KEY, String.valueOf(INTERNAL_RESTORE_STATE_WAITING_FOR_STAGING));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
         assertThat(jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY))
                 .isEqualTo(DATA_STAGING_TIMEOUT_KEY);
@@ -448,12 +422,9 @@ public class BackupRestoreTest {
                 DATA_RESTORE_STATE_KEY, String.valueOf(INTERNAL_RESTORE_STATE_STAGING_IN_PROGRESS));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
         assertThat(jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY))
                 .isEqualTo(DATA_STAGING_TIMEOUT_KEY);
@@ -465,12 +436,9 @@ public class BackupRestoreTest {
                 DATA_RESTORE_STATE_KEY, String.valueOf(INTERNAL_RESTORE_STATE_WAITING_FOR_STAGING));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
 
         assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(DATA_STAGING_TIMEOUT_INTERVAL_MILLIS);
@@ -491,12 +459,9 @@ public class BackupRestoreTest {
                         now.minusMillis(DATA_STAGING_TIMEOUT_INTERVAL_MILLIS).toEpochMilli()));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)));
+        verify(mBackupRestoreJobScheduler)
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
 
         assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(0);
@@ -511,13 +476,9 @@ public class BackupRestoreTest {
                 DATA_RESTORE_STATE_KEY, String.valueOf(INTERNAL_RESTORE_STATE_MERGING_IN_PROGRESS));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                atLeastOnce());
+        verify(mBackupRestoreJobScheduler, atLeastOnce())
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
 
         JobInfo jobInfo = findMergeTimeoutJob(mJobInfoArgumentCaptor.getAllValues());
         assertWithMessage("Merging timeout job not found").that(jobInfo).isNotNull();
@@ -548,13 +509,9 @@ public class BackupRestoreTest {
                 DATA_RESTORE_STATE_KEY, String.valueOf(INTERNAL_RESTORE_STATE_MERGING_IN_PROGRESS));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                atLeastOnce());
+        verify(mBackupRestoreJobScheduler, atLeastOnce())
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
 
         JobInfo jobInfo = findMergeTimeoutJob(mJobInfoArgumentCaptor.getAllValues());
         assertWithMessage("Merging timeout job not found").that(jobInfo).isNotNull();
@@ -574,13 +531,9 @@ public class BackupRestoreTest {
                         now.minusMillis(DATA_MERGING_TIMEOUT_INTERVAL_MILLIS).toEpochMilli()));
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                atLeastOnce());
+        verify(mBackupRestoreJobScheduler, atLeastOnce())
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
 
         JobInfo jobInfo = findMergeTimeoutJob(mJobInfoArgumentCaptor.getAllValues());
         assertWithMessage("Merging timeout job not found").that(jobInfo).isNotNull();
@@ -596,13 +549,9 @@ public class BackupRestoreTest {
         when(mMockMigrationStateManager.isMigrationInProgress()).thenReturn(true);
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                timeout(2000));
+        verify(mBackupRestoreJobScheduler, timeout(2000))
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
         assertThat(jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY))
                 .isEqualTo(DATA_MERGING_RETRY_KEY);
@@ -617,13 +566,9 @@ public class BackupRestoreTest {
         when(mMockMigrationStateManager.isMigrationInProgress()).thenReturn(true);
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                timeout(2000));
+        verify(mBackupRestoreJobScheduler, timeout(2000))
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
         assertThat(jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY))
                 .isEqualTo(DATA_MERGING_RETRY_KEY);
@@ -637,13 +582,9 @@ public class BackupRestoreTest {
         when(mMockMigrationStateManager.isMigrationInProgress()).thenReturn(true);
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                timeout(2000));
+        verify(mBackupRestoreJobScheduler, timeout(2000))
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
 
         assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(DATA_MERGING_RETRY_DELAY_MILLIS);
@@ -666,13 +607,9 @@ public class BackupRestoreTest {
         when(mMockMigrationStateManager.isMigrationInProgress()).thenReturn(true);
 
         mBackupRestore.scheduleAllJobs();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                timeout(2000));
+        verify(mBackupRestoreJobScheduler, timeout(2000))
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
 
         assertThat(jobInfo.getMinLatencyMillis()).isEqualTo(0);
@@ -684,8 +621,7 @@ public class BackupRestoreTest {
     @Test
     public void testCancelAllJobs_cancelsAllJobs() {
         mBackupRestore.cancelAllJobs();
-        ExtendedMockito.verify(
-                () -> BackupRestore.BackupRestoreJobService.cancelAllJobs(eq(mServiceContext)));
+        verify(mBackupRestoreJobScheduler).cancelAllJobs(eq(mServiceContext));
     }
 
     @Test
@@ -848,7 +784,7 @@ public class BackupRestoreTest {
 
         File hcDirectory =
                 FilesUtil.getDataSystemCeHCDirectoryForUser(
-                        Environment.getDataDirectory(), mUserHandle.getIdentifier());
+                        mEnvironmentDataDirectory.getRoot(), mUserHandle.getIdentifier());
         File databaseDir = new File(hcDirectory, STAGED_DATABASE_DIR);
         createAndGetEmptyFile(databaseDir, STAGED_DATABASE_NAME);
 
@@ -869,13 +805,9 @@ public class BackupRestoreTest {
         when(mMockMigrationStateManager.isMigrationInProgress()).thenReturn(true);
 
         mBackupRestore.merge();
-        ExtendedMockito.verify(
-                () ->
-                        BackupRestore.BackupRestoreJobService.schedule(
-                                eq(mServiceContext),
-                                mJobInfoArgumentCaptor.capture(),
-                                eq(mBackupRestore)),
-                timeout(2000));
+        verify(mBackupRestoreJobScheduler, timeout(2000))
+                .schedule(
+                        eq(mServiceContext), mJobInfoArgumentCaptor.capture(), eq(mBackupRestore));
         JobInfo jobInfo = mJobInfoArgumentCaptor.getValue();
         assertThat(jobInfo.getExtras().getString(EXTRA_JOB_NAME_KEY))
                 .isEqualTo(DATA_MERGING_RETRY_KEY);

@@ -16,10 +16,12 @@
 package com.android.healthconnect.controller.permissions.request
 
 import android.content.Context
+import android.os.Build
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.AttrRes
@@ -71,7 +73,12 @@ constructor(
                 R.layout.widget_health_setup_header_content_legacy
             }
         headerArea.addView(LayoutInflater.from(context).inflate(headerLayoutId, headerArea, false))
+        val headerIcon = holder.findViewById(R.id.icon) as ImageView
+        headerIcon.setBackgroundResource(R.drawable.health_connect_logo)
         title = holder.findViewById(R.id.title) as TextView
+        title.setTextAppearance(
+            AttributeResolver.getResource(context, R.attr.permissionHeaderTitle)
+        )
         summary = holder.findViewById(R.id.summary) as TextView
         detailedPermissions = holder.findViewById(R.id.detailed_permissions) as LinearLayout
         dataAccessType = holder.findViewById(R.id.data_access_type) as TextView
@@ -109,7 +116,10 @@ constructor(
                             appName,
                         )
                     } else {
-                        context.getString(R.string.request_permissions_header_title, appName)
+                        context.getString(
+                            R.string.request_fitness_permissions_header_title,
+                            appName,
+                        )
                     }
                 }
                 is AdditionalScreenState -> {
@@ -239,13 +249,15 @@ constructor(
         when (screenState) {
             is MedicalScreenState.ShowMedicalReadWrite -> {
                 dataAccessType.text =
-                    context.getString(R.string.request_permissions_data_access_type_read_write)
+                    context.getString(
+                        R.string.request_medical_permissions_data_access_type_read_write
+                    )
                 updateMedicalAccessInfo(showWrite = true)
                 updatePrivacyPolicy()
             }
             is MedicalScreenState.ShowMedicalRead -> {
                 dataAccessType.text =
-                    context.getString(R.string.request_permissions_data_access_type_read)
+                    context.getString(R.string.request_medical_permissions_data_access_type_read)
                 updateMedicalAccessInfo(showWrite = false)
                 updatePrivacyPolicy()
             }
@@ -259,7 +271,15 @@ constructor(
         when (screenState) {
             is FitnessScreenState.ShowFitnessRead -> {
                 dataAccessType.text =
-                    context.getString(R.string.request_permissions_data_access_type_read)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA)
+                        context.getString(
+                            R.string.request_fitness_permissions_data_access_type_read,
+                            context.getString(R.string.request_learn_more),
+                        )
+                    else
+                        context.getString(
+                            R.string.request_fitness_permissions_data_access_type_read
+                        )
                 updateFitnessAccessInfo(
                     isHistoryGranted =
                         (screenState as FitnessScreenState.ShowFitnessRead).historyGranted
@@ -268,13 +288,29 @@ constructor(
             }
             is FitnessScreenState.ShowFitnessWrite -> {
                 dataAccessType.text =
-                    context.getString(R.string.request_permissions_data_access_type_write)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA)
+                        context.getString(
+                            R.string.request_fitness_permissions_data_access_type_write,
+                            context.getString(R.string.request_learn_more),
+                        )
+                    else
+                        context.getString(
+                            R.string.request_fitness_permissions_data_access_type_write
+                        )
                 accessInfo.visibility = View.GONE
                 updatePrivacyPolicy()
             }
             is FitnessScreenState.ShowFitnessReadWrite -> {
                 dataAccessType.text =
-                    context.getString(R.string.request_permissions_data_access_type_read_write)
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA)
+                        context.getString(
+                            R.string.request_fitness_permissions_data_access_type_read_write,
+                            context.getString(R.string.request_learn_more),
+                        )
+                    else
+                        context.getString(
+                            R.string.request_fitness_permissions_data_access_type_read_write
+                        )
                 updateFitnessAccessInfo(
                     isHistoryGranted =
                         (screenState as FitnessScreenState.ShowFitnessReadWrite).historyGranted

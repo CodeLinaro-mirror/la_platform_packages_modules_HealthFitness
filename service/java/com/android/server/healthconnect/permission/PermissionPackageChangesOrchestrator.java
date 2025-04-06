@@ -28,7 +28,6 @@ import android.os.UserManager;
 import android.util.Log;
 import android.util.Slog;
 
-import com.android.healthfitness.flags.Flags;
 import com.android.modules.utils.BackgroundThread;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
@@ -47,18 +46,21 @@ public class PermissionPackageChangesOrchestrator extends BroadcastReceiver {
     private final HealthConnectPermissionHelper mPermissionHelper;
     private UserHandle mCurrentForegroundUser;
     private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
+    private final HealthConnectThreadScheduler mThreadScheduler;
 
     public PermissionPackageChangesOrchestrator(
             HealthPermissionIntentAppsTracker permissionIntentTracker,
             FirstGrantTimeManager grantTimeManager,
             HealthConnectPermissionHelper permissionHelper,
             UserHandle userHandle,
-            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper) {
+            HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            HealthConnectThreadScheduler threadScheduler) {
         mPermissionIntentTracker = permissionIntentTracker;
         mFirstGrantTimeManager = grantTimeManager;
         mPermissionHelper = permissionHelper;
         mCurrentForegroundUser = userHandle;
         mHealthDataCategoryPriorityHelper = healthDataCategoryPriorityHelper;
+        mThreadScheduler = threadScheduler;
     }
 
     /**
@@ -97,15 +99,9 @@ public class PermissionPackageChangesOrchestrator extends BroadcastReceiver {
         // the intent tracker, if the package was removed. Keep calling this even if
         // isPackageRemoved is true.
         boolean removePermissions;
-        if (Flags.permissionTrackerFixMappingInit()) {
-            removePermissions =
-                    !mPermissionIntentTracker.updateAndGetSupportsPackageUsageIntent(
-                            packageName, userHandle);
-        } else {
-            removePermissions =
-                    mPermissionIntentTracker.updateStateAndGetIfIntentWasRemoved(
-                            packageName, userHandle);
-        }
+        removePermissions =
+                !mPermissionIntentTracker.updateAndGetSupportsPackageUsageIntent(
+                        packageName, userHandle);
 
         // If the package was removed, we reset grant time. If the package is present but the health
         // intent support removed we revoke all health permissions and also reset grant time
@@ -118,7 +114,7 @@ public class PermissionPackageChangesOrchestrator extends BroadcastReceiver {
             UserManager userManager = context.getSystemService(UserManager.class);
             if (userHandle.equals(mCurrentForegroundUser)
                     && userManager.isUserUnlocked(userHandle)) {
-                HealthConnectThreadScheduler.scheduleInternalTask(
+                mThreadScheduler.scheduleInternalTask(
                         () ->
                                 mHealthDataCategoryPriorityHelper
                                         .maybeRemoveAppWithoutWritePermissionsFromPriorityList(
@@ -135,20 +131,18 @@ public class PermissionPackageChangesOrchestrator extends BroadcastReceiver {
 
         // Revoke all health permissions as we don't grant health permissions if permissions
         // usage intent is not supported.
-        if (Constants.DEBUG) {
-            Slog.d(
-                    TAG,
-                    "Revoking all health permissions of "
-                            + packageName
-                            + " for user: "
-                            + userHandle);
-        }
-
         try {
-            mPermissionHelper.revokeAllHealthPermissions(
+            if (mPermissionHelper.revokeAllHealthPermissions(
                     packageName,
                     "Health permissions usage activity has been removed.",
-                    userHandle);
+                    userHandle)) {
+                Slog.w(
+                        TAG,
+                        "Revoked all health permissions from "
+                                + packageName
+                                + " for user: "
+                                + userHandle);
+            }
         } catch (IllegalArgumentException ex) {
             // Catch IllegalArgumentException to fix a crash (b/24679220) due to race condition
             // in case this `revokeAllHealthPermissions()` method is called right after the

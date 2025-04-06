@@ -14,8 +14,12 @@
  * limitations under the License.
  */
 
-package healthconnect.backuprestore;
+package com.android.server.healthconnect.backuprestore;
 
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
+import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
+import static com.android.server.healthconnect.backuprestore.ProtoTestData.TEST_PACKAGE_NAME;
 import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createStepsRecord;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -32,24 +36,14 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.healthfitness.flags.Flags;
-import com.android.modules.utils.testing.ExtendedMockitoRule;
-import com.android.server.healthconnect.backuprestore.CloudBackupManager;
-import com.android.server.healthconnect.backuprestore.CloudRestoreManager;
-import com.android.server.healthconnect.backuprestore.RecordProtoConverter;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
 import com.android.server.healthconnect.storage.TransactionManager;
-import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DatabaseHelper.DatabaseHelpers;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.ReadAccessLogsHelper;
-import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
 import com.google.common.collect.ImmutableMap;
@@ -57,34 +51,38 @@ import com.google.common.collect.ImmutableMap;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
-@EnableFlags(Flags.FLAG_DEVELOPMENT_DATABASE)
+@EnableFlags({
+    FLAG_CLOUD_BACKUP_AND_RESTORE,
+    FLAG_CLOUD_BACKUP_AND_RESTORE_DB,
+    FLAG_ECOSYSTEM_METRICS_DB_CHANGES
+})
 public final class CloudBackupRestoreTest {
 
-    @Rule(order = 1)
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
-    @Rule(order = 2)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .build();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
+    @Rule public final TemporaryFolder mEnvironmentDataDir = new TemporaryFolder();
 
     private AppInfoHelper mAppInfoHelper;
     private DeviceInfoHelper mDeviceInfoHelper;
-    private AccessLogsHelper mAccessLogsHelper;
-    private ReadAccessLogsHelper mReadAccessLogsHelper;
     private DatabaseHelpers mDatabaseHelpers;
     private TransactionManager mTransactionManager;
     private TransactionTestUtils mTransactionTestUtils;
     private CloudBackupManager mCloudBackupManager;
     private CloudRestoreManager mCloudRestoreManager;
     private RecordProtoConverter mRecordProtoConverter;
+    private Instant mTimeStamp;
 
     // TODO(b/373322447): Remove the mock FirstGrantTimeManager
     @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
@@ -98,23 +96,25 @@ public final class CloudBackupRestoreTest {
                 HealthConnectInjectorImpl.newBuilderForTest(context)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDir.getRoot())
                         .build();
 
         mTransactionManager = healthConnectInjector.getTransactionManager();
         mAppInfoHelper = healthConnectInjector.getAppInfoHelper();
         mDeviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
-        mAccessLogsHelper = healthConnectInjector.getAccessLogsHelper();
-        mReadAccessLogsHelper = healthConnectInjector.getReadAccessLogsHelper();
         mDatabaseHelpers = healthConnectInjector.getDatabaseHelpers();
         mTransactionTestUtils = new TransactionTestUtils(healthConnectInjector);
         mRecordProtoConverter = new RecordProtoConverter();
-        mTransactionTestUtils.insertApp("packageName");
+        mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
+
+        mTimeStamp = Instant.parse("2024-06-04T16:39:12Z");
+        Clock fakeClock = Clock.fixed(mTimeStamp, ZoneId.of("UTC"));
 
         mCloudBackupManager =
                 new CloudBackupManager(
                         mTransactionManager,
+                        healthConnectInjector.getFitnessRecordReadHelper(),
                         mAppInfoHelper,
-                        mAccessLogsHelper,
                         mDeviceInfoHelper,
                         healthConnectInjector.getHealthConnectMappings(),
                         healthConnectInjector.getInternalHealthConnectMappings(),
@@ -122,42 +122,39 @@ public final class CloudBackupRestoreTest {
                         healthConnectInjector.getChangeLogsRequestHelper(),
                         healthConnectInjector.getHealthDataCategoryPriorityHelper(),
                         healthConnectInjector.getPreferenceHelper(),
-                        mReadAccessLogsHelper);
+                        fakeClock,
+                        healthConnectInjector.getBackupRestoreLogger());
         mCloudRestoreManager =
                 new CloudRestoreManager(
                         mTransactionManager,
+                        healthConnectInjector.getFitnessRecordUpsertHelper(),
+                        healthConnectInjector.getFitnessRecordReadHelper(),
+                        healthConnectInjector.getInternalHealthConnectMappings(),
                         mDeviceInfoHelper,
                         mAppInfoHelper,
                         healthConnectInjector.getHealthDataCategoryPriorityHelper(),
-                        healthConnectInjector.getPreferenceHelper());
+                        healthConnectInjector.getPreferenceHelper(),
+                        fakeClock,
+                        healthConnectInjector.getBackupRestoreLogger());
     }
 
     @Test
     public void backUpAndRestoreChanges_dataIsTheSame() {
         RecordInternal<StepsRecord> stepsRecord = createStepsRecord(123456, 654321, 123);
-        mTransactionTestUtils.insertRecords("packageName", stepsRecord);
+        mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, stepsRecord);
 
         List<BackupChange> backupChanges =
                 mCloudBackupManager.getChangesForBackup(null).getChanges();
         assertThat(backupChanges).hasSize(1);
         mDatabaseHelpers.clearAllData(mTransactionManager);
-        mTransactionTestUtils.insertApp("packageName");
-        mCloudRestoreManager.pushChangesForRestore(
+        mCloudRestoreManager.restoreChanges(
                 backupChanges.stream().map(change -> new RestoreChange(change.getData())).toList());
 
-        ReadTransactionRequest readRequest =
-                mTransactionTestUtils.getReadTransactionRequest(
+        List<RecordInternal<?>> records =
+                mTransactionTestUtils.readRecordsByIds(
                         ImmutableMap.of(
                                 RecordTypeIdentifier.RECORD_TYPE_STEPS,
                                 List.of(stepsRecord.getUuid())));
-        List<RecordInternal<?>> records =
-                mTransactionManager.readRecordsByIds(
-                        readRequest,
-                        mAppInfoHelper,
-                        mAccessLogsHelper,
-                        mDeviceInfoHelper,
-                        mReadAccessLogsHelper,
-                        /* shouldRecordAccessLog= */ false);
         assertThat(records).hasSize(1);
         // Comparing proto representations because internal records don't implement equals
         assertThat(mRecordProtoConverter.toRecordProto(records.get(0)))

@@ -44,6 +44,7 @@ import static com.android.server.healthconnect.storage.utils.WhereClauses.Logica
 
 import android.content.ContentValues;
 import android.database.Cursor;
+import android.health.HealthFitnessStatsLog;
 import android.health.connect.aidl.ReadRecordsRequestParcel;
 import android.health.connect.datatypes.AggregationType;
 import android.health.connect.datatypes.RecordTypeIdentifier;
@@ -57,9 +58,9 @@ import android.util.Pair;
 
 import androidx.annotation.Nullable;
 
+import com.android.server.healthconnect.fitness.aggregation.AggregateParams;
 import com.android.server.healthconnect.logging.ExerciseRoutesLogger;
 import com.android.server.healthconnect.logging.ExerciseRoutesLogger.Operations;
-import com.android.server.healthconnect.storage.request.AggregateParams;
 import com.android.server.healthconnect.storage.request.AlterTableRequest;
 import com.android.server.healthconnect.storage.request.CreateTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
@@ -421,20 +422,28 @@ public final class ExerciseSessionRecordHelper
     }
 
     @Override
-    public void logUpsertMetrics(List<RecordInternal<?>> recordInternals, String packageName) {
+    public void logUpsertMetrics(
+            HealthFitnessStatsLog statsLog,
+            List<RecordInternal<?>> recordInternals,
+            String packageName) {
         Objects.requireNonNull(recordInternals);
 
         ExerciseRoutesLogger.log(
+                statsLog,
                 Operations.UPSERT,
                 packageName,
                 getNumberOfRecordsWithExerciseRoutes(recordInternals));
     }
 
     @Override
-    public void logReadMetrics(List<RecordInternal<?>> recordInternals, String packageName) {
+    public void logReadMetrics(
+            HealthFitnessStatsLog statsLog,
+            List<RecordInternal<?>> recordInternals,
+            String packageName) {
         Objects.requireNonNull(recordInternals);
 
         ExerciseRoutesLogger.log(
+                statsLog,
                 Operations.READ,
                 packageName,
                 getNumberOfRecordsWithExerciseRoutes(recordInternals));

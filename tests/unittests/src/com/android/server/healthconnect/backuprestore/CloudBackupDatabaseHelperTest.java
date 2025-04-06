@@ -21,6 +21,9 @@ import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_STEPS;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_UNKNOWN;
 
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
+import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createBloodPressureRecord;
 import static com.android.server.healthconnect.testing.storage.TransactionTestUtils.createStepsRecord;
@@ -55,8 +58,7 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.healthfitness.flags.Flags;
-import com.android.modules.utils.testing.ExtendedMockitoRule;
+import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
@@ -71,17 +73,17 @@ import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
-import com.android.server.healthconnect.storage.request.DeleteTransactionRequest;
 import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
-import com.android.server.healthconnect.testing.fixtures.EnvironmentFixture;
-import com.android.server.healthconnect.testing.fixtures.SQLiteDatabaseFixture;
 import com.android.server.healthconnect.testing.storage.TransactionTestUtils;
 
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -90,7 +92,11 @@ import java.util.UUID;
 
 /** Unit test for class {@link CloudBackupDatabaseHelper}. */
 @RunWith(AndroidJUnit4.class)
-@EnableFlags(Flags.FLAG_DEVELOPMENT_DATABASE)
+@EnableFlags({
+    FLAG_CLOUD_BACKUP_AND_RESTORE,
+    FLAG_CLOUD_BACKUP_AND_RESTORE_DB,
+    FLAG_ECOSYSTEM_METRICS_DB_CHANGES
+})
 public class CloudBackupDatabaseHelperTest {
 
     private static final String TEST_PACKAGE_NAME = "test.package.name";
@@ -101,18 +107,14 @@ public class CloudBackupDatabaseHelperTest {
     private static final double TEST_SYSTOLIC = 60.2;
     private static final double TEST_DIASTOLIC = 92.6;
 
-    @Rule(order = 1)
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
-
-    @Rule(order = 2)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this)
-                    .addStaticMockFixtures(EnvironmentFixture::new, SQLiteDatabaseFixture::new)
-                    .build();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
+    @Rule public final TemporaryFolder mEnvironmentDataDir = new TemporaryFolder();
 
     private CloudBackupDatabaseHelper mCloudBackupDatabaseHelper;
     private TransactionTestUtils mTransactionTestUtils;
     private TransactionManager mTransactionManager;
+    private FitnessRecordDeleteHelper mFitnessRecordDeleteHelper;
     private AccessLogsHelper mAccessLogsHelper;
     private AppInfoHelper mAppInfoHelper;
     private final RecordProtoConverter mRecordProtoConverter = new RecordProtoConverter();
@@ -129,8 +131,10 @@ public class CloudBackupDatabaseHelperTest {
                 HealthConnectInjectorImpl.newBuilderForTest(context)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setHealthPermissionIntentAppsTracker(mPermissionIntentAppsTracker)
+                        .setEnvironmentDataDirectory(mEnvironmentDataDir.getRoot())
                         .build();
         mTransactionManager = healthConnectInjector.getTransactionManager();
+        mFitnessRecordDeleteHelper = healthConnectInjector.getFitnessRecordDeleteHelper();
         mAppInfoHelper = healthConnectInjector.getAppInfoHelper();
         mAccessLogsHelper = healthConnectInjector.getAccessLogsHelper();
 
@@ -149,14 +153,14 @@ public class CloudBackupDatabaseHelperTest {
         mCloudBackupDatabaseHelper =
                 new CloudBackupDatabaseHelper(
                         mTransactionManager,
+                        healthConnectInjector.getFitnessRecordReadHelper(),
                         mAppInfoHelper,
-                        mAccessLogsHelper,
-                        deviceInfoHelper,
                         healthConnectMappings,
                         internalHealthConnectMappings,
                         changeLogsHelper,
                         changeLogsRequestHelper,
-                        healthConnectInjector.getReadAccessLogsHelper());
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                        healthConnectInjector.getPreferenceHelper());
     }
 
     @Test
@@ -178,7 +182,7 @@ public class CloudBackupDatabaseHelperTest {
 
         GetChangesForBackupResponse response =
                 mCloudBackupDatabaseHelper.getChangesAndTokenFromDataTables();
-        assertThat(response.getVersion()).isEqualTo(PROTO_VERSION);
+        assertThat(response.getCurrentVersion()).isEqualTo(PROTO_VERSION);
 
         List<BackupChange> changes = response.getChanges();
         assertThat(changes.size()).isEqualTo(2);
@@ -187,7 +191,7 @@ public class CloudBackupDatabaseHelperTest {
         StepsRecordInternal stepsRecord =
                 (StepsRecordInternal) parseRecordInternal(stepsRecordBackupChange);
         String uuid = stepsRecord.getUuid() != null ? stepsRecord.getUuid().toString() : null;
-        assertThat(stepsRecordBackupChange.getUid()).isEqualTo(uuid);
+        assertThat(stepsRecordBackupChange.getChangeId()).isEqualTo(uuid);
         assertThat(stepsRecord.getCount()).isEqualTo(TEST_STEP_COUNT);
         assertThat(stepsRecord.getStartTimeInMillis()).isEqualTo(TEST_START_TIME_IN_MILLIS);
         assertThat(stepsRecord.getEndTimeInMillis()).isEqualTo(TEST_END_TIME_IN_MILLIS);
@@ -202,16 +206,7 @@ public class CloudBackupDatabaseHelperTest {
 
     @Test
     public void getChangesFromDataTables_singleRecordsExceedPageSize_correctResponseReturned() {
-        List<RecordInternal<?>> records = new ArrayList<>();
-        for (int recordNumber = 0; recordNumber < DEFAULT_PAGE_SIZE * 2; recordNumber++) {
-            records.add(
-                    createStepsRecord(
-                            // Add offsets to start time and end time for distinguishing different
-                            // records.
-                            TEST_START_TIME_IN_MILLIS + recordNumber,
-                            TEST_END_TIME_IN_MILLIS + recordNumber,
-                            TEST_STEP_COUNT));
-        }
+        List<RecordInternal<?>> records = createStepRecords(2 * DEFAULT_PAGE_SIZE);
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
 
         GetChangesForBackupResponse response =
@@ -231,16 +226,7 @@ public class CloudBackupDatabaseHelperTest {
 
     @Test
     public void getChangesFromDataTables_withSingleRecords_usingToken_correctResponseReturned() {
-        List<RecordInternal<?>> records = new ArrayList<>();
-        for (int recordNumber = 0; recordNumber < DEFAULT_PAGE_SIZE * 2; recordNumber++) {
-            records.add(
-                    createStepsRecord(
-                            // Add offsets to start time and end time for distinguishing different
-                            // records.
-                            TEST_START_TIME_IN_MILLIS + recordNumber,
-                            TEST_END_TIME_IN_MILLIS + recordNumber,
-                            TEST_STEP_COUNT));
-        }
+        List<RecordInternal<?>> records = createStepRecords(2 * DEFAULT_PAGE_SIZE);
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
 
         GetChangesForBackupResponse firstResponse =
@@ -270,16 +256,7 @@ public class CloudBackupDatabaseHelperTest {
 
     @Test
     public void getChangesFromDataTables_mixedRecordsNotInSamePage_correctChangeTokenReturned() {
-        List<RecordInternal<?>> records = new ArrayList<>();
-        for (int recordNumber = 0; recordNumber < DEFAULT_PAGE_SIZE; recordNumber++) {
-            records.add(
-                    createStepsRecord(
-                            // Add offsets to start time and end time for distinguishing different
-                            // records.
-                            TEST_START_TIME_IN_MILLIS + recordNumber,
-                            TEST_END_TIME_IN_MILLIS + recordNumber,
-                            TEST_STEP_COUNT));
-        }
+        List<RecordInternal<?>> records = createStepRecords(DEFAULT_PAGE_SIZE);
         records.add(createBloodPressureRecord(TEST_TIME_IN_MILLIS, TEST_SYSTOLIC, TEST_DIASTOLIC));
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
 
@@ -300,16 +277,7 @@ public class CloudBackupDatabaseHelperTest {
 
     @Test
     public void getChangesFromDataTables_mixedRecordsNotInSamePage_usingToken_responseReturned() {
-        List<RecordInternal<?>> records = new ArrayList<>();
-        for (int recordNumber = 0; recordNumber < DEFAULT_PAGE_SIZE; recordNumber++) {
-            records.add(
-                    createStepsRecord(
-                            // Add offsets to start time and end time for distinguishing different
-                            // records.
-                            TEST_START_TIME_IN_MILLIS + recordNumber,
-                            TEST_END_TIME_IN_MILLIS + recordNumber,
-                            TEST_STEP_COUNT));
-        }
+        List<RecordInternal<?>> records = createStepRecords(DEFAULT_PAGE_SIZE);
         records.add(createBloodPressureRecord(TEST_TIME_IN_MILLIS, TEST_SYSTOLIC, TEST_DIASTOLIC));
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
 
@@ -339,22 +307,8 @@ public class CloudBackupDatabaseHelperTest {
 
     @Test
     public void getChangesFromDataTables_mixedRecordsWithinSamePage_correctChangeTokenReturned() {
-        List<RecordInternal<?>> records = new ArrayList<>();
-        // Create 2500 step records and 2501 blood pressure records.
-        for (int recordNumber = 0; recordNumber < DEFAULT_PAGE_SIZE / 2; recordNumber++) {
-            records.add(
-                    createStepsRecord(
-                            // Add offsets to start time and end time for distinguishing different
-                            // records.
-                            TEST_START_TIME_IN_MILLIS + recordNumber,
-                            TEST_END_TIME_IN_MILLIS + recordNumber,
-                            TEST_STEP_COUNT));
-        }
-        for (int recordNumber = 0; recordNumber < DEFAULT_PAGE_SIZE / 2 + 1; recordNumber++) {
-            records.add(
-                    createBloodPressureRecord(
-                            TEST_TIME_IN_MILLIS + recordNumber, TEST_SYSTOLIC, TEST_DIASTOLIC));
-        }
+        List<RecordInternal<?>> records = createStepRecords(DEFAULT_PAGE_SIZE / 2);
+        records.addAll(createBloodPressureRecords(DEFAULT_PAGE_SIZE / 2 + 1));
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, records);
 
         GetChangesForBackupResponse response =
@@ -413,7 +367,7 @@ public class CloudBackupDatabaseHelperTest {
     }
 
     @Test
-    public void isChangeLogsTokenValid_nextChangeLogNoLongerExists_invalid() {
+    public void isChangeLogsTokenValid_changeLogNoLongerExists_invalid() {
         RecordInternal<StepsRecord> stepRecord =
                 createStepsRecord(
                         TEST_START_TIME_IN_MILLIS, TEST_END_TIME_IN_MILLIS, TEST_STEP_COUNT);
@@ -426,9 +380,8 @@ public class CloudBackupDatabaseHelperTest {
                 TEST_PACKAGE_NAME,
                 createBloodPressureRecord(TEST_TIME_IN_MILLIS, TEST_SYSTOLIC, TEST_DIASTOLIC));
 
-        // Delete some change logs.
-        mTransactionManager.delete(
-                new DeleteTableRequest(ChangeLogsHelper.TABLE_NAME, stepRecord.getRecordType()));
+        // Delete the original change logs.
+        mTransactionManager.delete(new DeleteTableRequest(ChangeLogsHelper.TABLE_NAME));
 
         assertThat(mCloudBackupDatabaseHelper.isChangeLogsTokenValid(response.getNextChangeToken()))
                 .isFalse();
@@ -493,7 +446,7 @@ public class CloudBackupDatabaseHelperTest {
                 mCloudBackupDatabaseHelper.getIncrementalChanges(
                         backupChangeToken.getChangeLogsRequestToken());
 
-        assertThat(secondResponse.getVersion()).isEqualTo(PROTO_VERSION);
+        assertThat(secondResponse.getCurrentVersion()).isEqualTo(PROTO_VERSION);
         assertThat(secondResponse.getChanges().size()).isEqualTo(1);
         BackupChange bloodPressureBackupChange = secondResponse.getChanges().get(0);
         BloodPressureRecordInternal bloodPressureRecord =
@@ -528,11 +481,11 @@ public class CloudBackupDatabaseHelperTest {
                                         .setStartTime(Instant.EPOCH)
                                         .build())
                         .build();
-        DeleteUsingFiltersRequestParcel parcel = new DeleteUsingFiltersRequestParcel(deleteRequest);
-        mTransactionManager.deleteAllRecords(
-                new DeleteTransactionRequest(TEST_PACKAGE_NAME, parcel, mAppInfoHelper),
-                /* shouldRecordDeleteAccessLogs= */ true,
-                mAccessLogsHelper);
+        mFitnessRecordDeleteHelper.deleteRecords(
+                TEST_PACKAGE_NAME,
+                new DeleteUsingFiltersRequestParcel(deleteRequest),
+                /* holdsDataManagementPermission= */ false,
+                /* shouldRecordAccessLog= */ false);
 
         GetChangesForBackupResponse secondResponse =
                 mCloudBackupDatabaseHelper.getIncrementalChanges(
@@ -543,7 +496,7 @@ public class CloudBackupDatabaseHelperTest {
         UUID bloodPressureRecordUuid = bloodPressureRecordInternal.getUuid();
         assertThat(bloodPressureRecordUuid).isNotNull();
         assertThat(deletedBloodPressureBackupChange.isDeletion()).isTrue();
-        assertThat(deletedBloodPressureBackupChange.getUid())
+        assertThat(deletedBloodPressureBackupChange.getChangeId())
                 .isEqualTo(bloodPressureRecordUuid.toString());
         assertThat(deletedBloodPressureBackupChange.getData()).isNull();
     }
@@ -596,5 +549,29 @@ public class CloudBackupDatabaseHelperTest {
     private RecordInternal<?> parseRecordInternal(BackupChange change) throws Exception {
         return mRecordProtoConverter.toRecordInternal(
                 BackupData.parseFrom(change.getData()).getRecord());
+    }
+
+    private List<RecordInternal<?>> createStepRecords(int recordSize) {
+        List<RecordInternal<?>> records = new ArrayList<>();
+        for (int recordNumber = 0; recordNumber < recordSize; recordNumber++) {
+            records.add(
+                    createStepsRecord(
+                            // Add offsets to start time and end time for distinguishing different
+                            // records.
+                            TEST_START_TIME_IN_MILLIS + recordNumber,
+                            TEST_END_TIME_IN_MILLIS + recordNumber,
+                            TEST_STEP_COUNT));
+        }
+        return records;
+    }
+
+    private List<RecordInternal<?>> createBloodPressureRecords(int recordSize) {
+        List<RecordInternal<?>> records = new ArrayList<>();
+        for (int recordNumber = 0; recordNumber < recordSize; recordNumber++) {
+            records.add(
+                    createBloodPressureRecord(
+                            TEST_TIME_IN_MILLIS + recordNumber, TEST_SYSTOLIC, TEST_DIASTOLIC));
+        }
+        return records;
     }
 }

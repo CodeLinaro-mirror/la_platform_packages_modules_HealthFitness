@@ -24,11 +24,13 @@ import static android.health.connect.exportimport.ScheduledExportStatus.DATA_EXP
 import static android.health.connect.exportimport.ScheduledExportStatus.DATA_EXPORT_STARTED;
 
 import static com.android.healthfitness.flags.Flags.exportImportFastFollow;
+import static com.android.healthfitness.flags.Flags.extendExportImportTelemetry;
 import static com.android.server.healthconnect.exportimport.ExportImportNotificationSender.NOTIFICATION_TYPE_EXPORT_UNSUCCESSFUL_GENERIC_ERROR;
 import static com.android.server.healthconnect.logging.ExportImportLogger.NO_VALUE_RECORDED;
 
 import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
+import android.health.connect.exportimport.ScheduledExportStatus.DataExportError;
 import android.net.Uri;
 import android.os.UserHandle;
 import android.util.Slog;
@@ -78,6 +80,10 @@ public class ExportManager {
     private final ExportImportSettingsStorage mExportImportSettingsStorage;
 
     private final HealthConnectNotificationSender mNotificationSender;
+    private final File mEnvironmentDataDirectory;
+    private final ExportImportLogger mExportImportLogger;
+    private final ErrorReporter mErrorReporter;
+    private final Compressor mCompressor;
 
     // Tables to drop instead of tables to keep to avoid risk of bugs if new data types are added.
     /**
@@ -99,26 +105,59 @@ public class ExportManager {
             Context context,
             Clock clock,
             ExportImportSettingsStorage exportImportSettingsStorage,
-            TransactionManager transactionManager) {
+            TransactionManager transactionManager,
+            HealthConnectNotificationSender notificationSender,
+            File environmentDataDirectory,
+            ExportImportLogger exportImportLogger) {
+        this(
+                context,
+                clock,
+                exportImportSettingsStorage,
+                transactionManager,
+                notificationSender,
+                environmentDataDirectory,
+                exportImportLogger,
+                new ErrorReporter(),
+                new Compressor());
+    }
+
+    @VisibleForTesting
+    ExportManager(
+            Context context,
+            Clock clock,
+            ExportImportSettingsStorage exportImportSettingsStorage,
+            TransactionManager transactionManager,
+            HealthConnectNotificationSender notificationSender,
+            File environmentDataDirectory,
+            ExportImportLogger exportImportLogger,
+            ErrorReporter errorReporter,
+            Compressor compressor) {
         mContext = context;
         mClock = clock;
         mExportImportSettingsStorage = exportImportSettingsStorage;
         mTransactionManager = transactionManager;
-        mNotificationSender = ExportImportNotificationSender.createSender(context);
+        mNotificationSender = notificationSender;
+        mEnvironmentDataDirectory = environmentDataDirectory;
+        mExportImportLogger = exportImportLogger;
+        mErrorReporter = errorReporter;
+        mCompressor = compressor;
     }
 
     /**
      * Makes a local copy of the HC database, deletes the unnecessary data for export and sends the
      * data to a cloud provider.
+     *
+     * @return true if the export was successful, false otherwise
      */
     public synchronized boolean runExport(UserHandle userHandle) {
         Slog.i(TAG, "Export started.");
         long startTimeMillis = mClock.millis();
-        ExportImportLogger.logExportStatus(
+        mExportImportLogger.logExportStatus(
                 DATA_EXPORT_STARTED, NO_VALUE_RECORDED, NO_VALUE_RECORDED, NO_VALUE_RECORDED);
 
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, userHandle, LOCAL_EXPORT_DIR_NAME);
+                HealthConnectContext.create(
+                        mContext, userHandle, LOCAL_EXPORT_DIR_NAME, mEnvironmentDataDirectory);
         File localExportDbFile = getLocalExportDbFile(dbContext);
         File localExportZipFile = getLocalExportZipFile(dbContext);
 
@@ -126,8 +165,7 @@ public class ExportManager {
             try {
                 exportLocally(localExportDbFile);
             } catch (Exception e) {
-                Slog.e(TAG, "Failed to create local file for export", e);
-                Slog.d(TAG, "original file size: " + intSizeInKb(localExportDbFile));
+                mErrorReporter.failed(ErrorReporter.LOCAL_FILE, e, intSizeInKb(localExportDbFile));
                 recordError(
                         DATA_EXPORT_ERROR_UNKNOWN,
                         startTimeMillis,
@@ -142,8 +180,8 @@ public class ExportManager {
             try {
                 deleteLogTablesContent(dbContext);
             } catch (Exception e) {
-                Slog.e(TAG, "Failed to clear log tables in preparation for export", e);
-                Slog.d(TAG, "Original file size: " + intSizeInKb(localExportDbFile));
+                mErrorReporter.failed(
+                        ErrorReporter.CLEAR_LOG_TABLES, e, intSizeInKb(localExportDbFile));
                 recordError(
                         DATA_EXPORT_ERROR_CLEARING_LOG_TABLES,
                         startTimeMillis,
@@ -160,8 +198,8 @@ public class ExportManager {
                 try {
                     deletePhrTablesContent(dbContext);
                 } catch (Exception e) {
-                    Slog.e(TAG, "Failed to clear phr tables in preparation for export", e);
-                    Slog.d(TAG, "Original file size: " + intSizeInKb(localExportDbFile));
+                    mErrorReporter.failed(
+                            ErrorReporter.CLEAR_PHR_TABLES, e, intSizeInKb(localExportDbFile));
                     recordError(
                             DATA_EXPORT_ERROR_CLEARING_PHR_TABLES,
                             startTimeMillis,
@@ -175,11 +213,10 @@ public class ExportManager {
             }
 
             try {
-                Compressor.compress(
+                mCompressor.compress(
                         localExportDbFile, LOCAL_EXPORT_DATABASE_FILE_NAME, localExportZipFile);
             } catch (Exception e) {
-                Slog.e(TAG, "Failed to compress local file for export", e);
-                Slog.d(TAG, "Original file size: " + intSizeInKb(localExportDbFile));
+                mErrorReporter.failed(ErrorReporter.COMPRESSION, e, intSizeInKb(localExportDbFile));
                 recordError(
                         DATA_EXPORT_ERROR_UNKNOWN,
                         startTimeMillis,
@@ -195,8 +232,10 @@ public class ExportManager {
             try {
                 exportToUri(dbContext, localExportZipFile, destinationUri);
             } catch (FileNotFoundException e) {
-                Slog.e(TAG, "Lost access to export location", e);
-                Slog.d(TAG, "Original file size: " + intSizeInKb(localExportDbFile));
+                mErrorReporter.failed(
+                        ErrorReporter.LOST_EXPORT_LOCATION_ACCESS,
+                        e,
+                        intSizeInKb(localExportDbFile));
                 recordError(
                         DATA_EXPORT_LOST_FILE_ACCESS,
                         startTimeMillis,
@@ -206,8 +245,7 @@ public class ExportManager {
                         userHandle, NOTIFICATION_TYPE_EXPORT_UNSUCCESSFUL_GENERIC_ERROR);
                 return false;
             } catch (Exception e) {
-                Slog.e(TAG, "Failed to export to URI", e);
-                Slog.d(TAG, "Original file size: " + intSizeInKb(localExportDbFile));
+                mErrorReporter.failed(ErrorReporter.URI_EXPORT, e, intSizeInKb(localExportDbFile));
                 recordError(
                         DATA_EXPORT_ERROR_UNKNOWN,
                         startTimeMillis,
@@ -237,11 +275,15 @@ public class ExportManager {
             Uri destinationUri) {
         mExportImportSettingsStorage.setLastSuccessfulExport(mClock.instant(), destinationUri);
 
+        if (extendExportImportTelemetry()) {
+            mExportImportSettingsStorage.resetExportRepeatErrorOnRetryCount();
+        }
+
         // The logging proto holds an int32 not an in64 to save on logs storage. The cast makes this
         // explicit. The int can hold 24.855 days worth of milli seconds, which
         // is sufficient because the system would kill the process earlier.
         int timeToSuccessMillis = (int) (mClock.millis() - startTimeMillis);
-        ExportImportLogger.logExportStatus(
+        mExportImportLogger.logExportStatus(
                 DATA_EXPORT_ERROR_NONE,
                 timeToSuccessMillis,
                 originalDataSizeKb,
@@ -253,18 +295,30 @@ public class ExportManager {
             long startTimeMillis,
             int originalDataSizeKb,
             int compressedDataSizeKb) {
+        @DataExportError int previousError = mExportImportSettingsStorage.getLastExportError();
+
+        if (extendExportImportTelemetry()) {
+            // Only start counting duplicate errors the second time the same error happens.
+            if (exportStatus != previousError) {
+                mExportImportSettingsStorage.resetExportRepeatErrorOnRetryCount();
+            } else {
+                mExportImportSettingsStorage.increaseExportRepeatErrorOnRetryCount();
+            }
+        }
+
         mExportImportSettingsStorage.setLastExportError(exportStatus, mClock.instant());
 
         // Convert to int to save on logs storage, int can hold about 68 years
         int timeToErrorMillis = (int) (mClock.millis() - startTimeMillis);
-        ExportImportLogger.logExportStatus(
+        mExportImportLogger.logExportStatus(
                 exportStatus, timeToErrorMillis, originalDataSizeKb, compressedDataSizeKb);
     }
 
     void deleteLocalExportFiles(UserHandle userHandle) {
         Slog.i(TAG, "Delete local export files started.");
         HealthConnectContext dbContext =
-                HealthConnectContext.create(mContext, userHandle, LOCAL_EXPORT_DIR_NAME);
+                HealthConnectContext.create(
+                        mContext, userHandle, LOCAL_EXPORT_DIR_NAME, mEnvironmentDataDirectory);
         File localExportDbFile = getLocalExportDbFile(dbContext);
         File localExportZipFile = getLocalExportZipFile(dbContext);
         if (localExportDbFile.exists()) {
@@ -350,6 +404,38 @@ public class ExportManager {
     private void sendNotificationIfEnabled(UserHandle userHandle, int notificationType) {
         if (exportImportFastFollow()) {
             mNotificationSender.sendNotificationAsUser(notificationType, userHandle);
+        }
+    }
+
+    /** Helper class to report errors with exporting. */
+    static class ErrorReporter {
+        static final int LOCAL_FILE = 1;
+        static final int URI_EXPORT = 2;
+        static final int LOST_EXPORT_LOCATION_ACCESS = 3;
+        static final int COMPRESSION = 4;
+        static final int CLEAR_PHR_TABLES = 5;
+        static final int CLEAR_LOG_TABLES = 6;
+
+        /**
+         * Report there was a problem with export.
+         *
+         * @param stage the stage of the failure
+         * @param cause the exception that caused the failure
+         * @param originalFileSize the size of the existing file
+         */
+        public void failed(int stage, Exception cause, int originalFileSize) {
+            switch (stage) {
+                case LOCAL_FILE -> Slog.e(TAG, "Failed to create local file for export", cause);
+                case URI_EXPORT -> Slog.e(TAG, "Failed to export to URI", cause);
+                case LOST_EXPORT_LOCATION_ACCESS ->
+                        Slog.e(TAG, "Lost access to export location", cause);
+                case COMPRESSION -> Slog.e(TAG, "Failed to compress local file for export", cause);
+                case CLEAR_PHR_TABLES ->
+                        Slog.e(TAG, "Failed to clear phr tables in preparation for export", cause);
+                case CLEAR_LOG_TABLES ->
+                        Slog.e(TAG, "Failed to clear log tables in preparation for export", cause);
+            }
+            Slog.d(TAG, "Original file size: " + originalFileSize);
         }
     }
 }

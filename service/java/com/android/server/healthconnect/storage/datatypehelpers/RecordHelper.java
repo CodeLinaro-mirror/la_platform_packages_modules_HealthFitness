@@ -23,8 +23,8 @@ import static android.health.connect.Constants.MAXIMUM_PAGE_SIZE;
 import static android.health.connect.Constants.PARENT_KEY;
 import static android.health.connect.PageTokenWrapper.EMPTY_PAGE_TOKEN;
 
+import static com.android.server.healthconnect.fitness.FitnessRecordReadHelper.TYPE_NOT_PRESENT_PACKAGE_NAME;
 import static com.android.server.healthconnect.storage.datatypehelpers.IntervalRecordHelper.END_TIME_COLUMN_NAME;
-import static com.android.server.healthconnect.storage.request.ReadTransactionRequest.TYPE_NOT_PRESENT_PACKAGE_NAME;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.BLOB_UNIQUE_NON_NULL;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.BLOB_UNIQUE_NULL;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.INTEGER;
@@ -42,6 +42,7 @@ import android.content.ContentValues;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.health.HealthFitnessStatsLog;
 import android.health.connect.AggregateResult;
 import android.health.connect.PageTokenWrapper;
 import android.health.connect.aidl.ReadRecordsRequestParcel;
@@ -57,9 +58,9 @@ import android.util.Slog;
 import androidx.annotation.Nullable;
 
 import com.android.healthfitness.flags.Flags;
+import com.android.server.healthconnect.fitness.aggregation.AggregateParams;
+import com.android.server.healthconnect.fitness.aggregation.AggregateRecordRequest;
 import com.android.server.healthconnect.storage.TransactionManager;
-import com.android.server.healthconnect.storage.request.AggregateParams;
-import com.android.server.healthconnect.storage.request.AggregateTableRequest;
 import com.android.server.healthconnect.storage.request.CreateTableRequest;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
@@ -108,18 +109,6 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         mRecordIdentifier = recordIdentifier;
     }
 
-    public DeleteTableRequest getDeleteRequestForAutoDelete(int recordAutoDeletePeriodInDays) {
-        return new DeleteTableRequest(getMainTableName(), getRecordIdentifier())
-                .setTimeFilter(
-                        getStartTimeColumnName(),
-                        Instant.EPOCH.toEpochMilli(),
-                        Instant.now()
-                                .minus(recordAutoDeletePeriodInDays, ChronoUnit.DAYS)
-                                .toEpochMilli())
-                .setPackageFilter(APP_INFO_ID_COLUMN_NAME, List.of())
-                .setRequiresUuId(UUID_COLUMN_NAME);
-    }
-
     /** Database migration. Introduces automatic local time generation. */
     public abstract void applyGeneratedLocalTimeUpgrade(SQLiteDatabase db);
 
@@ -129,9 +118,9 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
     }
 
     /**
-     * @return {@link AggregateTableRequest} corresponding to {@code aggregationType}
+     * @return {@link AggregateRecordRequest} corresponding to {@code aggregationType}
      */
-    public final AggregateTableRequest getAggregateTableRequest(
+    public final AggregateRecordRequest getAggregateRecordRequest(
             AggregationType<?> aggregationType,
             String callingPackage,
             List<String> packageFilters,
@@ -198,7 +187,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
             whereClauses.addWhereGreaterThanOrEqualClause(startTimeColumnName, startTime);
         }
 
-        return new AggregateTableRequest(
+        return new AggregateRecordRequest(
                         params,
                         aggregationType,
                         this,
@@ -242,7 +231,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
      *     first group.
      * @param aggregationType the aggregation type being calculated.
      * @param total the calculated derived value for this group returned by {@link
-     *     #deriveAggregate(Cursor, AggregateTableRequest, TransactionManager)}.
+     *     #deriveAggregate(Cursor, AggregateRecordRequest, TransactionManager)}.
      * @return {@link AggregateResult} for {@link AggregationType}
      */
     @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
@@ -265,7 +254,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
      */
     @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
     public double[] deriveAggregate(
-            Cursor cursor, AggregateTableRequest request, TransactionManager transactionManager) {
+            Cursor cursor, AggregateRecordRequest request, TransactionManager transactionManager) {
         if (Flags.refactorAggregations()) {
             throw new UnsupportedOperationException("Not implemented by the subclass");
         }
@@ -418,20 +407,28 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
     /**
      * Logs metrics specific to a record type's insertion/update.
      *
+     * @param statsLog the log to write to
      * @param recordInternals List of records being inserted/updated
      * @param packageName Caller package name
      */
-    public void logUpsertMetrics(List<RecordInternal<?>> recordInternals, String packageName) {
+    public void logUpsertMetrics(
+            HealthFitnessStatsLog statsLog,
+            List<RecordInternal<?>> recordInternals,
+            String packageName) {
         // Do nothing, implement in record specific helpers
     }
 
     /**
      * Logs metrics specific to a record type's read.
      *
+     * @param statsLog the log to write to
      * @param recordInternals List of records being read
      * @param packageName Caller package name
      */
-    public void logReadMetrics(List<RecordInternal<?>> recordInternals, String packageName) {
+    public void logReadMetrics(
+            HealthFitnessStatsLog statsLog,
+            List<RecordInternal<?>> recordInternals,
+            String packageName) {
         // Do nothing, implement in record specific helpers
     }
 
@@ -572,6 +569,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
             PageTokenWrapper prevPageToken,
             @Nullable Map<Long, String> packageNamesByAppIds,
             AppInfoHelper appInfoHelper) {
+        Slog.d("HealthConnectRecordHelper", "requestSize = " + requestSize);
         // Ignore <offset> records of the same start time, because it was returned in previous
         // page(s).
         // If the offset is greater than number of records in the cursor, it'll move to the last
@@ -677,14 +675,25 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                 .setTimeFilter(timeColumnName, startTime, endTime)
                 .setPackageFilter(
                         APP_INFO_ID_COLUMN_NAME, appInfoHelper.getAppInfoIds(packageFilters))
-                .setRequiresUuId(UUID_COLUMN_NAME);
+                .setIdColumnName(UUID_COLUMN_NAME);
     }
 
     public DeleteTableRequest getDeleteTableRequest(List<UUID> ids) {
         return new DeleteTableRequest(getMainTableName(), getRecordIdentifier())
                 .setIds(UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(ids))
-                .setRequiresUuId(UUID_COLUMN_NAME)
-                .setEnforcePackageCheck(APP_INFO_ID_COLUMN_NAME, UUID_COLUMN_NAME);
+                .setPackageColumnName(APP_INFO_ID_COLUMN_NAME);
+    }
+
+    public DeleteTableRequest getDeleteRequestForAutoDelete(int recordAutoDeletePeriodInDays) {
+        return new DeleteTableRequest(getMainTableName(), getRecordIdentifier())
+                .setTimeFilter(
+                        getStartTimeColumnName(),
+                        Instant.EPOCH.toEpochMilli(),
+                        Instant.now()
+                                .minus(recordAutoDeletePeriodInDays, ChronoUnit.DAYS)
+                                .toEpochMilli())
+                .setPackageFilter(APP_INFO_ID_COLUMN_NAME, List.of())
+                .setIdColumnName(UUID_COLUMN_NAME);
     }
 
     public abstract String getDurationGroupByColumnName();

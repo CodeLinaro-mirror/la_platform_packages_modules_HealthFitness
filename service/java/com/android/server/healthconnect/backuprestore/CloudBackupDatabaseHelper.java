@@ -15,18 +15,15 @@
  */
 package com.android.server.healthconnect.backuprestore;
 
-import static android.health.connect.Constants.DEFAULT_LONG;
 import static android.health.connect.Constants.DEFAULT_PAGE_SIZE;
 import static android.health.connect.PageTokenWrapper.EMPTY_PAGE_TOKEN;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_UNKNOWN;
 
-import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 import static com.android.server.healthconnect.exportimport.DatabaseMerger.RECORD_TYPE_MIGRATION_ORDERING_OVERRIDES;
 import static com.android.server.healthconnect.storage.datatypehelpers.RecordHelper.PRIMARY_COLUMN_NAME;
 import static com.android.server.healthconnect.storage.utils.WhereClauses.LogicalOperator.AND;
 
-import android.annotation.FlaggedApi;
 import android.annotation.Nullable;
 import android.database.Cursor;
 import android.health.connect.PageTokenWrapper;
@@ -41,19 +38,19 @@ import android.health.connect.internal.datatypes.PlannedExerciseSessionRecordInt
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.util.Pair;
+import android.util.Slog;
 
+import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.proto.backuprestore.BackupData;
 import com.android.server.healthconnect.storage.TransactionManager;
-import com.android.server.healthconnect.storage.datatypehelpers.AccessLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.AppInfoHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.BackupChangeTokenHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.ChangeLogsRequestHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.DeviceInfoHelper;
-import com.android.server.healthconnect.storage.datatypehelpers.ReadAccessLogsHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.HealthDataCategoryPriorityHelper;
+import com.android.server.healthconnect.storage.datatypehelpers.PreferenceHelper;
 import com.android.server.healthconnect.storage.datatypehelpers.RecordHelper;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
-import com.android.server.healthconnect.storage.request.ReadTransactionRequest;
 import com.android.server.healthconnect.storage.utils.InternalHealthConnectMappings;
 import com.android.server.healthconnect.storage.utils.WhereClauses;
 
@@ -62,7 +59,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
@@ -70,41 +66,39 @@ import java.util.stream.Stream;
  *
  * @hide
  */
-@FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE)
 public class CloudBackupDatabaseHelper {
     private final AppInfoHelper mAppInfoHelper;
     private final TransactionManager mTransactionManager;
-    private final AccessLogsHelper mAccessLogsHelper;
-    private final DeviceInfoHelper mDeviceInfoHelper;
+    private final FitnessRecordReadHelper mFitnessRecordReadHelper;
     private final HealthConnectMappings mHealthConnectMappings;
     private final InternalHealthConnectMappings mInternalHealthConnectMappings;
     private final ChangeLogsHelper mChangeLogsHelper;
     private final ChangeLogsRequestHelper mChangeLogsRequestHelper;
-    private final ReadAccessLogsHelper mReadAccessLogsHelper;
     private final RecordProtoConverter mRecordProtoConverter = new RecordProtoConverter();
+    private final CloudBackupSettingsHelper mSettingsHelper;
     private final List<Integer> mRecordTypes;
 
     private static final String TAG = "CloudBackupRestoreDatabaseHelper";
 
     public CloudBackupDatabaseHelper(
             TransactionManager transactionManager,
+            FitnessRecordReadHelper fitnessRecordReadHelper,
             AppInfoHelper appInfoHelper,
-            AccessLogsHelper accessLogsHelper,
-            DeviceInfoHelper deviceInfoHelper,
             HealthConnectMappings healthConnectMappings,
             InternalHealthConnectMappings internalHealthConnectMappings,
             ChangeLogsHelper changeLogsHelper,
             ChangeLogsRequestHelper changeLogsRequestHelper,
-            ReadAccessLogsHelper readAccessLogsHelper) {
+            HealthDataCategoryPriorityHelper priorityHelper,
+            PreferenceHelper preferenceHelper) {
         mTransactionManager = transactionManager;
+        mFitnessRecordReadHelper = fitnessRecordReadHelper;
         mAppInfoHelper = appInfoHelper;
-        mAccessLogsHelper = accessLogsHelper;
-        mDeviceInfoHelper = deviceInfoHelper;
         mHealthConnectMappings = healthConnectMappings;
         mInternalHealthConnectMappings = internalHealthConnectMappings;
         mChangeLogsHelper = changeLogsHelper;
         mChangeLogsRequestHelper = changeLogsRequestHelper;
-        mReadAccessLogsHelper = readAccessLogsHelper;
+        mSettingsHelper =
+                new CloudBackupSettingsHelper(priorityHelper, preferenceHelper, appInfoHelper);
         mRecordTypes =
                 Stream.concat(
                                 RECORD_TYPE_MIGRATION_ORDERING_OVERRIDES.stream()
@@ -119,26 +113,26 @@ public class CloudBackupDatabaseHelper {
 
     /**
      * Verifies whether the provided change logs token is still valid. The token is valid if the
-     * next change log still exists or the token points to the end of the change logs table.
+     * change log which is pointed by the token still exists.
      */
     boolean isChangeLogsTokenValid(@Nullable String changeLogsPageToken) {
         if (changeLogsPageToken == null) {
+            Slog.i(TAG, "No change logs token found.");
             return false;
         }
         ChangeLogsRequestHelper.TokenRequest tokenRequest =
                 mChangeLogsRequestHelper.getRequest(/* packageName= */ "", changeLogsPageToken);
-        if (tokenRequest.getRowIdChangeLogs() == mChangeLogsHelper.getLatestRowId()) {
-            return true;
-        }
         WhereClauses whereClauses =
                 new WhereClauses(AND)
                         .addWhereEqualsClause(
                                 PRIMARY_COLUMN_NAME,
-                                String.valueOf(tokenRequest.getRowIdChangeLogs() + 1));
+                                String.valueOf(tokenRequest.getRowIdChangeLogs()));
         ReadTableRequest readTableRequest =
                 new ReadTableRequest(ChangeLogsHelper.TABLE_NAME).setWhereClause(whereClauses);
         try (Cursor cursor = mTransactionManager.read(readTableRequest)) {
-            return cursor.getCount() == 1;
+            int count = cursor.getCount();
+            Slog.i(TAG, "The number of matched change logs is: " + count);
+            return count == 1;
         }
     }
 
@@ -188,25 +182,10 @@ public class CloudBackupDatabaseHelper {
                                 .setPageSize(pageSize)
                                 .setPageToken(nextDataTablePageToken)
                                 .build();
-                ReadTransactionRequest readTransactionRequest =
-                        new ReadTransactionRequest(
-                                mAppInfoHelper,
-                                // Keep as empty to avoid package name filters.
-                                /* callingPackageName= */ "",
-                                readRecordsRequest.toReadRecordsRequestParcel(),
-                                // Avoid start date access based filters.
-                                /* startDateAccessMillis= */ DEFAULT_LONG,
-                                // Avoid package name filters.
-                                /* enforceSelfRead= */ false,
-                                grantedExtraReadPermissions,
-                                // Only used when querying the API call quota. Cloud backup &
-                                // restore APIs enforce no quota limits so this value is irrelevant.
-                                /* isInForeground= */ true);
                 Pair<List<RecordInternal<?>>, PageTokenWrapper> readResult =
-                        mTransactionManager.readRecordsAndPageTokenWithoutAccessLogs(
-                                readTransactionRequest,
-                                mAppInfoHelper,
-                                mDeviceInfoHelper,
+                        mFitnessRecordReadHelper.readRecordsUnrestricted(
+                                mTransactionManager,
+                                readRecordsRequest.toReadRecordsRequestParcel(),
                                 /* packageNamesByAppIds= */ null);
                 backupChanges.addAll(convertRecordsToBackupChange(readResult.first));
                 nextDataTablePageToken = readResult.second.encode();
@@ -272,27 +251,9 @@ public class CloudBackupDatabaseHelper {
                 ChangeLogsHelper.getRecordTypeToInsertedUuids(
                         changeLogsResponse.getChangeLogsMap());
 
-        Set<String> grantedExtraReadPermissions =
-                recordTypeToInsertedUuids.keySet().stream()
-                        .map(mInternalHealthConnectMappings::getRecordHelper)
-                        .flatMap(recordHelper -> recordHelper.getExtraReadPermissions().stream())
-                        .collect(Collectors.toSet());
-
         List<RecordInternal<?>> internalRecords =
-                mTransactionManager.readRecordsByIds(
-                        new ReadTransactionRequest(
-                                mAppInfoHelper,
-                                /* packageName= */ "",
-                                recordTypeToInsertedUuids,
-                                DEFAULT_LONG,
-                                grantedExtraReadPermissions,
-                                /* isInForeground= */ true,
-                                /* isReadingSelfData= */ false),
-                        mAppInfoHelper,
-                        mAccessLogsHelper,
-                        mDeviceInfoHelper,
-                        mReadAccessLogsHelper,
-                        /* shouldRecordAccessLog= */ false);
+                mFitnessRecordReadHelper.readRecordsUnrestricted(
+                        mTransactionManager, recordTypeToInsertedUuids);
 
         // Read the exercise sessions that refer to any training plans included in the changes and
         // append them to the list of changes. This is to always have exercise sessions restore
@@ -307,22 +268,9 @@ public class CloudBackupDatabaseHelper {
             }
         }
         List<RecordInternal<?>> exerciseSessions =
-                mTransactionManager.readRecordsByIds(
-                        new ReadTransactionRequest(
-                                mAppInfoHelper,
-                                /* packageName= */ "",
-                                Map.of(
-                                        RecordTypeIdentifier.RECORD_TYPE_EXERCISE_SESSION,
-                                        sessionIds),
-                                DEFAULT_LONG,
-                                grantedExtraReadPermissions,
-                                /* isInForeground= */ true,
-                                /* isReadingSelfData= */ false),
-                        mAppInfoHelper,
-                        mAccessLogsHelper,
-                        mDeviceInfoHelper,
-                        mReadAccessLogsHelper,
-                        /* shouldRecordAccessLog= */ false);
+                mFitnessRecordReadHelper.readRecordsUnrestricted(
+                        mTransactionManager,
+                        Map.of(RecordTypeIdentifier.RECORD_TYPE_EXERCISE_SESSION, sessionIds));
         internalRecords.addAll(exerciseSessions);
 
         List<BackupChange> backupChanges =
@@ -351,10 +299,8 @@ public class CloudBackupDatabaseHelper {
                                 throw new IllegalStateException(
                                         "Record does not have a UUID, this should not happen");
                             }
-                            return new BackupChange(
-                                    record.getUuid().toString(),
-                                    /* isDeletion= */ false,
-                                    serializeRecordInternal(record));
+                            return BackupChange.ofUpsertion(
+                                    record.getUuid().toString(), serializeRecordInternal(record));
                         })
                 .toList();
     }
@@ -362,12 +308,7 @@ public class CloudBackupDatabaseHelper {
     private List<BackupChange> convertDeletedLogsToBackupChange(
             List<ChangeLogsResponse.DeletedLog> deletedLogs) {
         return deletedLogs.stream()
-                .map(
-                        deletedLog ->
-                                new BackupChange(
-                                        deletedLog.getDeletedRecordId(),
-                                        /* isDeletion= */ true,
-                                        null))
+                .map(deletedLog -> BackupChange.ofDeletion(deletedLog.getDeletedRecordId()))
                 .toList();
     }
 

@@ -54,7 +54,7 @@ java_sdk_library {
     static_libs: [
         "modules-utils-backgroundthread",
         "fhirspec-java-proto-lite",
-        "backup-data-proto",
+        "backup-restore-proto",
     ],
     jarjar_rules: "jarjar-rules.txt",
     installable: true,
@@ -65,6 +65,8 @@ java_sdk_library {
         "//packages/modules/HealthFitness/tests:__subpackages__",
     ],
     impl_library_visibility: [
+        // Top level directory for bivalent tests
+        "//packages/modules/HealthFitness/tests",
         "//packages/modules/HealthFitness/tests/unittests",
         "//packages/modules/HealthFitness/tests/integrationtests",
     ],

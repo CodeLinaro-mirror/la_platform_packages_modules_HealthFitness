@@ -16,6 +16,8 @@
 
 package android.health.connect;
 
+import static android.Manifest.permission.BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS;
+import static android.Manifest.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS;
 import static android.health.connect.Constants.DEFAULT_LONG;
 import static android.health.connect.Constants.MAXIMUM_PAGE_SIZE;
 import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
@@ -59,6 +61,7 @@ import android.health.connect.aidl.IAccessLogsResponseCallback;
 import android.health.connect.aidl.IActivityDatesResponseCallback;
 import android.health.connect.aidl.IAggregateRecordsResponseCallback;
 import android.health.connect.aidl.IApplicationInfoResponseCallback;
+import android.health.connect.aidl.ICanRestoreResponseCallback;
 import android.health.connect.aidl.IChangeLogsResponseCallback;
 import android.health.connect.aidl.IDataStagingFinishedCallback;
 import android.health.connect.aidl.IEmptyResponseCallback;
@@ -66,8 +69,8 @@ import android.health.connect.aidl.IGetChangeLogTokenCallback;
 import android.health.connect.aidl.IGetChangesForBackupResponseCallback;
 import android.health.connect.aidl.IGetHealthConnectDataStateCallback;
 import android.health.connect.aidl.IGetHealthConnectMigrationUiStateCallback;
+import android.health.connect.aidl.IGetLatestMetadataForBackupResponseCallback;
 import android.health.connect.aidl.IGetPriorityResponseCallback;
-import android.health.connect.aidl.IGetSettingsForBackupResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IInsertRecordsResponseCallback;
 import android.health.connect.aidl.IMedicalDataSourceResponseCallback;
@@ -87,8 +90,10 @@ import android.health.connect.aidl.RecordTypeInfoResponseParcel;
 import android.health.connect.aidl.RecordsParcel;
 import android.health.connect.aidl.UpdatePriorityRequestParcel;
 import android.health.connect.aidl.UpsertMedicalResourceRequestsParcel;
+import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.backuprestore.GetChangesForBackupResponse;
-import android.health.connect.backuprestore.GetSettingsForBackupResponse;
+import android.health.connect.backuprestore.GetLatestMetadataForBackupResponse;
+import android.health.connect.backuprestore.RestoreChange;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
@@ -124,6 +129,7 @@ import android.os.UserHandle;
 import android.util.Log;
 
 import com.android.healthfitness.flags.Flags;
+import com.android.internal.annotations.VisibleForTesting;
 
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
@@ -352,8 +358,7 @@ public class HealthConnectManager {
     private static final String TAG = "HealthConnectManager";
     private static final String HEALTH_PERMISSION_PREFIX = "android.permission.health.";
 
-    @SuppressWarnings("NullAway.Init") // TODO(b/317029272): fix this suppression
-    private static volatile Set<String> sHealthPermissions;
+    @Nullable private static volatile Set<String> sHealthPermissions;
 
     private final Context mContext;
     private final IHealthConnectService mService;
@@ -839,7 +844,7 @@ public class HealthConnectManager {
         }
 
         try {
-            mService.deleteUsingFiltersForSelf(
+            mService.deleteUsingFilters(
                     mContext.getAttributionSource(),
                     new DeleteUsingFiltersRequestParcel(
                             new RecordIdFiltersParcel(recordIds), mContext.getPackageName()),
@@ -880,7 +885,7 @@ public class HealthConnectManager {
         Objects.requireNonNull(callback);
 
         try {
-            mService.deleteUsingFiltersForSelf(
+            mService.deleteUsingFilters(
                     mContext.getAttributionSource(),
                     new DeleteUsingFiltersRequestParcel(
                             new DeleteUsingFiltersRequest.Builder()
@@ -2077,8 +2082,9 @@ public class HealthConnectManager {
                             PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS));
         } catch (PackageManager.NameNotFoundException ex) {
             Log.e(TAG, "Health permission group or HC package not found", ex);
-            sHealthPermissions = Collections.emptySet();
-            return sHealthPermissions;
+            Set<String> result = Collections.emptySet();
+            sHealthPermissions = result;
+            return result;
         }
 
         Set<String> permissions = new HashSet<>();
@@ -2087,8 +2093,22 @@ public class HealthConnectManager {
                 permissions.add(perm.name);
             }
         }
-        sHealthPermissions = Collections.unmodifiableSet(permissions);
-        return sHealthPermissions;
+        Set<String> result = Collections.unmodifiableSet(permissions);
+        sHealthPermissions = result;
+        return result;
+    }
+
+    /**
+     * Allow tests to reset the cached Set of Health Connect permissions.
+     *
+     * @hide
+     */
+    @VisibleForTesting
+    public static void resetHealthPermissionsCache() {
+        // This method should only be used for testing. Having a global static cache of Health
+        // Connect permissions is good for efficiency but can play havoc with test isolation.
+        // Allow tests which modify the package manager to clear the cache.
+        sHealthPermissions = null;
     }
 
     @NonNull
@@ -2805,21 +2825,44 @@ public class HealthConnectManager {
     }
 
     /**
-     * The changeToken returned by the previous call should be passed in to resume the upload. A
-     * null or empty changeToken means we are doing a fresh backup, and should start from the
-     * beginning.
+     * Returns a list of changes to be backed up based on a given change token.
      *
-     * <p>If the changeToken is not found, it means that HealthConnect can no longer resume the
-     * backup from this point, and will respond with an Exception. The caller should restart the
-     * backup in this case.
+     * <p>The change token returned by the previous call should be passed in to resume the upload.
+     * The caller should always store the previous change token returned in {@link
+     * GetChangesForBackupResponse} and pass it into the next {@code getChangesForBackup} call.
+     *
+     * <p>A null change token means the caller is starting a fresh backup which starts from backing
+     * up all data of the Health Connect data tables. After backing up all data tables, the API
+     * switches to incremental backups using change logs.
+     *
+     * <p>If the change token is not found, it means that HealthConnect can no longer resume the
+     * backup, and will respond with a {@link HealthConnectException#ERROR_INVALID_ARGUMENT}. In
+     * this case the caller should restart the backup by calling {@code getChangesForBackup} with a
+     * null change token.
      *
      * <p>If no changes are returned by the API, this means that the client has synced all changes
-     * as of now.
+     * as of now. The caller should keep the change token returned in {@link
+     * GetChangesForBackupResponse} to later resume the backup from this point.
      *
+     * <p>The number of changes returned by this API is not guaranteed. The number will depend on
+     * the factors below:
+     *
+     * <ul>
+     *   <li>At the data table backup stage, up to 1000 changes will be returned per call. The last
+     *       page may contain fewer than 1000 changes.
+     *   <li>During incremental backups, data changes contained in up to 1000 change logs will be
+     *       returned.
+     * </ul>
+     *
+     * @param changeToken The token to resume the backup from.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive the result of performing this operation.
      * @hide
      */
+    @SystemApi
     @SuppressWarnings("NullAway") // TODO: b/178748627 - fix this suppression.
     @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE)
+    @RequiresPermission(BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS)
     public void getChangesForBackup(
             @Nullable String changeToken,
             @NonNull Executor executor,
@@ -2847,24 +2890,179 @@ public class HealthConnectManager {
     }
 
     /**
-     * Returns all user settings bundled as a single byte array.
+     * Returns all metadata to be backed up bundled as a single byte array.
      *
+     * <p>This method returns a {@link BackupMetadata} object containing the user's Health Connect
+     * metadata that should be backed up. The returned response is the latest snapshot of the Health
+     * Connect metadata at the time of the call.
+     *
+     * <p>The caller should call this method at the end of each backup cycle to capture the latest
+     * metadata, after calling {@link #getChangesForBackup} to fetch record changes. A backup cycle
+     * is the process by which user data and metadata on a device are periodically saved to the
+     * cloud. This ensures that the most up-to-date metadata snapshot are preserved in the backup.
+     *
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive the result of performing this operation.
      * @hide
      */
+    @SystemApi
     @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE)
-    public void getSettingsForBackup(
+    @RequiresPermission(BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS)
+    public void getLatestMetadataForBackup(
             @NonNull Executor executor,
             @NonNull
-                    OutcomeReceiver<GetSettingsForBackupResponse, HealthConnectException>
+                    OutcomeReceiver<GetLatestMetadataForBackupResponse, HealthConnectException>
                             callback) {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
         try {
-            mService.getSettingsForBackup(
-                    new IGetSettingsForBackupResponseCallback.Stub() {
+            mService.getLatestMetadataForBackup(
+                    new IGetLatestMetadataForBackupResponseCallback.Stub() {
                         @Override
-                        public void onResult(GetSettingsForBackupResponse response) {
+                        public void onResult(GetLatestMetadataForBackupResponse response) {
                             returnResult(executor, response, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Restores the Health Connect metadata from a latest backup.
+     *
+     * <p>This method restores metadata previously backed up using {@link
+     * #getLatestMetadataForBackup}. The provided {@code backupMetadata} object should contain the
+     * metadata to be restored.
+     *
+     * <p>The callback will receive a {@link HealthConnectException} with {@code
+     * HealthConnectException#ERROR_INVALID_ARGUMENT} if the provided {@code backupMetadata} can not
+     * be parsed into valid metadata. The caller can retry with the same metadata once {@link
+     * #canRestore} returns true. Other exceptions should not be retried.
+     *
+     * <p>The caller should call this method before calling {@link #restoreChanges}.
+     *
+     * @param backupMetadata The metadata to be restored.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive the result of performing this operation.
+     * @hide
+     */
+    @SystemApi
+    @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE)
+    @RequiresPermission(RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS)
+    public void restoreLatestMetadata(
+            @NonNull BackupMetadata backupMetadata,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<Void, HealthConnectException> callback) {
+        Objects.requireNonNull(backupMetadata);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+        try {
+            mService.restoreLatestMetadata(
+                    backupMetadata,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Checks if the data can be restored based on the version which the data is serialized with.
+     *
+     * <p>If the data version is not yet supported by the Health Connect module, because the backup
+     * was done on a newer version of Health Connect, this method will return false.
+     *
+     * <p>The caller should call this API before calling {@link #restoreLatestMetadata} or {@link
+     * #restoreChanges}. If this method returns true, then the caller can continue with sending
+     * either metadata or data to Health Connect for restore.
+     *
+     * @param dataVersion The version of the data to be restored.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive the result of performing this operation.
+     * @hide
+     */
+    @SystemApi
+    @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE)
+    @RequiresPermission(RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS)
+    public void canRestore(
+            int dataVersion,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<Boolean, HealthConnectException> callback) {
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+        try {
+            mService.canRestore(
+                    dataVersion,
+                    new ICanRestoreResponseCallback.Stub() {
+                        @Override
+                        public void onResult(boolean canRestore) {
+                            returnResult(executor, canRestore, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Restores changes to Health Connect from a backup.
+     *
+     * <p>This method applies a list of changes previously backed up. Each {@link RestoreChange}
+     * object represents an individual change, corresponding to the insertion or update of a record.
+     * If a change is restored multiple times, the consecutive restores will be ignored by the
+     * Health Connect module.
+     *
+     * <p>The caller should call {@link #restoreLatestMetadata} with the latest metadata it received
+     * before calling this method. The caller should also send the changes in the order they were
+     * received.
+     *
+     * <p>If any {@link RestoreChange} is not yet supported by the Health Connect module or can not
+     * be parsed into valid record, {@link HealthConnectException#ERROR_INVALID_ARGUMENT} will be
+     * thrown. The caller can retry with the same changes once {@link #canRestore} returns true.
+     * Other exceptions should not be retried.
+     *
+     * @param restoreChanges The changes to be restored back to Health Connect.
+     * @param executor Executor on which to invoke the callback.
+     * @param callback Callback to receive the result of performing this operation.
+     * @hide
+     */
+    @SystemApi
+    @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE)
+    @RequiresPermission(RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS)
+    public void restoreChanges(
+            @NonNull List<RestoreChange> restoreChanges,
+            @NonNull Executor executor,
+            @NonNull OutcomeReceiver<Void, HealthConnectException> callback) {
+        Objects.requireNonNull(restoreChanges);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+        try {
+            mService.restoreChanges(
+                    restoreChanges,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
                         }
 
                         @Override

@@ -21,7 +21,6 @@ import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS;
 import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD_DATABASE;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -33,8 +32,8 @@ import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
-import com.android.modules.utils.testing.ExtendedMockitoRule;
 import com.android.server.healthconnect.exportimport.ExportManager;
+import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.migration.MigrationUiStateManager;
@@ -58,6 +57,8 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.Mockito;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -75,17 +76,13 @@ public class DailyCleanupJobTest {
     private static final String AUTO_DELETE_DURATION_RECORDS_KEY =
             "auto_delete_duration_records_key";
 
-    @Rule(order = 1)
-    public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
-    ;
-
-    @Rule(order = 2)
-    public final ExtendedMockitoRule mExtendedMockitoRule =
-            new ExtendedMockitoRule.Builder(this).build();
+    @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     @Mock private PreferenceHelper mPreferenceHelper;
     @Mock private TransactionManager mTransactionManager;
+    @Mock private FitnessRecordDeleteHelper mFitnessRecordDeleteHelper;
     @Mock private ExportManager mExportManager;
 
     @Mock private AppInfoHelper mAppInfoHelper;
@@ -111,6 +108,7 @@ public class DailyCleanupJobTest {
                         .setPreferenceHelper(mPreferenceHelper)
                         .setExportManager(mExportManager)
                         .setTransactionManager(mTransactionManager)
+                        .setFitnessRecordDeleteHelper(mFitnessRecordDeleteHelper)
                         .setMigrationUiStateManager(mMigrationUiStateManager)
                         .setAppInfoHelper(mAppInfoHelper)
                         .setActivityDateHelper(mActivityDateHelper)
@@ -142,15 +140,9 @@ public class DailyCleanupJobTest {
 
         verify(mTransactionManager, Mockito.times(2))
                 .deleteAll(Mockito.argThat(this::checkTableNames_getPreferenceReturnNonNull));
-        verify(mTransactionManager)
-                .deleteAllRecords(
-                        Mockito.argThat(
-                                request ->
-                                        checkTableNames_getPreferenceReturnNonNull(
-                                                request.getDeleteTableRequests())),
-                        Mockito.booleanThat(
-                                shouldRecordDeleteAccessLog -> !shouldRecordDeleteAccessLog),
-                        any());
+        verify(mFitnessRecordDeleteHelper)
+                .deleteRecordsUnrestricted(
+                        Mockito.argThat(this::checkTableNames_getPreferenceReturnNonNull));
         verify(mAppInfoHelper).syncAppInfoRecordTypesUsed();
         verify(mHealthDataCategoryPriorityHelper).reSyncHealthDataPriorityTable();
         verify(mActivityDateHelper, times(1)).reSyncForAllRecords();

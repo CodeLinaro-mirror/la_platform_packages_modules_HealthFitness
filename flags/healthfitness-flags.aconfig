@@ -196,6 +196,15 @@ flag {
 }
 
 flag {
+    name: "phr_fhir_resource_validator_use_weak_reference"
+    namespace: "health_fitness_aconfig"
+    description: "Flag for using WeakReference for the FhirResourceValidator to allow it to be garbage collected."
+    bug: "375153151"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
     name: "phr_upsert_fix_parcel_size_calculation"
     namespace: "health_fitness_aconfig"
     description: "Flag for fixing the UpsertMedicalResourceRequest parcel size calculation."
@@ -245,39 +254,6 @@ flag {
     namespace: "health_fitness_aconfig"
     description: "Enables mindfulness session data type."
     bug: "341704006"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
-    name: "d2d_file_deletion_bug_fix"
-    namespace: "health_fitness_aconfig"
-    description: "Fixes bugs that prevents file deletion during d2d."
-    bug: "301926710"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-    is_exported: true
-}
-
-flag {
-    name: "permission_tracker_fix_mapping_init"
-    namespace: "health_fitness_aconfig"
-    description: "Fixes a bug when setting up intent tracker for a new user."
-    bug: "301926710"
-    is_fixed_read_only: true
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-    is_exported: true
-}
-
-flag {
-    name: "dependency_injection"
-    namespace: "health_fitness_aconfig"
-    description: "Enables dependency injection."
-    bug: "341654919"
     is_fixed_read_only: true
     is_exported: true
 }
@@ -396,15 +372,6 @@ flag {
 }
 
 flag {
-    name: "permission_metrics"
-    namespace: "health_fitness_aconfig"
-    description: "Enables collection of permission metrics."
-    bug: "372464298"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
     name: "logcat_censor_iae"
     namespace: "health_fitness_aconfig"
     description: "In Health Connect service only log the stack trace, not the message for IllegalArgumentExceptions."
@@ -500,6 +467,7 @@ flag {
     is_fixed_read_only: true
     is_exported: true
 }
+
 flag {
     name: "entries_pagination"
     namespace: "health_fitness_aconfig"
@@ -539,6 +507,60 @@ flag {
     namespace: "health_fitness_aconfig"
     description: "Flag for adding improved logging for export import"
     bug: "375394408"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "launch_onboarding_activity"
+    namespace: "health_fitness_aconfig"
+    description: "Flag for launching an onboarding activity exported by a client app"
+    bug: "270672374"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "exercise_segment_weight"
+    namespace: "health_fitness_aconfig"
+    description: "Enables changes to add optional weight data to exercise segments APIs"
+    bug: "396405077"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "exercise_segment_weight_db"
+    namespace: "health_fitness_aconfig"
+    description: "Enables database changes to add optional weight data to exercise segments APIs"
+    bug: "396405077"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "step_tracking_enabled"
+    namespace: "health_fitness_aconfig"
+    description: "Enables native step tracking within Health Connect"
+    bug: "397419824"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "phr_change_logs"
+    namespace: "health_fitness_aconfig"
+    description: "Enables PHR support in change logs API"
+    bug: "362968743"
+    is_fixed_read_only: true
+    is_exported: true
+}
+
+flag {
+    name: "phr_change_logs_db"
+    namespace: "health_fitness_aconfig"
+    description: "Enables PHR support in change logs API"
+    bug: "362968743"
     is_fixed_read_only: true
     is_exported: true
 }
