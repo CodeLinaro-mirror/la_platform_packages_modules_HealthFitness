@@ -165,9 +165,8 @@ public final class ActivityIntensityRecord extends IntervalRecord {
     @Override
     public boolean equals(@Nullable Object o) {
         if (this == o) return true;
-        if (!(o instanceof ActivityIntensityRecord)) return false;
+        if (!(o instanceof ActivityIntensityRecord that)) return false;
         if (!super.equals(o)) return false;
-        ActivityIntensityRecord that = (ActivityIntensityRecord) o;
         return getActivityIntensityType() == that.getActivityIntensityType();
     }
 
@@ -271,17 +270,7 @@ public final class ActivityIntensityRecord extends IntervalRecord {
     public ActivityIntensityRecordInternal toRecordInternal() {
         ActivityIntensityRecordInternal recordInternal =
                 (ActivityIntensityRecordInternal)
-                        new ActivityIntensityRecordInternal()
-                                .setUuid(getMetadata().getId())
-                                .setPackageName(getMetadata().getDataOrigin().getPackageName())
-                                .setLastModifiedTime(
-                                        getMetadata().getLastModifiedTime().toEpochMilli())
-                                .setClientRecordId(getMetadata().getClientRecordId())
-                                .setClientRecordVersion(getMetadata().getClientRecordVersion())
-                                .setManufacturer(getMetadata().getDevice().getManufacturer())
-                                .setModel(getMetadata().getDevice().getModel())
-                                .setDeviceType(getMetadata().getDevice().getType())
-                                .setRecordingMethod(getMetadata().getRecordingMethod());
+                        new ActivityIntensityRecordInternal().setMetaData(getMetadata());
         recordInternal.setStartTime(getStartTime().toEpochMilli());
         recordInternal.setEndTime(getEndTime().toEpochMilli());
         recordInternal.setStartZoneOffset(getStartZoneOffset().getTotalSeconds());
