@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 The Android Open Source Project
+ * Copyright (C) 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -13,16 +13,17 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.healthconnect.controller.recentaccess
+package com.android.healthconnect.controller.shared.preference
 
 import android.content.Context
-import androidx.preference.Preference
+import android.util.AttributeSet
 import com.android.healthconnect.controller.R
+import com.android.settingslib.widget.GroupSectionDividerMixin
 
-class DividerPreference constructor(context: Context) : Preference(context) {
+class LoadingPreference @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
+    HealthPreference(context, attrs), GroupSectionDividerMixin {
 
     init {
-        layoutResource = R.layout.widget_recent_access_entry_divider
-        isSelectable = false
+        layoutResource = R.layout.widget_loading_bar_preference
     }
 }
