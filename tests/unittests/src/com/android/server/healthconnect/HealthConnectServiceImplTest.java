@@ -36,23 +36,23 @@ import static android.health.connect.HealthPermissions.WRITE_MEDICAL_DATA;
 import static android.health.connect.HealthPermissions.getAllMedicalPermissions;
 import static android.health.connect.datatypes.FhirResource.FHIR_RESOURCE_TYPE_IMMUNIZATION;
 import static android.health.connect.datatypes.MedicalResource.MEDICAL_RESOURCE_TYPE_VACCINES;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.DATA_SOURCE_DISPLAY_NAME;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.DATA_SOURCE_FHIR_BASE_URI;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.DATA_SOURCE_FHIR_VERSION;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.DATA_SOURCE_ID;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.DATA_SOURCE_PACKAGE_NAME;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.DATA_SOURCE_UUID;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.DIFFERENT_DATA_SOURCE_PACKAGE_NAME;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.FHIR_DATA_IMMUNIZATION;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.FHIR_RESOURCE_ID_IMMUNIZATION;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.FHIR_VERSION_R4;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.getCreateMedicalDataSourceRequest;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.getGetMedicalDataSourceRequest;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.getMedicalDataSourceRequiredFieldsOnly;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.getMedicalResourceId;
-import static android.healthconnect.cts.phr.utils.PhrDataFactory.getUpsertMedicalResourceRequest;
-import static android.healthconnect.cts.utils.DataFactory.MAXIMUM_PAGE_SIZE;
-import static android.healthconnect.cts.utils.DataFactory.NOW;
+import static android.healthconnect.testing.shared.DataFactory.MAXIMUM_PAGE_SIZE;
+import static android.healthconnect.testing.shared.DataFactory.NOW;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.DATA_SOURCE_DISPLAY_NAME;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.DATA_SOURCE_FHIR_BASE_URI;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.DATA_SOURCE_FHIR_VERSION;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.DATA_SOURCE_ID;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.DATA_SOURCE_PACKAGE_NAME;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.DATA_SOURCE_UUID;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.DIFFERENT_DATA_SOURCE_PACKAGE_NAME;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.FHIR_DATA_IMMUNIZATION;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.FHIR_RESOURCE_ID_IMMUNIZATION;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.FHIR_VERSION_R4;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.getCreateMedicalDataSourceRequest;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.getGetMedicalDataSourceRequest;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.getMedicalDataSourceRequiredFieldsOnly;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.getMedicalResourceId;
+import static android.healthconnect.testing.shared.phr.PhrDataFactory.getUpsertMedicalResourceRequest;
 
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.healthfitness.flags.Flags.FLAG_IMMEDIATE_EXPORT;
@@ -139,8 +139,6 @@ import android.health.connect.migration.MigrationEntityParcel;
 import android.health.connect.migration.MigrationException;
 import android.health.connect.ratelimiter.RateLimiter;
 import android.health.connect.restore.StageRemoteDataRequest;
-import android.healthconnect.cts.utils.AssumptionCheckerRule;
-import android.healthconnect.cts.utils.DeviceSupportUtils;
 import android.net.Uri;
 import android.os.Build;
 import android.os.ParcelFileDescriptor;
@@ -187,7 +185,6 @@ import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
-import org.mockito.ArgumentMatchers;
 import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
@@ -346,12 +343,6 @@ public class HealthConnectServiceImplTest {
     private ThreadPoolExecutor mInternalTaskScheduler;
     private String mTestPackageName;
     private HealthConnectThreadScheduler mThreadScheduler;
-
-    @Rule
-    public AssumptionCheckerRule mSupportedHardwareRule =
-            new AssumptionCheckerRule(
-                    DeviceSupportUtils::isHealthConnectFullySupported,
-                    "Tests should run on supported hardware only.");
 
     @Before
     public void setUp() throws Exception {
@@ -767,8 +758,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testGetMedicalDataSourcesByIds_expectCorrectLogs()
-            throws RemoteException {
+    public void testGetMedicalDataSourcesByIds_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.getMedicalDataSourcesByIds(
@@ -1008,8 +998,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testGetMedicalDataSourcesByRequests_expectCorrectLogs()
-            throws RemoteException {
+    public void testGetMedicalDataSourcesByRequests_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.getMedicalDataSourcesByRequest(
@@ -1313,8 +1302,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testReadMedicalResourcesByRequests_expectCorrectLogs()
-            throws RemoteException {
+    public void testReadMedicalResourcesByRequests_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
         mFakeTimeSource.setInstant(NOW);
 
@@ -1360,8 +1348,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testReadMedicalResourcesByIds_expectCorrectLogs()
-            throws RemoteException {
+    public void testReadMedicalResourcesByIds_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
         mFakeTimeSource.setInstant(NOW);
 
@@ -1384,8 +1371,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void
-            testReadMedicalResourcesByIds_hasDataManagementPermission_expectMonthlyTimeStamp() {
+    public void testReadMedicalResourcesByIds_hasDataManagementPermission_expectMonthlyTimeStamp() {
         setUpSuccessfulMocksForPhrTelemetry();
         mFakeTimeSource.setInstant(NOW);
         setDataManagementPermission(PERMISSION_GRANTED);
@@ -1893,8 +1879,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testCreateMedicalDataSource_expectCorrectLogs()
-            throws RemoteException {
+    public void testCreateMedicalDataSource_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.createMedicalDataSource(
@@ -1930,8 +1915,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testDeleteMedicalDataSourceWithData_expectCorrectLogs()
-            throws RemoteException {
+    public void testDeleteMedicalDataSourceWithData_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.deleteMedicalDataSourceWithData(
@@ -2056,8 +2040,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testDeleteMedicalResourcesByIds_expectCorrectLogs()
-            throws RemoteException {
+    public void testDeleteMedicalResourcesByIds_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
 
         mHealthConnectService.deleteMedicalResourcesByIds(
@@ -2131,8 +2114,7 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    public void testDeleteMedicalResourcesByRequests_expectCorrectLogs()
-            throws RemoteException {
+    public void testDeleteMedicalResourcesByRequests_expectCorrectLogs() throws RemoteException {
         setUpSuccessfulMocksForPhrTelemetry();
         DeleteMedicalResourcesRequest request =
                 new DeleteMedicalResourcesRequest.Builder()
