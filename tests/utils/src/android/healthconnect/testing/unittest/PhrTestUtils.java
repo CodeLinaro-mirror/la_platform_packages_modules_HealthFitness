@@ -86,6 +86,12 @@ public class PhrTestUtils {
                 .get(0);
     }
 
+    /** Delete the given {@link MedicalResource}. */
+    public void deleteResource(MedicalResource resource) {
+        mMedicalResourceHelper.deleteMedicalResourcesByIdsWithoutPermissionChecks(
+                List.of(resource.getId()));
+    }
+
     /**
      * Upsert {@link MedicalResource}s using the given {@link MedicalResourcesCreator}, the {@code
      * numOfResources} and {@link MedicalDataSource}.
@@ -95,6 +101,14 @@ public class PhrTestUtils {
         List<MedicalResource> medicalResources = creator.create(numOfResources, dataSource.getId());
         return mMedicalResourceHelper.upsertMedicalResources(
                 dataSource.getPackageName(),
+                medicalResources.stream().map(PhrTestUtils::makeUpsertRequest).toList());
+    }
+
+    /** Upsert the given {@link MedicalResource}s. The data sources must already exist. */
+    public List<MedicalResource> upsertResources(
+            List<MedicalResource> medicalResources, String callingPackageName) {
+        return mMedicalResourceHelper.upsertMedicalResources(
+                callingPackageName,
                 medicalResources.stream().map(PhrTestUtils::makeUpsertRequest).toList());
     }
 

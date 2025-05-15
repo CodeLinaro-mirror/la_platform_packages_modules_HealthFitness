@@ -51,9 +51,19 @@ android_robolectric_test {
     test_suites: [
         "general-tests",
     ],
+    // Enable robolectric changes we need for tests, that were contributed back and aren't default
+    // yet.
+    test_options: {
+        test_runner_options: [
+            {
+                name: "java-flags",
+                value: "-Drobolectric.useValidGetApplicationIcon=true",
+            },
+        ],
+    },
     static_libs: [
         // This is required to get mocking of final classes
-        "inline-mockito-robolectric-prebuilt",
+        "inline-mockito5-robolectric-prebuilt",
         "framework-healthfitness.impl",
         "service-healthfitness.impl",
         "androidx.test.core",
@@ -111,6 +121,7 @@ android_test {
     ],
     static_libs: [
         "TestParameterInjector",
+        "compatibility-device-util-axt",
         "service-healthfitness.impl",
         "framework-healthfitness.impl",
         "healthfitness-aconfig-flags-lib",
@@ -123,8 +134,6 @@ android_test {
         "truth",
         "services.core",
         "androidx.test.ext.truth",
-        "cts-healthconnect-utils",
-        "cts-healthconnect-phr-lib",
         "platform-parametric-runner-lib",
         "framework-annotations-lib",
         "guava-android-testlib", // For EqualsTester
