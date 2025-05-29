@@ -56,6 +56,8 @@ import com.android.healthconnect.controller.exportimport.api.ImportUiState
 import com.android.healthconnect.controller.exportimport.api.ScheduledExportUiState
 import com.android.healthconnect.controller.onboarding.ConnectedFitnessAppMetadata
 import com.android.healthconnect.controller.onboarding.ILoadFitnessPermissionAppsUseCase
+import com.android.healthconnect.controller.onboarding.api.ILoadOnboardingStateUseCase
+import com.android.healthconnect.controller.onboarding.api.OnboardingState
 import com.android.healthconnect.controller.permissions.additionalaccess.ExerciseRouteState
 import com.android.healthconnect.controller.permissions.additionalaccess.ILoadExerciseRoutePermissionUseCase
 import com.android.healthconnect.controller.permissions.additionalaccess.PermissionUiState
@@ -642,19 +644,65 @@ class FakeLoadImportStatusUseCase : ILoadImportStatusUseCase {
 
 class FakeLoadFitnessPermissionAppsUseCase : ILoadFitnessPermissionAppsUseCase {
     private var connectedApps: List<ConnectedFitnessAppMetadata> = emptyList()
+    private var forceFail = false
     var invocations = 0
 
     fun reset() {
         connectedApps = emptyList()
         invocations = 0
+        forceFail = false
     }
 
     fun setConnectedApps(connectedApps: List<ConnectedFitnessAppMetadata>) {
         this.connectedApps = connectedApps
     }
 
-    override suspend fun invoke(): List<ConnectedFitnessAppMetadata> {
-        invocations += 1
+    override suspend fun execute(unit: Unit): List<ConnectedFitnessAppMetadata> {
         return connectedApps
+    }
+
+    override suspend fun invoke(unit: Unit): UseCaseResults<List<ConnectedFitnessAppMetadata>> {
+        invocations += 1
+        return if (forceFail) {
+            UseCaseResults.Failed(IllegalStateException("Force fail loadFitnessPermissionApps."))
+        } else {
+            return UseCaseResults.Success(connectedApps)
+        }
+    }
+
+    fun setForceFail(forceFail: Boolean) {
+        this.forceFail = forceFail
+    }
+}
+
+class FakeLoadOnboardingStateUseCase : ILoadOnboardingStateUseCase {
+    private var onboardingState = OnboardingState.ONBOARDING_BANNER_STATE_HIDE
+    private var forceFail = false
+    var invocations = 0
+
+    fun reset() {
+        invocations = 0
+        forceFail = false
+    }
+
+    fun setOnboardingBannerState(onboardingState: OnboardingState) {
+        this.onboardingState = onboardingState
+    }
+
+    override suspend fun execute(input: Unit): OnboardingState {
+        return onboardingState
+    }
+
+    override suspend fun invoke(input: Unit): UseCaseResults<OnboardingState> {
+        invocations += 1
+        return if (forceFail) {
+            UseCaseResults.Failed(IllegalStateException("Force fail onboarding state."))
+        } else {
+            UseCaseResults.Success(onboardingState)
+        }
+    }
+
+    fun setForceFail(forceFail: Boolean) {
+        this.forceFail = forceFail
     }
 }

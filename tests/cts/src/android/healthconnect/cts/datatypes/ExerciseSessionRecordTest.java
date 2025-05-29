@@ -19,19 +19,21 @@ package android.healthconnect.cts.datatypes;
 import static android.health.connect.HealthConnectException.ERROR_INVALID_ARGUMENT;
 import static android.health.connect.RecordIdFilter.fromId;
 import static android.healthconnect.cts.lib.TestAppProxy.APP_WRITE_PERMS_ONLY;
-import static android.healthconnect.cts.utils.TestUtils.copyRecordIdsViaReflection;
-import static android.healthconnect.cts.utils.TestUtils.distinctByUuid;
-import static android.healthconnect.cts.utils.TestUtils.getRecordIds;
-import static android.healthconnect.cts.utils.TestUtils.insertRecordAndGetId;
-import static android.healthconnect.cts.utils.TestUtils.insertRecords;
-import static android.healthconnect.cts.utils.TestUtils.readRecords;
-import static android.healthconnect.cts.utils.TestUtils.updateRecords;
-import static android.healthconnect.testing.shared.DataFactory.SESSION_END_TIME;
-import static android.healthconnect.testing.shared.DataFactory.SESSION_START_TIME;
+import static android.healthconnect.testing.cts.TestUtils.copyRecordIdsViaReflection;
+import static android.healthconnect.testing.cts.TestUtils.distinctByUuid;
+import static android.healthconnect.testing.cts.TestUtils.getRecordIds;
+import static android.healthconnect.testing.cts.TestUtils.insertRecordAndGetId;
+import static android.healthconnect.testing.cts.TestUtils.insertRecords;
+import static android.healthconnect.testing.cts.TestUtils.readRecords;
+import static android.healthconnect.testing.cts.TestUtils.updateRecords;
 import static android.healthconnect.testing.shared.DataFactory.buildExerciseRoute;
 import static android.healthconnect.testing.shared.DataFactory.buildExerciseSession;
 import static android.healthconnect.testing.shared.DataFactory.buildLocationTimePoint;
 import static android.healthconnect.testing.shared.DataFactory.generateMetadata;
+import static android.healthconnect.testing.shared.DataFactory.sessionEndTime;
+import static android.healthconnect.testing.shared.DataFactory.sessionStartTime;
+
+import static com.android.healthfitness.flags.Flags.FLAG_EXERCISE_SEGMENT_IMPROVEMENTS;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -59,9 +61,13 @@ import android.health.connect.datatypes.ExerciseSessionType;
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.units.Length;
-import android.healthconnect.cts.utils.AssumptionCheckerRule;
-import android.healthconnect.cts.utils.DeviceSupportUtils;
-import android.healthconnect.cts.utils.TestUtils;
+import android.health.connect.datatypes.units.Mass;
+import android.healthconnect.testing.cts.TestUtils;
+import android.healthconnect.testing.shared.AssumptionCheckerRule;
+import android.healthconnect.testing.shared.DataFactory;
+import android.healthconnect.testing.shared.DeviceSupportUtils;
+import android.platform.test.annotations.EnableFlags;
+import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Pair;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -87,11 +93,15 @@ import java.util.UUID;
 @RunWith(AndroidJUnit4.class)
 public class ExerciseSessionRecordTest {
 
+    @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
+
     @Rule
     public AssumptionCheckerRule mSupportedHardwareRule =
             new AssumptionCheckerRule(
                     DeviceSupportUtils::isHealthConnectFullySupported,
                     "Tests should run on supported hardware only.");
+
+    private final Instant mNow = DataFactory.now();
 
     @After
     public void tearDown() throws InterruptedException {
@@ -107,14 +117,31 @@ public class ExerciseSessionRecordTest {
     @Test
     public void testExerciseSession_buildSession_buildCorrectObject() {
         ExerciseSessionRecord record = buildSessionMinimal();
-        assertThat(record.getStartTime()).isEqualTo(SESSION_START_TIME);
-        assertThat(record.getEndTime()).isEqualTo(SESSION_END_TIME);
+        assertThat(record.getStartTime()).isEqualTo(sessionStartTime(mNow));
+        assertThat(record.getEndTime()).isEqualTo(sessionEndTime(mNow));
         assertThat(record.hasRoute()).isFalse();
         assertThat(record.getRoute()).isNull();
         assertThat(record.getNotes()).isNull();
         assertThat(record.getTitle()).isNull();
         assertThat(record.getSegments()).isEmpty();
         assertThat(record.getLaps()).isEmpty();
+        assertThat(record.hasRateOfPerceivedExertion()).isEqualTo(false);
+    }
+
+    @Test
+    @EnableFlags({FLAG_EXERCISE_SEGMENT_IMPROVEMENTS})
+    public void testExerciseSessionWithRpe_buildSession_buildCorrectObject() {
+        ExerciseSessionRecord record = buildSessionWithRpe();
+        assertThat(record.getStartTime()).isEqualTo(sessionStartTime(mNow));
+        assertThat(record.getEndTime()).isEqualTo(sessionEndTime(mNow));
+        assertThat(record.hasRoute()).isFalse();
+        assertThat(record.getRoute()).isNull();
+        assertThat(record.getNotes()).isNull();
+        assertThat(record.getTitle()).isNull();
+        assertThat(record.getSegments()).isEmpty();
+        assertThat(record.getLaps()).isEmpty();
+        assertThat(record.hasRateOfPerceivedExertion()).isEqualTo(true);
+        assertThat(record.getRateOfPerceivedExertion()).isEqualTo(4.5f);
     }
 
     @Test
@@ -124,21 +151,47 @@ public class ExerciseSessionRecordTest {
         }
     }
 
+    @Test(expected = IllegalArgumentException.class)
+    @EnableFlags({FLAG_EXERCISE_SEGMENT_IMPROVEMENTS})
+    public void testBuildSessionWithRpeTooHigh_throwsException() {
+        Metadata metadata = generateMetadata();
+        new ExerciseSessionRecord.Builder(
+                        metadata,
+                        sessionStartTime(mNow),
+                        sessionEndTime(mNow),
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_BADMINTON)
+                .setRateOfPerceivedExertion(11f)
+                .build();
+    }
+
+    @Test(expected = IllegalArgumentException.class)
+    @EnableFlags({FLAG_EXERCISE_SEGMENT_IMPROVEMENTS})
+    public void testBuildSessionWithRpeNegative_throwsException() {
+        Metadata metadata = generateMetadata();
+        new ExerciseSessionRecord.Builder(
+                        metadata,
+                        sessionStartTime(mNow),
+                        sessionEndTime(mNow),
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_BADMINTON)
+                .setRateOfPerceivedExertion(-1.5f)
+                .build();
+    }
+
     @Test
     public void testExerciseSession_buildEqualSessions_equalsReturnsTrue() {
         Metadata metadata = generateMetadata();
         ExerciseSessionRecord record =
                 new ExerciseSessionRecord.Builder(
                                 metadata,
-                                SESSION_START_TIME,
-                                SESSION_END_TIME,
+                                sessionStartTime(mNow),
+                                sessionEndTime(mNow),
                                 ExerciseSessionType.EXERCISE_SESSION_TYPE_BADMINTON)
                         .build();
         ExerciseSessionRecord record2 =
                 new ExerciseSessionRecord.Builder(
                                 metadata,
-                                SESSION_START_TIME,
-                                SESSION_END_TIME,
+                                sessionStartTime(mNow),
+                                sessionEndTime(mNow),
                                 ExerciseSessionType.EXERCISE_SESSION_TYPE_BADMINTON)
                         .build();
         assertThat(record).isEqualTo(record2);
@@ -152,22 +205,25 @@ public class ExerciseSessionRecordTest {
         List<ExerciseSegment> segmentList =
                 List.of(
                         new ExerciseSegment.Builder(
-                                        SESSION_START_TIME,
-                                        SESSION_END_TIME,
+                                        sessionStartTime(mNow),
+                                        sessionEndTime(mNow),
                                         ExerciseSegmentType.EXERCISE_SEGMENT_TYPE_OTHER_WORKOUT)
                                 .setRepetitionsCount(10)
+                                .setRateOfPerceivedExertion(6.0f)
+                                .setSetIndex(1)
+                                .setWeight(Mass.fromGrams(2000))
                                 .build());
 
         List<ExerciseLap> lapsList =
                 List.of(
-                        new ExerciseLap.Builder(SESSION_START_TIME, SESSION_END_TIME)
+                        new ExerciseLap.Builder(sessionStartTime(mNow), sessionEndTime(mNow))
                                 .setLength(Length.fromMeters(10))
                                 .build());
         ExerciseSessionRecord record =
                 new ExerciseSessionRecord.Builder(
                                 generateMetadata(),
-                                SESSION_START_TIME,
-                                SESSION_END_TIME,
+                                sessionStartTime(mNow),
+                                sessionEndTime(mNow),
                                 ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
                         .setRoute(route)
                         .setEndZoneOffset(ZoneOffset.MAX)
@@ -176,6 +232,7 @@ public class ExerciseSessionRecordTest {
                         .setTitle(title)
                         .setSegments(segmentList)
                         .setLaps(lapsList)
+                        .setRateOfPerceivedExertion(5.0f)
                         .build();
 
         assertThat(record.hasRoute()).isTrue();
@@ -188,6 +245,8 @@ public class ExerciseSessionRecordTest {
         assertThat(record.getSegments()).isEqualTo(segmentList);
         assertThat(record.getLaps()).isEqualTo(lapsList);
         assertThat(record.getTitle().toString()).isEqualTo(title);
+        assertThat(record.hasRateOfPerceivedExertion()).isEqualTo(true);
+        assertThat(record.getRateOfPerceivedExertion()).isEqualTo(5.0f);
     }
 
     @Test
@@ -197,8 +256,8 @@ public class ExerciseSessionRecordTest {
         ExerciseSessionRecord record =
                 new ExerciseSessionRecord.Builder(
                                 new Metadata.Builder().build(),
-                                SESSION_START_TIME,
-                                SESSION_END_TIME,
+                                sessionStartTime(mNow),
+                                sessionEndTime(mNow),
                                 ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
                         .setRoute(route)
                         .build();
@@ -226,14 +285,16 @@ public class ExerciseSessionRecordTest {
     public void testExerciseSessionBuilds_routeTimestampAfterSessionEnd_throwsException() {
         new ExerciseSessionRecord.Builder(
                         new Metadata.Builder().build(),
-                        SESSION_START_TIME,
-                        SESSION_END_TIME,
+                        sessionStartTime(mNow),
+                        sessionEndTime(mNow),
                         ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
                 .setRoute(
                         new ExerciseRoute(
                                 List.of(
                                         new Location.Builder(
-                                                        SESSION_END_TIME.plusSeconds(1), 10.0, 10.0)
+                                                        sessionEndTime(mNow).plusSeconds(1),
+                                                        10.0,
+                                                        10.0)
                                                 .build())))
                 .build();
     }
@@ -242,14 +303,14 @@ public class ExerciseSessionRecordTest {
     public void testExerciseSessionBuilds_routeTimestampBeforeSessionStart_throwsException() {
         new ExerciseSessionRecord.Builder(
                         new Metadata.Builder().build(),
-                        SESSION_START_TIME,
-                        SESSION_END_TIME,
+                        sessionStartTime(mNow),
+                        sessionEndTime(mNow),
                         ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
                 .setRoute(
                         new ExerciseRoute(
                                 List.of(
                                         new Location.Builder(
-                                                        SESSION_START_TIME.minusSeconds(1),
+                                                        sessionStartTime(mNow).minusSeconds(1),
                                                         10.0,
                                                         10.0)
                                                 .build())))
@@ -324,13 +385,14 @@ public class ExerciseSessionRecordTest {
         ExerciseSessionRecord.Builder builder =
                 new ExerciseSessionRecord.Builder(
                                 generateMetadata(),
-                                SESSION_START_TIME,
-                                SESSION_END_TIME,
+                                sessionStartTime(mNow),
+                                sessionEndTime(mNow),
                                 ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
                         .setRoute(route)
                         .setEndZoneOffset(ZoneOffset.MAX)
                         .setStartZoneOffset(ZoneOffset.MIN)
                         .setNotes(notes)
+                        .setRateOfPerceivedExertion(4.0f)
                         .setTitle(title);
 
         assertThat(builder.setStartZoneOffset(startZoneOffset).build().getStartZoneOffset())
@@ -347,6 +409,20 @@ public class ExerciseSessionRecordTest {
     public void testRead_insertAndReadById_recordsAreEqual() throws InterruptedException {
         List<Record> records =
                 TestUtils.insertRecords(List.of(buildExerciseSession(), buildSessionMinimal()));
+
+        ReadRecordsRequestUsingIds.Builder<ExerciseSessionRecord> request =
+                new ReadRecordsRequestUsingIds.Builder<>(ExerciseSessionRecord.class);
+        request.addId(records.get(0).getMetadata().getId());
+        request.addId(records.get(1).getMetadata().getId());
+
+        assertRecordsAreEqual(records, TestUtils.readRecords(request.build()));
+    }
+
+    @Test
+    @EnableFlags({FLAG_EXERCISE_SEGMENT_IMPROVEMENTS})
+    public void testRead_insertAndReadByIdWithRpe_recordsAreEqual() throws InterruptedException {
+        List<Record> records =
+                TestUtils.insertRecords(List.of(buildExerciseSession(), buildSessionWithRpe()));
 
         ReadRecordsRequestUsingIds.Builder<ExerciseSessionRecord> request =
                 new ReadRecordsRequestUsingIds.Builder<>(ExerciseSessionRecord.class);
@@ -406,12 +482,13 @@ public class ExerciseSessionRecordTest {
 
         TimeInstantRangeFilter filter =
                 new TimeInstantRangeFilter.Builder()
-                        .setStartTime(SESSION_START_TIME.minusMillis(10))
-                        .setEndTime(SESSION_END_TIME.plusMillis(10))
+                        .setStartTime(sessionStartTime(mNow).minusMillis(10))
+                        .setEndTime(sessionEndTime(mNow).plusMillis(10))
                         .build();
 
         ExerciseSessionRecord outOfRangeRecord =
-                buildSession(SESSION_END_TIME.plusMillis(100), SESSION_END_TIME.plusMillis(200));
+                buildSession(
+                        sessionEndTime(mNow).plusMillis(100), sessionEndTime(mNow).plusMillis(200));
         TestUtils.insertRecords(List.of(outOfRangeRecord));
 
         List<ExerciseSessionRecord> readRecords =
@@ -948,11 +1025,16 @@ public class ExerciseSessionRecordTest {
 
     private ExerciseSessionRecord buildRecordWithOneSegment(int sessionType, int segmentType) {
         return new ExerciseSessionRecord.Builder(
-                        generateMetadata(), SESSION_START_TIME, SESSION_END_TIME, sessionType)
+                        generateMetadata(),
+                        sessionStartTime(mNow),
+                        sessionEndTime(mNow),
+                        sessionType)
                 .setSegments(
                         List.of(
                                 new ExerciseSegment.Builder(
-                                                SESSION_START_TIME, SESSION_END_TIME, segmentType)
+                                                sessionStartTime(mNow),
+                                                sessionEndTime(mNow),
+                                                segmentType)
                                         .build()))
                 .build();
     }
@@ -1100,12 +1182,22 @@ public class ExerciseSessionRecordTest {
                 .build();
     }
 
-    private static ExerciseSessionRecord buildSessionMinimal() {
+    private ExerciseSessionRecord buildSessionMinimal() {
         return new ExerciseSessionRecord.Builder(
                         buildMetadata("ExerciseSessionClient" + Math.random()),
-                        SESSION_START_TIME,
-                        SESSION_END_TIME,
+                        sessionStartTime(mNow),
+                        sessionEndTime(mNow),
                         ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
+                .build();
+    }
+
+    private ExerciseSessionRecord buildSessionWithRpe() {
+        return new ExerciseSessionRecord.Builder(
+                        buildMetadata("ExerciseSessionClient" + Math.random()),
+                        sessionStartTime(mNow),
+                        sessionEndTime(mNow),
+                        ExerciseSessionType.EXERCISE_SESSION_TYPE_FOOTBALL_AMERICAN)
+                .setRateOfPerceivedExertion(4.5f)
                 .build();
     }
 

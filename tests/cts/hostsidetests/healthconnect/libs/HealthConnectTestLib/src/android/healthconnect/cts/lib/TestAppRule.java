@@ -29,7 +29,7 @@ import static java.util.function.Predicate.not;
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
-import android.healthconnect.cts.utils.PermissionHelper;
+import android.healthconnect.testing.cts.PermissionUtils;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -49,6 +49,7 @@ public class TestAppRule extends ExternalResource {
     private final String mPackageName;
     private final boolean mInBackground;
     private final Set<String> mPermissionsToRevoke;
+    private final TestAppProxy mProxy;
     private String mTestName;
 
     private TestAppRule(Builder builder) {
@@ -56,6 +57,10 @@ public class TestAppRule extends ExternalResource {
         mPackageName = builder.mPackageName;
         mInBackground = builder.mInBackground;
         mPermissionsToRevoke = Set.copyOf(builder.mPermissionsToRevoke);
+        mProxy =
+                mInBackground
+                        ? TestAppProxy.forPackageNameInBackground(mPackageName)
+                        : TestAppProxy.forPackageName(mPackageName);
     }
 
     @Override
@@ -66,44 +71,45 @@ public class TestAppRule extends ExternalResource {
 
     /** Returns a proxy for performing operations via the test app. */
     public TestAppProxy getProxy() {
-        return mInBackground
-                ? TestAppProxy.forPackageNameInBackground(mPackageName)
-                : TestAppProxy.forPackageName(mPackageName);
+        return mProxy;
     }
 
     /** Grants the specified permission to the test app via {@link PackageManager}. */
     public void grantHealthPermission(String permission) {
-        PermissionHelper.grantHealthPermission(mPackageName, permission);
+        PermissionUtils.grantHealthPermission(mPackageName, permission);
     }
 
     /** Grants all the specified permissions to the test app via {@link PackageManager}. */
     public void grantHealthPermissions(Collection<String> permissions) {
-        PermissionHelper.grantHealthPermissions(mPackageName, permissions);
+        PermissionUtils.grantHealthPermissions(mPackageName, permissions);
     }
 
     /** Revokes the specified permission from the test app via {@link PackageManager}. */
     public void revokeHealthPermission(String permission) {
-        PermissionHelper.revokeHealthPermission(mPackageName, permission, /* reason= */ mTestName);
+        PermissionUtils.revokeHealthPermission(mPackageName, permission, /* reason= */ mTestName);
     }
 
     /** Revokes all health permissions from the test app via {@link PackageManager}. */
     public void revokeAllHealthPermissions() {
-        PermissionHelper.revokeAllHealthPermissions(mPackageName, /* reason= */ mTestName);
+        PermissionUtils.revokeAllHealthPermissions(mPackageName, /* reason= */ mTestName);
     }
 
     @Override
     protected void before() throws Throwable {
+        // Force stop the app to clear any runtime state left over by a previous test.
+        mProxy.forceStop();
+
         List<String> declaredPermissions =
-                PermissionHelper.getDeclaredHealthPermissions(mPackageName);
+                PermissionUtils.getDeclaredHealthPermissions(mPackageName);
         assertThat(declaredPermissions).containsAtLeastElementsIn(mPermissionsToRevoke);
 
-        // Start from a consistent state; a previous test may have left permissions revoked.
+        // Start from a consistent permissions state; a previous test may have left some revoked.
         List<String> permissionsToGrant =
                 declaredPermissions.stream().filter(not(mPermissionsToRevoke::contains)).toList();
-        PermissionHelper.grantHealthPermissions(mPackageName, permissionsToGrant);
+        PermissionUtils.grantHealthPermissions(mPackageName, permissionsToGrant);
 
         for (String permission : mPermissionsToRevoke) {
-            PermissionHelper.revokeHealthPermission(
+            PermissionUtils.revokeHealthPermission(
                     mPackageName, permission, /* reason= */ mTestName);
         }
 
@@ -132,7 +138,7 @@ public class TestAppRule extends ExternalResource {
     @Override
     protected void after() {
         // Leave permissions in a consistent state.
-        PermissionHelper.grantAllHealthPermissions(mPackageName);
+        PermissionUtils.grantAllHealthPermissions(mPackageName);
     }
 
     /** Builder for the rule. */

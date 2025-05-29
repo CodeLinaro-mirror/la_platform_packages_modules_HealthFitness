@@ -248,13 +248,16 @@ class TrampolineActivityTest {
         }
         whenever(onboardingViewModel.connectedApps).then {
             MutableLiveData(
-                OnboardingViewModel.OnboardingFragmentState.WithData(
+                OnboardingViewModel.OnboardingFragmentState.ZeroAppsConnected(
                     listOf(
                         ConnectedFitnessAppMetadata(TEST_APP, false),
                         ConnectedFitnessAppMetadata(TEST_APP_2, false),
                     )
                 )
             )
+        }
+        whenever(onboardingViewModel.onboardingBannerState).then {
+            MediatorLiveData(OnboardingViewModel.OnboardingBannerState.NoOnboardingBanner)
         }
     }
 
@@ -320,7 +323,6 @@ class TrampolineActivityTest {
         launchActivityForResult<TrampolineActivity>(createStartIntent(ACTION_HEALTH_HOME_SETTINGS))
             .use {
                 onIdle()
-                // TODO (b/390212615) update once we can use settings flag
                 if (SettingsThemeHelper.isExpressiveTheme(context)) {
                     onView(withText("No recent access"))
                         .perform(scrollTo())

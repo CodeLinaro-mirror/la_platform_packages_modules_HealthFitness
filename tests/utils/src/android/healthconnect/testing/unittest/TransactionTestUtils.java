@@ -18,7 +18,6 @@ package android.healthconnect.testing.unittest;
 
 import static android.health.connect.Constants.DEFAULT_LONG;
 import static android.health.connect.Constants.DELETE;
-import static android.health.connect.datatypes.ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING;
 
 import static com.android.server.healthconnect.common.changelog.ChangeLogsHelper.OPERATION_TYPE_COLUMN_NAME;
 import static com.android.server.healthconnect.common.changelog.ChangeLogsHelper.UUIDS_COLUMN_NAME;
@@ -29,8 +28,6 @@ import static com.android.server.healthconnect.storage.utils.WhereClauses.Logica
 
 import static com.google.common.truth.Truth.assertThat;
 
-import static java.time.Duration.ofMinutes;
-
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.health.connect.ReadRecordsRequestUsingFilters;
@@ -38,17 +35,8 @@ import android.health.connect.RecordIdFilter;
 import android.health.connect.TimeInstantRangeFilter;
 import android.health.connect.aidl.DeleteUsingFiltersRequestParcel;
 import android.health.connect.aidl.RecordIdFiltersParcel;
-import android.health.connect.datatypes.BloodPressureRecord;
-import android.health.connect.datatypes.ExerciseSegmentType;
 import android.health.connect.datatypes.Record;
-import android.health.connect.datatypes.StepsRecord;
-import android.health.connect.internal.datatypes.BloodPressureRecordInternal;
-import android.health.connect.internal.datatypes.ExerciseRouteInternal;
-import android.health.connect.internal.datatypes.ExerciseSegmentInternal;
-import android.health.connect.internal.datatypes.ExerciseSessionRecordInternal;
 import android.health.connect.internal.datatypes.RecordInternal;
-import android.health.connect.internal.datatypes.SpeedRecordInternal;
-import android.health.connect.internal.datatypes.StepsRecordInternal;
 import android.util.ArrayMap;
 
 import com.android.server.healthconnect.common.accesslog.AccessLogsHelper;
@@ -71,7 +59,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.IntStream;
 
 /** Util class provides shared functionality for db transaction testing. */
 // TODO(b/414747066): Remove all record builders and migrate callers to RecordInternalFactory.
@@ -201,78 +188,6 @@ public final class TransactionTestUtils {
                 .first;
     }
 
-    public static RecordInternal<StepsRecord> createStepsRecord(
-            long startTimeMillis, long endTimeMillis, int stepsCount) {
-        return createStepsRecord(/* clientId= */ null, startTimeMillis, endTimeMillis, stepsCount);
-    }
-
-    public static RecordInternal<StepsRecord> createStepsRecord(
-            String clientId, long startTimeMillis, long endTimeMillis, int stepsCount) {
-        return new StepsRecordInternal()
-                .setCount(stepsCount)
-                .setStartTime(startTimeMillis)
-                .setEndTime(endTimeMillis)
-                .setClientRecordId(clientId);
-    }
-
-    public static RecordInternal<StepsRecord> createStepsRecord(
-            long appInfoId, long startTimeMillis, long endTimeMillis, int stepsCount) {
-        return new StepsRecordInternal()
-                .setCount(stepsCount)
-                .setStartTime(startTimeMillis)
-                .setEndTime(endTimeMillis)
-                .setAppInfoId(appInfoId);
-    }
-
-    public static RecordInternal<BloodPressureRecord> createBloodPressureRecord(
-            long timeMillis, double systolic, double diastolic) {
-        return new BloodPressureRecordInternal()
-                .setSystolic(systolic)
-                .setDiastolic(diastolic)
-                .setTime(timeMillis);
-    }
-
-    public static RecordInternal<BloodPressureRecord> createBloodPressureRecord(
-            long appInfoId, long timeMillis, double systolic, double diastolic) {
-        return new BloodPressureRecordInternal()
-                .setSystolic(systolic)
-                .setDiastolic(diastolic)
-                .setTime(timeMillis)
-                .setAppInfoId(appInfoId);
-    }
-
-    /** Creates an exercise sessions with a route. */
-    public static ExerciseSessionRecordInternal createExerciseSessionRecordWithRoute(
-            Instant startTime) {
-        return (ExerciseSessionRecordInternal)
-                new ExerciseSessionRecordInternal()
-                        .setExerciseType(EXERCISE_SESSION_TYPE_RUNNING)
-                        .setRoute(createExerciseRoute(startTime))
-                        .setStartTime(startTime.toEpochMilli())
-                        .setEndTime(startTime.plus(ofMinutes(10)).toEpochMilli());
-    }
-
-    /** Creates an exercise sessions with a route. */
-    public static ExerciseSessionRecordInternal createExerciseSessionRecordWithSegment(
-            Instant startTime) {
-        return (ExerciseSessionRecordInternal)
-                new ExerciseSessionRecordInternal()
-                        .setExerciseType(EXERCISE_SESSION_TYPE_RUNNING)
-                        .setExerciseSegments(List.of(createExerciseSegment(startTime)))
-                        .setStartTime(startTime.toEpochMilli())
-                        .setEndTime(startTime.plus(ofMinutes(10)).toEpochMilli());
-    }
-
-    public static SpeedRecordInternal createSpeedRecordInternal(Instant startTime) {
-        return (SpeedRecordInternal)
-                new SpeedRecordInternal(
-                                Set.of(
-                                        new SpeedRecordInternal.SpeedRecordSample(
-                                                100, startTime.plus(ofMinutes(1)).toEpochMilli())))
-                        .setStartTime(startTime.toEpochMilli())
-                        .setEndTime(startTime.plus(ofMinutes(10)).toEpochMilli());
-    }
-
     /** Inserts one single fake access log. */
     public void insertAccessLog() {
         ContentValues contentValues = new ContentValues();
@@ -295,7 +210,7 @@ public final class TransactionTestUtils {
                 new UpsertTableRequest(ChangeLogsHelper.TABLE_NAME, contentValues));
     }
 
-    /** Retrieves all delete change logs from change log table. */
+    /** Retrieves all delete record change logs from change log table. */
     public List<UUID> getAllDeletedUuids() {
         WhereClauses whereClauses =
                 new WhereClauses(AND).addWhereEqualsClause(OPERATION_TYPE_COLUMN_NAME, DELETE + "");
@@ -313,29 +228,5 @@ public final class TransactionTestUtils {
     /** Returns a valid UUID string. */
     public static String getUUID() {
         return "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
-    }
-
-    private static ExerciseRouteInternal createExerciseRoute(Instant startTime) {
-        int numberOfLocations = 3;
-        double latitude = 52.13;
-        double longitude = 0.14;
-
-        return new ExerciseRouteInternal(
-                IntStream.range(0, numberOfLocations)
-                        .mapToObj(
-                                i ->
-                                        new ExerciseRouteInternal.LocationInternal()
-                                                .setTime(startTime.plusSeconds(i).toEpochMilli())
-                                                .setLatitude(latitude + 0.001 * i)
-                                                .setLongitude(longitude + 0.001 * i))
-                        .toList());
-    }
-
-    private static ExerciseSegmentInternal createExerciseSegment(Instant startTime) {
-        return new ExerciseSegmentInternal()
-                .setStartTime(startTime.plusSeconds(1).toEpochMilli())
-                .setStartTime(startTime.plusSeconds(2).toEpochMilli())
-                .setSegmentType(ExerciseSegmentType.EXERCISE_SEGMENT_TYPE_ARM_CURL)
-                .setRepetitionsCount(5);
     }
 }

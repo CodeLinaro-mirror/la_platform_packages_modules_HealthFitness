@@ -23,6 +23,9 @@ import static android.health.connect.HealthConnectOnboardingState.ONBOARDING_BAN
 import static com.android.server.healthconnect.HealthConnectDailyService.EXTRA_JOB_NAME_KEY;
 import static com.android.server.healthconnect.HealthConnectDailyService.EXTRA_USER_ID;
 import static com.android.server.healthconnect.migration.MigrationConstants.MIGRATION_COMPLETE_JOB_NAME;
+import static com.android.server.healthconnect.onboarding.OnboardingNotificationStateManager.SHOULD_SHOW_NO_APP_CONNECTED_NOTIFICATION;
+import static com.android.server.healthconnect.onboarding.OnboardingNotificationStateManager.SHOULD_SHOW_NO_NOTIFICATION;
+import static com.android.server.healthconnect.onboarding.OnboardingNotificationStateManager.SHOULD_SHOW_ONE_APP_CONNECTED_NOTIFICATION;
 
 import static java.util.Objects.requireNonNull;
 
@@ -96,18 +99,29 @@ public final class OnboardingNotificationJob {
      * required.
      */
     public static void executeOnboardingNotificationJob(
-            OnboardingStateManager onboardingStateManager) {
-        // TODO(b/404803574): Don't show notification if users have dismissed it
+            Context context,
+            OnboardingStateManager onboardingStateManager,
+            OnboardingNotificationSender notificationSender,
+            OnboardingNotificationStateManager notificationShownStateManager,
+            UserHandle userHandle) {
+        int notificationState = notificationShownStateManager.getOnboardingNotificationState();
+        if (notificationState == SHOULD_SHOW_NO_NOTIFICATION) {
+            cancelAllJobs(context);
+        }
 
         @HealthConnectOnboardingState.OnboardingState
         int onboardingState = onboardingStateManager.updateAndGetOnboardingState();
 
         switch (onboardingState) {
             case ONBOARDING_BANNER_STATE_ZERO_APPS_CONNECTED:
-                // TODO(b/403257033): send notification
+                if ((notificationState & SHOULD_SHOW_NO_APP_CONNECTED_NOTIFICATION) != 0) {
+                    notificationSender.sendNoAppConnectedNotification(userHandle);
+                }
                 break;
             case ONBOARDING_BANNER_STATE_ONE_APP_CONNECTED:
-                // TODO(b/403257033): send notification
+                if ((notificationState & SHOULD_SHOW_ONE_APP_CONNECTED_NOTIFICATION) != 0) {
+                    notificationSender.sendOneAppConnectedNotification(userHandle);
+                }
                 break;
             case ONBOARDING_BANNER_STATE_HIDE:
             default:

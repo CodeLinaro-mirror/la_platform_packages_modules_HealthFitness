@@ -28,14 +28,14 @@ import static android.healthconnect.testing.shared.phr.PhrDataFactory.DATA_SOURC
 import static android.healthconnect.testing.shared.phr.PhrDataFactory.createAllergyMedicalResource;
 import static android.healthconnect.testing.shared.phr.PhrDataFactory.createDifferentVaccineMedicalResource;
 import static android.healthconnect.testing.shared.phr.PhrDataFactory.createVaccineMedicalResource;
-import static android.healthconnect.testing.unittest.TransactionTestUtils.createBloodPressureRecord;
-import static android.healthconnect.testing.unittest.TransactionTestUtils.createStepsRecord;
+import static android.healthconnect.testing.unittest.RecordInternalFactory.buildBloodPressureRecord;
+import static android.healthconnect.testing.unittest.RecordInternalFactory.buildStepsRecord;
 
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
-import static com.android.healthfitness.flags.Flags.FLAG_DEVELOPMENT_DATABASE;
 import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_CHANGE_LOGS;
+import static com.android.healthfitness.flags.Flags.FLAG_PHR_CHANGE_LOGS_DB;
 import static com.android.server.healthconnect.common.changelog.ChangeLogsHelper.APP_ID_COLUMN_NAME;
 import static com.android.server.healthconnect.common.changelog.ChangeLogsHelper.OPERATION_TYPE_COLUMN_NAME;
 import static com.android.server.healthconnect.common.changelog.ChangeLogsHelper.RECORD_TYPE_COLUMN_NAME;
@@ -393,9 +393,9 @@ public class ChangeLogsHelperTest {
         var insertedRecords =
                 mTransactionTestUtils.insertRecords(
                         PACKAGE_NAME,
-                        createStepsRecord(12345, 54321, 100),
-                        createStepsRecord(123456, 654321, 100),
-                        createBloodPressureRecord(12345678, 100, 100));
+                        buildStepsRecord(12345, 54321, 100),
+                        buildStepsRecord(123456, 654321, 100),
+                        buildBloodPressureRecord(12345678, 100, 100));
         mTransactionTestUtils.deleteRecords(
                 PACKAGE_NAME, RecordIdFilter.fromId(StepsRecord.class, insertedRecords.get(0)));
 
@@ -432,9 +432,9 @@ public class ChangeLogsHelperTest {
         var insertedRecords =
                 mTransactionTestUtils.insertRecords(
                         PACKAGE_NAME,
-                        createStepsRecord(12345, 54321, 100),
-                        createStepsRecord(123456, 654321, 100),
-                        createBloodPressureRecord(12345678, 100, 100));
+                        buildStepsRecord(12345, 54321, 100),
+                        buildStepsRecord(123456, 654321, 100),
+                        buildBloodPressureRecord(12345678, 100, 100));
         mTransactionTestUtils.deleteRecords(
                 PACKAGE_NAME, RecordIdFilter.fromId(StepsRecord.class, insertedRecords.get(0)));
 
@@ -473,9 +473,9 @@ public class ChangeLogsHelperTest {
         var insertedRecords =
                 mTransactionTestUtils.insertRecords(
                         PACKAGE_NAME,
-                        createStepsRecord(12345, 54321, 100),
-                        createStepsRecord(123456, 654321, 100),
-                        createBloodPressureRecord(12345678, 100, 100));
+                        buildStepsRecord(12345, 54321, 100),
+                        buildStepsRecord(123456, 654321, 100),
+                        buildBloodPressureRecord(12345678, 100, 100));
         mTransactionTestUtils.deleteRecords(
                 PACKAGE_NAME, RecordIdFilter.fromId(StepsRecord.class, insertedRecords.get(0)));
 
@@ -542,7 +542,7 @@ public class ChangeLogsHelperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_PHR_CHANGE_LOGS, FLAG_DEVELOPMENT_DATABASE})
+    @EnableFlags({FLAG_PHR_CHANGE_LOGS, FLAG_PHR_CHANGE_LOGS_DB})
     public void getChangeLogs_medicalResources_skipsNotRequestedDataTypes() {
         var token =
                 mChangeLogsRequestHelper.getToken(
@@ -559,7 +559,6 @@ public class ChangeLogsHelperTest {
                                 createAllergyMedicalResource(mDataSource.getId())),
                         PACKAGE_NAME);
         mPhrTestUtils.deleteResource(insertedResources.get(0));
-        insertMedicalResourceDeletionChangeLogs(insertedResources.subList(0, 1));
 
         var tokenRequest = mChangeLogsRequestHelper.getRequest(PACKAGE_NAME, token);
         var changeLogsResponse =
@@ -578,7 +577,7 @@ public class ChangeLogsHelperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_PHR_CHANGE_LOGS, FLAG_DEVELOPMENT_DATABASE})
+    @EnableFlags({FLAG_PHR_CHANGE_LOGS, FLAG_PHR_CHANGE_LOGS_DB})
     public void getChangeLogs_medicalResources_returnsChangeLogs() {
         var token =
                 mChangeLogsRequestHelper.getToken(
@@ -597,7 +596,6 @@ public class ChangeLogsHelperTest {
                                 createAllergyMedicalResource(mDataSource.getId())),
                         PACKAGE_NAME);
         mPhrTestUtils.deleteResource(insertedResources.get(0));
-        insertMedicalResourceDeletionChangeLogs(insertedResources.subList(0, 1));
 
         var tokenRequest = mChangeLogsRequestHelper.getRequest(PACKAGE_NAME, token);
         var changeLogsResponse =
@@ -615,7 +613,7 @@ public class ChangeLogsHelperTest {
     }
 
     @Test
-    @EnableFlags({FLAG_PHR_CHANGE_LOGS, FLAG_DEVELOPMENT_DATABASE})
+    @EnableFlags({FLAG_PHR_CHANGE_LOGS, FLAG_PHR_CHANGE_LOGS_DB})
     public void getChangeLogs_medicalResources_withPageSize_returnsChangeLogs() {
         var token =
                 mChangeLogsRequestHelper.getToken(
@@ -634,7 +632,6 @@ public class ChangeLogsHelperTest {
                                 createAllergyMedicalResource(mDataSource.getId())),
                         PACKAGE_NAME);
         mPhrTestUtils.deleteResource(insertedResources.get(0));
-        insertMedicalResourceDeletionChangeLogs(insertedResources.subList(0, 1));
 
         // First page (vaccines upsertion)
         var firstTokenRequest = mChangeLogsRequestHelper.getRequest(PACKAGE_NAME, token);
@@ -753,17 +750,6 @@ public class ChangeLogsHelperTest {
                 UUIDS_COLUMN_NAME, StorageUtils.getSingleByteArray(Collections.emptyList()));
         mTransactionManager.insertOrThrowOnConflict(
                 new UpsertTableRequest(ChangeLogsHelper.TABLE_NAME, contentValues));
-    }
-
-    // TODO(b/409490589) - Remove this when the linked task is done.
-    private void insertMedicalResourceDeletionChangeLogs(List<MedicalResource> medicalResources) {
-        var requests = ChangeLogsHelper.ChangeLogsTableRequests.ofDeletion(Instant.now());
-        medicalResources.forEach(
-                resource ->
-                        requests.addMedicalResourceInfo(resource.getType(), 0, resource.getId()));
-        for (UpsertTableRequest request : requests.getUpsertTableRequests()) {
-            mTransactionManager.insertOrThrowOnConflict(request);
-        }
     }
 
     private static Correspondence<UpsertTableRequest, List<UUID>>

@@ -16,6 +16,7 @@
 
 package com.android.server.healthconnect.phr.validations;
 
+import static android.health.connect.datatypes.FhirResource.FHIR_RESOURCE_TYPE_DEVICE;
 import static android.health.connect.datatypes.FhirResource.FhirResourceType;
 import static android.health.connect.datatypes.FhirResource.validateFhirResourceType;
 
@@ -160,6 +161,9 @@ public class FhirSpecProvider {
                 fhirSpec.getResourceTypeToConfigMap();
         resourceTypeToConfig.forEach(
                 (resourceType, config) -> {
+                    if (resourceType == FHIR_RESOURCE_TYPE_DEVICE && !Flags.deviceResource()) {
+                        return;
+                    }
                     validateFhirResourceType(resourceType);
                     mResourceTypeIntToFhirSpecMap.put(resourceType, config);
                 });
@@ -257,9 +261,6 @@ public class FhirSpecProvider {
     /** Returns the {@code true} if the provided {@code fhirType} is a primitive type. */
     public boolean isPrimitiveType(R4FhirType fhirType) {
         return mPrimitiveTypes.contains(fhirType);
-
-        // TODO(b/377701407) After we extract a complex type config - throw exception if the spec is
-        //  not aware of the type.
     }
 
     private static FhirResourceSpec loadFhirResourceSpec(FhirVersion fhirVersion) {

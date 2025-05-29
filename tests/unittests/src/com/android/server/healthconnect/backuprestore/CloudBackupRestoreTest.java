@@ -16,8 +16,6 @@
 
 package com.android.server.healthconnect.backuprestore;
 
-import static android.healthconnect.testing.unittest.TransactionTestUtils.createStepsRecord;
-
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
@@ -31,6 +29,7 @@ import android.health.connect.backuprestore.RestoreChange;
 import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.internal.datatypes.RecordInternal;
+import android.healthconnect.testing.unittest.RecordInternalFactory;
 import android.healthconnect.testing.unittest.TransactionTestUtils;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
@@ -58,9 +57,6 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
-import java.time.Clock;
-import java.time.Instant;
-import java.time.ZoneId;
 import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
@@ -83,7 +79,6 @@ public final class CloudBackupRestoreTest {
     private CloudBackupManager mCloudBackupManager;
     private CloudRestoreManager mCloudRestoreManager;
     private RecordProtoConverter mRecordProtoConverter;
-    private Instant mTimeStamp;
 
     // TODO(b/373322447): Remove the mock FirstGrantTimeManager
     @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
@@ -93,6 +88,7 @@ public final class CloudBackupRestoreTest {
     @Before
     public void setUp() {
         Context context = ApplicationProvider.getApplicationContext();
+
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(context)
                         .setFirstGrantTimeManager(mFirstGrantTimeManager)
@@ -108,40 +104,14 @@ public final class CloudBackupRestoreTest {
         mRecordProtoConverter = new RecordProtoConverter();
         mTransactionTestUtils.insertApp(TEST_PACKAGE_NAME);
 
-        mTimeStamp = Instant.parse("2024-06-04T16:39:12Z");
-        Clock fakeClock = Clock.fixed(mTimeStamp, ZoneId.of("UTC"));
-
-        mCloudBackupManager =
-                new CloudBackupManager(
-                        mTransactionManager,
-                        healthConnectInjector.getFitnessRecordReadHelper(),
-                        mAppInfoHelper,
-                        mDeviceInfoHelper,
-                        healthConnectInjector.getHealthConnectMappings(),
-                        healthConnectInjector.getInternalHealthConnectMappings(),
-                        healthConnectInjector.getChangeLogsHelper(),
-                        healthConnectInjector.getChangeLogsRequestHelper(),
-                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
-                        healthConnectInjector.getPreferenceHelper(),
-                        fakeClock,
-                        healthConnectInjector.getBackupRestoreLogger());
-        mCloudRestoreManager =
-                new CloudRestoreManager(
-                        mTransactionManager,
-                        healthConnectInjector.getFitnessRecordUpsertHelper(),
-                        healthConnectInjector.getFitnessRecordReadHelper(),
-                        healthConnectInjector.getInternalHealthConnectMappings(),
-                        mDeviceInfoHelper,
-                        mAppInfoHelper,
-                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
-                        healthConnectInjector.getPreferenceHelper(),
-                        fakeClock,
-                        healthConnectInjector.getBackupRestoreLogger());
+        mCloudBackupManager = healthConnectInjector.getCloudBackupManager();
+        mCloudRestoreManager = healthConnectInjector.getCloudRestoreManager();
     }
 
     @Test
     public void backUpAndRestoreChanges_dataIsTheSame() {
-        RecordInternal<StepsRecord> stepsRecord = createStepsRecord(123456, 654321, 123);
+        RecordInternal<StepsRecord> stepsRecord =
+                RecordInternalFactory.buildStepsRecord(123456, 654321, 123);
         mTransactionTestUtils.insertRecords(TEST_PACKAGE_NAME, stepsRecord);
 
         List<BackupChange> backupChanges =

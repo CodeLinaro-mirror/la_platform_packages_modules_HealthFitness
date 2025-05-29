@@ -34,8 +34,8 @@ import android.health.connect.datatypes.Device;
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.NicotineIntakeRecord;
 import android.health.connect.datatypes.units.Mass;
-import android.healthconnect.cts.utils.AssumptionCheckerRule;
-import android.healthconnect.cts.utils.DeviceSupportUtils;
+import android.healthconnect.testing.shared.AssumptionCheckerRule;
+import android.healthconnect.testing.shared.DeviceSupportUtils;
 import android.platform.test.annotations.AppModeFull;
 import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
@@ -63,8 +63,6 @@ public class NicotineIntakeRecordTest {
             new AssumptionCheckerRule(
                     DeviceSupportUtils::isHealthConnectFullySupported,
                     "Tests should run on supported hardware only.");
-
-    // TODO: b/383747833 - Add test for invalid nicotine intake
 
     @Test
     public void nicotineIntakeRecordBuilder_allFieldsSet() {
