@@ -51,13 +51,14 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.data.entries.FormattedEntry
 import com.android.healthconnect.controller.data.entries.FormattedEntry.ExercisePerformanceGoalEntry
 import com.android.healthconnect.controller.data.entries.FormattedEntry.ExerciseSessionEntry
-import com.android.healthconnect.controller.data.entries.FormattedEntry.FormattedSectionContent
 import com.android.healthconnect.controller.data.entries.FormattedEntry.PlannedExerciseBlockEntry
+import com.android.healthconnect.controller.data.entries.FormattedEntry.PlannedExerciseFormattedSectionContent
 import com.android.healthconnect.controller.data.entries.FormattedEntry.PlannedExerciseSessionEntry
 import com.android.healthconnect.controller.data.entries.FormattedEntry.PlannedExerciseStepEntry
 import com.android.healthconnect.controller.data.entries.FormattedEntry.SeriesDataEntry
@@ -92,6 +93,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
 import org.mockito.kotlin.atLeast
 import org.mockito.kotlin.atMost
@@ -101,6 +103,7 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @HiltAndroidTest
+@RunWith(AndroidJUnit4::class)
 class DataEntryDetailsFragmentTest {
     @get:Rule val hiltRule = HiltAndroidRule(this)
 
@@ -425,7 +428,7 @@ class DataEntryDetailsFragmentTest {
                 )
             )
             add(SessionHeader("Notes"))
-            add(FormattedSectionContent("Morning quick run by the park"))
+            add(PlannedExerciseFormattedSectionContent("Morning quick run by the park"))
             add(
                 PlannedExerciseStepEntry(
                     step =
@@ -444,7 +447,12 @@ class DataEntryDetailsFragmentTest {
                     titleA11y = "4 kilometres Running",
                 )
             )
-            add(FormattedSectionContent(title = "This is a test exercise step", bulleted = true))
+            add(
+                PlannedExerciseFormattedSectionContent(
+                    title = "This is a test exercise step",
+                    bulleted = true,
+                )
+            )
             add(
                 ExercisePerformanceGoalEntry(
                     goal = ExercisePerformanceGoal.HeartRateGoal(150, 180),
