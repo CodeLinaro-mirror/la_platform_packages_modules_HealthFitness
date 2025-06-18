@@ -17,8 +17,7 @@
 package android.healthconnect.cts.aggregation;
 
 import static android.health.connect.datatypes.TotalCaloriesBurnedRecord.ENERGY_TOTAL;
-import static android.healthconnect.cts.aggregation.Utils.assertEnergyWithTolerance;
-import static android.healthconnect.testing.cts.TestUtils.deleteAllStagedRemoteData;
+import static android.healthconnect.testing.cts.TestUtils.deleteAllDataFromHealthConnect;
 import static android.healthconnect.testing.cts.TestUtils.getAggregateResponse;
 import static android.healthconnect.testing.cts.TestUtils.getAggregateResponseGroupByDuration;
 import static android.healthconnect.testing.cts.TestUtils.getAggregateResponseGroupByPeriod;
@@ -32,7 +31,8 @@ import static android.healthconnect.testing.shared.DataFactory.getBaseLeanBodyMa
 import static android.healthconnect.testing.shared.DataFactory.getBaseWeightRecord;
 import static android.healthconnect.testing.shared.DataFactory.getDataOrigin;
 import static android.healthconnect.testing.shared.DataFactory.getEmptyMetadata;
-import static android.healthconnect.testing.shared.aggregation.TimeFilterFactory.getTimeFilter;
+import static android.healthconnect.testing.shared.TimeFilterFactory.getTimeFilter;
+import static android.healthconnect.testing.shared.UnitUtils.assertEnergyWithTolerance;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -83,13 +83,13 @@ public final class TotalCaloriesAggregationTest {
 
     @Before
     public void setUp() throws InterruptedException {
-        deleteAllStagedRemoteData();
+        deleteAllDataFromHealthConnect();
         setupAggregation(mPackageName, HealthDataCategory.ACTIVITY);
     }
 
     @After
-    public void tearDown() {
-        deleteAllStagedRemoteData();
+    public void tearDown() throws InterruptedException {
+        deleteAllDataFromHealthConnect();
     }
 
     @Test

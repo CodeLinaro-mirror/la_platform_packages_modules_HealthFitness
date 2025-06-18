@@ -35,6 +35,7 @@ import com.android.server.LocalManagerRegistry;
 import com.android.server.appop.AppOpsManagerLocal;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
+import com.android.server.healthconnect.backuprestore.BackupRestoreLogger;
 import com.android.server.healthconnect.backuprestore.CloudBackupManager;
 import com.android.server.healthconnect.backuprestore.CloudRestoreManager;
 import com.android.server.healthconnect.common.accesslog.AccessLogsHelper;
@@ -43,6 +44,8 @@ import com.android.server.healthconnect.common.accesslog.ReadAccessLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.common.jobs.DailyCleanupJob;
+import com.android.server.healthconnect.common.logging.DatabaseStatsCollector;
+import com.android.server.healthconnect.common.logging.UsageStatsCollector;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
@@ -51,6 +54,7 @@ import com.android.server.healthconnect.device.DeviceDataSourcesHelper;
 import com.android.server.healthconnect.device.DeviceRecordHelper;
 import com.android.server.healthconnect.device.tracker.TrackerManager;
 import com.android.server.healthconnect.device.tracker.TrackerManagerImpl;
+import com.android.server.healthconnect.exportimport.ExportImportLogger;
 import com.android.server.healthconnect.exportimport.ExportImportNotificationFactory;
 import com.android.server.healthconnect.exportimport.ExportImportNotificationSender;
 import com.android.server.healthconnect.exportimport.ExportImportSettingsStorage;
@@ -62,10 +66,6 @@ import com.android.server.healthconnect.fitness.aggregation.FitnessRecordAggrega
 import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.fitness.helpers.RecordDateHelper;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
-import com.android.server.healthconnect.logging.BackupRestoreLogger;
-import com.android.server.healthconnect.logging.DatabaseStatsCollector;
-import com.android.server.healthconnect.logging.ExportImportLogger;
-import com.android.server.healthconnect.logging.UsageStatsCollector;
 import com.android.server.healthconnect.migration.MigrationBroadcastScheduler;
 import com.android.server.healthconnect.migration.MigrationCleaner;
 import com.android.server.healthconnect.migration.MigrationEntityHelper;
@@ -76,6 +76,7 @@ import com.android.server.healthconnect.migration.PriorityMigrationHelper;
 import com.android.server.healthconnect.migration.notification.HealthConnectResourcesContext;
 import com.android.server.healthconnect.migration.notification.MigrationNotificationSender;
 import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
+import com.android.server.healthconnect.notifications.NotificationStatsLogger;
 import com.android.server.healthconnect.onboarding.OnboardingNotificationSender;
 import com.android.server.healthconnect.onboarding.OnboardingNotificationStateManager;
 import com.android.server.healthconnect.onboarding.OnboardingStateManager;
@@ -157,6 +158,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final File mEnvironmentDataDirectory;
     private final HealthFitnessStatsLog mHealthFitnesssStatsLog;
     private final ExportImportLogger mExportImportLogger;
+    private final NotificationStatsLogger mNotificationStatsLogger;
     private final TrackerManager mTrackerManager;
     private final GrantTimeXmlHelper mGrantTimeXmlHelper;
     private final BackupRestoreLogger mBackupRestoreLogger;
@@ -185,6 +187,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         mHealthFitnesssStatsLog =
                 builder.mStatsLog == null ? new HealthFitnessStatsLog() : builder.mStatsLog;
         mExportImportLogger = new ExportImportLogger(mHealthFitnesssStatsLog);
+        mNotificationStatsLogger = new NotificationStatsLogger(mHealthFitnesssStatsLog);
         mBackupRestoreLogger = new BackupRestoreLogger(mHealthFitnesssStatsLog);
 
         HealthConnectContext hcContext =
@@ -234,6 +237,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 hcContext,
                                 mTransactionManager,
                                 mInternalHealthConnectMappings,
+                                mDeviceDataSourcesHelper,
                                 mDatabaseHelpers)
                         : builder.mAppInfoHelper;
         mPackageInfoUtils =
@@ -481,7 +485,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         mOnboardingNotificationSender =
                 builder.mOnboardingNotificationSender == null
                         ? new OnboardingNotificationSender(
-                                context, resourcesContext, mOnboardingNotificationStateManager)
+                                context,
+                                resourcesContext,
+                                mOnboardingNotificationStateManager,
+                                mNotificationStatsLogger)
                         : builder.mOnboardingNotificationSender;
         mDeviceRecordHelper = new DeviceRecordHelper(mFitnessRecordUpsertHelper);
         mTrackerManager =
@@ -811,6 +818,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     @Override
     public ExportImportLogger getExportImportLogger() {
         return mExportImportLogger;
+    }
+
+    public NotificationStatsLogger getNotificationStatsLogger() {
+        return mNotificationStatsLogger;
     }
 
     @Override

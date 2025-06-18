@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2024 The Android Open Source Project
+ * Copyright (C) 2025 The Android Open Source Project
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,23 +16,20 @@
 
 package android.healthconnect.testing.shared.recordfactory;
 
-import android.health.connect.datatypes.ActivityIntensityRecord;
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.StepsRecord;
 import android.os.Bundle;
 
-import androidx.annotation.Nullable;
-
 import java.time.Instant;
 import java.time.ZoneOffset;
 
+/** Note: This class is AI generated, validate before using, and remove this note */
 public final class StepsRecordFactory extends RecordFactory<StepsRecord> {
-
     private static final String KEY_COUNT = PREFIX + "COUNT";
 
     @Override
     public StepsRecord newFullRecord(Metadata metadata, Instant startTime, Instant endTime) {
-        return new StepsRecord.Builder(metadata, startTime, endTime, 20)
+        return new StepsRecord.Builder(metadata, startTime, endTime, 100)
                 .setStartZoneOffset(ZoneOffset.ofHours(3))
                 .setEndZoneOffset(ZoneOffset.ofHours(-2))
                 .build();
@@ -40,7 +37,7 @@ public final class StepsRecordFactory extends RecordFactory<StepsRecord> {
 
     @Override
     public StepsRecord anotherFullRecord(Metadata metadata, Instant startTime, Instant endTime) {
-        return new StepsRecord.Builder(metadata, startTime, endTime, 50)
+        return new StepsRecord.Builder(metadata, startTime, endTime, 200)
                 .setStartZoneOffset(ZoneOffset.ofHours(-1))
                 .setEndZoneOffset(ZoneOffset.ofHours(2))
                 .build();
@@ -48,7 +45,7 @@ public final class StepsRecordFactory extends RecordFactory<StepsRecord> {
 
     @Override
     public StepsRecord newEmptyRecord(Metadata metadata, Instant startTime, Instant endTime) {
-        return new StepsRecord.Builder(metadata, startTime, endTime, 10).build();
+        return new StepsRecord.Builder(metadata, startTime, endTime, 100).build();
     }
 
     @Override
@@ -75,35 +72,9 @@ public final class StepsRecordFactory extends RecordFactory<StepsRecord> {
             ZoneOffset startZoneOffset,
             ZoneOffset endZoneOffset,
             Bundle bundle) {
-        long count = bundle.getLong(KEY_COUNT);
-        return new StepsRecord.Builder(metadata, startTime, endTime, count)
+        return new StepsRecord.Builder(metadata, startTime, endTime, bundle.getLong(KEY_COUNT, 100))
                 .setStartZoneOffset(startZoneOffset)
                 .setEndZoneOffset(endZoneOffset)
                 .build();
-    }
-
-    /** Creates a new {@link ActivityIntensityRecord} with empty metadata. */
-    public StepsRecord newRecord(Instant startTime, Instant endTime, int type) {
-        return newRecord(startTime, endTime, type, null, null);
-    }
-
-    /** Creates a new {@link ActivityIntensityRecord} with empty metadata. */
-    public StepsRecord newRecord(
-            Instant startTime,
-            Instant endTime,
-            long count,
-            @Nullable ZoneOffset startZoneOffset,
-            @Nullable ZoneOffset endZoneOffset) {
-        var builder = new StepsRecord.Builder(newEmptyMetadata(), startTime, endTime, count);
-
-        if (startZoneOffset != null) {
-            builder.setStartZoneOffset(startZoneOffset);
-        }
-
-        if (endZoneOffset != null) {
-            builder.setEndZoneOffset(endZoneOffset);
-        }
-
-        return builder.build();
     }
 }

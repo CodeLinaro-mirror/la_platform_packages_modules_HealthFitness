@@ -18,11 +18,11 @@ package android.healthconnect.cts.phr.apis;
 
 import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
 import static android.health.connect.HealthPermissions.WRITE_MEDICAL_DATA;
-import static android.healthconnect.cts.phr.utils.PhrCtsTestUtils.MAX_FOREGROUND_WRITE_CALL_15M;
-import static android.healthconnect.cts.phr.utils.PhrCtsTestUtils.PHR_BACKGROUND_APP;
-import static android.healthconnect.cts.phr.utils.PhrCtsTestUtils.PHR_FOREGROUND_APP;
 import static android.healthconnect.testing.cts.PermissionUtils.grantHealthPermission;
 import static android.healthconnect.testing.cts.PermissionUtils.revokeAllHealthPermissions;
+import static android.healthconnect.testing.cts.PhrCtsTestUtils.MAX_FOREGROUND_WRITE_CALL_15M;
+import static android.healthconnect.testing.cts.PhrCtsTestUtils.PHR_BACKGROUND_APP;
+import static android.healthconnect.testing.cts.PhrCtsTestUtils.PHR_FOREGROUND_APP;
 import static android.healthconnect.testing.cts.TestUtils.finishMigrationWithShellPermissionIdentity;
 import static android.healthconnect.testing.cts.TestUtils.setFieldValueUsingReflection;
 import static android.healthconnect.testing.cts.TestUtils.startMigrationWithShellPermissionIdentity;
@@ -48,8 +48,8 @@ import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.datatypes.MedicalDataSource;
-import android.healthconnect.cts.phr.utils.PhrCtsTestUtils;
 import android.healthconnect.testing.cts.HealthConnectReceiver;
+import android.healthconnect.testing.cts.PhrCtsTestUtils;
 import android.healthconnect.testing.cts.TestUtils;
 import android.healthconnect.testing.shared.AssumptionCheckerRule;
 import android.healthconnect.testing.shared.DeviceSupportUtils;
@@ -91,10 +91,9 @@ public class CreateMedicalDataSourceCtsTest {
                 PHR_BACKGROUND_APP.getPackageName(), "to test specific permissions");
         revokeAllHealthPermissions(
                 PHR_FOREGROUND_APP.getPackageName(), "to test specific permissions");
-        TestUtils.deleteAllStagedRemoteData();
+        TestUtils.deleteAllDataFromHealthConnect();
         mManager = TestUtils.getHealthConnectManager();
         mUtil = new PhrCtsTestUtils(mManager);
-        mUtil.deleteAllMedicalData();
         if (TestUtils.setLowerRateLimitsForTesting(true)) {
             mUtil.mLimitsAdjustmentForTesting = 10;
         }
@@ -102,7 +101,7 @@ public class CreateMedicalDataSourceCtsTest {
 
     @After
     public void after() throws InterruptedException {
-        mUtil.deleteAllMedicalData();
+        TestUtils.deleteAllDataFromHealthConnect();
         TestUtils.setLowerRateLimitsForTesting(false);
     }
 

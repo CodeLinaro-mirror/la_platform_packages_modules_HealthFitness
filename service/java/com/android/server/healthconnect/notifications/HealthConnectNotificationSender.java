@@ -23,13 +23,14 @@ import android.app.NotificationChannel;
 import android.app.NotificationChannelGroup;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.health.HealthFitnessStatsLog;
 import android.os.Binder;
 import android.os.UserHandle;
-import android.util.Log;
 import android.util.Slog;
 
 import androidx.annotation.Nullable;
 
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.migration.notification.HealthConnectResourcesContext;
 
 import java.util.Objects;
@@ -52,6 +53,7 @@ public final class HealthConnectNotificationSender {
     private final String mChannelNameResource;
     private final String mChannelGroupNameResource;
     private final boolean mIsEnabled;
+    private final NotificationStatsLogger mNotificationStatsLogger;
 
     private HealthConnectNotificationSender(Builder builder) {
         if (builder.mContext == null
@@ -72,6 +74,11 @@ public final class HealthConnectNotificationSender {
         this.mChannelNameResource = builder.mChannelNameResource;
         this.mChannelGroupNameResource = builder.mChannelGroupNameResource;
         this.mIsEnabled = builder.mIsEnabled;
+        // TODO(b/414949807): Use injector
+        mNotificationStatsLogger =
+                builder.mNotificationStatsLogger == null
+                        ? new NotificationStatsLogger(new HealthFitnessStatsLog())
+                        : builder.mNotificationStatsLogger;
     }
 
     public static final class Builder {
@@ -83,6 +90,7 @@ public final class HealthConnectNotificationSender {
         @Nullable private String mChannelGroupId;
         @Nullable private String mChannelNameResource;
         @Nullable private String mChannelGroupNameResource;
+        @Nullable private NotificationStatsLogger mNotificationStatsLogger;
         private boolean mIsEnabled = false;
 
         /** provide notification sender with context */
@@ -142,6 +150,13 @@ public final class HealthConnectNotificationSender {
             return this;
         }
 
+        /** set notification state logger for testing */
+        @VisibleForTesting
+        public Builder setLoggerForTesting(NotificationStatsLogger logger) {
+            this.mNotificationStatsLogger = logger;
+            return this;
+        }
+
         /** build the notification sender */
         public HealthConnectNotificationSender build() {
             if (mContext == null) {
@@ -186,16 +201,37 @@ public final class HealthConnectNotificationSender {
             return false;
         }
 
-        createNotificationChannel(userHandle);
+        final long callingId = Binder.clearCallingIdentity();
         NotificationManager notificationManager = getNotificationManagerForUser(userHandle);
-        NotificationChannel channel =
-                notificationManager.getNotificationChannel(notification.getChannelId());
-        if (channel.getImportance() == IMPORTANCE_NONE) {
-            Slog.i(TAG, "Notifications channel " + channel.getName() + " is blocked by user");
-            // TODO(b/417206526): Add logging - notification channel blocked
-            return false;
+
+        try {
+            try {
+                createNotificationChannel(notificationManager);
+            } catch (Throwable e) {
+                Slog.w(TAG, "Unable to create notification channel", e);
+                return false;
+            }
+
+            try {
+                if (isChannelBlocked(notificationManager, notification.getChannelId())) {
+                    mNotificationStatsLogger.logChannelBlocked();
+                    return false;
+                }
+            } catch (Throwable e) {
+                Slog.w(TAG, "Unable to get notification channel", e);
+                return false;
+            }
+
+            try {
+                notificationManager.notify(mNotificationTag, mFixedNotificationId, notification);
+            } catch (Throwable e) {
+                Slog.w(TAG, "Unable to send system notification", e);
+                return false;
+            }
+        } finally {
+            Binder.restoreCallingIdentity(callingId);
         }
-        notifyFromSystem(notificationManager, notification);
+
         return true;
     }
 
@@ -212,30 +248,18 @@ public final class HealthConnectNotificationSender {
         return Objects.requireNonNull(contextAsUser.getSystemService(NotificationManager.class));
     }
 
-    private void notifyFromSystem(
-            NotificationManager notificationManager, Notification notification) {
-        final long callingId = Binder.clearCallingIdentity();
-        try {
-            notificationManager.notify(mNotificationTag, mFixedNotificationId, notification);
-        } catch (Throwable e) {
-            Log.w(TAG, "Unable to send system notification", e);
-        } finally {
-            Binder.restoreCallingIdentity(callingId);
-        }
-    }
-
     private void cancelFromSystem(NotificationManager notificationManager) {
         final long callingId = Binder.clearCallingIdentity();
         try {
             notificationManager.cancel(mNotificationTag, mFixedNotificationId);
         } catch (Throwable e) {
-            Log.w(TAG, "Unable to cancel system notification", e);
+            Slog.w(TAG, "Unable to cancel system notification", e);
         } finally {
             Binder.restoreCallingIdentity(callingId);
         }
     }
 
-    private void createNotificationChannel(UserHandle userHandle) {
+    private void createNotificationChannel(NotificationManager notificationManager) {
         CharSequence channelGroupName =
                 mResourcesContext.getStringByNameOrThrow(mChannelGroupNameResource);
         CharSequence channelName = mResourcesContext.getStringByNameOrThrow(mChannelNameResource);
@@ -249,18 +273,17 @@ public final class HealthConnectNotificationSender {
         notificationChannel.setGroup(mChannelGroupId);
         notificationChannel.setBlockable(true);
 
-        final long callingId = Binder.clearCallingIdentity();
+        notificationManager.createNotificationChannelGroup(group);
+        notificationManager.createNotificationChannel(notificationChannel);
+    }
 
-        NotificationManager notificationManager = getNotificationManagerForUser(userHandle);
-
-        try {
-            notificationManager.createNotificationChannelGroup(group);
-            notificationManager.createNotificationChannel(notificationChannel);
-        } catch (Throwable e) {
-            Log.w(TAG, "Unable to create notification channel", e);
-        } finally {
-            Binder.restoreCallingIdentity(callingId);
+    private boolean isChannelBlocked(NotificationManager notificationManager, String channelId) {
+        NotificationChannel channel = notificationManager.getNotificationChannel(channelId);
+        if (channel.getImportance() == IMPORTANCE_NONE) {
+            Slog.i(TAG, "Notifications channel " + channel.getName() + " is blocked by user");
+            return true;
         }
+        return false;
     }
 
     /** @hide */
