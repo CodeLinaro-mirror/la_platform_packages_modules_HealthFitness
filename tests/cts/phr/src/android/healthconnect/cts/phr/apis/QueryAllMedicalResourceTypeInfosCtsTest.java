@@ -44,8 +44,8 @@ import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.MedicalResourceTypeInfo;
 import android.health.connect.datatypes.MedicalDataSource;
-import android.healthconnect.cts.phr.utils.PhrCtsTestUtils;
 import android.healthconnect.testing.cts.HealthConnectReceiver;
+import android.healthconnect.testing.cts.PhrCtsTestUtils;
 import android.healthconnect.testing.cts.TestUtils;
 import android.healthconnect.testing.shared.AssumptionCheckerRule;
 import android.healthconnect.testing.shared.DeviceSupportUtils;
@@ -83,15 +83,14 @@ public class QueryAllMedicalResourceTypeInfosCtsTest {
 
     @Before
     public void setUp() throws Exception {
-        TestUtils.deleteAllStagedRemoteData();
+        TestUtils.deleteAllDataFromHealthConnect();
         mManager = TestUtils.getHealthConnectManager();
         mUtil = new PhrCtsTestUtils(mManager);
-        mUtil.deleteAllMedicalData();
     }
 
     @After
     public void after() throws InterruptedException {
-        mUtil.deleteAllMedicalData();
+        TestUtils.deleteAllDataFromHealthConnect();
     }
 
     @Test

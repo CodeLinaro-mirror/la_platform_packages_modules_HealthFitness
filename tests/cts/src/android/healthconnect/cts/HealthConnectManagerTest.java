@@ -50,14 +50,12 @@ import static java.time.ZoneOffset.UTC;
 import static java.time.temporal.ChronoUnit.DAYS;
 import static java.time.temporal.ChronoUnit.HOURS;
 import static java.time.temporal.ChronoUnit.MINUTES;
-import static java.util.Objects.requireNonNull;
 
 import android.app.UiAutomation;
 import android.content.Context;
 import android.health.connect.AggregateRecordsGroupedByDurationResponse;
 import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
-import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
@@ -151,23 +149,14 @@ public class HealthConnectManagerTest {
 
     @Before
     public void before() throws InterruptedException {
-        deleteAllRecords();
-        TestUtils.deleteAllStagedRemoteData();
+        TestUtils.deleteAllDataFromHealthConnect();
         mContext = ApplicationProvider.getApplicationContext();
-        mManager = requireNonNull(mContext.getSystemService(HealthConnectManager.class));
+        mManager = TestUtils.getHealthConnectManager();
     }
 
     @After
     public void after() throws InterruptedException {
-        TestUtils.deleteAllStagedRemoteData();
-    }
-
-    private void deleteAllRecords() throws InterruptedException {
-        TestUtils.verifyDeleteRecords(
-                new DeleteUsingFiltersRequest.Builder()
-                        .addDataOrigin(
-                                new DataOrigin.Builder().setPackageName(APP_PACKAGE_NAME).build())
-                        .build());
+        TestUtils.deleteAllDataFromHealthConnect();
     }
 
     @Test

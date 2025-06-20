@@ -24,6 +24,7 @@ import static android.health.connect.Constants.NOTIFICATION_CHANNEL_ID;
 import static android.health.connect.HealthConnectOnboardingState.ONBOARDING_BANNER_STATE_ONE_APP_CONNECTED;
 import static android.health.connect.HealthConnectOnboardingState.ONBOARDING_BANNER_STATE_ZERO_APPS_CONNECTED;
 
+import static com.android.server.healthconnect.notifications.NotificationStatsLogger.ACTION_NOTIFICATION_SENT;
 import static com.android.server.healthconnect.onboarding.HealthConnectOnboardingReceiver.ACTION_ONBOARDING_NOTIFICATION_CLICKED;
 import static com.android.server.healthconnect.onboarding.HealthConnectOnboardingReceiver.ACTION_ONBOARDING_NOTIFICATION_DISMISSED;
 import static com.android.server.healthconnect.onboarding.HealthConnectOnboardingReceiver.EXTRA_ONBOARDING_STATE;
@@ -37,11 +38,13 @@ import android.content.Intent;
 import android.graphics.drawable.Icon;
 import android.health.connect.HealthConnectOnboardingState;
 import android.os.UserHandle;
+import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.migration.notification.HealthConnectResourcesContext;
 import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
+import com.android.server.healthconnect.notifications.NotificationStatsLogger;
 import com.android.server.healthconnect.notifications.NotificationUtils;
 
 import java.util.Optional;
@@ -73,11 +76,13 @@ public final class OnboardingNotificationSender {
     // TODO(b/414949807): Move to a central place
     private static final int FIXED_NOTIFICATION_ID = 9878;
     private static final String NOTIFICATION_TAG = "HcOnboardingTag";
+    private static final String TAG = "OnboardingNotificationSender";
 
     private final Context mContext;
     private final HealthConnectResourcesContext mResContext;
     private final NotificationUtils mNotificationUtils;
     private final OnboardingNotificationStateManager mNotificationStateManager;
+    private final NotificationStatsLogger mNotificationStatsLogger;
 
     // TODO(b/414949807): Move to NotificationUtils
     private Optional<Icon> mAppIcon = Optional.empty();
@@ -86,11 +91,13 @@ public final class OnboardingNotificationSender {
     public OnboardingNotificationSender(
             Context context,
             HealthConnectResourcesContext resContext,
-            OnboardingNotificationStateManager notificationStateManager) {
+            OnboardingNotificationStateManager notificationStateManager,
+            NotificationStatsLogger notificationStatsLogger) {
         mContext = context;
         mResContext = resContext;
         mNotificationUtils = new NotificationUtils(context, NOTIFICATION_CHANNEL_ID);
         mNotificationStateManager = notificationStateManager;
+        mNotificationStatsLogger = notificationStatsLogger;
         mHealthConnectNotificationSender =
                 new HealthConnectNotificationSender.Builder()
                         .setContext(context)
@@ -116,7 +123,8 @@ public final class OnboardingNotificationSender {
         sendNotification(
                 userHandle,
                 createNoAppConnectedNotification(),
-                SHOULD_SHOW_NO_APP_CONNECTED_NOTIFICATION);
+                SHOULD_SHOW_NO_APP_CONNECTED_NOTIFICATION,
+                ONBOARDING_BANNER_STATE_ZERO_APPS_CONNECTED);
     }
 
     /** Sends a notification for onboarding scenario where there's one app connected to HC. */
@@ -124,16 +132,22 @@ public final class OnboardingNotificationSender {
         sendNotification(
                 userHandle,
                 createOneAppConnectedNotification(),
-                SHOULD_SHOW_ONE_APP_CONNECTED_NOTIFICATION);
+                SHOULD_SHOW_ONE_APP_CONNECTED_NOTIFICATION,
+                ONBOARDING_BANNER_STATE_ONE_APP_CONNECTED);
     }
 
-    private void sendNotification(UserHandle userHandle, Notification notification, int flag) {
+    private void sendNotification(
+            UserHandle userHandle,
+            Notification notification,
+            int flag,
+            @HealthConnectOnboardingState.OnboardingState int onboardingState) {
         if (!Flags.onboardingNotification()) {
+            Slog.d(TAG, "Onboarding notification flag disabled");
             return;
         }
         if (mHealthConnectNotificationSender.sendNotificationAsUser(notification, userHandle)) {
             mNotificationStateManager.unsetFlags(flag);
-            // TODO(b/417206526): Add logging - notification sent
+            mNotificationStatsLogger.logAction(onboardingState, ACTION_NOTIFICATION_SENT);
         }
     }
 

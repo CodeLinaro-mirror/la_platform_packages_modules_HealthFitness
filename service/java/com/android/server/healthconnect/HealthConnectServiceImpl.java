@@ -37,22 +37,22 @@ import static android.health.connect.datatypes.MedicalDataSource.validateMedical
 
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPhrChangeLogsEnabled;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.CREATE_MEDICAL_DATA_SOURCE;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_DATA_SOURCE_WITH_DATA;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_IDS;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_REQUESTS;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES_TOKEN;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_IDS;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_REQUESTS;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DATA;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.READ_AGGREGATED_DATA;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.READ_DATA;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_IDS;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_REQUESTS;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.UPDATE_DATA;
-import static com.android.server.healthconnect.logging.HealthConnectServiceLogger.ApiMethods.UPSERT_MEDICAL_RESOURCES;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.CREATE_MEDICAL_DATA_SOURCE;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_DATA_SOURCE_WITH_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_IDS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_REQUESTS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES_TOKEN;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_IDS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_REQUESTS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_AGGREGATED_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_IDS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_REQUESTS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.UPDATE_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.UPSERT_MEDICAL_RESOURCES;
 
 import static java.util.Collections.singletonList;
 import static java.util.Objects.requireNonNull;
@@ -171,25 +171,27 @@ import android.os.RemoteException;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
 import android.util.ArrayMap;
-import android.util.Log;
 import android.util.Pair;
 import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
 import com.android.server.appop.AppOpsManagerLocal;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
+import com.android.server.healthconnect.backuprestore.BackupRestoreLogger;
 import com.android.server.healthconnect.backuprestore.CloudBackupManager;
 import com.android.server.healthconnect.backuprestore.CloudRestoreManager;
 import com.android.server.healthconnect.common.RequestContext;
 import com.android.server.healthconnect.common.accesslog.AccessLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsRequestHelper;
+import com.android.server.healthconnect.common.logging.HealthConnectServiceLogger;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
 import com.android.server.healthconnect.exportimport.DocumentProvidersManager;
 import com.android.server.healthconnect.exportimport.ExportImportJobs;
+import com.android.server.healthconnect.exportimport.ExportImportLogger;
 import com.android.server.healthconnect.exportimport.ExportImportNotificationFactory;
 import com.android.server.healthconnect.exportimport.ExportImportSettingsStorage;
 import com.android.server.healthconnect.exportimport.ExportManager;
@@ -202,9 +204,6 @@ import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriori
 import com.android.server.healthconnect.fitness.helpers.RecordDateHelper;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 import com.android.server.healthconnect.fitness.recordhelpers.RecordHelper;
-import com.android.server.healthconnect.logging.BackupRestoreLogger;
-import com.android.server.healthconnect.logging.ExportImportLogger;
-import com.android.server.healthconnect.logging.HealthConnectServiceLogger;
 import com.android.server.healthconnect.migration.DataMigrationManager;
 import com.android.server.healthconnect.migration.MigrationCleaner;
 import com.android.server.healthconnect.migration.MigrationEntityHelper;
@@ -233,6 +232,7 @@ import com.android.server.healthconnect.utils.TimeSource;
 import org.json.JSONException;
 
 import java.io.File;
+import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -1739,7 +1739,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             try {
                                 callback.onResult();
                             } catch (RemoteException e) {
-                                Log.e(TAG, "Restore response could not be sent to the caller.", e);
+                                Slog.e(TAG, "Restore response could not be sent to the caller.", e);
                             }
                             return;
                         }
@@ -1747,7 +1747,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 pfdsByFileName, exceptionsByFileName, userHandle, callback);
                     });
         } catch (SecurityException | IllegalStateException e) {
-            Log.e(TAG, "Exception encountered while staging", e);
+            Slog.e(TAG, "Exception encountered while staging", e);
             try {
                 @HealthConnectException.ErrorCode
                 int errorCode = (e instanceof SecurityException) ? ERROR_SECURITY : ERROR_INTERNAL;
@@ -1755,7 +1755,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                 callback.onError(new StageRemoteDataException(exceptionsByFileName));
             } catch (RemoteException remoteException) {
-                Log.e(TAG, "Stage data response could not be sent to the caller.", e);
+                Slog.e(TAG, "Stage data response could not be sent to the caller.", e);
             }
         }
     }
@@ -1866,7 +1866,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                 dataRestoreError,
                                                 mMigrationStateManager.getMigrationState()));
                             } catch (RemoteException remoteException) {
-                                Log.e(
+                                Slog.e(
                                         TAG,
                                         "HealthConnectDataState could not be sent to the caller.",
                                         remoteException);
@@ -1879,7 +1879,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                 new HealthConnectException(
                                                         ERROR_IO, e.getMessage())));
                             } catch (RemoteException remoteException) {
-                                Log.e(
+                                Slog.e(
                                         TAG,
                                         "Exception for getHealthConnectDataState could not be sent"
                                                 + " to the caller.",
@@ -1890,7 +1890,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     uid,
                     holdsDataManagementPermission);
         } catch (SecurityException | IllegalStateException e) {
-            Log.e(TAG, "getHealthConnectDataState: Exception encountered", e);
+            Slog.e(TAG, "getHealthConnectDataState: Exception encountered", e);
             @HealthConnectException.ErrorCode
             int errorCode = (e instanceof SecurityException) ? ERROR_SECURITY : ERROR_INTERNAL;
             try {
@@ -1898,7 +1898,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         new HealthConnectExceptionParcel(
                                 new HealthConnectException(errorCode, e.getMessage())));
             } catch (RemoteException remoteException) {
-                Log.e(TAG, "getHealthConnectDataState error could not be sent", e);
+                Slog.e(TAG, "getHealthConnectDataState error could not be sent", e);
             }
         }
     }
@@ -1926,7 +1926,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                             mMigrationUiStateManager
                                                     .getHealthConnectMigrationUiState()));
                         } catch (RemoteException remoteException) {
-                            Log.e(
+                            Slog.e(
                                     TAG,
                                     "HealthConnectMigrationUiState could not be sent to the"
                                             + " caller.",
@@ -1940,7 +1940,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                     ERROR_SECURITY,
                                                     securityException.getMessage())));
                         } catch (RemoteException remoteException) {
-                            Log.e(
+                            Slog.e(
                                     TAG,
                                     "Exception for HealthConnectMigrationUiState could not be sent"
                                             + " to the caller.",
@@ -1953,7 +1953,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     new HealthConnectExceptionParcel(
                                             new HealthConnectException(ERROR_IO, e.getMessage())));
                         } catch (RemoteException remoteException) {
-                            Log.e(
+                            Slog.e(
                                     TAG,
                                     "Exception for HealthConnectMigrationUiState could not be sent"
                                             + " to the caller.",
@@ -3291,16 +3291,49 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                         mOnboardingStateManager.updateAndGetOnboardingState(
                                                 /* bypassInstallTime= */ true)));
                     } catch (SecurityException e) {
-                        Log.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
+                        Slog.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
                         tryAndThrowException(errorCallback, e, ERROR_SECURITY);
                     } catch (UnsupportedOperationException e) {
-                        Log.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
+                        Slog.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
                         tryAndThrowException(errorCallback, e, ERROR_UNSUPPORTED_OPERATION);
                     } catch (Exception e) {
-                        Log.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
+                        Slog.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
                         tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
                     }
                 });
+    }
+
+    /**
+     * "dumpsys" infrastructure. This should get included in bug reports.
+     *
+     * <p>Note: To print, run "adb shell dumpsys healthconnect".
+     */
+    @Override
+    public void dump(FileDescriptor fd, PrintWriter pw, String[] args) {
+        if (mContext.checkCallingOrSelfPermission(android.Manifest.permission.DUMP)
+                != PackageManager.PERMISSION_GRANTED) {
+            pw.println(
+                    "Permission Denial: can't dump health connect from pid="
+                            + Binder.getCallingPid()
+                            + ", uid="
+                            + Binder.getCallingUid()
+                            + " without permission "
+                            + android.Manifest.permission.DUMP);
+            return;
+        }
+
+        // Storage Dump
+        pw.println("Health Connect Storage Status");
+        pw.printf(
+                "Database Version : %d, Database Size : %d kb \n\n",
+                mTransactionManager.getDatabaseVersion(),
+                mTransactionManager.getDatabaseSize() / 1024);
+
+        // B&R State
+        pw.println("Health Connect Backup Status");
+        pw.printf(
+                "Data Restore State : %d, Data Restore Error : %d \n\n",
+                mBackupRestore.getDataRestoreState(), mBackupRestore.getDataRestoreError());
     }
 
     // Cancel BR timeouts - this might be needed when a user is going into background.
@@ -3690,7 +3723,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             callback.onError(
                     new MigrationException(exception.toString(), errorCode, failedEntityId));
         } catch (RemoteException e) {
-            Log.e(TAG, "Unable to send result to the callback", e);
+            Slog.e(TAG, "Unable to send result to the callback", e);
         }
     }
 
@@ -3703,7 +3736,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     new HealthConnectExceptionParcel(
                             new HealthConnectException(errorCode, exception.toString())));
         } catch (RemoteException e) {
-            Log.e(TAG, "Unable to send result to the callback", e);
+            Slog.e(TAG, "Unable to send result to the callback", e);
         }
     }
 
