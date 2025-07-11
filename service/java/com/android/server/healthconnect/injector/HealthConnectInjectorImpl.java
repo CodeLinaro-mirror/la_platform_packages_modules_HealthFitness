@@ -45,6 +45,7 @@ import com.android.server.healthconnect.common.changelog.ChangeLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.common.jobs.DailyCleanupJob;
 import com.android.server.healthconnect.common.logging.DatabaseStatsCollector;
+import com.android.server.healthconnect.common.logging.LatencyMetricsCollector;
 import com.android.server.healthconnect.common.logging.UsageStatsCollector;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
@@ -80,6 +81,7 @@ import com.android.server.healthconnect.notifications.NotificationStatsLogger;
 import com.android.server.healthconnect.onboarding.OnboardingNotificationSender;
 import com.android.server.healthconnect.onboarding.OnboardingNotificationStateManager;
 import com.android.server.healthconnect.onboarding.OnboardingStateManager;
+import com.android.server.healthconnect.onboarding.matchingapps.MatchingAppsManager;
 import com.android.server.healthconnect.permission.FirstGrantTimeDatastore;
 import com.android.server.healthconnect.permission.FirstGrantTimeDatastoreXmlPersistence;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
@@ -166,6 +168,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final DeviceRecordHelper mDeviceRecordHelper;
     @Nullable private final CloudBackupManager mCloudBackupManager;
     @Nullable private final CloudRestoreManager mCloudRestoreManager;
+    private final LatencyMetricsCollector mLatencyMetricsCollector;
+    @Nullable private final MatchingAppsManager mMatchingAppsManager;
 
     public HealthConnectInjectorImpl(Context context) {
         this(new Builder(context));
@@ -550,6 +554,18 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 Clock.systemUTC(),
                                 mBackupRestoreLogger)
                         : null;
+
+        mLatencyMetricsCollector = new LatencyMetricsCollector(mTransactionManager, mAppInfoHelper);
+
+        mMatchingAppsManager =
+                builder.mMatchingAppsManager == null && Flags.matchmaking()
+                        ? new MatchingAppsManager(
+                                hcContext,
+                                mHealthConnectPermissionHelper,
+                                mPackageInfoUtils,
+                                mHealthConnectMappings,
+                                context.getPackageManager())
+                        : builder.mMatchingAppsManager;
     }
 
     @Override
@@ -771,6 +787,11 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     }
 
     @Override
+    public LatencyMetricsCollector getLatencyMetricsCollector() {
+        return mLatencyMetricsCollector;
+    }
+
+    @Override
     public UsageStatsCollector getUsageStatsCollector(HealthConnectContext hcContext) {
         return mBuilder.mUsageStatsCollector == null
                 ? new UsageStatsCollector(
@@ -856,6 +877,12 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         return mCloudRestoreManager;
     }
 
+    @Nullable
+    @Override
+    public MatchingAppsManager getMatchingAppsManager() {
+        return mMatchingAppsManager;
+    }
+
     /**
      * Returns a new Builder of Health Connect Injector
      *
@@ -930,6 +957,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private UserManager mUserManager;
         @Nullable private CloudBackupManager mCloudBackupManager;
         @Nullable private CloudRestoreManager mCloudRestoreManager;
+        @Nullable private MatchingAppsManager mMatchingAppsManager;
 
         private Builder(Context context) {
             mContext = context;
@@ -1280,6 +1308,12 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         /** Set fake or custom {@link UserManager}. */
         public Builder setUserManager(UserManager userManager) {
             mUserManager = Objects.requireNonNull(userManager);
+            return this;
+        }
+
+        /** Set fake or custom {@link MatchingAppsManager}. */
+        public Builder setMatchingAppsManager(MatchingAppsManager matchingAppsManager) {
+            mMatchingAppsManager = Objects.requireNonNull(matchingAppsManager);
             return this;
         }
 

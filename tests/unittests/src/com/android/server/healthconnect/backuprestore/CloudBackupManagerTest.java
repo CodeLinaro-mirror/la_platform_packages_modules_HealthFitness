@@ -203,6 +203,14 @@ public class CloudBackupManagerTest {
     }
 
     @Test
+    public void getChangesForBackup_noChanges_tokenValid() {
+        GetChangesForBackupResponse response = mCloudBackupManager.getChangesForBackup(null);
+
+        // No exception is thrown, the token is valid.
+        mCloudBackupManager.getChangesForBackup(response.getNextChangeToken());
+    }
+
+    @Test
     public void getChangesForBackup_changeLogsTokenInvalid_throwsException() {
         List<RecordInternal<?>> records = new ArrayList<>();
         // Use DEFAULT_PAGE_SIZE + 1 to make sure the returned change token, which to be used for
@@ -224,6 +232,39 @@ public class CloudBackupManagerTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> mCloudBackupManager.getChangesForBackup(response.getNextChangeToken()));
+    }
+
+    @Test
+    public void getChangesForBackup_noMoreChanges() {
+        GetChangesForBackupResponse prevResponse = mCloudBackupManager.getChangesForBackup(null);
+        mFitnessTestUtils.insertRecords(
+                TEST_PACKAGE_NAME,
+                buildStepsRecord(
+                        TEST_START_TIME_IN_MILLIS, TEST_END_TIME_IN_MILLIS, TEST_STEP_COUNT));
+        GetChangesForBackupResponse response =
+                mCloudBackupManager.getChangesForBackup(prevResponse.getNextChangeToken());
+
+        // Call getChangesForBackup two times to make sure no changes are returned properly in
+        // the end and tokens are still valid.
+        response = mCloudBackupManager.getChangesForBackup(response.getNextChangeToken());
+        response = mCloudBackupManager.getChangesForBackup(response.getNextChangeToken());
+
+        assertThat(response.getChanges()).isEmpty();
+    }
+
+    @Test
+    public void getChangesForBackup_noMoreChangesForIncrementalBackup() {
+        mFitnessTestUtils.insertRecords(
+                TEST_PACKAGE_NAME,
+                buildStepsRecord(
+                        TEST_START_TIME_IN_MILLIS, TEST_END_TIME_IN_MILLIS, TEST_STEP_COUNT));
+        GetChangesForBackupResponse response = mCloudBackupManager.getChangesForBackup(null);
+
+        while (!response.getChanges().isEmpty()) {
+            response = mCloudBackupManager.getChangesForBackup(response.getNextChangeToken());
+        }
+
+        assertThat(response.getChanges()).isEmpty();
     }
 
     @Test
