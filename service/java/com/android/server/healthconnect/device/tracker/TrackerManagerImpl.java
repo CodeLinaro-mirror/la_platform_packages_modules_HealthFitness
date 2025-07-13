@@ -99,6 +99,13 @@ public class TrackerManagerImpl implements TrackerManager {
             return;
         }
 
+        // Check up front if a step sensor is available. If not, there's no point listening for
+        // permission changes.
+        if (!isStepSensorAvailable()) {
+            Slog.w(TAG, "No step sensor found. Aborting initialization.");
+            return;
+        }
+
         mPackageManager.addOnPermissionsChangeListener(
                 uid -> {
                     try {
@@ -137,7 +144,6 @@ public class TrackerManagerImpl implements TrackerManager {
         }
 
         unsubscribeFromSensorManager();
-        mListener.reset();
     }
 
     /** Updates the Sensor Manager subscription in case app permissions have changed. */
@@ -251,8 +257,11 @@ public class TrackerManagerImpl implements TrackerManager {
         }
 
         sensorManager.unregisterListener(mListener);
+        mListener.reset();
     }
 
+    // TODO(b/427451398): Only call this method if not already subscribed so that the sensor isn't
+    //  flushed every time a permission changes.
     private void subscribeToSensorManager() {
         if (android.health.connect.Constants.DEBUG) {
             Slog.d(TAG, "Calling subscribeToSensorManager()");
@@ -267,12 +276,23 @@ public class TrackerManagerImpl implements TrackerManager {
 
         Sensor stepCounterSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         if (stepCounterSensor == null) {
-            Slog.e(TAG, "No step sensor found.");
+            Slog.d(TAG, "No step sensor found.");
             return;
         }
 
         // TODO(b/397420313): Check that this subscription is successful
         sensorManager.registerListener(
                 mListener, stepCounterSensor, SAMPLING_PERIOD_US, MAX_REPORT_LATENCY_US);
+        // Flush immediately so that a baseline step count can be set ASAP.
+        sensorManager.flush(mListener);
+    }
+
+    private boolean isStepSensorAvailable() {
+        SensorManager sensorManager = mContext.getSystemService(SensorManager.class);
+        if (sensorManager == null) {
+            return false;
+        }
+        Sensor stepCounterSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        return stepCounterSensor != null;
     }
 }
