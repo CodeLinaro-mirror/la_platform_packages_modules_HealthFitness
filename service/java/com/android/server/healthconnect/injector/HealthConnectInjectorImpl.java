@@ -499,12 +499,12 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                 builder.mTrackerManager == null
                         ? new TrackerManagerImpl(
                                 context,
-                                mHealthConnectPermissionHelper,
                                 mThreadScheduler,
                                 mDeviceRecordHelper,
                                 mDeviceDataSourcesHelper,
                                 mHealthDataCategoryPriorityHelper,
-                                mUserManager)
+                                mUserManager,
+                                mPreferenceHelper)
                         : builder.mTrackerManager;
         mPermissionPackageChangesOrchestrator =
                 builder.mPermissionPackageChangesOrchestrator == null
@@ -526,7 +526,6 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mTransactionManager,
                                 mFitnessRecordReadHelper,
                                 mAppInfoHelper,
-                                mDeviceInfoHelper,
                                 mHealthConnectMappings,
                                 mInternalHealthConnectMappings,
                                 mChangeLogsHelper,
@@ -546,8 +545,6 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mTransactionManager,
                                 mFitnessRecordUpsertHelper,
                                 mFitnessRecordReadHelper,
-                                mInternalHealthConnectMappings,
-                                mDeviceInfoHelper,
                                 mAppInfoHelper,
                                 mHealthDataCategoryPriorityHelper,
                                 mPreferenceHelper,
