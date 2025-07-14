@@ -220,6 +220,16 @@ class HomeFragmentTest {
     }
 
     @Test
+    @EnableFlags(Flags.FLAG_STEP_TRACKING_ENABLED)
+    fun devices_navigatesToDevices() {
+        setupFragmentForNavigation()
+        onView(withText("Devices")).check(matches(isDisplayed()))
+        onView(withText("Devices")).perform(click())
+        assertThat(navHostController.currentDestination?.id)
+            .isEqualTo(R.id.connectedDevicesFragment)
+    }
+
+    @Test
     @DisableFlags(Flags.FLAG_ONBOARDING)
     fun dataAndAccess_navigatesToDataAndAccess() {
         setupFragmentForNavigation()
@@ -758,7 +768,7 @@ class HomeFragmentTest {
 
         setupFragmentForNavigation()
 
-        onView(withText("Browse health records")).check(matches(isDisplayed()))
+        onView(withText("Browse health records")).perform(scrollTo()).check(matches(isDisplayed()))
         onView(withText("View your health records and which apps can access them"))
             .perform(scrollTo())
             .check(matches(isDisplayed()))
