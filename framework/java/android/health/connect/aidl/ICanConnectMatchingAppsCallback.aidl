@@ -24,7 +24,7 @@ import android.health.connect.aidl.HealthConnectExceptionParcel;
  * @hide
  */
 interface ICanConnectMatchingAppsCallback {
-    oneway void onResult(boolean canConnect);
+    oneway void onResult(in boolean hasMatchingApps);
 
     oneway void onError(in HealthConnectExceptionParcel exception);
 }

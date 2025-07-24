@@ -5,7 +5,7 @@ import android.health.connect.CreateMedicalDataSourceRequest;
 import android.health.connect.DeleteMedicalResourcesRequest;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.MedicalResourceId;
-import android.health.connect.CanConnectMatchingAppsRequest;
+import android.health.connect.GetMatchingAppsRequest;
 import android.health.connect.UpsertMedicalResourceRequest;
 import android.health.connect.aidl.ActivityDatesRequestParcel;
 import android.health.connect.aidl.AggregateDataRequestParcel;
@@ -17,6 +17,7 @@ import android.health.connect.aidl.IAggregateRecordsResponseCallback;
 import android.health.connect.aidl.IApplicationInfoResponseCallback;
 import android.health.connect.aidl.IChangeLogsResponseCallback;
 import android.health.connect.aidl.IDataStagingFinishedCallback;
+import android.health.connect.backuprestore.UpdateHealthConnectRestoreStatusRequest;
 import android.health.connect.aidl.IEmptyResponseCallback;
 import android.health.connect.aidl.IEmptyResponseCallback;
 import android.health.connect.aidl.IGetChangeLogTokenCallback;
@@ -37,6 +38,7 @@ import android.health.connect.aidl.IReadMedicalResourcesResponseCallback;
 import android.health.connect.aidl.IReadRecordsResponseCallback;
 import android.health.connect.aidl.IRecordTypeInfoResponseCallback;
 import android.health.connect.aidl.ICanConnectMatchingAppsCallback;
+import android.health.connect.aidl.IGetMatchingAppsCallback;
 import android.health.connect.aidl.ReadRecordsRequestParcel;
 import android.health.connect.aidl.RecordsParcel;
 import android.health.connect.aidl.RecordsParcel;
@@ -44,6 +46,7 @@ import android.health.connect.aidl.ICanRestoreResponseCallback;
 import android.health.connect.aidl.UpdatePriorityRequestParcel;
 import android.health.connect.aidl.UpsertMedicalResourceRequestsParcel;
 import android.health.connect.backuprestore.BackupMetadata;
+import android.health.connect.backuprestore.UpdateHealthConnectBackupStatusRequest;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogsRequest;
 import android.health.connect.datatypes.MedicalDataSource;
@@ -57,6 +60,7 @@ import android.health.connect.migration.MigrationEntityParcel;
 import android.health.connect.restore.BackupFileNamesSet;
 import android.health.connect.restore.StageRemoteDataRequest;
 import android.health.connect.backuprestore.BackupChange;
+import android.health.connect.backuprestore.UpdateBackupAndRestoreSettingsRequest;
 import android.health.connect.backuprestore.RestoreChange;
 import android.net.Uri;
 import android.os.UserHandle;
@@ -558,6 +562,29 @@ interface IHealthConnectService {
      */
      void restoreChanges(in List<RestoreChange> changes, in IEmptyResponseCallback callback);
 
+    /**
+     * Updates settings for Health Connect backup and restore.
+     *
+     * @param request The request containing the changes to Backup and restore UI settings.
+     */
+    void updateHealthConnectBackupAndRestoreSettings(
+            in UpdateBackupAndRestoreSettingsRequest request);
+
+    /**
+     * Updates the restore status in Health Connect.
+     *
+     * @param request The UpdateHealthConnectRestoreStatusRequest
+     */
+    void updateHealthConnectRestoreStatus(
+            in UpdateHealthConnectRestoreStatusRequest request);
+
+    /**
+     * Updates the backup status in Health Connect.
+     *
+     * @param request The UpdateHealthConnectBackupStatusRequest
+     */
+    void updateHealthConnectBackupStatus(
+            in UpdateHealthConnectBackupStatusRequest request);
 
     /**
      * Asynchronously returns the current onboarding state of the Health Connect user.
@@ -580,6 +607,39 @@ interface IHealthConnectService {
      */
     void canConnectMatchingApps(
             in AttributionSource attributionSource,
-            in CanConnectMatchingAppsRequest request,
+            in GetMatchingAppsRequest request,
             in ICanConnectMatchingAppsCallback callback);
+
+    /**
+     * Returns all other applications available on the user's device that could
+     * potentially become new data sources for specific Record types.
+     *
+     * @param attributionSource attribution source for the data.
+     * @param request request containing the {@link Record} types to check for.
+     * @param callback Callback to receive result of performing this operation.
+     */
+    void getMatchingApps(
+            in AttributionSource attributionSource,
+            in GetMatchingAppsRequest request,
+            in IGetMatchingAppsCallback callback);
+
+    /**
+     * Enables or disables system/native tracking for the corresponding data type.
+     *
+     * @param dataTypePrefKey key for the data type to enable/disable tracking for.
+     * @param enabled whether to enable or disable tracking.
+     * @param callback Callback to receive result of performing this operation
+     *
+     * @hide
+     */
+    void setTrackingEnabled(String dataTypePrefKey, boolean enabled, in IEmptyResponseCallback callback);
+
+    /**
+     * Returns a Map<String, Boolean> with the data types and if system/native tracking is enabled.
+     *
+     * @param dataTypePrefKeys list of keys of data type to check tracking for.
+     *
+     * @hide
+     */
+    Map isTrackingEnabled(in List<String> dataTypePrefKeys);
 }

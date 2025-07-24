@@ -16,6 +16,7 @@
 
 package android.health.connect;
 
+import static android.Manifest.permission.BACKUP;
 import static android.Manifest.permission.BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS;
 import static android.Manifest.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS;
 import static android.health.connect.Constants.DEFAULT_LONG;
@@ -78,6 +79,7 @@ import android.health.connect.aidl.IGetHealthConnectDataStateCallback;
 import android.health.connect.aidl.IGetHealthConnectMigrationUiStateCallback;
 import android.health.connect.aidl.IGetHealthConnectOnboardingStateCallback;
 import android.health.connect.aidl.IGetLatestMetadataForBackupResponseCallback;
+import android.health.connect.aidl.IGetMatchingAppsCallback;
 import android.health.connect.aidl.IGetPriorityResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IInsertRecordsResponseCallback;
@@ -101,6 +103,9 @@ import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.backuprestore.GetChangesForBackupResponse;
 import android.health.connect.backuprestore.GetLatestMetadataForBackupResponse;
 import android.health.connect.backuprestore.RestoreChange;
+import android.health.connect.backuprestore.UpdateBackupAndRestoreSettingsRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectBackupStatusRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectRestoreStatusRequest;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
@@ -109,6 +114,7 @@ import android.health.connect.datatypes.AggregationType;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.FhirResource;
 import android.health.connect.datatypes.FhirVersion;
+import android.health.connect.datatypes.Identifier;
 import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.datatypes.Record;
@@ -466,6 +472,15 @@ public class HealthConnectManager {
 
     private static final String TAG = "HealthConnectManager";
     private static final String HEALTH_PERMISSION_PREFIX = "android.permission.health.";
+
+    /**
+     * Prefix that gets appended with a data type identifier integer to be used as a key for a
+     * persisted state.
+     *
+     * @see #getDataTypePrefKey
+     * @hide
+     */
+    private static final String TRACKING_PREFERENCE_PREFIX = "TRACKING_PREF_";
 
     @Nullable private static volatile Set<String> sHealthPermissions;
 
@@ -1626,6 +1641,32 @@ public class HealthConnectManager {
     }
 
     /**
+     * Updates the data to be displayed in the Health Connect Backup and restore settings.
+     *
+     * <p>This API allows passing through various settings related to Health Connect backup and
+     * restore. Values provided are persistent until explicitly overridden by a subsequent call to
+     * this method. If a parameter is not set in the request, it indicates that the corresponding
+     * existing value in the settings should not be overridden and will retain its current state.
+     *
+     * @param request The request object containing the settings to be updated.
+     * @throws SecurityException If the caller does not have the required permissions.
+     * @hide
+     */
+    // TODO: b/430529896 remove suppression when the linter is fixed
+    @SuppressWarnings("MissingPermission")
+    @UserHandleAware
+    @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    @RequiresPermission(anyOf = {BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP})
+    public void updateHealthConnectBackupAndRestoreSettings(
+            @NonNull UpdateBackupAndRestoreSettingsRequest request) {
+        try {
+            mService.updateHealthConnectBackupAndRestoreSettings(request);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Asynchronously returns the current UI state of Health Connect as it goes through the
      * Data-Migration process. In case there was an error reading the data on the disk the error
      * will be returned in the callback.
@@ -1709,6 +1750,29 @@ public class HealthConnectManager {
                                     () -> callback.onError(exception.getHealthConnectException()));
                         }
                     });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Updates the backup status in Health Connect for the last backup attempt. This is used to
+     * communicate statuses to the user, including the status of the current backup and when some
+     * statuses last happened (e.g. last successful backup).
+     *
+     * @param request The request object containing the new status of a backup.
+     * @throws SecurityException If the caller does not have the required permissions.
+     * @hide
+     */
+    // TODO: b/430529896 remove suppression when the linter is fixed
+    @SuppressWarnings("MissingPermission")
+    @UserHandleAware
+    @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    @RequiresPermission(anyOf = {BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP})
+    public void updateHealthConnectBackupStatus(
+            @NonNull UpdateHealthConnectBackupStatusRequest request) {
+        try {
+            mService.updateHealthConnectBackupStatus(request);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -2916,6 +2980,29 @@ public class HealthConnectManager {
     }
 
     /**
+     * Updates the restore status in Health Connect for the last restore attempt. This is used to
+     * communicate statuses to the user, including the status of the current rstore and when some
+     * statuses last happened (e.g. last successful restore).
+     *
+     * @param request The request object containing the new status of a restore.
+     * @throws SecurityException If the caller does not have the required permissions.
+     * @hide
+     */
+    // TODO: b/430529896 remove suppression when the linter is fixed
+    @SuppressWarnings("MissingPermission")
+    @UserHandleAware
+    @FlaggedApi(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    @RequiresPermission(anyOf = {BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP})
+    public void updateHealthConnectRestoreStatus(
+            @NonNull UpdateHealthConnectRestoreStatusRequest request) {
+        try {
+            mService.updateHealthConnectRestoreStatus(request);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
      * Returns a list of changes to be backed up based on a given change token.
      *
      * <p>The change token returned by the previous call should be passed in to resume the upload.
@@ -3220,7 +3307,7 @@ public class HealthConnectManager {
      *       android.app.Activity#RESULT_CANCELED} because there are no relevant apps to show.
      * </ul>
      *
-     * @param recordTypes A non-null list of {@link Record} classes. See description at {@link
+     * @param recordTypes A non-null set of {@link Record} classes. See description at {@link
      *     #createConnectMatchingAppsIntent(Set)}.
      * @param executor A non-null {@link Executor} on which the {@code callback} will be invoked.
      * @param callback A non-null {@link OutcomeReceiver} to receive the result. The {@code
@@ -3239,29 +3326,24 @@ public class HealthConnectManager {
         try {
             mService.canConnectMatchingApps(
                     mContext.getAttributionSource(),
-                    new CanConnectMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build(),
-                    canConnectMatchingAppsCallback(executor, callback));
+                    new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build(),
+                    new ICanConnectMatchingAppsCallback.Stub() {
+                        @Override
+                        public void onResult(boolean hasMatchingApps) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(hasMatchingApps));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(
+                                    () -> callback.onError(exception.getHealthConnectException()));
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
-    }
-
-    private static ICanConnectMatchingAppsCallback.Stub canConnectMatchingAppsCallback(
-            @NonNull Executor executor,
-            @NonNull OutcomeReceiver<Boolean, HealthConnectException> callback) {
-        return new ICanConnectMatchingAppsCallback.Stub() {
-            @Override
-            public void onResult(boolean canConnect) {
-                Binder.clearCallingIdentity();
-                executor.execute(() -> callback.onResult(canConnect));
-            }
-
-            @Override
-            public void onError(HealthConnectExceptionParcel exception) {
-                Binder.clearCallingIdentity();
-                executor.execute(() -> callback.onError(exception.getHealthConnectException()));
-            }
-        };
     }
 
     /**
@@ -3332,5 +3414,117 @@ public class HealthConnectManager {
                 recordTypes.stream().map(Class::getCanonicalName).distinct().toArray(String[]::new);
         intent.putExtra(EXTRA_RECORD_TYPES, recordTypeNames);
         return intent;
+    }
+
+    /**
+     * Returns a map of package names to their associated permissions that should be displayed on
+     * the screen launched by the intent from {@link #createConnectMatchingAppsIntent(Set)}. The
+     * apps and their mapped permissions returned here are identical to what {@link
+     * #canConnectMatchingApps(Set, Executor, OutcomeReceiver)} identifies as matches.
+     *
+     * <p>The returned map will be empty if {@link #canConnectMatchingApps(Set, Executor,
+     * OutcomeReceiver)} would return {@code false} for the same parameters, and non-empty if it
+     * would return {@code true}.
+     *
+     * @param recordTypes A non-null set of {@link Record} classes.
+     * @param packageName The package name of the app requesting the matching apps.
+     * @param executor The {@link Executor} on which to invoke the callback.
+     * @param callback The callback which will receive the current {@link
+     *     HealthConnectOnboardingState} or the {@link HealthConnectException}.
+     * @hide
+     */
+    @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
+    public void getMatchingApps(
+            @NonNull Set<Class<? extends Record>> recordTypes,
+            @NonNull String packageName,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Map<String, Set<String>>, HealthConnectException> callback) {
+        Objects.requireNonNull(recordTypes);
+        Objects.requireNonNull(executor);
+        Objects.requireNonNull(callback);
+        try {
+            mService.getMatchingApps(
+                    mContext.getAttributionSource(),
+                    new GetMatchingAppsRequest.Builder()
+                            .setPackageName(packageName)
+                            .addRecordTypes(recordTypes)
+                            .build(),
+                    new IGetMatchingAppsCallback.Stub() {
+                        @Override
+                        public void onResult(GetMatchingAppsResponse response) {
+                            Binder.clearCallingIdentity();
+                            Map<String, Set<String>> matchingApps = response.getMatchingApps();
+                            executor.execute(() -> callback.onResult(matchingApps));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(
+                                    () -> callback.onError(exception.getHealthConnectException()));
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Enables or disables system/native tracking for the corresponding data type.
+     *
+     * <p>This allows the controller app to enable or disable native tracking.
+     *
+     * @throws RuntimeException for internal errors
+     * @hide
+     */
+    @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
+    public void setTrackingEnabled(
+            @NonNull Class<? extends Record> dataType,
+            boolean enabled,
+            @NonNull @CallbackExecutor Executor executor,
+            @NonNull OutcomeReceiver<Void, HealthConnectException> callback) {
+        Objects.requireNonNull(dataType);
+        try {
+            mService.setTrackingEnabled(
+                    getDataTypePrefKey(dataType),
+                    enabled,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * Returns whether system/native tracking for the corresponding data type is enabled.
+     *
+     * @throws RuntimeException for internal errors
+     * @hide
+     */
+    @RequiresPermission(MANAGE_HEALTH_DATA_PERMISSION)
+    public Map<String, Boolean> isTrackingEnabled(
+            @NonNull List<Class<? extends Record>> dataTypes) {
+        Objects.requireNonNull(dataTypes);
+        try {
+            List<String> dataTypeKeys = dataTypes.stream().map(this::getDataTypePrefKey).toList();
+            return mService.isTrackingEnabled(dataTypeKeys);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    private String getDataTypePrefKey(@NonNull Class<? extends Record> dataType) {
+        return TRACKING_PREFERENCE_PREFIX
+                + dataType.getAnnotation(Identifier.class).recordIdentifier();
     }
 }
