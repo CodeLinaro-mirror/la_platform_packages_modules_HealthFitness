@@ -16,6 +16,7 @@
 
 package com.android.server.healthconnect;
 
+import static android.Manifest.permission.BACKUP;
 import static android.Manifest.permission.BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS;
 import static android.Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA;
 import static android.Manifest.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS;
@@ -37,6 +38,7 @@ import static android.health.connect.datatypes.MedicalDataSource.validateMedical
 
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPhrChangeLogsEnabled;
+import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.API_METHOD_UNKNOWN;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.CREATE_MEDICAL_DATA_SOURCE;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
@@ -61,6 +63,7 @@ import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 
 import android.Manifest;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresApi;
 import android.content.AttributionSource;
@@ -70,11 +73,12 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.sqlite.SQLiteException;
 import android.health.HealthFitnessStatsLog;
-import android.health.connect.CanConnectMatchingAppsRequest;
 import android.health.connect.Constants;
 import android.health.connect.CreateMedicalDataSourceRequest;
 import android.health.connect.DeleteMedicalResourcesRequest;
 import android.health.connect.FetchDataOriginsPriorityOrderResponse;
+import android.health.connect.GetMatchingAppsRequest;
+import android.health.connect.GetMatchingAppsResponse;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
@@ -111,6 +115,7 @@ import android.health.connect.aidl.IGetHealthConnectDataStateCallback;
 import android.health.connect.aidl.IGetHealthConnectMigrationUiStateCallback;
 import android.health.connect.aidl.IGetHealthConnectOnboardingStateCallback;
 import android.health.connect.aidl.IGetLatestMetadataForBackupResponseCallback;
+import android.health.connect.aidl.IGetMatchingAppsCallback;
 import android.health.connect.aidl.IGetPriorityResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IInsertRecordsResponseCallback;
@@ -133,6 +138,9 @@ import android.health.connect.aidl.UpdatePriorityRequestParcel;
 import android.health.connect.aidl.UpsertMedicalResourceRequestsParcel;
 import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.backuprestore.RestoreChange;
+import android.health.connect.backuprestore.UpdateBackupAndRestoreSettingsRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectBackupStatusRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectRestoreStatusRequest;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
@@ -1842,6 +1850,32 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mBackupRestore.updateDataDownloadState(downloadState);
     }
 
+    @Override
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    public void updateHealthConnectBackupAndRestoreSettings(
+            UpdateBackupAndRestoreSettingsRequest request) {
+
+        enforceIsForegroundUser(Binder.getCallingUserHandle());
+
+        mDataPermissionEnforcer.enforceAnyOfPermissions(
+                BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP);
+
+        // TODO: b/426180714 Introduce settings storage and write the settings into it, similar to
+        // configureScheduledExport()
+    }
+
+    @Override
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    public void updateHealthConnectRestoreStatus(
+            @NonNull UpdateHealthConnectRestoreStatusRequest request) {
+        enforceIsForegroundUser(Binder.getCallingUserHandle());
+
+        mDataPermissionEnforcer.enforceAnyOfPermissions(
+                RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP);
+
+        // TODO(b/427455608): Add implementation, write data into settings etc.
+    }
+
     /**
      * @see HealthConnectManager#getHealthConnectDataState
      */
@@ -3083,6 +3117,19 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     @Override
     @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    public void updateHealthConnectBackupStatus(
+            @NonNull UpdateHealthConnectBackupStatusRequest request) {
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        enforceIsForegroundUser(userHandle);
+
+        mDataPermissionEnforcer.enforceAnyOfPermissions(
+                BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP);
+
+        // TODO(b/427454680): Add implementation, write the provided data into settings storage
+    }
+
+    @Override
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
     public void getChangesForBackup(
             @Nullable String changeToken, IGetChangesForBackupResponseCallback callback) {
         final int uid = Binder.getCallingUid();
@@ -3314,50 +3361,152 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     /**
-     * @see HealthConnectManager#canConnectMatchingApps
+     * @see HealthConnectManager#canConnectMatchingApps(Set, Executor, OutcomeReceiver)
      */
     @Override
     public void canConnectMatchingApps(
             AttributionSource attributionSource,
-            CanConnectMatchingAppsRequest request,
+            GetMatchingAppsRequest request,
             ICanConnectMatchingAppsCallback callback) {
+        checkParamsNonNull(attributionSource, request, callback);
+        getMatchingApps(
+                attributionSource,
+                request,
+                new IGetMatchingAppsCallback.Stub() {
+                    @Override
+                    public void onResult(GetMatchingAppsResponse response) throws RemoteException {
+                        callback.onResult(response.hasMatchingApps());
+                    }
+
+                    @Override
+                    public void onError(HealthConnectExceptionParcel exception)
+                            throws RemoteException {
+                        callback.onError(exception);
+                    }
+                });
+    }
+
+    /**
+     * @see HealthConnectManager#getMatchingApps(Set, String, Executor, OutcomeReceiver)
+     */
+    @Override
+    public void getMatchingApps(
+            AttributionSource attributionSource,
+            GetMatchingAppsRequest request,
+            IGetMatchingAppsCallback callback) {
         checkParamsNonNull(attributionSource, request, callback);
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         // TODO(b/425634323): Update logger
+        String attributionPackageName = attributionSource.getPackageName();
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
                                 holdsDataManagementPermission, API_METHOD_UNKNOWN)
                         .setHealthFitnessStatsLog(mStatsLog)
-                        .setPackageName(attributionSource.getPackageName());
+                        .setPackageName(attributionPackageName);
         ErrorCallback errorCallback = callback::onError;
 
         scheduleLoggingHealthDataApiErrors(
                 () -> {
                     if (mMatchingAppsManager == null || !Flags.matchmaking()) {
-                        throw new UnsupportedOperationException(
-                                "canConnectMatchingApps is not supported");
+                        throw new UnsupportedOperationException("getMatchingApps is not supported");
                     }
                     enforceIsForegroundUser(userHandle);
-                    verifyPackageNameFromUid(uid, attributionSource);
                     throwExceptionIfDataSyncInProgress();
-                    boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
-                    if (!holdsDataManagementPermission) {
+                    String requestPackageName = request.getPackageName();
+                    if (holdsDataManagementPermission) {
+                        checkArgument(requestPackageName != null, "package name must be provided");
+                    } else {
+                        checkArgument(
+                                requestPackageName == null
+                                        || requestPackageName.equals(attributionPackageName),
+                                "invalid package name provided");
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                         tryAcquireApiCallQuota(
                                 uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
                     }
+                    String packageName =
+                            holdsDataManagementPermission
+                                    ? requestPackageName
+                                    : attributionPackageName;
                     Set<Class<? extends Record>> recordTypes = request.getRecordTypes();
-                    callback.onResult(
-                            mMatchingAppsManager.canConnectMatchingApps(
-                                    recordTypes, attributionSource.getPackageName()));
+                    Map<String, Set<String>> matchingApps =
+                            mMatchingAppsManager.fetchMatchingApps(recordTypes, packageName);
+                    callback.onResult(new GetMatchingAppsResponse(matchingApps));
                     // TODO(b/425634323): Add logging.
                 },
                 logger,
                 errorCallback,
                 uid,
                 holdsDataManagementPermission);
+    }
+
+    /**
+     * @see HealthConnectManager#setTrackingEnabled
+     */
+    @Override
+    public void setTrackingEnabled(
+            String dataTypePrefKey, boolean enabled, IEmptyResponseCallback callback) {
+        checkParamsNonNull(dataTypePrefKey, callback);
+        ErrorCallback errorCallback = callback::onError;
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+
+        mThreadScheduler.scheduleControllerTask(
+                () -> {
+                    try {
+                        enforceIsForegroundUser(userHandle);
+                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                        mPreferenceHelper.insertOrReplacePreference(
+                                dataTypePrefKey, String.valueOf(enabled));
+                        callback.onResult();
+                    } catch (SQLiteException sqLiteException) {
+                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
+                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
+                    } catch (SecurityException securityException) {
+                        Slog.e(TAG, "SecurityException: ", securityException);
+                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
+                    } catch (HealthConnectException healthConnectException) {
+                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
+                        tryAndThrowException(
+                                errorCallback,
+                                healthConnectException,
+                                healthConnectException.getErrorCode());
+                    } catch (Exception exception) {
+                        Slog.e(TAG, "Exception: ", exception);
+                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
+                    }
+                });
+    }
+
+    /**
+     * @see HealthConnectManager#isTrackingEnabled
+     */
+    @Override
+    public Map<String, Boolean> isTrackingEnabled(List<String> dataTypePrefKeys) {
+        checkParamsNonNull(dataTypePrefKeys);
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        enforceIsForegroundUser(userHandle);
+        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+
+        Map<String, Boolean> result = new ArrayMap<>();
+        for (String key : dataTypePrefKeys) {
+            String enabled = mPreferenceHelper.getPreference(key);
+            if (enabled == null) {
+                // User has never toggled the tracking preference, default tracking to on.
+                result.put(key, true);
+            } else {
+                result.put(key, Boolean.parseBoolean(enabled));
+            }
+        }
+
+        return result;
     }
 
     /**
