@@ -509,6 +509,11 @@
     <string name="nicotine_intake_read_content_description" description="Content description for switch that enables permissions for reading user's nicotine intake data [CHAR_LIMIT=NONE]">Read nicotine intake</string>
     <string name="nicotine_intake_write_content_description" description="Content description for switch that enables permissions for writing user's nicotine intake data [CHAR_LIMIT=NONE]">Write nicotine intake</string>
 
+    <string name="alcohol_consumption_uppercase_label" description="Uppercase label used to show user's alcohol consumption data [CHAR_LIMIT=50]">Alcohol consumption</string>
+    <string name="alcohol_consumption_lowercase_label" description="Lowercase label used to show user's alcohol consumption data [CHAR_LIMIT=50]">alcohol consumption</string>
+    <string name="alcohol_consumption_read_content_description" description="Content description for switch that enables permissions for reading user's alcohol consumption data [CHAR_LIMIT=NONE]">Read alcohol consumption</string>
+    <string name="alcohol_consumption_write_content_description" description="Content description for switch that enables permissions for writing user's alcohol consumption data [CHAR_LIMIT=NONE]">Write alcohol consumption</string>
+
     <!--endregion-->
 
     <!-- region Permissions -->
@@ -859,6 +864,7 @@
     <string name="data_entry_header_without_source_app" translatable="false"><xliff:g example="14:41" id="time">%1$s</xliff:g></string>
     <string name="data_entry_header_date_range_with_source_app" translatable="false"><xliff:g example="Nov 11 - Nov 17" id="date_range">%1$s</xliff:g> • <xliff:g example="Run tracker" id="app_data">%2$s</xliff:g></string>
     <string name="data_entry_header_date_range_without_source_app" translatable="false"><xliff:g example="Nov 11 - Nov 17" id="date_range">%1$s</xliff:g></string>
+    <string name="data_entry_header_with_source_app_and_data_source" translatable="false"><xliff:g example="14:41" id="time">%1$s</xliff:g> • <xliff:g example="Run tracker" id="app_data">%2$s</xliff:g> • <xliff:g example="Medical Centre" id="data_source">%3$s</xliff:g></string>
 
     <string name="data_point_action_content_description" description="Content description for the menu button of an individual data entry [CHAR LIMIT=NONE]">Delete data entry <xliff:g example="1000 steps" id="entry_to_delete">%s</xliff:g></string>
     <string name="delete_data_point" description="Menu option for deleting an individual data entry [CHAR LIMIT=50]">Delete entry <xliff:g example="1000 steps" id="entry_to_delete">%s</xliff:g></string>
@@ -1102,6 +1108,9 @@
     <string name="mindfulness_type_music" description="Mindfulness session type: Music. [CHAR LIMIT=20]">Music</string>
     <string name="mindfulness_type_other" description="Mindfulness session type: Other. [CHAR LIMIT=20]">Other</string>
     <string name="mindfulness_type_unguided" description="Mindfulness session type: Unguided. [CHAR LIMIT=20]">Unguided</string>
+    <string name="mindfulness_a11y_text" description="Mindfulness text for the aggregation A11y value [CHAR LIMIT=NONE]">
+        Total mindfulness time of <xliff:g example="12 hours 3 minutes" id="duration">%1$s</xliff:g>
+    </string>
     <!--endregion-->
 
     <!-- region Activity Intensity -->
@@ -1774,6 +1783,9 @@
     <!-- region Connected devices -->
     <string name="devices_current_device" description="Preference summary text that indicates that the specified device is the current device (phone) rather than a peripheral device such as a watch. [CHAR_LIMIT=40]">Current device</string>
     <string name="devices_unknown_device" description="Fallback string for a device that isn't recognised or has no name. [CHAR_LIMIT=40">Unknown device</string>
+    <string name="device_management_screen_title" description="Title for the device management screen. [CHAR_LIMIT=40]">Device info</string>
+    <string name="device_management_screen_footer" description="Footer text that explains the consequences of enabling tracking of device data. [CHAR_LIMIT=NONE]">Data collected by this device will be stored in Health Connect, where connected apps will access it</string>
+    <string name="device_settings_label" description="Label for the device settings category. [CHAR_LIMIT=40]">Allowed to write</string>
     <!-- endregion -->
 
     <!-- endregion -->
