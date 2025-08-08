@@ -28,10 +28,12 @@ import com.android.healthconnect.controller.data.access.ILoadMedicalTypeContribu
 import com.android.healthconnect.controller.data.entries.FormattedEntry
 import com.android.healthconnect.controller.data.entries.api.ILoadDataAggregationsUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadDataEntriesUseCase
+import com.android.healthconnect.controller.data.entries.api.ILoadLatestEntryDateUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadMedicalEntriesUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadMenstruationDataUseCase
 import com.android.healthconnect.controller.data.entries.api.LoadAggregationInput
 import com.android.healthconnect.controller.data.entries.api.LoadDataEntriesInput
+import com.android.healthconnect.controller.data.entries.api.LoadLatestEntryDateInput
 import com.android.healthconnect.controller.data.entries.api.LoadMedicalEntriesInput
 import com.android.healthconnect.controller.data.entries.api.LoadMenstruationDataInput
 import com.android.healthconnect.controller.datasources.AggregationCardInfo
@@ -66,6 +68,8 @@ import com.android.healthconnect.controller.permissions.additionalaccess.Exercis
 import com.android.healthconnect.controller.permissions.additionalaccess.ILoadExerciseRoutePermissionUseCase
 import com.android.healthconnect.controller.permissions.additionalaccess.PermissionUiState
 import com.android.healthconnect.controller.permissions.api.IGetGrantedHealthPermissionsUseCase
+import com.android.healthconnect.controller.permissions.app.HealthPermissionStatus
+import com.android.healthconnect.controller.permissions.app.ILoadAppPermissionsStatusUseCase
 import com.android.healthconnect.controller.permissions.connectedapps.ILoadHealthPermissionApps
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
 import com.android.healthconnect.controller.permissions.data.HealthPermissionType
@@ -77,6 +81,7 @@ import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.shared.app.ConnectedAppMetadata
 import com.android.healthconnect.controller.shared.app.IGetContributorAppInfoUseCase
 import com.android.healthconnect.controller.shared.usecase.UseCaseResults
+import com.android.healthconnect.controller.utils.toInstant
 import java.time.Instant
 import java.time.LocalDate
 
@@ -86,6 +91,10 @@ class FakeRecentAccessUseCase : ILoadRecentAccessUseCase {
 
     fun updateList(list: List<AccessLog>) {
         this.list = list
+    }
+
+    fun addToList(newLogs: List<AccessLog>) {
+        this.list = list + newLogs
     }
 
     override suspend fun execute(input: Unit): List<AccessLog> {
@@ -103,6 +112,10 @@ class FakeRecentAccessUseCase : ILoadRecentAccessUseCase {
     fun setForceFail(forceFail: Boolean) {
         this.forceFail = forceFail
     }
+
+    fun reset() {
+        this.list = emptyList()
+    }
 }
 
 class FakeHealthPermissionAppsUseCase : ILoadHealthPermissionApps {
@@ -112,8 +125,32 @@ class FakeHealthPermissionAppsUseCase : ILoadHealthPermissionApps {
         this.list = list
     }
 
+    fun addToList(connectedAppMetadata: ConnectedAppMetadata) {
+        this.list = list + connectedAppMetadata
+    }
+
     override suspend fun invoke(): List<ConnectedAppMetadata> {
         return list
+    }
+
+    fun reset() {
+        this.list = emptyList()
+    }
+}
+
+class FakeLoadAppPermissionsStatusUseCase : ILoadAppPermissionsStatusUseCase {
+    private var internalMap = mutableMapOf<String, List<HealthPermissionStatus>>()
+
+    fun updatePackageName(packageName: String, permissions: List<HealthPermissionStatus>) {
+        internalMap[packageName] = permissions
+    }
+
+    override suspend fun invoke(packageName: String): List<HealthPermissionStatus> {
+        return internalMap[packageName] ?: emptyList()
+    }
+
+    fun reset() {
+        internalMap.clear()
     }
 }
 
@@ -286,6 +323,38 @@ class FakeLoadMedicalEntriesUseCase : ILoadMedicalEntriesUseCase {
 
     override suspend fun execute(input: LoadMedicalEntriesInput): List<FormattedEntry> {
         return formattedList
+    }
+}
+
+class FakeLoadLatestEntryDateUseCase : ILoadLatestEntryDateUseCase {
+    private var instant = System.currentTimeMillis().toInstant()
+
+    fun updateInstant(instant: Instant) {
+        this.instant = instant
+    }
+
+    override suspend fun invoke(input: LoadLatestEntryDateInput): UseCaseResults<Instant> {
+        return UseCaseResults.Success(instant)
+    }
+
+    override suspend fun execute(input: LoadLatestEntryDateInput): Instant {
+        return instant
+    }
+}
+
+class FakeFailureLoadLatestEntryDateUseCase : ILoadLatestEntryDateUseCase {
+    private var instant = System.currentTimeMillis().toInstant()
+
+    fun updateInstant(instant: Instant) {
+        this.instant = instant
+    }
+
+    override suspend fun invoke(input: LoadLatestEntryDateInput): UseCaseResults<Instant> {
+        return UseCaseResults.Failed(Exception())
+    }
+
+    override suspend fun execute(input: LoadLatestEntryDateInput): Instant {
+        return instant
     }
 }
 

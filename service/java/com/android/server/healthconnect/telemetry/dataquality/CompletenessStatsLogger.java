@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
-package com.android.server.healthconnect.common.logging;
+package com.android.server.healthconnect.telemetry.dataquality;
 
+import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_DEVICE_INFO_STATS;
 import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_RECORDING_METHOD_STATS;
 
 import static com.android.healthfitness.flags.Flags.dataCompleteness;
@@ -24,12 +25,16 @@ import android.health.HealthFitnessStatsLog;
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.RecordTypeIdentifier;
 
+import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
+
 /**
  * Logs Health Connect data completeness stats. Including recording method and device info.
  *
  * @hide
  */
 public final class CompletenessStatsLogger {
+    private static final InternalHealthConnectMappings HEALTH_CONNECT_MAPPINGS =
+            InternalHealthConnectMappings.getInstance();
     private final HealthFitnessStatsLog mHealthFitnessStatsLog;
 
     public CompletenessStatsLogger(HealthFitnessStatsLog healthFitnessStatsLog) {
@@ -38,12 +43,33 @@ public final class CompletenessStatsLogger {
 
     void logRecordingMethodStat(
             String packageName,
-            @Metadata.RecordingMethod int recordingMethod,
-            @RecordTypeIdentifier.RecordType int recordTypeId) {
+            @RecordTypeIdentifier.RecordType int recordTypeId,
+            @Metadata.RecordingMethod int recordingMethod) {
         if (!dataCompleteness()) {
             return;
         }
         mHealthFitnessStatsLog.write(
-                HEALTH_CONNECT_RECORDING_METHOD_STATS, packageName, recordingMethod, recordTypeId);
+                HEALTH_CONNECT_RECORDING_METHOD_STATS,
+                packageName,
+                HEALTH_CONNECT_MAPPINGS.getLoggingEnumForRecordTypeId(recordTypeId),
+                recordingMethod);
+    }
+
+    void logDeviceInfoStat(
+            String packageName,
+            @RecordTypeIdentifier.RecordType int recordTypeId,
+            boolean hasManufacturer,
+            boolean hasModel,
+            boolean hasType) {
+        if (!dataCompleteness()) {
+            return;
+        }
+        mHealthFitnessStatsLog.write(
+                HEALTH_CONNECT_DEVICE_INFO_STATS,
+                packageName,
+                HEALTH_CONNECT_MAPPINGS.getLoggingEnumForRecordTypeId(recordTypeId),
+                hasManufacturer,
+                hasModel,
+                hasType);
     }
 }
