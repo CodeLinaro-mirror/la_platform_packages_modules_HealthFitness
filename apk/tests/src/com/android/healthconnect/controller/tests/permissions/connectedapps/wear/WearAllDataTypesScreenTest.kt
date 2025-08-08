@@ -25,14 +25,11 @@ import android.health.connect.accesslog.AccessLog
 import android.health.connect.datatypes.RecordTypeIdentifier
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyChild
-import androidx.compose.ui.test.hasParent
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onParent
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.healthconnect.controller.permissions.api.GrantHealthPermissionUseCase
@@ -48,9 +45,6 @@ import com.android.healthconnect.controller.permissions.data.PermissionsAccessTy
 import com.android.healthconnect.controller.recentaccess.ILoadRecentAccessUseCase
 import com.android.healthconnect.controller.shared.HealthPermissionReader
 import com.android.healthconnect.controller.shared.app.AppMetadata
-import com.android.healthconnect.controller.shared.app.AppPermissionsType
-import com.android.healthconnect.controller.shared.app.ConnectedAppMetadata
-import com.android.healthconnect.controller.shared.app.ConnectedAppStatus
 import com.android.healthconnect.controller.tests.utils.NOW
 import com.android.healthconnect.controller.tests.utils.TestComposeActivity
 import com.android.healthconnect.controller.tests.utils.di.FakeHealthPermissionAppsUseCase
@@ -259,7 +253,12 @@ class WearAllDataTypesScreenTest {
                     ),
             )
 
-        setupConnectedApps(listOf(app1, app2, app3, app4))
+        setupConnectedApps(
+            listOf(app1, app2, app3, app4),
+            loadHealthPermissionApps,
+            loadAppPermissionsStatusUseCase,
+            loadRecentAccessUseCase,
+        )
 
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
@@ -278,9 +277,9 @@ class WearAllDataTypesScreenTest {
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
-        assertTitleAndSummary("Heart rate", "2 of 2 apps allowed")
-        assertTitleAndSummary("Skin temperature", "0 of 2 apps allowed")
-        assertTitleAndSummary("Oxygen saturation", "No apps requesting")
+        assertTitleAndSummary(composeTestRule, "Heart rate", "2 of 2 apps allowed")
+        assertTitleAndSummary(composeTestRule, "Skin temperature", "0 of 2 apps allowed")
+        assertTitleAndSummary(composeTestRule, "Oxygen saturation", "No apps requesting")
     }
 
     @Test
@@ -379,7 +378,12 @@ class WearAllDataTypesScreenTest {
                     ),
             )
 
-        setupConnectedApps(listOf(app1, app2, app3, app4))
+        setupConnectedApps(
+            listOf(app1, app2, app3, app4),
+            loadHealthPermissionApps,
+            loadAppPermissionsStatusUseCase,
+            loadRecentAccessUseCase,
+        )
 
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
@@ -500,7 +504,12 @@ class WearAllDataTypesScreenTest {
                     ),
             )
 
-        setupConnectedApps(listOf(app1, app2, app3, app4))
+        setupConnectedApps(
+            listOf(app1, app2, app3, app4),
+            loadHealthPermissionApps,
+            loadAppPermissionsStatusUseCase,
+            loadRecentAccessUseCase,
+        )
 
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
@@ -519,8 +528,8 @@ class WearAllDataTypesScreenTest {
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
-        assertTitleAndSummary("Heart rate", "2 of 2 apps allowed")
-        assertTitleAndSummary("Skin temperature", "1 of 2 apps allowed")
+        assertTitleAndSummary(composeTestRule, "Heart rate", "2 of 2 apps allowed")
+        assertTitleAndSummary(composeTestRule, "Skin temperature", "1 of 2 apps allowed")
     }
 
     @Test
@@ -619,7 +628,12 @@ class WearAllDataTypesScreenTest {
                     ),
             )
 
-        setupConnectedApps(listOf(app1, app2, app3, app4))
+        setupConnectedApps(
+            listOf(app1, app2, app3, app4),
+            loadHealthPermissionApps,
+            loadAppPermissionsStatusUseCase,
+            loadRecentAccessUseCase,
+        )
 
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
@@ -638,7 +652,7 @@ class WearAllDataTypesScreenTest {
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
-        assertTitleAndSummary("Oxygen saturation", "No apps requesting")
+        assertTitleAndSummary(composeTestRule, "Oxygen saturation", "No apps requesting")
     }
 
     @Test
@@ -743,7 +757,12 @@ class WearAllDataTypesScreenTest {
                     ),
             )
 
-        setupConnectedApps(listOf(app1, app2, app3, app4))
+        setupConnectedApps(
+            listOf(app1, app2, app3, app4),
+            loadHealthPermissionApps,
+            loadAppPermissionsStatusUseCase,
+            loadRecentAccessUseCase,
+        )
 
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
@@ -762,8 +781,8 @@ class WearAllDataTypesScreenTest {
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
-        assertTitleAndSummary("Heart rate", "Used by 2 apps")
-        assertTitleAndSummary("Skin temperature", "Used by 1 app")
+        assertTitleAndSummary(composeTestRule, "Heart rate", "Used by 2 apps")
+        assertTitleAndSummary(composeTestRule, "Skin temperature", "Used by 1 app")
     }
 
     @Test
@@ -868,7 +887,12 @@ class WearAllDataTypesScreenTest {
                     ),
             )
 
-        setupConnectedApps(listOf(app1, app2, app3, app4))
+        setupConnectedApps(
+            listOf(app1, app2, app3, app4),
+            loadHealthPermissionApps,
+            loadAppPermissionsStatusUseCase,
+            loadRecentAccessUseCase,
+        )
 
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
@@ -887,42 +911,6 @@ class WearAllDataTypesScreenTest {
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
-        assertTitleAndSummary("Oxygen saturation", "Not used in past 24 hours")
-    }
-
-    private fun assertTitleAndSummary(title: String, summary: String) {
-        val titleItem = composeTestRule.onNodeWithText(title)
-        titleItem.performScrollTo().assertIsDisplayed()
-        val summaryItem = composeTestRule.onNodeWithText(summary)
-        summaryItem.performScrollTo().assertIsDisplayed()
-        titleItem.assert(hasParent(hasAnyChild(hasText(summary))))
-    }
-
-    data class AppConnectionsAndRecentAccess(
-        val appMetadata: AppMetadata,
-        val permissionStatus: List<HealthPermissionStatus>,
-        val recentAccess: List<AccessLog>,
-    )
-
-    private fun setupConnectedApps(apps: List<AppConnectionsAndRecentAccess>) {
-        apps.forEach {
-            val connectedAppMetadata =
-                ConnectedAppMetadata(
-                    appMetadata = it.appMetadata,
-                    status =
-                        if (it.permissionStatus.any { permission -> permission.isGranted })
-                            ConnectedAppStatus.ALLOWED
-                        else ConnectedAppStatus.DENIED,
-                    permissionsType = AppPermissionsType.FITNESS_PERMISSIONS_ONLY,
-                    healthUsageLastAccess =
-                        it.recentAccess.maxOfOrNull { accessLog -> accessLog.accessTime },
-                )
-            (loadHealthPermissionApps as FakeHealthPermissionAppsUseCase).addToList(
-                connectedAppMetadata
-            )
-            (loadAppPermissionsStatusUseCase as FakeLoadAppPermissionsStatusUseCase)
-                .updatePackageName(it.appMetadata.packageName, permissions = it.permissionStatus)
-            (loadRecentAccessUseCase as FakeRecentAccessUseCase).addToList(it.recentAccess)
-        }
+        assertTitleAndSummary(composeTestRule, "Oxygen saturation", "Not used in past 24 hours")
     }
 }
