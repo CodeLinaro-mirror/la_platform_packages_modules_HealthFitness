@@ -53,6 +53,9 @@ import org.mockito.MockitoAnnotations;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
+import java.util.ArrayList;
+import java.util.List;
+
 @RunWith(JUnit4.class)
 public class CompletenessStatsLoggerTest {
     private static final String TEST_PACKAGE = "test.package";
@@ -76,44 +79,61 @@ public class CompletenessStatsLoggerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_DATA_COMPLETENESS)
-    public void logRecordingMethodStat_flagEnabled_logged() {
+    public void logRecordingMethodStats_flagEnabled_logged() {
+        List<CompletenessStatsCollector.RecordingMethodStat> stats = new ArrayList<>();
         for (DataTypeDescriptor descriptor : DataTypeDescriptors.getAllDataTypeDescriptors()) {
             @RecordTypeIdentifier.RecordType int recordType = descriptor.getRecordTypeIdentifier();
             for (int recordingMethod : Metadata.VALID_TYPES) {
-                mCompletenessStatsLogger.logRecordingMethodStat(
-                        TEST_PACKAGE, recordType, recordingMethod);
-
-                verify(mHealthFitnessStatsLog)
-                        .write(
-                                HEALTH_CONNECT_RECORDING_METHOD_STATS,
-                                TEST_PACKAGE,
-                                getLoggedRecordTypeId(recordType),
-                                recordingMethod);
+                stats.add(
+                        new CompletenessStatsCollector.RecordingMethodStat(
+                                TEST_PACKAGE, recordType, recordingMethod));
             }
+        }
+
+        mCompletenessStatsLogger.logRecordingMethodStats(stats);
+
+        for (CompletenessStatsCollector.RecordingMethodStat stat : stats) {
+            verify(mHealthFitnessStatsLog)
+                    .write(
+                            HEALTH_CONNECT_RECORDING_METHOD_STATS,
+                            TEST_PACKAGE,
+                            getLoggedRecordTypeId(stat.recordTypeId()),
+                            stat.recordingMethod());
         }
     }
 
     @Test
     @DisableFlags(Flags.FLAG_DATA_COMPLETENESS)
-    public void logRecordingMethodStat_flagDisabled_noOp() {
+    public void logRecordingMethodStats_flagDisabled_noOp() {
+        List<CompletenessStatsCollector.RecordingMethodStat> stats = new ArrayList<>();
         for (int recordingMethod : Metadata.VALID_TYPES) {
-            mCompletenessStatsLogger.logRecordingMethodStat(
-                    TEST_PACKAGE, RECORD_TYPE_STEPS, recordingMethod);
-
-            verify(mHealthFitnessStatsLog, never())
-                    .write(
-                            eq(HEALTH_CONNECT_RECORDING_METHOD_STATS),
-                            anyString(),
-                            anyInt(),
-                            anyInt());
+            stats.add(
+                    new CompletenessStatsCollector.RecordingMethodStat(
+                            TEST_PACKAGE, RECORD_TYPE_STEPS, recordingMethod));
         }
+
+        mCompletenessStatsLogger.logRecordingMethodStats(stats);
+
+        verify(mHealthFitnessStatsLog, never())
+                .write(eq(HEALTH_CONNECT_RECORDING_METHOD_STATS), anyString(), anyInt(), anyInt());
     }
 
     @Test
     @EnableFlags(Flags.FLAG_DATA_COMPLETENESS)
-    public void logDeviceInfoStat_flagEnabled_logged() {
-        mCompletenessStatsLogger.logDeviceInfoStat(
-                TEST_PACKAGE, RECORD_TYPE_STEPS, true, true, false);
+    public void logDeviceInfoStats_flagEnabled_logged() {
+        List<CompletenessStatsCollector.DeviceInfoStat> stats = new ArrayList<>();
+        stats.add(
+                new CompletenessStatsCollector.DeviceInfoStat(
+                        TEST_PACKAGE, RECORD_TYPE_STEPS, true, true, false));
+        stats.add(
+                new CompletenessStatsCollector.DeviceInfoStat(
+                        TEST_PACKAGE, RECORD_TYPE_DISTANCE, true, false, true));
+        stats.add(
+                new CompletenessStatsCollector.DeviceInfoStat(
+                        TEST_PACKAGE, RECORD_TYPE_HEART_RATE, false, true, true));
+
+        mCompletenessStatsLogger.logDeviceInfoStats(stats);
+
         verify(mHealthFitnessStatsLog)
                 .write(
                         HEALTH_CONNECT_DEVICE_INFO_STATS,
@@ -122,9 +142,6 @@ public class CompletenessStatsLoggerTest {
                         true,
                         true,
                         false);
-
-        mCompletenessStatsLogger.logDeviceInfoStat(
-                TEST_PACKAGE, RECORD_TYPE_DISTANCE, true, false, true);
         verify(mHealthFitnessStatsLog)
                 .write(
                         HEALTH_CONNECT_DEVICE_INFO_STATS,
@@ -133,9 +150,6 @@ public class CompletenessStatsLoggerTest {
                         true,
                         false,
                         true);
-
-        mCompletenessStatsLogger.logDeviceInfoStat(
-                TEST_PACKAGE, RECORD_TYPE_HEART_RATE, false, true, true);
         verify(mHealthFitnessStatsLog)
                 .write(
                         HEALTH_CONNECT_DEVICE_INFO_STATS,
@@ -148,9 +162,13 @@ public class CompletenessStatsLoggerTest {
 
     @Test
     @DisableFlags(Flags.FLAG_DATA_COMPLETENESS)
-    public void logDeviceInfoStat_flagDisabled_noOp() {
-        mCompletenessStatsLogger.logDeviceInfoStat(
-                TEST_PACKAGE, RECORD_TYPE_STEPS, true, true, true);
+    public void logDeviceInfoStats_flagDisabled_noOp() {
+        List<CompletenessStatsCollector.DeviceInfoStat> stats = new ArrayList<>();
+        stats.add(
+                new CompletenessStatsCollector.DeviceInfoStat(
+                        TEST_PACKAGE, RECORD_TYPE_STEPS, true, true, true));
+
+        mCompletenessStatsLogger.logDeviceInfoStats(stats);
 
         verify(mHealthFitnessStatsLog, never())
                 .write(

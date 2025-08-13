@@ -125,6 +125,7 @@ public class HealthConnectManagerService extends SystemService {
                 .registerBroadcastReceiver(mContext);
         new HealthConnectOnboardingReceiver(mHealthConnectInjector.getNotificationStatsLogger())
                 .registerBroadcastReceiver(mContext);
+
         publishBinderService(Context.HEALTHCONNECT_SERVICE, mHealthConnectService);
     }
 
@@ -147,6 +148,9 @@ public class HealthConnectManagerService extends SystemService {
         HealthConnectDailyJobs.cancelAllJobs(mContext);
         if (Flags.onboarding()) {
             OnboardingNotificationJob.cancelAllJobs(mContext);
+        }
+        if (Flags.latencyMetricsFlag()) {
+            mHealthConnectInjector.getDataQualityTelemetryJobScheduler().cancelAllJobs();
         }
         mHealthConnectInjector.getDatabaseHelpers().clearAllCache();
         mHealthConnectInjector.getTransactionManager().shutDownCurrentUser();

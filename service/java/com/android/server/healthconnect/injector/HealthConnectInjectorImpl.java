@@ -52,6 +52,8 @@ import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
 import com.android.server.healthconnect.device.DeviceDataSourcesHelper;
 import com.android.server.healthconnect.device.DeviceRecordHelper;
+import com.android.server.healthconnect.device.notification.NativeStepsNotificationSender;
+import com.android.server.healthconnect.device.notification.NativeStepsNotificationStateManager;
 import com.android.server.healthconnect.device.tracker.TrackerManager;
 import com.android.server.healthconnect.device.tracker.TrackerManagerImpl;
 import com.android.server.healthconnect.exportimport.ExportImportLogger;
@@ -95,6 +97,7 @@ import com.android.server.healthconnect.phr.storage.MedicalResourceHelper;
 import com.android.server.healthconnect.storage.DatabaseHelper.DatabaseHelpers;
 import com.android.server.healthconnect.storage.HealthConnectContext;
 import com.android.server.healthconnect.storage.TransactionManager;
+import com.android.server.healthconnect.telemetry.dataquality.CompletenessStatsCollector;
 import com.android.server.healthconnect.telemetry.dataquality.CompletenessStatsLogger;
 import com.android.server.healthconnect.telemetry.dataquality.DataQualityTelemetryJobScheduler;
 import com.android.server.healthconnect.telemetry.dataquality.LatencyMetricsCollector;
@@ -127,6 +130,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final OnboardingStateManager mOnboardingStateManager;
     private final OnboardingNotificationStateManager mOnboardingNotificationStateManager;
     private final OnboardingNotificationSender mOnboardingNotificationSender;
+    private final NativeStepsNotificationStateManager mNativeStepsNotificationStateManager;
+    private final NativeStepsNotificationSender mNativeStepsNotificationSender;
     private final DeviceInfoHelper mDeviceInfoHelper;
     private final AppInfoHelper mAppInfoHelper;
     private final AppOpLogsHelper mAppOpLogsHelper;
@@ -502,6 +507,15 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mOnboardingNotificationStateManager,
                                 mNotificationStatsLogger)
                         : builder.mOnboardingNotificationSender;
+        mNativeStepsNotificationStateManager =
+                builder.mNativeStepsNotificationStateManager == null
+                        ? new NativeStepsNotificationStateManager(getPreferenceHelper(), userHandle)
+                        : builder.mNativeStepsNotificationStateManager;
+        mNativeStepsNotificationSender =
+                builder.mNativeStepsNotificationSender == null
+                        ? new NativeStepsNotificationSender(
+                                context, resourcesContext, mNativeStepsNotificationStateManager)
+                        : builder.mNativeStepsNotificationSender;
         mDeviceRecordHelper = new DeviceRecordHelper(mFitnessRecordUpsertHelper);
         mTrackerManager =
                 builder.mTrackerManager == null
@@ -512,7 +526,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mDeviceDataSourcesHelper,
                                 mHealthDataCategoryPriorityHelper,
                                 mUserManager,
-                                mPreferenceHelper)
+                                mPreferenceHelper,
+                                userHandle,
+                                mNativeStepsNotificationStateManager,
+                                mNativeStepsNotificationSender)
                         : builder.mTrackerManager;
         mPermissionPackageChangesOrchestrator =
                 builder.mPermissionPackageChangesOrchestrator == null
@@ -640,6 +657,16 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     @Override
     public OnboardingNotificationStateManager getOnboardingNotificationStateManager() {
         return mOnboardingNotificationStateManager;
+    }
+
+    @Override
+    public NativeStepsNotificationStateManager getNativeStepsNotificationStateManager() {
+        return mNativeStepsNotificationStateManager;
+    }
+
+    @Override
+    public NativeStepsNotificationSender getNativeStepsNotificationSender() {
+        return mNativeStepsNotificationSender;
     }
 
     @Override
@@ -920,7 +947,16 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
 
     @Override
     public DataQualityTelemetryJobScheduler getDataQualityTelemetryJobScheduler() {
-        return new DataQualityTelemetryJobScheduler(mBuilder.mContext, mLatencyMetricsLogger);
+        return new DataQualityTelemetryJobScheduler(
+                mBuilder.mContext,
+                mLatencyMetricsLogger,
+                getCompletenessStatsCollector(),
+                mCompletenessStatsLogger);
+    }
+
+    @Override
+    public CompletenessStatsCollector getCompletenessStatsCollector() {
+        return new CompletenessStatsCollector();
     }
 
     /**
@@ -982,6 +1018,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private OnboardingStateManager mOnboardingStateManager;
         @Nullable private OnboardingNotificationStateManager mOnboardingNotificationStateManager;
         @Nullable private OnboardingNotificationSender mOnboardingNotificationSender;
+        @Nullable private NativeStepsNotificationStateManager mNativeStepsNotificationStateManager;
+        @Nullable private NativeStepsNotificationSender mNativeStepsNotificationSender;
         @Nullable private PreferencesManager mPreferencesManager;
         @Nullable private DatabaseStatsCollector mDatabaseStatsCollector;
         @Nullable private UsageStatsCollector mUsageStatsCollector;
@@ -1268,6 +1306,22 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                 OnboardingNotificationSender onboardingNotificationSender) {
             Objects.requireNonNull(onboardingNotificationSender);
             mOnboardingNotificationSender = onboardingNotificationSender;
+            return this;
+        }
+
+        /** Set fake or custom {@link NativeStepsNotificationStateManager} */
+        public Builder setNativeStepsNotificationStateManager(
+                NativeStepsNotificationStateManager nativeStepsNotificationStateManager) {
+            Objects.requireNonNull(nativeStepsNotificationStateManager);
+            mNativeStepsNotificationStateManager = nativeStepsNotificationStateManager;
+            return this;
+        }
+
+        /** Set fake or custom {@link NativeStepsNotificationSender} */
+        public Builder setNativeStepsNotificationSender(
+                NativeStepsNotificationSender nativeStepsNotificationSender) {
+            Objects.requireNonNull(nativeStepsNotificationSender);
+            mNativeStepsNotificationSender = nativeStepsNotificationSender;
             return this;
         }
 
