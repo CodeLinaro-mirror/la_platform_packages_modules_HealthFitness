@@ -27,6 +27,9 @@ import androidx.compose.ui.test.performScrollTo
 import com.android.healthconnect.controller.permissions.app.HealthPermissionStatus
 import com.android.healthconnect.controller.permissions.app.ILoadAppPermissionsStatusUseCase
 import com.android.healthconnect.controller.permissions.connectedapps.ILoadHealthPermissionApps
+import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
+import com.android.healthconnect.controller.permissions.data.HealthPermission
+import com.android.healthconnect.controller.permissions.data.PermissionsAccessType
 import com.android.healthconnect.controller.recentaccess.ILoadRecentAccessUseCase
 import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.shared.app.AppPermissionsType
@@ -69,6 +72,7 @@ fun setupConnectedApps(
                 permissionsType = AppPermissionsType.FITNESS_PERMISSIONS_ONLY,
                 healthUsageLastAccess =
                     it.recentAccess.maxOfOrNull { accessLog -> accessLog.accessTime },
+                isSystem = it.isSystem,
             )
         (loadHealthPermissionApps as FakeHealthPermissionAppsUseCase).addToList(
             connectedAppMetadata
@@ -81,8 +85,53 @@ fun setupConnectedApps(
     }
 }
 
+val appMetadataOne = AppMetadata(packageName = "packageName1", appName = "AppName1", icon = null)
+val appMetadataTwo = AppMetadata(packageName = "packageName2", appName = "AppName2", icon = null)
+val appMetadataThree = AppMetadata(packageName = "packageName3", appName = "AppName3", icon = null)
+val systemAppMetadataOne =
+    AppMetadata(packageName = "packageName4", appName = "SystemAppName1", icon = null)
+val systemAppMetadataTwo =
+    AppMetadata(packageName = "packageName5", appName = "SystemAppName2", icon = null)
+
+val READ_HEART_RATE_PERMISSION =
+    HealthPermission.FitnessPermission(FitnessPermissionType.HEART_RATE, PermissionsAccessType.READ)
+val READ_OXYGEN_SATURATION_PERMISSION =
+    HealthPermission.FitnessPermission(
+        FitnessPermissionType.OXYGEN_SATURATION,
+        PermissionsAccessType.READ,
+    )
+val READ_SKIN_TEMPERATURE_PERMISSION =
+    HealthPermission.FitnessPermission(
+        FitnessPermissionType.SKIN_TEMPERATURE,
+        PermissionsAccessType.READ,
+    )
+
+val GRANTED_READ_HEART_RATE_PERMISSION =
+    HealthPermissionStatus(healthPermission = READ_HEART_RATE_PERMISSION, isGranted = true)
+val GRANTED_READ_SKIN_TEMPERATURE_PERMISSION =
+    HealthPermissionStatus(healthPermission = READ_SKIN_TEMPERATURE_PERMISSION, isGranted = true)
+val GRANTED_READ_OXYGEN_SATURATION_PERMISSION =
+    HealthPermissionStatus(healthPermission = READ_OXYGEN_SATURATION_PERMISSION, isGranted = true)
+val GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION =
+    HealthPermissionStatus(
+        healthPermission = HealthPermission.AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND,
+        isGranted = true,
+    )
+val DENIED_READ_HEART_RATE_PERMISSION =
+    HealthPermissionStatus(healthPermission = READ_HEART_RATE_PERMISSION, isGranted = false)
+val DENIED_READ_SKIN_TEMPERATURE_PERMISSION =
+    HealthPermissionStatus(healthPermission = READ_SKIN_TEMPERATURE_PERMISSION, isGranted = false)
+val DENIED_READ_OXYGEN_SATURATION_PERMISSION =
+    HealthPermissionStatus(healthPermission = READ_OXYGEN_SATURATION_PERMISSION, isGranted = false)
+val DENIED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION =
+    HealthPermissionStatus(
+        healthPermission = HealthPermission.AdditionalPermission.READ_HEALTH_DATA_IN_BACKGROUND,
+        isGranted = false,
+    )
+
 data class AppConnectionsAndRecentAccess(
     val appMetadata: AppMetadata,
     val permissionStatus: List<HealthPermissionStatus>,
     val recentAccess: List<AccessLog>,
+    val isSystem: Boolean,
 )

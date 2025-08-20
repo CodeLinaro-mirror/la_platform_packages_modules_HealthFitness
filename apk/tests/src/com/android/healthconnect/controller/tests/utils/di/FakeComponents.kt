@@ -15,6 +15,7 @@
  */
 package com.android.healthconnect.controller.tests.utils.di
 
+import android.hardware.Sensor
 import android.health.connect.HealthDataCategory
 import android.health.connect.accesslog.AccessLog
 import android.health.connect.datatypes.Record
@@ -46,6 +47,7 @@ import com.android.healthconnect.controller.datasources.api.ISleepSessionHelper
 import com.android.healthconnect.controller.datasources.api.IUpdatePriorityListUseCase
 import com.android.healthconnect.controller.devices.DeviceDataSource
 import com.android.healthconnect.controller.devices.ILoadDeviceDataSources
+import com.android.healthconnect.controller.devices.ILoadSensorListUseCase
 import com.android.healthconnect.controller.devices.ISetTrackingEnabled
 import com.android.healthconnect.controller.devices.SetTrackingEnabled
 import com.android.healthconnect.controller.exportimport.api.DocumentProvider
@@ -88,6 +90,7 @@ import java.time.LocalDate
 class FakeRecentAccessUseCase : ILoadRecentAccessUseCase {
     private var list: List<AccessLog> = emptyList()
     private var forceFail = false
+    var numberOfInvocations = 0
 
     fun updateList(list: List<AccessLog>) {
         this.list = list
@@ -102,6 +105,7 @@ class FakeRecentAccessUseCase : ILoadRecentAccessUseCase {
     }
 
     override suspend fun invoke(input: Unit): UseCaseResults<List<AccessLog>> {
+        numberOfInvocations += 1
         return if (forceFail) {
             UseCaseResults.Failed(IllegalStateException("Force fail recent access."))
         } else {
@@ -115,11 +119,14 @@ class FakeRecentAccessUseCase : ILoadRecentAccessUseCase {
 
     fun reset() {
         this.list = emptyList()
+        this.forceFail = false
+        this.numberOfInvocations = 0
     }
 }
 
 class FakeHealthPermissionAppsUseCase : ILoadHealthPermissionApps {
     private var list: List<ConnectedAppMetadata> = emptyList()
+    var numberOfInvocations = 0
 
     fun updateList(list: List<ConnectedAppMetadata>) {
         this.list = list
@@ -130,27 +137,32 @@ class FakeHealthPermissionAppsUseCase : ILoadHealthPermissionApps {
     }
 
     override suspend fun invoke(): List<ConnectedAppMetadata> {
+        numberOfInvocations += 1
         return list
     }
 
     fun reset() {
         this.list = emptyList()
+        this.numberOfInvocations = 0
     }
 }
 
 class FakeLoadAppPermissionsStatusUseCase : ILoadAppPermissionsStatusUseCase {
     private var internalMap = mutableMapOf<String, List<HealthPermissionStatus>>()
+    var numberOfInvocations = 0
 
     fun updatePackageName(packageName: String, permissions: List<HealthPermissionStatus>) {
         internalMap[packageName] = permissions
     }
 
     override suspend fun invoke(packageName: String): List<HealthPermissionStatus> {
+        numberOfInvocations += 1
         return internalMap[packageName] ?: emptyList()
     }
 
     fun reset() {
         internalMap.clear()
+        this.numberOfInvocations = 0
     }
 }
 
@@ -176,6 +188,31 @@ class FakeLoadDeviceDataSourcesUseCase : ILoadDeviceDataSources {
 
     fun setForceFail(forceFail: Boolean) {
         this.forceFail = forceFail
+    }
+}
+
+class FakeLoadSensorListUseCase : ILoadSensorListUseCase {
+    private var sensors: List<Sensor> = emptyList()
+    private var forceFail: Boolean = false
+
+    override suspend fun invoke(input: Unit): UseCaseResults<List<Sensor>> {
+        return if (forceFail) {
+            UseCaseResults.Failed(IllegalStateException("Failed to load sensors"))
+        } else {
+            UseCaseResults.Success(sensors)
+        }
+    }
+
+    override suspend fun execute(input: Unit): List<Sensor> {
+        return sensors
+    }
+
+    fun setForceFail(forceFail: Boolean) {
+        this.forceFail = forceFail
+    }
+
+    fun updateSensors(sensors: List<Sensor>) {
+        this.sensors = sensors
     }
 }
 

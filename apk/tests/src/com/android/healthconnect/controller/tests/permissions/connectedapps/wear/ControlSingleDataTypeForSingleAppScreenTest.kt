@@ -37,17 +37,12 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.healthconnect.controller.permissions.api.GrantHealthPermissionUseCase
 import com.android.healthconnect.controller.permissions.api.RevokeHealthPermissionUseCase
-import com.android.healthconnect.controller.permissions.app.HealthPermissionStatus
 import com.android.healthconnect.controller.permissions.app.ILoadAppPermissionsStatusUseCase
 import com.android.healthconnect.controller.permissions.connectedapps.ILoadHealthPermissionApps
 import com.android.healthconnect.controller.permissions.connectedapps.wear.ControlSingleDataTypeForSingleAppScreen
 import com.android.healthconnect.controller.permissions.connectedapps.wear.WearConnectedAppsViewModel
-import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
-import com.android.healthconnect.controller.permissions.data.HealthPermission
-import com.android.healthconnect.controller.permissions.data.PermissionsAccessType
 import com.android.healthconnect.controller.recentaccess.ILoadRecentAccessUseCase
 import com.android.healthconnect.controller.shared.HealthPermissionReader
-import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.tests.utils.NOW
 import com.android.healthconnect.controller.tests.utils.TestComposeActivity
 import com.android.healthconnect.controller.tests.utils.di.FakeHealthPermissionAppsUseCase
@@ -85,25 +80,6 @@ class ControlSingleDataTypeForSingleAppScreenTest {
     private val loadRecentAccessUseCase: ILoadRecentAccessUseCase = FakeRecentAccessUseCase()
     @BindValue val healthPermissionReader: HealthPermissionReader = mock()
 
-    val appMetadata =
-        AppMetadata(
-            packageName = "packageName2",
-            appName = "AppName2",
-            isSystem = false,
-            icon = null,
-        )
-
-    val READ_HEART_RATE_PERMISSION =
-        HealthPermission.FitnessPermission(
-            FitnessPermissionType.HEART_RATE,
-            PermissionsAccessType.READ,
-        )
-    val READ_SKIN_TEMPERATURE_PERMISSION =
-        HealthPermission.FitnessPermission(
-            FitnessPermissionType.SKIN_TEMPERATURE,
-            PermissionsAccessType.READ,
-        )
-
     lateinit var context: Context
 
     @Before
@@ -118,6 +94,7 @@ class ControlSingleDataTypeForSingleAppScreenTest {
 
         wearConnectedAppsViewModel =
             WearConnectedAppsViewModel(
+                context,
                 loadHealthPermissionApps,
                 loadAppPermissionsStatusUseCase,
                 grantPermissionsStatusUseCase,
@@ -138,33 +115,23 @@ class ControlSingleDataTypeForSingleAppScreenTest {
     fun displaysCorrectly_whenPermissionAllowedAndBgGranted() {
         val app =
             AppConnectionsAndRecentAccess(
-                appMetadata = appMetadata,
+                appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            appMetadata.packageName,
+                            appMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         setupConnectedApps(
@@ -177,23 +144,21 @@ class ControlSingleDataTypeForSingleAppScreenTest {
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
 
-        with(composeTestRule) {
-            setContent {
-                ControlSingleDataTypeForSingleAppScreen(
-                    viewModel = wearConnectedAppsViewModel,
-                    permissionStr = "android.permission.health.READ_HEART_RATE",
-                    dataTypeStr = "Heart rate",
-                    packageName = appMetadata.packageName,
-                    onAdditionalPermissionClick = { _ -> },
-                )
-            }
+        composeTestRule.setContent {
+            ControlSingleDataTypeForSingleAppScreen(
+                viewModel = wearConnectedAppsViewModel,
+                permissionStr = "android.permission.health.READ_HEART_RATE",
+                dataTypeStr = "Heart rate",
+                packageName = appMetadataOne.packageName,
+                onAdditionalPermissionClick = { _ -> },
+            )
         }
 
         composeTestRule.waitForIdle()
 
         composeTestRule.onRoot().printToLog("ControlSingleDataTypeForSingleAppScreenTest")
         val listChildren = composeTestRule.onNodeWithText("Heart rate").onParent().onChildren()
-        listChildren[0].assert(hasText(appMetadata.appName))
+        listChildren[0].assert(hasText(appMetadataOne.appName))
         listChildren[1].assert(hasText("Heart rate"))
         listChildren[2].performScrollTo().assert(hasText("Allow"))
         listChildren[2].assertIsOn()
@@ -204,7 +169,7 @@ class ControlSingleDataTypeForSingleAppScreenTest {
             .performScrollTo()
             .assert(
                 hasText(
-                    "Currently, ${appMetadata.appName} can access fitness and wellness data all the time"
+                    "Currently, ${appMetadataOne.appName} can access fitness and wellness data all the time"
                 )
             )
     }
@@ -213,33 +178,23 @@ class ControlSingleDataTypeForSingleAppScreenTest {
     fun displaysCorrectly_whenPermissionNotAllowedAndBgNotGranted() {
         val app =
             AppConnectionsAndRecentAccess(
-                appMetadata = appMetadata,
+                appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = false,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = false,
-                        ),
+                        DENIED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        DENIED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            appMetadata.packageName,
+                            appMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         setupConnectedApps(
@@ -252,23 +207,21 @@ class ControlSingleDataTypeForSingleAppScreenTest {
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
 
-        with(composeTestRule) {
-            setContent {
-                ControlSingleDataTypeForSingleAppScreen(
-                    viewModel = wearConnectedAppsViewModel,
-                    permissionStr = "android.permission.health.READ_HEART_RATE",
-                    dataTypeStr = "Heart rate",
-                    packageName = appMetadata.packageName,
-                    onAdditionalPermissionClick = { _ -> },
-                )
-            }
+        composeTestRule.setContent {
+            ControlSingleDataTypeForSingleAppScreen(
+                viewModel = wearConnectedAppsViewModel,
+                permissionStr = "android.permission.health.READ_HEART_RATE",
+                dataTypeStr = "Heart rate",
+                packageName = appMetadataOne.packageName,
+                onAdditionalPermissionClick = { _ -> },
+            )
         }
 
         composeTestRule.waitForIdle()
 
         composeTestRule.onRoot().printToLog("ControlSingleDataTypeForSingleAppScreenTest")
         val listChildren = composeTestRule.onNodeWithText("Heart rate").onParent().onChildren()
-        listChildren[0].assert(hasText(appMetadata.appName))
+        listChildren[0].assert(hasText(appMetadataOne.appName))
         listChildren[1].assert(hasText("Heart rate"))
         listChildren[2].performScrollTo().assert(hasText("Allow"))
         listChildren[2].assertIsOff()
@@ -279,7 +232,7 @@ class ControlSingleDataTypeForSingleAppScreenTest {
             .performScrollTo()
             .assert(
                 hasText(
-                    "Currently, ${appMetadata.appName} can access fitness and wellness data while in use"
+                    "Currently, ${appMetadataOne.appName} can access fitness and wellness data while in use"
                 )
             )
     }
@@ -288,27 +241,22 @@ class ControlSingleDataTypeForSingleAppScreenTest {
     fun displaysCorrectly_whenPermissionNotAllowedAndBgNotRequested() {
         val app =
             AppConnectionsAndRecentAccess(
-                appMetadata = appMetadata,
+                appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = false,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
+                        DENIED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            appMetadata.packageName,
+                            appMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         setupConnectedApps(
@@ -321,23 +269,21 @@ class ControlSingleDataTypeForSingleAppScreenTest {
         wearConnectedAppsViewModel.loadConnectedApps()
         composeTestRule.waitForIdle()
 
-        with(composeTestRule) {
-            setContent {
-                ControlSingleDataTypeForSingleAppScreen(
-                    viewModel = wearConnectedAppsViewModel,
-                    permissionStr = "android.permission.health.READ_HEART_RATE",
-                    dataTypeStr = "Heart rate",
-                    packageName = appMetadata.packageName,
-                    onAdditionalPermissionClick = { _ -> },
-                )
-            }
+        composeTestRule.setContent {
+            ControlSingleDataTypeForSingleAppScreen(
+                viewModel = wearConnectedAppsViewModel,
+                permissionStr = "android.permission.health.READ_HEART_RATE",
+                dataTypeStr = "Heart rate",
+                packageName = appMetadataOne.packageName,
+                onAdditionalPermissionClick = { _ -> },
+            )
         }
 
         composeTestRule.waitForIdle()
 
         composeTestRule.onRoot().printToLog("ControlSingleDataTypeForSingleAppScreenTest")
         val listChildren = composeTestRule.onNodeWithText("Heart rate").onParent().onChildren()
-        listChildren[0].assert(hasText(appMetadata.appName))
+        listChildren[0].assert(hasText(appMetadataOne.appName))
         listChildren[1].assert(hasText("Heart rate"))
         listChildren[2].performScrollTo().assert(hasText("Allow"))
         listChildren[2].assertIsOff()
@@ -348,8 +294,59 @@ class ControlSingleDataTypeForSingleAppScreenTest {
             .performScrollTo()
             .assert(
                 hasText(
-                    "Currently, ${appMetadata.appName} can access fitness and wellness data while in use"
+                    "Currently, ${appMetadataOne.appName} can access fitness and wellness data while in use"
                 )
             )
+    }
+
+    @Test
+    fun doesNotDisplay_whenHealthAppDataDoesNotExist() {
+        val app =
+            AppConnectionsAndRecentAccess(
+                appMetadata = appMetadataOne,
+                permissionStatus =
+                    listOf(
+                        DENIED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                    ),
+                recentAccess =
+                    listOf(
+                        AccessLog(
+                            appMetadataOne.packageName,
+                            listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
+                            NOW.toEpochMilli(),
+                            Constants.READ,
+                        )
+                    ),
+                isSystem = false,
+            )
+
+        setupConnectedApps(
+            listOf(app),
+            loadHealthPermissionApps,
+            loadAppPermissionsStatusUseCase,
+            loadRecentAccessUseCase,
+        )
+
+        wearConnectedAppsViewModel.loadConnectedApps()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.setContent {
+            ControlSingleDataTypeForSingleAppScreen(
+                viewModel = wearConnectedAppsViewModel,
+                permissionStr = "android.permission.health.READ_HEART_RATE",
+                dataTypeStr = "Heart rate",
+                packageName = appMetadataTwo.packageName,
+                onAdditionalPermissionClick = { _ -> },
+            )
+        }
+
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onRoot().printToLog("ControlSingleDataTypeForSingleAppScreenTest")
+        composeTestRule.onNodeWithText("Heart rate").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Allow").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Don't allow").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Additional access").assertDoesNotExist()
     }
 }

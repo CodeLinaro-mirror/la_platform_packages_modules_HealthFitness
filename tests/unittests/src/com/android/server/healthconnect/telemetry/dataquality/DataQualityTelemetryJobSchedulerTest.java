@@ -16,7 +16,6 @@
 
 package com.android.server.healthconnect.telemetry.dataquality;
 
-import static com.android.healthfitness.flags.Flags.FLAG_DATA_COMPLETENESS;
 import static com.android.healthfitness.flags.Flags.FLAG_LATENCY_METRICS_FLAG;
 import static com.android.server.healthconnect.telemetry.TelemetryJobService.EXTRA_USER_ID;
 import static com.android.server.healthconnect.telemetry.dataquality.DataQualityTelemetryJobScheduler.JOB_FLEX_INTERVAL;
@@ -27,6 +26,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -41,7 +41,7 @@ import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
-import androidx.test.runner.AndroidJUnit4;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -68,6 +68,7 @@ public class DataQualityTelemetryJobSchedulerTest {
     @Mock private LatencyMetricsLogger mLatencyMetricsLogger;
     @Mock private CompletenessStatsCollector mCompletenessStatsCollector;
     @Mock private CompletenessStatsLogger mCompletenessStatsLogger;
+    @Mock private DataGranularityStatsLogger mDataGranularityStatsLogger;
     @Captor private ArgumentCaptor<JobInfo> mJobInfoArgumentCaptor;
     private DataQualityTelemetryJobScheduler mDataQualityTelemetryJobScheduler;
 
@@ -83,86 +84,53 @@ public class DataQualityTelemetryJobSchedulerTest {
                         mContext,
                         mLatencyMetricsLogger,
                         mCompletenessStatsCollector,
-                        mCompletenessStatsLogger);
+                        mCompletenessStatsLogger,
+                        mDataGranularityStatsLogger);
     }
 
     @Test
     @EnableFlags(FLAG_LATENCY_METRICS_FLAG)
-    @DisableFlags(FLAG_DATA_COMPLETENESS)
-    public void schedule_latencyFlagOn_schedulesJobWithCorrectInfo() {
+    public void schedule_flagOn_schedulesJobWithCorrectInfo() {
         mDataQualityTelemetryJobScheduler.schedule();
         verify(mJobScheduler).schedule(mJobInfoArgumentCaptor.capture());
         assertJobInfoIsCorrect(mJobInfoArgumentCaptor.getValue());
     }
 
     @Test
-    @EnableFlags(FLAG_DATA_COMPLETENESS)
     @DisableFlags(FLAG_LATENCY_METRICS_FLAG)
-    public void schedule_completenessFlagOn_schedulesJobWithCorrectInfo() {
-        mDataQualityTelemetryJobScheduler.schedule();
-        verify(mJobScheduler).schedule(mJobInfoArgumentCaptor.capture());
-        assertJobInfoIsCorrect(mJobInfoArgumentCaptor.getValue());
-    }
-
-    @Test
-    @DisableFlags({FLAG_LATENCY_METRICS_FLAG, FLAG_DATA_COMPLETENESS})
-    public void schedule_bothFlagsOff_doesNotScheduleJob() {
+    public void schedule_flagsOff_doesNotScheduleJob() {
         mDataQualityTelemetryJobScheduler.schedule();
         verify(mJobScheduler, never()).schedule(any(JobInfo.class));
     }
 
     @Test
     @EnableFlags(FLAG_LATENCY_METRICS_FLAG)
-    @DisableFlags(FLAG_DATA_COMPLETENESS)
-    public void execute_latencyMetricsEnabled_logsLatencyMetrics() {
+    public void execute_flagsEnabled_logsAll() {
+        when(mCompletenessStatsCollector.readRecordingMethodStats())
+                .thenReturn(Collections.emptyList());
+        when(mCompletenessStatsCollector.readDeviceInfoStats()).thenReturn(Collections.emptySet());
+
         mDataQualityTelemetryJobScheduler.execute();
+
         verify(mLatencyMetricsLogger).log();
-        verify(mCompletenessStatsLogger, never()).logRecordingMethodStats(anyList());
-        verify(mCompletenessStatsLogger, never()).logDeviceInfoStats(anyList());
+        verify(mCompletenessStatsLogger).logRecordingMethodStats(Collections.emptyList());
+        verify(mCompletenessStatsLogger).logDeviceInfoStats(Collections.emptySet());
+        verify(mDataGranularityStatsLogger).logGranularityStats();
     }
 
     @Test
     @DisableFlags(FLAG_LATENCY_METRICS_FLAG)
-    @EnableFlags(FLAG_DATA_COMPLETENESS)
-    public void execute_dataCompletenessEnabled_logsCompletenessStats() {
-        when(mCompletenessStatsCollector.readRecordingMethodStats())
-                .thenReturn(Collections.emptyList());
-        when(mCompletenessStatsCollector.readDeviceInfoStats()).thenReturn(Collections.emptyList());
-
-        mDataQualityTelemetryJobScheduler.execute();
-
-        verify(mLatencyMetricsLogger, never()).log();
-        verify(mCompletenessStatsLogger).logRecordingMethodStats(Collections.emptyList());
-        verify(mCompletenessStatsLogger).logDeviceInfoStats(Collections.emptyList());
-    }
-
-    @Test
-    @EnableFlags({FLAG_LATENCY_METRICS_FLAG, FLAG_DATA_COMPLETENESS})
-    public void execute_bothFlagsEnabled_logsBoth() {
-        when(mCompletenessStatsCollector.readRecordingMethodStats())
-                .thenReturn(Collections.emptyList());
-        when(mCompletenessStatsCollector.readDeviceInfoStats()).thenReturn(Collections.emptyList());
-
-        mDataQualityTelemetryJobScheduler.execute();
-
-        verify(mLatencyMetricsLogger).log();
-        verify(mCompletenessStatsLogger).logRecordingMethodStats(Collections.emptyList());
-        verify(mCompletenessStatsLogger).logDeviceInfoStats(Collections.emptyList());
-    }
-
-    @Test
-    @DisableFlags({FLAG_LATENCY_METRICS_FLAG, FLAG_DATA_COMPLETENESS})
-    public void execute_bothFlagsDisabled_logsNothing() {
+    public void execute_allFlagsDisabled_logsNothing() {
         mDataQualityTelemetryJobScheduler.execute();
 
         verify(mLatencyMetricsLogger, never()).log();
         verify(mCompletenessStatsLogger, never()).logRecordingMethodStats(anyList());
-        verify(mCompletenessStatsLogger, never()).logDeviceInfoStats(anyList());
+        verify(mCompletenessStatsLogger, never()).logDeviceInfoStats(anySet());
+        verify(mDataGranularityStatsLogger, never()).logGranularityStats();
     }
 
     @Test
     @EnableFlags(FLAG_LATENCY_METRICS_FLAG)
-    @DisableFlags(FLAG_DATA_COMPLETENESS)
     public void execute_latencyMetricException_exceptionCaught() {
         doThrow(new RuntimeException("Test exception")).when(mLatencyMetricsLogger).log();
 
@@ -173,22 +141,20 @@ public class DataQualityTelemetryJobSchedulerTest {
     }
 
     @Test
-    @EnableFlags(FLAG_DATA_COMPLETENESS)
-    @DisableFlags(FLAG_LATENCY_METRICS_FLAG)
+    @EnableFlags(FLAG_LATENCY_METRICS_FLAG)
     public void execute_completenessRecordingMethodCollectorException_exceptionCaught() {
         when(mCompletenessStatsCollector.readRecordingMethodStats())
                 .thenThrow(new RuntimeException("Test exception"));
-        when(mCompletenessStatsCollector.readDeviceInfoStats()).thenReturn(Collections.emptyList());
+        when(mCompletenessStatsCollector.readDeviceInfoStats()).thenReturn(Collections.emptySet());
 
         mDataQualityTelemetryJobScheduler.execute();
 
         verify(mCompletenessStatsLogger, never()).logRecordingMethodStats(anyList());
-        verify(mCompletenessStatsLogger).logDeviceInfoStats(Collections.emptyList());
+        verify(mCompletenessStatsLogger).logDeviceInfoStats(Collections.emptySet());
     }
 
     @Test
-    @EnableFlags(FLAG_DATA_COMPLETENESS)
-    @DisableFlags(FLAG_LATENCY_METRICS_FLAG)
+    @EnableFlags(FLAG_LATENCY_METRICS_FLAG)
     public void execute_completenessDeviceInfoCollectorException_exceptionCaught() {
         when(mCompletenessStatsCollector.readRecordingMethodStats())
                 .thenReturn(Collections.emptyList());
@@ -198,7 +164,20 @@ public class DataQualityTelemetryJobSchedulerTest {
         mDataQualityTelemetryJobScheduler.execute();
 
         verify(mCompletenessStatsLogger).logRecordingMethodStats(Collections.emptyList());
-        verify(mCompletenessStatsLogger, never()).logDeviceInfoStats(anyList());
+        verify(mCompletenessStatsLogger, never()).logDeviceInfoStats(anySet());
+    }
+
+    @Test
+    @EnableFlags(FLAG_LATENCY_METRICS_FLAG)
+    public void execute_granularityStatsException_exceptionCaught() {
+        doThrow(new RuntimeException("Test exception"))
+                .when(mDataGranularityStatsLogger)
+                .logGranularityStats();
+
+        mDataQualityTelemetryJobScheduler.execute();
+
+        // Verify the method was still called, even though it threw an exception.
+        verify(mDataGranularityStatsLogger).logGranularityStats();
     }
 
     private void assertJobInfoIsCorrect(JobInfo jobInfo) {

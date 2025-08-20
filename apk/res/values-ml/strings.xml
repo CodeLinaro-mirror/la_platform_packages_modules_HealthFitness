@@ -388,20 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Health Connect-ൽ ഈ ആപ്പ് റൈറ്റ് ചെയ്യാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്ന ഡാറ്റ തിരഞ്ഞെടുക്കുക"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Health Connect-ൽ നിന്ന് ഈ ആപ്പ് റീഡ് ചെയ്യണമെന്നോ റൈറ്റ് ചെയ്യണമെന്നോ നിങ്ങൾ ആഗ്രഹിക്കുന്ന ഡാറ്റ തിരഞ്ഞെടുക്കുക"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Health Connect-ൽ നിന്ന് ഈ ആപ്പ് റീഡ് ചെയ്യാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്ന ഡാറ്റ തിരഞ്ഞെടുക്കുക"</string>
-    <!-- no translation found for matchmaking_screen_title (7839701301617377279) -->
-    <skip />
-    <!-- no translation found for matchmaking_screen_data_from_app (8220118846137120239) -->
-    <skip />
-    <!-- no translation found for matchmaking_screen_summary (1721713270456993279) -->
-    <skip />
-    <!-- no translation found for matchmaking_screen_apps_category_title (8512041649876090322) -->
-    <skip />
-    <!-- no translation found for app_privacy_policy_footer (5133438020093531052) -->
-    <skip />
-    <!-- no translation found for matchmaking_screen_footer (128363859074109442) -->
-    <skip />
-    <!-- no translation found for more_about_health_connect (8105996800108743876) -->
-    <skip />
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"ആപ്പുകൾ തമ്മിൽ ഡാറ്റ പങ്കിടുക"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്ന ആപ്പിൽ നിന്നുള്ള ഡാറ്റ"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Health Connect ഉപയോഗിച്ച് ഈ ഉപകരണത്തിലെ മറ്റ് ആപ്പുകളിൽ നിന്ന് ഡാറ്റ വായിക്കാൻ <xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിനെ അനുവദിക്കുക"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"ഈ ഡാറ്റ സമന്വയിപ്പിക്കാനാകുന്ന ആപ്പുകൾ"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> നിങ്ങളുടെ ഡാറ്റ ഉപയോഗിക്കുന്ന രീതി അവരുടെ "<a href="%2$s">"സ്വകാര്യതാ നയത്തിൽ"</a>" അറിയൂ."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"ഒന്നിലധികം ആപ്പുകൾ തമ്മിൽ നിങ്ങളുടെ ആരോഗ്യവും ഫിറ്റ്‍നസും സംബന്ധിച്ച ഡാറ്റ പങ്കിടാൻ Health Connect അനുവദിക്കുന്നു. ഡാറ്റ സുരക്ഷിതമാക്കിക്കൊണ്ട് സ്ഥിതിവിവരക്കണക്കുകളും അനുഭവങ്ങളും അൺലോക്ക് ചെയ്യാൻ ഇത് നിങ്ങളെ സഹായിക്കുന്നു."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect-നെ കുറിച്ച് കൂടുതൽ"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"നിങ്ങൾ റീഡ് ചെയ്യാനുള്ള ആക്‌സസ് നൽകിയാൽ, പുതിയ ഡാറ്റയും കഴിഞ്ഞ 30 ദിവസത്തെ ഡാറ്റയും ആപ്പിന് റീഡ് ചെയ്യാനാകും"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"നിങ്ങൾ റീഡ് ആക്‌സസ് നൽകിയാൽ, പുതിയ ഡാറ്റയും മുമ്പത്തെ ഡാറ്റയും ആപ്പിന് റീഡ് ചെയ്യാനാകും"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Health Connect ആക്‌സസ് ചെയ്യാൻ <xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിനെ അനുവദിക്കണോ?"</string>
@@ -1279,11 +1272,21 @@
     <string name="devices_unknown_device" msgid="8830092952740474454">"അജ്ഞാത ഉപകരണം"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"ഉപകരണ വിവരങ്ങൾ"</string>
     <string name="device_management_screen_footer" msgid="1787611015335737167">"ഈ ഉപകരണം ശേഖരിക്കുന്ന ഡാറ്റ Health Connect-ൽ സംഭരിക്കും, അവിടെ കണക്റ്റ് ചെയ്ത ആപ്പുകൾ അത് ആക്സസ് ചെയ്യും"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
     <string name="device_settings_label" msgid="9053791237491247819">"റൈറ്റ് ചെയ്യാൻ അനുവാദമുള്ളവ"</string>
-    <!-- no translation found for device_data_screen_title (2443821236974714385) -->
+    <string name="device_data_screen_title" msgid="2443821236974714385">"ഉപകരണ ഡാറ്റ"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"ഉപകരണം മാനേജ് ചെയ്യുക"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"ഉപകരണ ഡാറ്റ കാണുക"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"ഫോണിൽ ട്രാക്ക് ചെയ്ത ചുവട് Health Connect-ൽ കാണാം"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"കണക്റ്റ് ചെയ്ത ആപ്പുകൾക്ക് ആക്സസ് ചെയ്യുന്നതിനായി, ഈ ഉപകരണം ട്രാക്ക് ചെയ്ത ചുവടുകൾ ഇപ്പോൾ Health Connect-ൽ സംഭരിച്ചിരിക്കുന്നു"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
     <skip />
-    <!-- no translation found for device_data_label (2056618513138892435) -->
-    <skip />
-    <!-- no translation found for device_data_button (8002406105399136401) -->
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"റിവ്യൂ ചെയ്യുക"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"ചുവടുകൾ ഇപ്പോൾ Health Connect-ൽ ഉണ്ട്"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"കണക്റ്റ് ചെയ്ത ആപ്പുകൾക്ക് ആക്സസ് ചെയ്യുന്നതിനായി, ഈ ഉപകരണം ട്രാക്ക് ചെയ്ത ചുവടുകൾ ഇപ്പോൾ Health Connect-ൽ സംഭരിച്ചിരിക്കുന്നു"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
     <skip />
 </resources>
