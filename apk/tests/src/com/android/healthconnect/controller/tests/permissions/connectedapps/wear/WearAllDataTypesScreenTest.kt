@@ -30,6 +30,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onParent
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToLog
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry.getInstrumentation
 import com.android.healthconnect.controller.permissions.api.GrantHealthPermissionUseCase
@@ -39,12 +41,8 @@ import com.android.healthconnect.controller.permissions.app.ILoadAppPermissionsS
 import com.android.healthconnect.controller.permissions.connectedapps.ILoadHealthPermissionApps
 import com.android.healthconnect.controller.permissions.connectedapps.wear.AllDataTypesScreen
 import com.android.healthconnect.controller.permissions.connectedapps.wear.WearConnectedAppsViewModel
-import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
-import com.android.healthconnect.controller.permissions.data.HealthPermission
-import com.android.healthconnect.controller.permissions.data.PermissionsAccessType
 import com.android.healthconnect.controller.recentaccess.ILoadRecentAccessUseCase
 import com.android.healthconnect.controller.shared.HealthPermissionReader
-import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.tests.utils.NOW
 import com.android.healthconnect.controller.tests.utils.TestComposeActivity
 import com.android.healthconnect.controller.tests.utils.di.FakeHealthPermissionAppsUseCase
@@ -82,51 +80,6 @@ class WearAllDataTypesScreenTest {
     private val loadRecentAccessUseCase: ILoadRecentAccessUseCase = FakeRecentAccessUseCase()
     @BindValue val healthPermissionReader: HealthPermissionReader = mock()
 
-    val appMetadataOne =
-        AppMetadata(
-            packageName = "packageName1",
-            appName = "AppName1",
-            isSystem = false,
-            icon = null,
-        )
-    val appMetadataTwo =
-        AppMetadata(
-            packageName = "packageName2",
-            appName = "AppName2",
-            isSystem = false,
-            icon = null,
-        )
-    val appMetadataThree =
-        AppMetadata(
-            packageName = "packageName3",
-            appName = "AppName3",
-            isSystem = false,
-            icon = null,
-        )
-    val systemAppMetadata =
-        AppMetadata(
-            packageName = "packageName4",
-            appName = "AppName4",
-            isSystem = true,
-            icon = null,
-        )
-
-    val READ_HEART_RATE_PERMISSION =
-        HealthPermission.FitnessPermission(
-            FitnessPermissionType.HEART_RATE,
-            PermissionsAccessType.READ,
-        )
-    val READ_OXYGEN_SATURATION_PERMISSION =
-        HealthPermission.FitnessPermission(
-            FitnessPermissionType.OXYGEN_SATURATION,
-            PermissionsAccessType.READ,
-        )
-    val READ_SKIN_TEMPERATURE_PERMISSION =
-        HealthPermission.FitnessPermission(
-            FitnessPermissionType.SKIN_TEMPERATURE,
-            PermissionsAccessType.READ,
-        )
-
     lateinit var context: Context
 
     @Before
@@ -141,6 +94,7 @@ class WearAllDataTypesScreenTest {
 
         wearConnectedAppsViewModel =
             WearConnectedAppsViewModel(
+                context,
                 loadHealthPermissionApps,
                 loadAppPermissionsStatusUseCase,
                 grantPermissionsStatusUseCase,
@@ -164,14 +118,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        DENIED_READ_SKIN_TEMPERATURE_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -182,6 +130,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app2 =
@@ -189,16 +138,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataTwo,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -209,48 +150,36 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app3 =
             AppConnectionsAndRecentAccess(
                 appMetadata = appMetadataThree,
-                permissionStatus =
-                    listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        )
-                    ),
+                permissionStatus = listOf(DENIED_READ_SKIN_TEMPERATURE_PERMISSION),
                 recentAccess = listOf(),
+                isSystem = false,
             )
 
         val app4 =
             AppConnectionsAndRecentAccess(
-                appMetadata = systemAppMetadata,
+                appMetadata = systemAppMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_OXYGEN_SATURATION_PERMISSION,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_OXYGEN_SATURATION_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            systemAppMetadata.packageName,
+                            systemAppMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = true,
             )
 
         setupConnectedApps(
@@ -274,7 +203,7 @@ class WearAllDataTypesScreenTest {
         }
 
         composeTestRule.waitForIdle()
-
+        composeTestRule.onRoot().printToLog("WearAllDataTypesScreenTest")
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
         assertTitleAndSummary(composeTestRule, "Heart rate", "2 of 2 apps allowed")
@@ -289,14 +218,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_OXYGEN_SATURATION_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        ),
+                        GRANTED_READ_OXYGEN_SATURATION_PERMISSION,
+                        DENIED_READ_SKIN_TEMPERATURE_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -307,6 +230,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app2 =
@@ -314,16 +238,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataTwo,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -334,6 +250,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app3 =
@@ -347,35 +264,28 @@ class WearAllDataTypesScreenTest {
                         )
                     ),
                 recentAccess = listOf(),
+                isSystem = false,
             )
 
         val app4 =
             AppConnectionsAndRecentAccess(
-                appMetadata = systemAppMetadata,
+                appMetadata = systemAppMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_OXYGEN_SATURATION_PERMISSION,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_OXYGEN_SATURATION_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            systemAppMetadata.packageName,
+                            systemAppMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = true,
             )
 
         setupConnectedApps(
@@ -399,6 +309,7 @@ class WearAllDataTypesScreenTest {
         }
 
         composeTestRule.waitForIdle()
+        composeTestRule.onRoot().printToLog("WearAllDataTypesScreenTest")
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
@@ -415,14 +326,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        DENIED_READ_SKIN_TEMPERATURE_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -433,6 +338,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app2 =
@@ -440,16 +346,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataTwo,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -460,6 +358,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app3 =
@@ -473,35 +372,28 @@ class WearAllDataTypesScreenTest {
                         )
                     ),
                 recentAccess = listOf(),
+                isSystem = false,
             )
 
         val app4 =
             AppConnectionsAndRecentAccess(
-                appMetadata = systemAppMetadata,
+                appMetadata = systemAppMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_OXYGEN_SATURATION_PERMISSION,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_OXYGEN_SATURATION_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            systemAppMetadata.packageName,
+                            systemAppMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = true,
             )
 
         setupConnectedApps(
@@ -525,6 +417,7 @@ class WearAllDataTypesScreenTest {
         }
 
         composeTestRule.waitForIdle()
+        composeTestRule.onRoot().printToLog("WearAllDataTypesScreenTest")
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
@@ -539,14 +432,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        DENIED_READ_SKIN_TEMPERATURE_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -557,6 +444,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app2 =
@@ -564,16 +452,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataTwo,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -584,48 +464,36 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app3 =
             AppConnectionsAndRecentAccess(
                 appMetadata = appMetadataThree,
-                permissionStatus =
-                    listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        )
-                    ),
+                permissionStatus = listOf(GRANTED_READ_SKIN_TEMPERATURE_PERMISSION),
                 recentAccess = listOf(),
+                isSystem = false,
             )
 
         val app4 =
             AppConnectionsAndRecentAccess(
-                appMetadata = systemAppMetadata,
+                appMetadata = systemAppMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_OXYGEN_SATURATION_PERMISSION,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_OXYGEN_SATURATION_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            systemAppMetadata.packageName,
+                            systemAppMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = true,
             )
 
         setupConnectedApps(
@@ -649,6 +517,7 @@ class WearAllDataTypesScreenTest {
         }
 
         composeTestRule.waitForIdle()
+        composeTestRule.onRoot().printToLog("WearAllDataTypesScreenTest")
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
@@ -662,14 +531,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        DENIED_READ_SKIN_TEMPERATURE_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -686,6 +549,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         ),
                     ),
+                isSystem = false,
             )
 
         val app2 =
@@ -693,16 +557,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataTwo,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -713,6 +569,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app3 =
@@ -726,35 +583,28 @@ class WearAllDataTypesScreenTest {
                         )
                     ),
                 recentAccess = listOf(),
+                isSystem = false,
             )
 
         val app4 =
             AppConnectionsAndRecentAccess(
-                appMetadata = systemAppMetadata,
+                appMetadata = systemAppMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_OXYGEN_SATURATION_PERMISSION,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_OXYGEN_SATURATION_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            systemAppMetadata.packageName,
+                            systemAppMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = true,
             )
 
         setupConnectedApps(
@@ -778,6 +628,7 @@ class WearAllDataTypesScreenTest {
         }
 
         composeTestRule.waitForIdle()
+        composeTestRule.onRoot().printToLog("WearAllDataTypesScreenTest")
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()
@@ -792,14 +643,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        DENIED_READ_SKIN_TEMPERATURE_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -816,6 +661,7 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         ),
                     ),
+                isSystem = false,
             )
 
         val app2 =
@@ -823,16 +669,8 @@ class WearAllDataTypesScreenTest {
                 appMetadata = appMetadataTwo,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission =
-                                HealthPermission.AdditionalPermission
-                                    .READ_HEALTH_DATA_IN_BACKGROUND,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_HEALTH_DATA_IN_BACKGROUND_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
@@ -843,48 +681,36 @@ class WearAllDataTypesScreenTest {
                             Constants.READ,
                         )
                     ),
+                isSystem = false,
             )
 
         val app3 =
             AppConnectionsAndRecentAccess(
                 appMetadata = appMetadataThree,
-                permissionStatus =
-                    listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = false,
-                        )
-                    ),
+                permissionStatus = listOf(DENIED_READ_SKIN_TEMPERATURE_PERMISSION),
                 recentAccess = listOf(),
+                isSystem = false,
             )
 
         val app4 =
             AppConnectionsAndRecentAccess(
-                appMetadata = systemAppMetadata,
+                appMetadata = systemAppMetadataOne,
                 permissionStatus =
                     listOf(
-                        HealthPermissionStatus(
-                            healthPermission = READ_HEART_RATE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_SKIN_TEMPERATURE_PERMISSION,
-                            isGranted = true,
-                        ),
-                        HealthPermissionStatus(
-                            healthPermission = READ_OXYGEN_SATURATION_PERMISSION,
-                            isGranted = true,
-                        ),
+                        GRANTED_READ_HEART_RATE_PERMISSION,
+                        GRANTED_READ_SKIN_TEMPERATURE_PERMISSION,
+                        GRANTED_READ_OXYGEN_SATURATION_PERMISSION,
                     ),
                 recentAccess =
                     listOf(
                         AccessLog(
-                            systemAppMetadata.packageName,
+                            systemAppMetadataOne.packageName,
                             listOf(RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
                             NOW.toEpochMilli(),
                             Constants.READ,
                         )
                     ),
+                isSystem = true,
             )
 
         setupConnectedApps(
@@ -908,6 +734,7 @@ class WearAllDataTypesScreenTest {
         }
 
         composeTestRule.waitForIdle()
+        composeTestRule.onRoot().printToLog("WearAllDataTypesScreenTest")
 
         composeTestRule.onNodeWithText("Fitness and wellness").assertIsDisplayed()
         composeTestRule.onNodeWithText("Vitals").assertIsDisplayed()

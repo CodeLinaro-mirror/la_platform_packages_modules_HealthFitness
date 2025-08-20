@@ -38,18 +38,14 @@ constructor(
     private var cache: HashMap<String, AppMetadata> = HashMap()
     private val packageManager = context.packageManager
 
-    suspend fun getAppMetadata(packageName: String, isSystem: Boolean = false): AppMetadata {
+    suspend fun getAppMetadata(packageName: String): AppMetadata {
         cache[packageName]?.let {
             // TODO(b/422986550): Remove special casing when DDP name updates in service
             if (packageName == DEVICE_DATA_PROVIDER_PACKAGE) {
                 return getWithCurrentDeviceName(it)
             }
 
-            return if (it.isSystem == isSystem) {
-                it
-            } else {
-                AppMetadata(it.packageName, it.appName, it.icon, isSystem)
-            }
+            return it
         }
         // Always read the DDP package directly from the service - package manager will return
         // something like "Android System" which we don't want to display.
@@ -63,7 +59,6 @@ constructor(
                                 .getApplicationLabel(getPackageInfo(packageName))
                                 .toString(),
                         icon = packageManager.getApplicationIcon(packageName),
-                        isSystem = isSystem,
                     )
                 cache[packageName] = app
                 return app
@@ -77,7 +72,7 @@ constructor(
         return if (contributorApps.containsKey(packageName)) {
             contributorApps[packageName]!!
         } else {
-            AppMetadata(packageName = packageName, appName = "", icon = null)
+            getFallBackAppMetadata(packageName)
         }
     }
 
@@ -93,12 +88,20 @@ constructor(
         return packageManager.getApplicationInfo(packageName, ApplicationInfoFlags.of(0))
     }
 
+    private fun getFallBackAppMetadata(packageName: String): AppMetadata {
+        val base = AppMetadata(packageName = packageName, appName = "", icon = null)
+        return if (packageName == DEVICE_DATA_PROVIDER_PACKAGE) {
+            getWithCurrentDeviceName(base)
+        } else {
+            base
+        }
+    }
+
     private fun getWithCurrentDeviceName(dataDeviceProviderPackage: AppMetadata): AppMetadata =
         AppMetadata(
             dataDeviceProviderPackage.packageName,
             Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME)
                 ?: dataDeviceProviderPackage.appName,
             dataDeviceProviderPackage.icon,
-            dataDeviceProviderPackage.isSystem,
         )
 }
