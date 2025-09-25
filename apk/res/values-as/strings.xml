@@ -840,7 +840,7 @@
     <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} টা চিগাৰেট}one{{quantity} টা চিগাৰেট}other{{quantity} টা চিগাৰেট}}"</string>
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{পৰিমাণ, সংখ্যা} অজ্ঞাত"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> মি"</string>
-    <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> ঘ <xliff:g id="MIN">%2$s</xliff:g> মি"</string>
+    <string name="hour_minute_duration_short" msgid="1754616782635510999">"<xliff:g id="HOUR">%1$s</xliff:g> ঘ <xliff:g id="MIN">%2$s</xliff:g> মি"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> ঘ"</string>
     <string name="hour_minute_duration_accessibility" msgid="1863356122145811614">"<xliff:g id="HOURS">%1$s</xliff:g> <xliff:g id="MINUTES">%2$s</xliff:g>⁠"</string>
     <string name="hour_duration_accessibility" msgid="4944782597053107276">"{count,plural, =1{১ ঘণ্টা}one{# ঘণ্টা}other{# ঘণ্টা}}"</string>
@@ -1046,6 +1046,8 @@
     <string name="deletion_started_done_button" msgid="1232018689825054257">"কৰা হ’ল"</string>
     <string name="auto_delete_confirmation_toast" msgid="7161651426400701306">"{count,plural, =1{স্বয়ংক্ৰিয়ভাৱে মচাটো অন আছে। # মাহতকৈ পুৰণি ডেটাখিনি মচি পেলোৱা হ’ব}one{স্বয়ংক্ৰিয়ভাৱে মচাটো অন আছে। # মাহতকৈ পুৰণি ডেটাখিনি মচি পেলোৱা হ’ব}other{স্বয়ংক্ৰিয়ভাৱে মচাটো অন আছে। # মাহতকৈ পুৰণি ডেটাখিনি মচি পেলোৱা হ’ব}}"</string>
     <string name="auto_delete_off_toast" msgid="6530926709108821768">"স্বয়ংক্ৰিয়ভাৱে মচাটো অফ হৈ আছে"</string>
+    <!-- no translation found for plus_n_matched_apps_format (5447899782883252148) -->
+    <skip />
     <string name="priority_dialog_title" msgid="7360654442596118085">"এপৰ অগ্ৰাধিকাৰ ছেট কৰক"</string>
     <string name="priority_dialog_message" msgid="6971250365335018184">"যদি এটাতকৈ অধিক এপে <xliff:g id="DATA_TYPE">%s</xliff:g> ডেটা যোগ দিয়ে, তেন্তে Health Connectএ এই সূচীখনৰ একেবাৰে ওপৰত থকা এপ্‌টোক অগ্ৰাধিকাৰ দিয়ে। এপ্‌সমূহৰ ক্ৰম সলনি কৰিবলৈ সেইবোৰ টানি আনি এৰক।"</string>
     <string name="priority_dialog_positive_button" msgid="2503570694373675092">"ছেভ কৰক"</string>

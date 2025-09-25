@@ -1425,6 +1425,8 @@
         other{Auto-delete is on. Data older than # months will be deleted}
     }</string>
     <string name="auto_delete_off_toast" description="Toast confirming that auto-delete is off.">Auto-delete is off</string>
+    <string name="plus_n_matched_apps_format" description="Text for the '+N' indicator when more than two apps are matched. [CHAR_LIMIT=10]">+<xliff:g example="1" id="count">%s</xliff:g></string>
+
     <!--endregion -->
 
     <!--  region Priority -->
@@ -1739,6 +1741,7 @@
     <string name="write_access" description="Label for switches to toggle write permissions.">Write Access</string>
     <string name="read_access" description="Label for switches to toggle read permissions.">Read Access</string>
     <string name="health_switch_content_description" description="A11y content description for a switch."><xliff:g id="switch_title" example="Steps">%1$s</xliff:g>. <xliff:g id="switch_function" example="Write Access">%2$s</xliff:g>. <xliff:g id="switch_state" example="On">%3$s</xliff:g></string>
+    <string name="health_data_category_expandable_preference_title" description="Title for the expandable data category preference when requesting permissions. It also shows the number of permissions being requested for that data category."><xliff:g id="data_category_title" example="Activity">%1$s</xliff:g> <xliff:g id="number_of_permissions_requested_for_category" example="(1)">(%2$s)</xliff:g></string>
     <!-- endregion -->
 
     <!-- region Permission Manager  -->
@@ -1816,6 +1819,22 @@
 
     <string name="native_steps_notification_title" description="Title of notification for native step tracking in Health Connect. [CHAR_LIMIT=NONE]">Steps are now in Health Connect</string>
     <string name="native_steps_notification_content" description="Description of notification for native step tracking in Health Connect. [CHAR_LIMIT=NONE]">Steps tracked by this device are now stored in Health Connect for connected apps to access</string>
+    <!-- endregion -->
+
+    <!-- region New Home Screen -->
+    <string name="your_health_apps_category_title" description="Title of category on the home screen listing the health apps present on a user's phone [CHAR_LIMIT=NONE]">Your health apps</string>
+    <string name="your_health_data_category_title" description="Title of category on the home screen listing actions that a user can take to see their health data [CHAR_LIMIT=NONE]">Your health data</string>
+    <string name="preferences_category_title" description="Title of category on the home screen listing actions that a user can take to set preferences for their health data [CHAR_LIMIT=NONE]">Preferences</string>
+    <string name="home_screen_footer" description="Footer of home screen that explains the use of Health Connect. [CHAR_LIMIT=NONE]">Health&#160;Connect lets you share your health and fitness data between multiple apps. This helps you unlock insights and experiences while keeping your data secure.</string>
+    <string name="home_screen_footer_link" description="Link for footer of home screen that explains the use of Health Connect. [CHAR_LIMIT=NONE]">More about Health&#160;Connect</string>
+    <string name="data_and_access_summary" description="Summary text for preference button taking the user to see their data in Health Connect [CHAR_LIMIT=NONE]">Your data and which apps can access it</string>
+    <string name="recent_access_summary" description="Summary text for preference button taking the user to see which apps recently accessed their data in Health Connect [CHAR_LIMIT=NONE]">Apps that recently used your data</string>
+    <string name="home_devices_summary" description="Summary text for preference button taking the user to see which devices can access Health Connect [CHAR_LIMIT=NONE]">Review devices that can access health data</string>
+    <string name="empty_apps_section_title" description="Summary text shown when the user does not have any Health Connect compatible apps installed [CHAR_LIMIT=NONE]">Install apps that work with Health&#160;Connect to see them here</string>
+    <string name="empty_apps_section_link" description="Link text shown when the user does not have any Health Connect compatible apps installed to take them to a page showing compatible apps [CHAR_LIMIT=NONE]">See compatible apps</string>
+    <string name="see_all_connected_apps_button" description="Button taking user to the connected apps screen [CHAR_LIMIT=NONE]">See all</string>
+    <string name="app_not_connected_summary" description="Summary for preference indicating that an app is not connected to Health Connect [CHAR_LIMIT=NONE]">Not connected</string>
+
     <!-- endregion -->
 
     <string name="banner_default_dismiss_button" description="Default button to dismiss a banner in Health Connect [CHAR_LIMIT=NONE]">Not now</string>
