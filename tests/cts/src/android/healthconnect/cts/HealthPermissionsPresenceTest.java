@@ -51,6 +51,7 @@ import static android.health.connect.HealthPermissions.READ_SKIN_TEMPERATURE;
 import static android.health.connect.HealthPermissions.READ_SLEEP;
 import static android.health.connect.HealthPermissions.READ_SPEED;
 import static android.health.connect.HealthPermissions.READ_STEPS;
+import static android.health.connect.HealthPermissions.READ_SYMPTOM_COUGH;
 import static android.health.connect.HealthPermissions.READ_TOTAL_CALORIES_BURNED;
 import static android.health.connect.HealthPermissions.READ_VO2_MAX;
 import static android.health.connect.HealthPermissions.READ_WEIGHT;
@@ -88,10 +89,13 @@ import static android.health.connect.HealthPermissions.WRITE_SKIN_TEMPERATURE;
 import static android.health.connect.HealthPermissions.WRITE_SLEEP;
 import static android.health.connect.HealthPermissions.WRITE_SPEED;
 import static android.health.connect.HealthPermissions.WRITE_STEPS;
+import static android.health.connect.HealthPermissions.WRITE_SYMPTOM_COUGH;
 import static android.health.connect.HealthPermissions.WRITE_TOTAL_CALORIES_BURNED;
 import static android.health.connect.HealthPermissions.WRITE_VO2_MAX;
 import static android.health.connect.HealthPermissions.WRITE_WEIGHT;
 import static android.health.connect.HealthPermissions.WRITE_WHEELCHAIR_PUSHES;
+
+import static com.android.healthfitness.flags.Flags.FLAG_SYMPTOMS;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -100,11 +104,15 @@ import android.content.pm.PackageManager;
 import android.content.pm.PermissionGroupInfo;
 import android.content.pm.PermissionInfo;
 import android.health.connect.HealthConnectManager;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.InstrumentationRegistry;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import org.junit.Before;
+import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
@@ -114,7 +122,15 @@ import java.util.Set;
  * Configuration test to check that all health permissions are defined.
  */
 @RunWith(AndroidJUnit4.class)
+@RequiresFlagsEnabled(
+        value = {
+            FLAG_SYMPTOMS,
+        })
 public class HealthPermissionsPresenceTest {
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
+
     private static final Set<String> HEALTH_PERMISSIONS =
             Set.of(
                     READ_HEALTH_DATA_IN_BACKGROUND,
@@ -191,7 +207,9 @@ public class HealthPermissionsPresenceTest {
                     WRITE_RESPIRATORY_RATE,
                     WRITE_RESTING_HEART_RATE,
                     WRITE_SKIN_TEMPERATURE,
-                    WRITE_INTERMENSTRUAL_BLEEDING);
+                    WRITE_INTERMENSTRUAL_BLEEDING,
+                    READ_SYMPTOM_COUGH,
+                    WRITE_SYMPTOM_COUGH);
 
     private PackageManager mPackageManager;
 

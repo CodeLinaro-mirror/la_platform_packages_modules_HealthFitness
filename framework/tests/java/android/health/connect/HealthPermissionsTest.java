@@ -181,6 +181,11 @@ public class HealthPermissionsTest {
                                     HealthPermissions.WRITE_SKIN_TEMPERATURE,
                                     HealthPermissions.WRITE_MINDFULNESS,
                                     HealthPermissions.WRITE_MEDICAL_DATA),
+                            Flags.symptoms()
+                                    ? Stream.of(
+                                            HealthPermissions.READ_SYMPTOM_COUGH,
+                                            HealthPermissions.WRITE_SYMPTOM_COUGH)
+                                    : Stream.of(),
                             Flags.activityIntensity()
                                     ? Stream.of(
                                             HealthPermissions.READ_ACTIVITY_INTENSITY,

@@ -36,8 +36,10 @@ import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.SpeedRecord;
 import android.health.connect.datatypes.StepsRecord;
 
+import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 
 /**
  * Represents the permission category of a {@link Record}. A record can only belong to one and only
@@ -183,12 +185,7 @@ public class HealthPermissionCategory {
     @FlaggedApi(FLAG_SMOKING)
     public static final int NICOTINE_INTAKE = 43;
 
-    /**
-     * Permission category for {AlcoholConsumptionRecord}
-     *
-     * @hide
-     */
-    // TODO: Unhide once AlcoholConsumptionRecord is implemented
+    /** Permission category for {AlcoholConsumptionRecord} */
     @FlaggedApi(FLAG_ALCOHOL_CONSUMPTION)
     public static final int ALCOHOL_CONSUMPTION = 44;
 
@@ -249,5 +246,6 @@ public class HealthPermissionCategory {
         SYMPTOM_COUGH
     })
     @Retention(RetentionPolicy.SOURCE)
+    @Target(ElementType.TYPE_USE)
     public @interface Type {}
 }
