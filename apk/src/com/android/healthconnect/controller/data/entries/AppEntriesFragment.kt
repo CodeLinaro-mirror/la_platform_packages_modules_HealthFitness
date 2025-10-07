@@ -44,7 +44,8 @@ import com.android.healthconnect.controller.data.entries.EntriesViewModel.Entrie
 import com.android.healthconnect.controller.data.entries.datenavigation.DateNavigationPeriod
 import com.android.healthconnect.controller.data.entries.datenavigation.DateNavigationView
 import com.android.healthconnect.controller.data.entrydetails.DataEntryDetailsFragment
-import com.android.healthconnect.controller.data.rawfhir.RawFhirFragment
+import com.android.healthconnect.controller.data.fhir.pretty.PrettyFhirFragment
+import com.android.healthconnect.controller.data.fhir.raw.RawFhirFragment
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
 import com.android.healthconnect.controller.permissions.data.HealthPermissionType
 import com.android.healthconnect.controller.permissions.data.MedicalPermissionType
@@ -115,6 +116,7 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
     // VIEW state click listener
     private val onClickMedicalEntryListener by lazy {
         object : OnClickMedicalEntryListener {
+
             override fun onItemClicked(id: MedicalResourceId, index: Int) {
                 findNavController()
                     .navigate(
@@ -122,9 +124,26 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
                         bundleOf(RawFhirFragment.MEDICAL_RESOURCE_ID_KEY to id),
                     )
             }
+
+            override fun onItemClicked(
+                dataEntry: FormattedEntry.FormattedMedicalDataEntry,
+                index: Int,
+            ) {
+
+                findNavController()
+                    .navigate(
+                        R.id.action_appEntriesFragment_to_prettyFhirFragment,
+                        PrettyFhirFragment.createBundle(
+                            header = dataEntry.header,
+                            headerA11y = dataEntry.headerA11y,
+                            title = dataEntry.title,
+                            titleA11y = dataEntry.titleA11y,
+                            medicalResourceId = dataEntry.medicalResourceId,
+                        ),
+                    )
+            }
         }
     }
-
     // DELETE state click listener
     private val onSelectEntryListener by lazy {
         object : OnSelectEntryListener {
@@ -385,6 +404,10 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
             }
         }
 
+        entriesViewModel.latestDate.observe(viewLifecycleOwner) { latestDate ->
+            dateNavigationView.setDate(latestDate)
+        }
+
         entriesViewModel.allEntriesSelected.observe(viewLifecycleOwner) { allEntriesSelected ->
             adapter.checkSelectAll(allEntriesSelected)
         }
@@ -431,6 +454,12 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
             dateNavigationView.setPeriod(selectedPeriod)
             entriesViewModel.loadEntries(permissionType, packageName, date, selectedPeriod)
         } else {
+            entriesViewModel.loadLatestRecordDate(
+                permissionType,
+                timeSource.currentTimeMillis().toInstant(),
+                packageName,
+            )
+
             entriesViewModel.loadEntries(
                 permissionType,
                 packageName,
@@ -515,6 +544,7 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
                     noDataView.isVisible = false
                     errorView.isVisible = false
                     entriesRecyclerView.isVisible = false
+                    dateNavigationView.isVisible = false
                 }
 
                 is Empty -> {
@@ -522,6 +552,7 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
                     loadingView.isVisible = false
                     errorView.isVisible = false
                     entriesRecyclerView.isVisible = false
+                    dateNavigationView.isVisible = getNavigationVisibility()
                     updateMenu(screenState = VIEW, hasData = false)
                     entriesViewModel.getDateNavigationText()?.let { dateSpinnerText ->
                         dateNavigationView.setActive(isEnabled = true)
@@ -546,6 +577,7 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
                     errorView.isVisible = false
                     noDataView.isVisible = false
                     loadingView.isVisible = false
+                    dateNavigationView.isVisible = getNavigationVisibility()
                     entriesViewModel.screenState.value?.let {
                         triggerDeletionState(screenState = it)
                     }
@@ -556,6 +588,7 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
                     loadingView.isVisible = false
                     noDataView.isVisible = false
                     entriesRecyclerView.isVisible = false
+                    dateNavigationView.isVisible = getNavigationVisibility()
                 }
             }
         }
@@ -567,5 +600,9 @@ class AppEntriesFragment : Hilt_AppEntriesFragment() {
         } else {
             dateNavigationView.setMaxDate(timeSource.currentTimeMillis().toInstant())
         }
+    }
+
+    private fun getNavigationVisibility(): Boolean {
+        return permissionType is FitnessPermissionType
     }
 }

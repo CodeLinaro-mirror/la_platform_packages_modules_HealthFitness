@@ -25,7 +25,6 @@ import static android.healthconnect.testing.unittest.RecordInternalFactory.build
 
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
-import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -50,7 +49,6 @@ import android.health.connect.internal.datatypes.ExerciseSessionRecordInternal;
 import android.health.connect.internal.datatypes.PlannedExerciseSessionRecordInternal;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.StepsRecordInternal;
-import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.healthconnect.testing.shared.DataFactory;
 import android.healthconnect.testing.unittest.FitnessTestUtils;
 import android.platform.test.annotations.EnableFlags;
@@ -60,16 +58,11 @@ import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 import com.android.server.healthconnect.backuprestore.BackupChangeTokenHelper.BackupChangeToken;
-import com.android.server.healthconnect.common.accesslog.AccessLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsRequestHelper;
-import com.android.server.healthconnect.common.metadata.AppInfoHelper;
-import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
-import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
-import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.proto.backuprestore.BackupRestoreProto.BackupData;
 import com.android.server.healthconnect.storage.TransactionManager;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
@@ -81,7 +74,6 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
-import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
@@ -95,7 +87,6 @@ import java.util.UUID;
 @EnableFlags({
     FLAG_CLOUD_BACKUP_AND_RESTORE,
     FLAG_CLOUD_BACKUP_AND_RESTORE_DB,
-    FLAG_ECOSYSTEM_METRICS_DB_CHANGES
 })
 public class CloudBackupDatabaseHelperTest {
 
@@ -115,49 +106,30 @@ public class CloudBackupDatabaseHelperTest {
     private FitnessTestUtils mFitnessTestUtils;
     private TransactionManager mTransactionManager;
     private FitnessRecordDeleteHelper mFitnessRecordDeleteHelper;
-    private AccessLogsHelper mAccessLogsHelper;
-    private AppInfoHelper mAppInfoHelper;
     private final RecordProtoConverter mRecordProtoConverter = new RecordProtoConverter();
-
-    // TODO(b/373322447): Remove the mock FirstGrantTimeManager
-    @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
 
     @Before
     public void setUp() {
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(context)
-                        .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setEnvironmentDataDirectory(mEnvironmentDataDir.getRoot())
                         .build();
         mTransactionManager = healthConnectInjector.getTransactionManager();
         mFitnessRecordDeleteHelper = healthConnectInjector.getFitnessRecordDeleteHelper();
-        mAppInfoHelper = healthConnectInjector.getAppInfoHelper();
-        mAccessLogsHelper = healthConnectInjector.getAccessLogsHelper();
 
         mFitnessTestUtils = new FitnessTestUtils(healthConnectInjector);
         mFitnessTestUtils.insertApp(TEST_PACKAGE_NAME);
-
-        DeviceInfoHelper deviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
-        HealthConnectMappings healthConnectMappings =
-                healthConnectInjector.getHealthConnectMappings();
-        InternalHealthConnectMappings internalHealthConnectMappings =
-                healthConnectInjector.getInternalHealthConnectMappings();
-        ChangeLogsHelper changeLogsHelper = healthConnectInjector.getChangeLogsHelper();
-        ChangeLogsRequestHelper changeLogsRequestHelper =
-                healthConnectInjector.getChangeLogsRequestHelper();
 
         mCloudBackupDatabaseHelper =
                 new CloudBackupDatabaseHelper(
                         mTransactionManager,
                         healthConnectInjector.getFitnessRecordReadHelper(),
-                        mAppInfoHelper,
-                        healthConnectMappings,
-                        internalHealthConnectMappings,
-                        changeLogsHelper,
-                        changeLogsRequestHelper,
-                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
-                        healthConnectInjector.getPreferenceHelper());
+                        healthConnectInjector.getAppInfoHelper(),
+                        healthConnectInjector.getHealthConnectMappings(),
+                        healthConnectInjector.getInternalHealthConnectMappings(),
+                        healthConnectInjector.getChangeLogsHelper(),
+                        healthConnectInjector.getChangeLogsRequestHelper());
     }
 
     @Test

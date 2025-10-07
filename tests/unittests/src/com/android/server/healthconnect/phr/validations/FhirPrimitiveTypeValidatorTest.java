@@ -35,6 +35,7 @@ import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_UNS
 import static com.android.server.healthconnect.proto.R4FhirType.R4_FHIR_TYPE_XHTML;
 
 import static com.google.common.truth.Truth.assertThat;
+import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertThrows;
 
@@ -55,6 +56,8 @@ import org.json.JSONObject;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
+
+import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 public class FhirPrimitiveTypeValidatorTest {
@@ -1738,6 +1741,32 @@ public class FhirPrimitiveTypeValidatorTest {
         validate(jsonObjectNarrative.get("div"), "text.div", R4_FHIR_TYPE_XHTML);
     }
 
+    public void testValidate_r4XhtmlLink_relativeUriDirectoryTraversal_throws()
+            throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                        <a href=\"../relative/path\"></a>
+                                    </div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains("Found invalid xhtml link containing '../' in field: text.div");
+    }
+
     @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
     @Test
     public void testValidate_r4XHtmlLink_allowsHttpScheme() throws JSONException {
@@ -1837,6 +1866,35 @@ public class FhirPrimitiveTypeValidatorTest {
 
     @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
     @Test
+    public void testValidate_r4XHtmlLinkJavascriptScheme_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                        <a href=\"javascript:scheme\"></a>
+                                    </div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to disallowed javascript scheme in field:"
+                                + " text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
     public void testValidate_r4XHtmlLinkInvalidUriChar_throws() throws JSONException {
         JSONObject jsonObjectNarrative =
                 new JSONObject()
@@ -1923,6 +1981,229 @@ public class FhirPrimitiveTypeValidatorTest {
     @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
     @Test
     public void testValidate_r4XHtmlLinkImgSrc_allowsDataScheme() throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithImgSrc("data:image/png,ABCD");
+
+        validate(jsonObjectNarrative.get("div"), "text.div", R4_FHIR_TYPE_XHTML);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlLinkImgSrc_dataUrlMediaTypeNotCaseSensitive()
+            throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithImgSrc("data:IMAGE/Png,ABCD");
+
+        validate(jsonObjectNarrative.get("div"), "text.div", R4_FHIR_TYPE_XHTML);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlImgSrcDataUrl_nonImageMediaType_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                buildNarrativeWithImgSrc("data:text/plain;base64,SGVsbG8sIFdvcmxkIQ==");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to missing or non-image media type in data"
+                                + " url in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlImgSrcDataUrl_svgMediaType_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                buildNarrativeWithImgSrc("data:image/svg+xml;base64,PHN2Zy8+");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to disallowed media type `image/svg+xml` in"
+                                + " data url in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlImgSrcDataUrl_svgMediaTypeWithParams_throws()
+            throws JSONException {
+        JSONObject jsonObjectNarrative =
+                buildNarrativeWithImgSrc("data:image/svg+xml;charset=UTF-8;base64,PHN2Zy8+");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to disallowed media type `image/svg+xml` in"
+                                + " data url in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlImgSrcDataUrl_invalidUriFormat_throws() throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithImgSrc("data://image/png;base64,ABCD");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        // This fails because `//image/png` is not a valid media type start.
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to missing or non-image media type in data"
+                                + " url in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlImgSrcDataUrl_emptyMediaType_throws() throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithImgSrc("data:,ABCD");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to missing or non-image media type in data"
+                                + " url in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlImgSrcDataUrl_emptyMediaTypeNoContent_throws()
+            throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithImgSrc("data:,");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to missing or non-image media type in data"
+                                + " url in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlImgSrcDataUrl_emptyMediaTypeNoParameters_throws()
+            throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithImgSrc("data:;,");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to missing or non-image media type in data"
+                                + " url in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlNotStartingWithDiv_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <p>
+                                        <div xmlns=\"http://www.w3.org/1999/xhtml\"></div>
+                                    </p>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml in field: text.div. Expected div as the root"
+                                + " element");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlWithTwoRootElements_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                    <p>paragraph</p>
+                                    <br />
+                                </div>
+                                <div>root element 2</div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains("Found invalid xhtml with more than one root element in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlLinkWithUnterminatedEntityRefInPath_throws()
+            throws JSONException {
         JSONObject jsonObjectNarrative =
                 new JSONObject()
                         .put("status", "generated")
@@ -1930,10 +2211,370 @@ public class FhirPrimitiveTypeValidatorTest {
                                 "div",
                                 """
                                     <div xmlns=\"http://www.w3.org/1999/xhtml\">
-                                        <img src=\"data://image/png;base64;ABCD\"></img>
+                                    <a href=\"example.com/pathWith&unterminated\">Link</a>
                                     </div>
                                 """);
 
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        // The `&` will fail xml parsing as it is an unterminated entity reference
+        assertThat(exception).hasMessageThat().contains("Failed to parse xhtml in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlLinkWithHtmlEntityRefInPath_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                    <a href=\"example.com/pathWithHtml&nbsp;entities\">Link</a>
+                                    </div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        // &nbsp; is not an xml entity or numeric character reference that will be resolved by the
+        // parser, so it remains in the href string and will be rejected by our validation logic
+        assertThat(exception)
+                .hasMessageThat()
+                .contains("Found invalid xhtml link due to `&` in the path in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlRelativeLinkWithAndInQueryParams_succeeds()
+            throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                    <a href=\"products?category=results&amp;sort=value_asc\"></a>
+                                    </div>
+                                """);
+
+        // The &amp; entity reference (resolved to & by the XML parser) appears in the query part
+        // of the link, so is allowed.
         validate(jsonObjectNarrative.get("div"), "text.div", R4_FHIR_TYPE_XHTML);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlLinkWithHtmlEntityColon_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                    <a href=\"javascript&colon;abcd\"></a>
+
+                                    </div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        // &colon; is not an xml entity or numeric character reference that will be resolved by the
+        // parser, so it remains in the href string and will be rejected by our validation logic.
+        assertThat(exception)
+                .hasMessageThat()
+                .contains("Found invalid xhtml link due to `&` in the path in field: text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlLinkWithUnicodeNumericCharRefColon_detectsDisallowedScheme()
+            throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                    <a href=\"javascript&#58;ab\"></a>
+                                    </div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        // &#58; is numeric character reference using the unicode value that will be resolved to `:`
+        // by the XML parsing, so the javascript scheme will be identified and rejected.
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to disallowed javascript scheme in field:"
+                                + " text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlLinkWithHexaDecNumericCharRefColon_detectsDisallowedScheme()
+            throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                    <a href=\"javascript&#x3A;abc\"></a>
+                                    </div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        // &#x3A; is numeric character reference using the hexadecimal value that will be resolved
+        // to `:` by the XML parsing, so the javascript scheme will be identified and rejected.
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to disallowed javascript scheme in field:"
+                                + " text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlLinkWithUrlEncodedColon_throws() throws JSONException {
+        JSONObject jsonObjectNarrative =
+                new JSONObject()
+                        .put("status", "generated")
+                        .put(
+                                "div",
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                    <a href=\"javascript%3Aabcd\"></a>
+                                    </div>
+                                """);
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        // %3A is a URL encoded `:`, which will be decoded by the URI parsing, and rejected by our
+        // validation logic.
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml link due to encoded `:` in the path in field:"
+                                + " text.div");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlWithUnresolvedHtmlEntityInStyleAttr_throws()
+            throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle("this is css &colon;");
+
+        IllegalArgumentException exception =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                validate(
+                                        jsonObjectNarrative.get("div"),
+                                        "text.div",
+                                        R4_FHIR_TYPE_XHTML));
+        assertThat(exception)
+                .hasMessageThat()
+                .contains(
+                        "Found invalid xhtml due to disallowed `&` in style attribute in field: ");
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlWithResolvedAmpersand_throws() throws JSONException {
+        for (String styleString :
+                List.of("&amp;", "cssString&amp;", "&amp;cssString", "&amp; cssString&amp;")) {
+            JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle(styleString);
+
+            IllegalArgumentException exception =
+                    assertThrows(
+                            "Testing string: " + styleString,
+                            IllegalArgumentException.class,
+                            () ->
+                                    validate(
+                                            jsonObjectNarrative.get("div"),
+                                            "text.div",
+                                            R4_FHIR_TYPE_XHTML));
+            assertWithMessage("Testing string: " + styleString)
+                    .that(exception)
+                    .hasMessageThat()
+                    .contains(
+                            "Found invalid xhtml due to disallowed `&` in style attribute in field:"
+                                    + " ");
+        }
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlWithResolvedAmpersandAndSpace_succeeds() throws JSONException {
+        for (String styleString : List.of("&amp; ", "cssString&amp; ", "&amp; cssString&amp; ")) {
+            JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle(styleString);
+
+            validate(jsonObjectNarrative.get("div"), "text.div", R4_FHIR_TYPE_XHTML);
+        }
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlStyleAttributeWithEmptyString_succeeds() throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle("");
+
+        validate(jsonObjectNarrative.get("div"), "text.div", R4_FHIR_TYPE_XHTML);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlStyleAttributeWithDisallowedFunction_throws()
+            throws JSONException {
+        for (String styleString :
+                List.of("css rgb() content url(content)", "content;url();css content")) {
+            JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle(styleString);
+
+            IllegalArgumentException exception =
+                    assertThrows(
+                            "Testing string: " + styleString,
+                            IllegalArgumentException.class,
+                            () ->
+                                    validate(
+                                            jsonObjectNarrative.get("div"),
+                                            "text.div",
+                                            R4_FHIR_TYPE_XHTML));
+            assertWithMessage("Testing string: " + styleString)
+                    .that(exception)
+                    .hasMessageThat()
+                    .contains(
+                            "Found invalid xhtml due to disallowed css function `url` in style"
+                                    + " attribute in field: text.div");
+        }
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlStyleAttributeWithOpenParenAfterSymbol_throws()
+            throws JSONException {
+        for (String styleString : List.of("css content ;(")) {
+            JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle(styleString);
+
+            IllegalArgumentException exception =
+                    assertThrows(
+                            "Testing string: " + styleString,
+                            IllegalArgumentException.class,
+                            () ->
+                                    validate(
+                                            jsonObjectNarrative.get("div"),
+                                            "text.div",
+                                            R4_FHIR_TYPE_XHTML));
+            assertWithMessage("Testing string: " + styleString)
+                    .that(exception)
+                    .hasMessageThat()
+                    .contains(
+                            "Found invalid xhtml due to disallowed `(` in style attribute in field:"
+                                    + " text.div");
+        }
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlStyleAttributeWithAllowedFunction_succeeds()
+            throws JSONException {
+        JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle("css string rgb()");
+
+        validate(jsonObjectNarrative.get("div"), "text.div", R4_FHIR_TYPE_XHTML);
+    }
+
+    @EnableFlags({FLAG_PHR_FHIR_PRIMITIVE_TYPE_VALIDATION, FLAG_PHR_XHTML_VALIDATION})
+    @Test
+    public void testValidate_r4XHtmlStyleAttributeWithCssEncodedParentheses_throws()
+            throws JSONException {
+        for (String styleString :
+                List.of("content url\\028", "url\\0028", "url\\28;OtherContent")) {
+            JSONObject jsonObjectNarrative = buildNarrativeWithParagraphStyle(styleString);
+
+            IllegalArgumentException exception =
+                    assertThrows(
+                            "Testing string: " + styleString,
+                            IllegalArgumentException.class,
+                            () ->
+                                    validate(
+                                            jsonObjectNarrative.get("div"),
+                                            "text.div",
+                                            R4_FHIR_TYPE_XHTML));
+            assertWithMessage("Testing string: " + styleString)
+                    .that(exception)
+                    .hasMessageThat()
+                    .contains(
+                            "Found invalid xhtml due to disallowed css escape sequence matching `(`"
+                                    + " in style attribute in field: text.div");
+        }
+    }
+
+    private static JSONObject buildNarrativeWithImgSrc(String imgSrc) throws JSONException {
+        return new JSONObject()
+                .put("status", "generated")
+                .put(
+                        "div",
+                        String.format(
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                        <img src=\"%s\"></img>
+                                    </div>
+                                """,
+                                imgSrc));
+    }
+
+    private static JSONObject buildNarrativeWithParagraphStyle(String imgSrc) throws JSONException {
+        return new JSONObject()
+                .put("status", "generated")
+                .put(
+                        "div",
+                        String.format(
+                                """
+                                    <div xmlns=\"http://www.w3.org/1999/xhtml\">
+                                        <p style=\"%s\"></p>
+                                    </div>
+                                """,
+                                imgSrc));
     }
 }

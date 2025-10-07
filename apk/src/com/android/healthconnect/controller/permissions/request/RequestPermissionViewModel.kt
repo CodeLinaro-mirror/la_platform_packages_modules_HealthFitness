@@ -25,6 +25,7 @@ import android.util.Log
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MediatorLiveData
 import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.healthconnect.controller.permissions.additionalaccess.LoadDeclaredHealthPermissionUseCase
@@ -62,6 +63,7 @@ class RequestPermissionViewModel
 @Inject
 constructor(
     @ApplicationContext private val context: Context,
+    savedStateHandle: SavedStateHandle,
     private val appInfoReader: AppInfoReader,
     private val healthPermissionReader: HealthPermissionReader,
     private val grantHealthPermissionUseCase: GrantHealthPermissionUseCase,
@@ -74,6 +76,9 @@ constructor(
 
     companion object {
         private const val TAG = "RequestPermissionViewMo"
+        private const val GRANTED_MEDICAL_PERMISSIONS_KEY = "granted_medical_permissions"
+        private const val GRANTED_FITNESS_PERMISSIONS_KEY = "granted_fitness_permissions"
+        private const val GRANTED_ADDITIONAL_PERMISSIONS_KEY = "granted_additional_permissions"
     }
 
     private val _appMetaData = MutableLiveData<AppMetadata>()
@@ -153,12 +158,20 @@ constructor(
 
     /** Permission grants */
     /** [MedicalPermission]s that have been granted locally via a toggle, but not yet requested */
-    private val _grantedMedicalPermissions = MutableLiveData<Set<MedicalPermission>>(emptySet())
+    private val _grantedMedicalPermissions =
+        savedStateHandle.getLiveData<Set<MedicalPermission>>(
+            GRANTED_MEDICAL_PERMISSIONS_KEY,
+            emptySet(),
+        )
     val grantedMedicalPermissions: LiveData<Set<MedicalPermission>>
         get() = _grantedMedicalPermissions
 
     /** [FitnessPermission]s that have been granted locally via a toggle, but not yet requested */
-    private val _grantedFitnessPermissions = MutableLiveData<Set<FitnessPermission>>(emptySet())
+    private val _grantedFitnessPermissions =
+        savedStateHandle.getLiveData<Set<FitnessPermission>>(
+            GRANTED_FITNESS_PERMISSIONS_KEY,
+            emptySet(),
+        )
     val grantedFitnessPermissions: LiveData<Set<FitnessPermission>>
         get() = _grantedFitnessPermissions
 
@@ -166,7 +179,10 @@ constructor(
      * [AdditionalPermission]s that have been granted locally via a toggle, but not yet requested
      */
     private val _grantedAdditionalPermissions =
-        MutableLiveData<Set<AdditionalPermission>>(emptySet())
+        savedStateHandle.getLiveData<Set<AdditionalPermission>>(
+            GRANTED_ADDITIONAL_PERMISSIONS_KEY,
+            emptySet(),
+        )
     val grantedAdditionalPermissions: LiveData<Set<AdditionalPermission>>
         get() = _grantedAdditionalPermissions
 
@@ -257,7 +273,43 @@ constructor(
         initialRequestedPermissions = permissions
         this.packageName = packageName
         loadAppInfo(packageName)
+
+        populateRequestedPermissionsForAll(packageName, permissions)
+
+        // First check if we are already in a permission request flow.
+        // Without this check, if any permissions from the previous screen
+        // were USER_FIXED, we would terminate the request without showing
+        // the subsequent screens.
+        if (isAnyPermissionUserFixed(packageName, permissions)) {
+            if (!isFitnessPermissionRequestConcluded() && !isMedicalPermissionRequestConcluded()) {
+                Log.e(TAG, "App has at least one USER_FIXED permission, finishing!")
+                updatePermissionGrants()
+                _permissionsActivityState.value = PermissionsActivityState.FinishRequest
+                return
+            }
+        }
+
         loadPermissions(packageName, permissions)
+    }
+
+    /** Populates the [requestedPermissions] map for all initially requested permissions. */
+    private fun populateRequestedPermissionsForAll(
+        packageName: String,
+        permissions: Array<out String>,
+    ) {
+        val grantedPermissions = getGrantedHealthPermissionsUseCase.invoke(packageName)
+        permissions.forEach { permissionString ->
+            try {
+                val healthPermission = HealthPermission.fromPermissionString(permissionString)
+                addToRequestedPermissions(grantedPermissions, healthPermission)
+            } catch (exception: IllegalArgumentException) {
+                Log.e(
+                    TAG,
+                    "Unrecognized health permission string during initial population: $permissionString",
+                    exception,
+                )
+            }
+        }
     }
 
     /** Whether the user has enabled this permission in the Permission Request screen. */
@@ -437,9 +489,11 @@ constructor(
                 Flags.replaceBodySensorPermissionEnabled()
         ) {
             var allowedPermissionsToRequest =
-                healthPermissionReader.getSystemHealthPermissions().toMutableList().also {
-                    it.add(HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND)
-                }.toSet()
+                healthPermissionReader
+                    .getSystemHealthPermissions()
+                    .toMutableList()
+                    .also { it.add(HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND) }
+                    .toSet()
 
             validPermissions =
                 validPermissions.filter { permission ->
@@ -720,6 +774,8 @@ sealed class PermissionsActivityState {
     data class ShowAdditional(val singlePermission: Boolean) : PermissionsActivityState()
 
     data object NoPermissions : PermissionsActivityState()
+
+    data object FinishRequest : PermissionsActivityState()
 }
 
 /**

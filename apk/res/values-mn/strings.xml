@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Бүх ангилал"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Бүх ангиллыг харах"</string>
     <string name="no_data" msgid="1906986019249068659">"Өгөгдөл байхгүй байна"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Холбогдсон төхөөрөмжөө удирдана уу"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Төхөөрөмж"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Аппын зөвшөөрөл"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Аппууд болон зөвшөөрлөө удирдах"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g>-с <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> апп хандах эрхтэй байна"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"никотины хэрэглээ"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Никотины хэрэглээний талаар уншина"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Никотины хэрэглээний талаар бичнэ"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Согтууруулах ундааны хэрэглээ"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"согтууруулах ундааны хэрэглээ"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Согтууруулах ундааны хэрэглээг унших"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Согтууруулах ундааны хэрэглээг бичих"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” г уншихыг зөвшөөрөх"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” г бичихийг зөвшөөрөх"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Зөвшөөрөх"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Энэ аппад Health Connect-д бичүүлмээр байгаа өгөгдлөө сонгоно уу"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Та энэ аппад Health Connect-с уншуулмаар эсвэл үүнд бичүүлмээр байгаа өгөгдлөө сонгоно уу"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Энэ аппад Health Connect-с уншуулмаар байгаа өгөгдлөө сонгоно уу"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Аппуудын хооронд өгөгдөл хуваалцах"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g>-н өгөгдөл"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"<xliff:g id="APP_NAME">%1$s</xliff:g> аппад Health Connect-г ашиглан энэ төхөөрөмж дээрх бусад аппаас өгөгдөл уншихыг зөвшөөрнө үү"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Энэ өгөгдлийг синк хийх боломжтой аппууд"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> таны өгөгдлийг хэрхэн ашигладгийг "<a href="%2$s">"нууцлалын бодлогоос"</a>" нь мэдэж аваарай."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect танд олон аппын хооронд эрүүл мэнд, фитнесийн өгөгдлөө хуваалцах боломжийг олгодог. Энэ нь таны өгөгдлийг аюулгүй байлгахын зэрэгцээ статистик, хэрэглээний түгжээг тайлахад тусалдаг."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect-н тухай нэмэлт мэдээлэл"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Хэрэв та унших эрх өгвөл апп шинэ өгөгдөл болон сүүлийн 30 хоногийн өгөгдлийг унших боломжтой"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Хэрэв та унших эрх өгвөл апп шинэ болон өмнөх өгөгдлийг унших боломжтой"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g>-д Health Connect-д хандахыг зөвшөөрөх үү?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Хөгжим"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Бусад"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Хөтөчгүй"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Нийт анхаарал төвлөрлийн хугацаа <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Дунд зэрэг"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Эрч хүчтэй"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{Электрон тамхины {quantity} соролт}other{Электрон тамхины {quantity} соролт}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} тамхи}other{{quantity} тамхи}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} тодорхойгүй"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g>мин"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g>цаг <xliff:g id="MIN">%2$s</xliff:g>мин"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g>цаг"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Өгөгдлөө үргэлжлүүлэн сэргээхээс өмнө утасны системээ шинэчилнэ үү."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Одоо шинэчлэх"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Өгөгдлийн нийт дүн"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Аппын эх сурвалж"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Өгөгдлийн нийт дүн хэрхэн өөрчлөгдөж болохыг харахын тулд жагсаалтад аппын эх сурвалж нэмнэ үү. Энэ жагсаалтаас апп хасах нь үүнийг нийт дүнд хувь нэмэр оруулахыг зогсоох хэдий ч энэ нь бичих зөвшөөрөлтэй хэвээр байна."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Аппын ямар ч эх сурвалж байхгүй"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Таныг аппад <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>-н өгөгдлийг бичих зөвшөөрөл өгсний дараа эх сурвалжийг энд харуулна."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Өгөгдлийн сурвалж"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Өгөгдлийн нийт дүн хэрхэн өөрчлөгдөж болохыг харахын тулд өгөгдлийн сурвалжийг жагсаалтад нэмнэ үү. Энэ жагсаалтаас өгөгдлийн сурвалжийг хасах нь үүнийг нийт дүнд хувь нэмэр оруулахыг зогсоох ч бичих зөвшөөрөлтэй хэвээр байх болно."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Ямар ч өгөгдлийн сурвалж байхгүй"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Та өгөгдлийн сурвалжид <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>-н өгөгдлийг бичих зөвшөөрөл өгсний дараа эх сурвалжийг энд харуулна."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Эх сурвалж болон чухалчлал хэрхэн ажилладаг вэ?"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Апп нэмэх"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Аппын эх сурвалжуудыг засах"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Өгөгдлийн сурвалж нэмэх"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Өгөгдлийн сурвалжийг засах"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Төхөөрөмжийн өгөгдмөл"</string>
     <string name="move_up" msgid="9136155291380319606">"Дээш зөөх"</string>
     <string name="move_down" msgid="4404970288236170693">"Доош зөөх"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Та Health Connect-г ашиглан аппуудынхаа хооронд фитнес, эрүүл оршихуйн өгөгдлийг хуваалцах боломжтой. Та одоо ямар апп холбож болохоо харна уу."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Хоёр дахь апп холбох"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Health Connect-той хамт өөр нэг апп тохируулаарай. Ингэснээр энэ нь фитнес, эрүүл оршихуйн өгөгдлийг хуваалцаж эхлэх боломжтой"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Одоогийн төхөөрөмж"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Үл мэдэгдэх төхөөрөмж"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Төхөөрөмжийн мэдээлэл"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Энэ төхөөрөмжийн цуглуулсан өгөгдлийг Health Connect-д хадгалах бөгөөд холбогдсон аппууд эндээс үүнд хандана"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Бичихийг зөвшөөрсөн"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Төхөөрөмжийн өгөгдөл"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Төхөөрөмжийг удирдах"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Төхөөрөмжийн өгөгдлийг харах"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Таны утсан дээр хянасан алхмын тоо Health Connect-д гарч ирнэ"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Энэ төхөөрөмжийн хянасан алхмын тоо одоо Health Connect-д хадгалагдаж байгаа тул холбогдсон аппууд үүнд хандах боломжтой"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Хянах"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Health Connect дээр одоо алхмын тоо бий"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Энэ төхөөрөмжийн хянасан алхмын тоо одоо Health Connect-д хадгалагдаж байгаа тул холбогдсон аппууд үүнд хандах боломжтой"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Всички категории"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Преглед на всички категории"</string>
     <string name="no_data" msgid="1906986019249068659">"Няма данни"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Управление на свързаните устройства"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Устройства"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Разрешения за приложенията"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Управление на приложенията и разрешенията"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> от <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> приложения има достъп"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"прием на никотин"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Четене на данните за приема на никотин"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Запис на данни за приема на никотин"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Консумация на алкохол"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"консумация на алкохол"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Четене на данните за консумацията на алкохол"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Записване на данни за консумацията на алкохол"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Разрешаване на <xliff:g id="APP_NAME">%1$s</xliff:g> да чете"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Разрешаване на <xliff:g id="APP_NAME">%1$s</xliff:g> да записва"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Разрешаване"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Изберете данните, които искате да записва това приложение в Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Изберете данните, които искате да чете или записва това приложение в Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Изберете данните, които искате да чете това приложение от Health Connect"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Споделяне на данни между приложенията"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Данни от <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Разрешете на приложението <xliff:g id="APP_NAME">%1$s</xliff:g> да чете данни от други приложения на това устройство чрез Health Connect"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Приложения, които могат да синхронизират тези данни"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Научете как <xliff:g id="APP_NAME">%1$s</xliff:g> използва данните ви в "<a href="%2$s">"декларацията за поверителност на приложението"</a>"."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ви дава възможност да споделяте данните за здравето и физическата си активност между няколко приложения. Това ви помага да отключвате статистика и нови възможности, като същевременно запазва безопасността на данните ви."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Още за Health Connect"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Ако предоставите достъп за четене, приложението ще може да чете новите данни и тези от последните 30 дни"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Ако предоставите достъп за четене, приложението ще може да чете новите и миналите данни"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Да се разреши ли на <xliff:g id="APP_NAME">%1$s</xliff:g> достъп до Health Connect?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Музика"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Друго"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Без напътствия"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Общо време на осъзнатост: <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Средна"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Интензивна"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} дръпване от електронна цигара}other{{quantity} дръпвания от електронна цигара}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} цигара}other{{quantity} цигари}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Няма информация за {quantity, number}"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> мин"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> ч и <xliff:g id="MIN">%2$s</xliff:g> мин"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> ч"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Преди да продължите с възстановяването на данните си, актуализирайте системата на телефона си."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Актуализиране сега"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Общи данни"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Приложения източници"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Добавете приложения източници към списъка, за да видите как може да се променят общите данни. Ако премахнете приложение от този списък, данните от него вече няма да се включват в общите, но то още ще има разрешение за писане."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Няма приложения източници"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"След като разрешите на приложения да записват данни за <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, източниците ще се показват тук."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Източници на данни"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Добавете източници на данни към списъка, за да видите как може да се променят общите данни. Ако премахнете източник от този списък, данните от него вече няма да се включват в общите, но той още ще има разрешение за писане."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Няма източници на данни"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"След като дадете на източник на данни разрешение да записва данни за <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, той ще се показва тук."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Как работят източниците и задаването на приоритет"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Добавяне на приложение"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Редактиране на източниците на приложения"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Добавяне на източник на данни"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Редактиране на източниците на данни"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Стандартно за устройството"</string>
     <string name="move_up" msgid="9136155291380319606">"Преместване нагоре"</string>
     <string name="move_down" msgid="4404970288236170693">"Преместване надолу"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect ви дава възможност да споделяте данни за физическата си активност и уелнес между приложенията си. Вижте кои приложения можете да свържете сега."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Свържете второ приложение"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Настройте друго приложение с Health Connect, за да може да започне да споделя данни за физическата активност и уелнес"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Текущо устройство"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Неизвестно устройство"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Информация за устройството"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Данните, събирани от това устройство, ще се съхраняват в Health Connect, където свързаните приложения ще имат достъп до тях"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"С разрешение за записване"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Данни от устройството"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Управление на устройството"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Преглед на данните от устройството"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Крачките, прослед. на телеф., ще се показват в Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Крачките, проследявани от това устройство, вече се съхраняват в Health Connect, за да имат достъп до тях свързаните приложения"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Преглед"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Крачките вече са в Health Connect"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Крачките, проследявани от това устройство, вече се съхраняват в Health Connect, за да имат достъп до тях свързаните приложения"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

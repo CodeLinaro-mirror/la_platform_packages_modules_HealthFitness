@@ -35,6 +35,7 @@ import com.android.server.healthconnect.migration.MigratorPackageChangesReceiver
 import com.android.server.healthconnect.onboarding.HealthConnectOnboardingReceiver;
 import com.android.server.healthconnect.onboarding.OnboardingNotificationJob;
 import com.android.server.healthconnect.storage.HealthConnectContext;
+import com.android.server.healthconnect.telemetry.TelemetryJobService;
 
 import java.util.Objects;
 
@@ -109,6 +110,7 @@ public class HealthConnectManagerService extends SystemService {
                         mHealthConnectInjector.getHealthFitnessStatsLog(),
                         mHealthConnectInjector.getBackupRestoreLogger(),
                         mHealthConnectInjector.getExportImportNotificationFactory(),
+                        mHealthConnectInjector.getTrackerManager(),
                         mHealthConnectInjector.getCloudBackupManager(),
                         mHealthConnectInjector.getCloudRestoreManager(),
                         mHealthConnectInjector.getMatchingAppsManager());
@@ -116,6 +118,7 @@ public class HealthConnectManagerService extends SystemService {
 
     @Override
     public void onStart() {
+        mHealthConnectInjector.getFirstGrantTimeManager().registerPermissionsChangeListener();
         mHealthConnectInjector
                 .getPermissionPackageChangesOrchestrator()
                 .registerBroadcastReceiver(mContext);
@@ -123,6 +126,7 @@ public class HealthConnectManagerService extends SystemService {
                 .registerBroadcastReceiver(mContext);
         new HealthConnectOnboardingReceiver(mHealthConnectInjector.getNotificationStatsLogger())
                 .registerBroadcastReceiver(mContext);
+
         publishBinderService(Context.HEALTHCONNECT_SERVICE, mHealthConnectService);
     }
 
@@ -137,6 +141,7 @@ public class HealthConnectManagerService extends SystemService {
             // background.
             mHealthConnectService.cancelBackupRestoreTimeouts();
         }
+        mHealthConnectInjector.getTrackerManager().clearTracker();
 
         HealthConnectThreadScheduler threadScheduler = mHealthConnectInjector.getThreadScheduler();
         threadScheduler.shutdownThreadPools();
@@ -144,6 +149,9 @@ public class HealthConnectManagerService extends SystemService {
         HealthConnectDailyJobs.cancelAllJobs(mContext);
         if (Flags.onboarding()) {
             OnboardingNotificationJob.cancelAllJobs(mContext);
+        }
+        if (Flags.latencyMetricsFlag()) {
+            mHealthConnectInjector.getDataQualityTelemetryJobScheduler().cancelAllJobs();
         }
         mHealthConnectInjector.getDatabaseHelpers().clearAllCache();
         mHealthConnectInjector.getTransactionManager().shutDownCurrentUser();
@@ -210,8 +218,13 @@ public class HealthConnectManagerService extends SystemService {
         mHealthConnectInjector.getBackupRestore().setupForUser(mCurrentForegroundUser);
         mHealthConnectInjector.getAppInfoHelper().setupForUser(hcContext);
         mHealthConnectInjector.getHealthDataCategoryPriorityHelper().setupForUser(hcContext);
+        TelemetryJobService.setupForUser(mCurrentForegroundUser);
+
         if (mHealthConnectInjector.getMatchingAppsManager() != null) {
             mHealthConnectInjector.getMatchingAppsManager().setupForUser(hcContext);
+        }
+        if (mHealthConnectInjector.getMatchmakingDenialStateManager() != null) {
+            mHealthConnectInjector.getMatchmakingDenialStateManager().setupForUser(hcContext);
         }
 
         if (Flags.clearCachesAfterSwitchingUser()) {
@@ -228,6 +241,15 @@ public class HealthConnectManagerService extends SystemService {
                         HealthConnectDailyJobs.schedule(mContext, mCurrentForegroundUser);
                     } catch (Exception e) {
                         Slog.e(TAG, "Failed to schedule Health Connect daily service.", e);
+                    }
+                });
+
+        threadScheduler.scheduleInternalTask(
+                () -> {
+                    try {
+                        mHealthConnectInjector.getDataQualityTelemetryJobScheduler().schedule();
+                    } catch (Exception e) {
+                        Slog.e(TAG, "Failed to schedule Health Connect weekly service.", e);
                     }
                 });
 

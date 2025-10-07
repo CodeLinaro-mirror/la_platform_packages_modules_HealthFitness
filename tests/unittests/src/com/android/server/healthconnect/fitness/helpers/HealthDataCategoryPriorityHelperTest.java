@@ -58,7 +58,6 @@ import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.device.FakeSerialDeviceDataSourcesHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
-import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.PackageInfoUtils;
 
 import org.junit.After;
@@ -92,8 +91,6 @@ public class HealthDataCategoryPriorityHelperTest {
     @Mock private PackageInfoUtils mPackageInfoUtils;
     @Mock private PreferenceHelper mPreferenceHelper;
 
-    // TODO(b/373322447): Remove the mock FirstGrantTimeManager
-    @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
     @Mock private PackageManager mPackageManager;
     @Mock private UserManager mUserManager;
 
@@ -126,7 +123,6 @@ public class HealthDataCategoryPriorityHelperTest {
 
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(mContext)
-                        .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .setPreferenceHelper(mPreferenceHelper)
                         .setDeviceDataSourcesHelper(new FakeSerialDeviceDataSourcesHelper())
                         .setPackageInfoUtils(mPackageInfoUtils)
@@ -1359,6 +1355,46 @@ public class HealthDataCategoryPriorityHelperTest {
                         mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
                                 HealthDataCategory.ACTIVITY))
                 .isEmpty();
+    }
+
+    @Test
+    @EnableFlags(FLAG_STEP_TRACKING_ENABLED)
+    public void ddpPackagePreviouslyAdded_setPriorityOrderWithoutDdpPackage_removesDdpPackage() {
+        mAppInfoHelper.updateAppInfoRecordTypesUsedOnInsert(
+                Set.of(
+                        RecordTypeIdentifier.RECORD_TYPE_STEPS,
+                        RecordTypeIdentifier.RECORD_TYPE_HEART_RATE),
+                APP_PACKAGE_NAME);
+        setupPackageInfoWithWritePermissionGranted();
+        mHealthDataCategoryPriorityHelper.appendToPriorityList(
+                DEVICE_DATA_PROVIDER_PACKAGE, HealthDataCategory.ACTIVITY, mContext.getUser());
+        mHealthDataCategoryPriorityHelper.appendToPriorityList(
+                APP_PACKAGE_NAME, HealthDataCategory.ACTIVITY, mContext.getUser());
+
+        mHealthDataCategoryPriorityHelper.reSyncHealthDataPriorityTable();
+
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mDeviceDataProviderId);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mAppPackageId);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .hasSize(2);
+
+        mHealthDataCategoryPriorityHelper.setPriorityOrder(
+                HealthDataCategory.ACTIVITY, List.of(APP_PACKAGE_NAME));
+
+        mHealthDataCategoryPriorityHelper.reSyncHealthDataPriorityTable();
+
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .containsExactly(mAppPackageId);
     }
 
     private void assertAppIdPriorityOrderIsEqualTo(int type, List<Long> appIds) {

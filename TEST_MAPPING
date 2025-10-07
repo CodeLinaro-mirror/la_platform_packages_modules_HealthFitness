@@ -183,12 +183,18 @@
     },
     {
        "name": "CtsHealthFitnessDeviceTestCasesNotAllPermissionsAreGranted"
+    },
+    {
+      "name": "HealthConnectUIE2ETests"
     }
   ],
   // Run our bivalent tests.
   "healthfitness-robo-presubmit": [
     {
       "name": "HealthFitnessRoboUnitTests"
+    },
+    {
+      "name": "HealthConnectControllerWearRoboUITests"
     }
   ],
   "healthfitness-screenshot-tests": [

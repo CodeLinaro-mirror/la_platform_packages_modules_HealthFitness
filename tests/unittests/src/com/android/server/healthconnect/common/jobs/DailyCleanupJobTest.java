@@ -17,8 +17,6 @@
 package com.android.server.healthconnect.common.jobs;
 
 import static com.android.healthfitness.flags.Flags.FLAG_ACTIVITY_INTENSITY_DB;
-import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS;
-import static com.android.healthfitness.flags.Flags.FLAG_ECOSYSTEM_METRICS_DB_CHANGES;
 
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -46,7 +44,6 @@ import com.android.server.healthconnect.fitness.helpers.RecordDateHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.migration.MigrationUiStateManager;
-import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.storage.TransactionManager;
 
 import org.junit.Before;
@@ -64,11 +61,7 @@ import java.util.List;
 import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
-@EnableFlags({
-    FLAG_ECOSYSTEM_METRICS,
-    FLAG_ECOSYSTEM_METRICS_DB_CHANGES,
-    FLAG_ACTIVITY_INTENSITY_DB
-})
+@EnableFlags({FLAG_ACTIVITY_INTENSITY_DB})
 public class DailyCleanupJobTest {
     private static final String AUTO_DELETE_DURATION_RECORDS_KEY =
             "auto_delete_duration_records_key";
@@ -88,9 +81,6 @@ public class DailyCleanupJobTest {
     @Mock private MigrationUiStateManager mMigrationUiStateManager;
     @Mock Context mContext;
 
-    // TODO(b/373322447): Remove the mock FirstGrantTimeManager
-    @Mock private FirstGrantTimeManager mFirstGrantTimeManager;
-
     private HealthConnectInjector mHealthConnectInjector;
     private DailyCleanupJob mDailyCleanupJob;
 
@@ -107,7 +97,6 @@ public class DailyCleanupJobTest {
                         .setMigrationUiStateManager(mMigrationUiStateManager)
                         .setAppInfoHelper(mAppInfoHelper)
                         .setActivityDateHelper(mActivityDateHelper)
-                        .setFirstGrantTimeManager(mFirstGrantTimeManager)
                         .build();
         mDailyCleanupJob = mHealthConnectInjector.getDailyCleanupJob();
     }

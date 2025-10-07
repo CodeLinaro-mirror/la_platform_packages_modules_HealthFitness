@@ -22,15 +22,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.android.healthconnect.controller.data.entries.api.ILoadDataAggregationsUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadDataEntriesUseCase
+import com.android.healthconnect.controller.data.entries.api.ILoadLatestEntryDateUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadMedicalEntriesUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadMenstruationDataUseCase
 import com.android.healthconnect.controller.data.entries.api.LoadAggregationInput
 import com.android.healthconnect.controller.data.entries.api.LoadDataEntriesInput
+import com.android.healthconnect.controller.data.entries.api.LoadLatestEntryDateInput
 import com.android.healthconnect.controller.data.entries.api.LoadMedicalEntriesInput
 import com.android.healthconnect.controller.data.entries.api.LoadMenstruationDataInput
 import com.android.healthconnect.controller.data.entries.datenavigation.DateNavigationPeriod
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType.DISTANCE
+import com.android.healthconnect.controller.permissions.data.FitnessPermissionType.MINDFULNESS
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType.STEPS
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType.TOTAL_CALORIES_BURNED
 import com.android.healthconnect.controller.permissions.data.HealthPermissionType
@@ -39,6 +42,7 @@ import com.android.healthconnect.controller.shared.DataType
 import com.android.healthconnect.controller.shared.app.AppInfoReader
 import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.shared.usecase.UseCaseResults
+import com.android.healthfitness.flags.Flags.mindfulnessAggregation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import javax.inject.Inject
@@ -54,11 +58,17 @@ constructor(
     private val loadMenstruationDataUseCase: ILoadMenstruationDataUseCase,
     private val loadDataAggregationsUseCase: ILoadDataAggregationsUseCase,
     private val loadMedicalEntriesUseCase: ILoadMedicalEntriesUseCase,
+    private val loadLatestDateUseCase: ILoadLatestEntryDateUseCase,
 ) : ViewModel() {
 
     companion object {
         private const val TAG = "EntriesViewModel"
-        private val AGGREGATE_HEADER_DATA_TYPES = listOf(STEPS, DISTANCE, TOTAL_CALORIES_BURNED)
+
+        private val AGGREGATE_HEADER_DATA_TYPES: List<FitnessPermissionType>
+            get() =
+                if (mindfulnessAggregation())
+                    listOf(STEPS, DISTANCE, TOTAL_CALORIES_BURNED, MINDFULNESS)
+                else listOf(STEPS, DISTANCE, TOTAL_CALORIES_BURNED)
     }
 
     private val _entries = MutableLiveData<EntriesFragmentState>()
@@ -90,6 +100,41 @@ constructor(
     private var numOfEntries: Int = 0
 
     private var entriesList: MutableList<FormattedEntry> = mutableListOf()
+
+    val latestDate = MutableLiveData<Instant>()
+
+    fun loadLatestRecordDate(
+        permissionType: HealthPermissionType,
+        selectedDate: Instant,
+        packageName: String? = null,
+    ) {
+        // There is no browse by period for phr data
+        if (permissionType is MedicalPermissionType) {
+            return
+        }
+
+        viewModelScope.launch {
+            val latestDateResult =
+                loadLatestDateUseCase.invoke(
+                    LoadLatestEntryDateInput(
+                        permissionType as FitnessPermissionType,
+                        selectedDate,
+                        packageName,
+                    )
+                )
+
+            val latestRecordDate =
+                when (latestDateResult) {
+                    is UseCaseResults.Success -> latestDateResult.data
+                    is UseCaseResults.Failed -> {
+                        Log.e(TAG, "Loading error ", latestDateResult.exception)
+                        selectedDate
+                    }
+                }
+
+            latestDate.postValue(latestRecordDate)
+        }
+    }
 
     fun loadEntries(
         permissionType: HealthPermissionType,

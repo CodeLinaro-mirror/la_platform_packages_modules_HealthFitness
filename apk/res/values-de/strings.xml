@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Alle Kategorien"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Alle Kategorien ansehen"</string>
     <string name="no_data" msgid="1906986019249068659">"Keine Daten"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Verbundene Geräte verwalten"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Geräte"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"App-Berechtigungen"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Apps und Berechtigungen verwalten"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> von <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> Apps hat Zugriff"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"Nikotinaufnahme"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Daten zur Nikotinaufnahme lesen"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Daten zur Nikotinaufnahme schreiben"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Alkoholkonsum"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"Alkoholkonsum"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Daten zu Alkoholkonsum lesen"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Daten zu Alkoholkonsum schreiben"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"„<xliff:g id="APP_NAME">%1$s</xliff:g>“ Lesezugriff erlauben"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"„<xliff:g id="APP_NAME">%1$s</xliff:g>“ Schreibzugriff gewähren"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Erlauben"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Lege fest, welche Daten diese App in Health Connect schreiben darf"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Lege fest, welche Daten diese App in Health Connect lesen und schreiben darf"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Lege fest, welche Daten diese App in Health Connect lesen darf"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Daten zwischen Apps teilen"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Daten aus <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Der App „<xliff:g id="APP_NAME">%1$s</xliff:g>“ erlauben, über Health Connect Daten aus anderen Apps auf diesem Gerät zu lesen"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Apps, die diese Daten synchronisieren können"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Informationen dazu, wie <xliff:g id="APP_NAME">%1$s</xliff:g> deine Daten verwendet, findest du in der "<a href="%2$s">"Datenschutzerklärung für die App"</a>"."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Mit Health Connect kannst du deine Gesundheits- und Fitnessdaten zwischen mehreren Apps teilen. So hast du Einblick in deine Statistiken und kannst neue Funktionen nutzen, während deine Daten geschützt werden."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Mehr zu Health Connect"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Wenn du der App Lesezugriff gibst, kann sie neue Daten und die Daten der letzten 30 Tage lesen."</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Wenn du der App Lesezugriff gibst, kann sie neue und frühere Daten lesen"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> Zugriff auf Health Connect erlauben?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Musik"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Sonstiges"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Nicht angeleitet"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Achtsam verbrachte Zeit insgesamt: <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Moderat"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Intensiv"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} Zug am Vape Pen}other{{quantity} Züge am Vape Pen}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} Zigarette}other{{quantity} Zigaretten}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} unbekannt"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> Min."</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> Std. <xliff:g id="MIN">%2$s</xliff:g> Min."</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> Std."</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Damit du mit der Wiederherstellung deiner Daten fortfahren kannst, musst du das Betriebssystem deines Smartphones aktualisieren."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Jetzt aktualisieren"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Gesamtwerte für Daten"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"App-Quellen"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Füge der Liste App-Quellen hinzu, um zu sehen, wie sich die Gesamtwerte für Daten ändern können. Wenn du eine App aus dieser Liste entfernst, wird sie nicht mehr in den Gesamtwerten berücksichtigt, verfügt aber weiterhin über die Schreibberechtigung."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Keine App-Quellen"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Wenn du App-Berechtigungen zum Schreiben von Daten der Kategorie „<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>“ erteilst, werden die Quellen hier angezeigt."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Datenquellen"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Nimm Datenquellen in die Liste auf, um zu sehen, wie sich die Gesamtwerte für Daten ändern können. Wenn du eine Datenquelle aus dieser Liste entfernst, wird sie nicht mehr in den Gesamtwerten berücksichtigt, hat aber weiterhin Schreibberechtigung."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Keine Datenquellen vorhanden"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Wenn du einer Datenquelle die Berechtigung zum Schreiben von Daten der Kategorie „<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>“ erteilst, werden die Quellen hier angezeigt."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"So funktionieren Quellen und Priorisierung"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"App hinzufügen"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"App-Quellen bearbeiten"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Datenquelle hinzufügen"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Datenquellen bearbeiten"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Standard-App bei diesem Gerät"</string>
     <string name="move_up" msgid="9136155291380319606">"Nach oben"</string>
     <string name="move_down" msgid="4404970288236170693">"Nach unten"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Mit Health Connect kannst du Fitness- und Wellnessdaten zwischen deinen Apps teilen. Sieh dir an, welche Apps du jetzt verbinden kannst."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Zweite App verbinden"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Richte jetzt eine weitere App mit Health Connect ein, damit sie Fitness- und Wellnessdaten teilen kann"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Aktuelles Gerät"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Unbekanntes Gerät"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Geräteinfo"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Die von diesem Gerät erhobenen Daten werden in Health Connect gespeichert, wo verbundene Apps darauf zugreifen können"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Schreibzugriff"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Gerätedaten"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Gerät verwalten"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Gerätedaten ansehen"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Vom Smartphone aufgezeichnete Schritte erscheinen in Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Die von diesem Gerät aufgezeichneten Schritte werden jetzt in Health Connect gespeichert, damit verbundene Apps darauf zugreifen können"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Überprüfen"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Schritte in Health Connect gespeichert"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Die von diesem Gerät aufgezeichneten Schritte werden jetzt in Health Connect gespeichert, damit verbundene Apps darauf zugreifen können"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

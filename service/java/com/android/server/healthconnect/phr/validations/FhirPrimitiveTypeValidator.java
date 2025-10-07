@@ -46,6 +46,8 @@ import java.io.StringReader;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -113,6 +115,16 @@ public class FhirPrimitiveTypeValidator {
                     .collect(Collectors.toUnmodifiableSet());
     private static final Map<String, Set<String>> XHTML_ELEMENT_TO_ATTRIBUTES_FOR_LINK_VALIDATION =
             Map.of("a", Set.of("href"), "img", Set.of("longdesc", "src"));
+    private static final List<String> XHTML_ALLOWED_CSS_FUNCTIONS =
+            List.of("rgb", "rgba", "hsl", "hsla", "hwb", "lab", "lch", "oklab", "oklch");
+    // Matches any opening parentheses, and the first matcher group will return the function name
+    // if present.
+    private static final Pattern CSS_LPAREN_CAPTURE_FUNCTION_NAME =
+            Pattern.compile("([a-zA-Z]*)\\(");
+    // Matches the css escape sequences for `(` such as \28, \028, \000028 that are not followed by
+    // another character used to represent hexadecimal values.
+    private static final Pattern CSS_LPAREN_ESCAPE_SEQUENCE =
+            Pattern.compile("\\\\0{0,5}28(?: |(?![0-9a-fA-F]))");
 
     static void validate(Object fieldObject, String fullFieldName, R4FhirType type) {
         if (!Flags.phrFhirPrimitiveTypeValidation()) {
@@ -240,6 +252,7 @@ public class FhirPrimitiveTypeValidator {
         populateXhtmlElementToAttributesAllowlistMap();
         XmlPullParser parser = createXmlPullParserAndSetInput(xhtml);
 
+        boolean alreadyProcessedRootElement = false;
         while (getNextTokenAndHandleException(parser, fullFieldName)
                 != XmlPullParser.END_DOCUMENT) {
             int eventType;
@@ -264,6 +277,21 @@ public class FhirPrimitiveTypeValidator {
                                     + fullFieldName);
                 case XmlPullParser.START_TAG:
                     String elementName = parser.getName();
+                    // The first START_TAG is the root element, which should be a div according to
+                    // the FHIR spec.
+                    if (!alreadyProcessedRootElement) {
+                        if (!elementName.equals("div")) {
+                            throw new IllegalArgumentException(
+                                    "Found invalid xhtml in field: "
+                                            + fullFieldName
+                                            + ". Expected div as the root element");
+                        }
+                        alreadyProcessedRootElement = true;
+                    } else if (parser.getDepth() == 1) {
+                        throw new IllegalArgumentException(
+                                "Found invalid xhtml with more than one root element in field: "
+                                        + fullFieldName);
+                    }
                     Set<String> allowedAttributes =
                             sXhtmlElementToAttributesAllowlistMap.get(elementName);
                     if (allowedAttributes == null) {
@@ -285,6 +313,9 @@ public class FhirPrimitiveTypeValidator {
                                             + attributeName
                                             + " in field: "
                                             + fullFieldName);
+                        }
+                        if (attributeName.equals("style")) {
+                            validateStyleAttributeCss(parser.getAttributeValue(i), fullFieldName);
                         }
                         if (requiresXhtmlLinkValidation(elementName, attributeName)) {
                             validateXhtmlLink(
@@ -325,6 +356,58 @@ public class FhirPrimitiveTypeValidator {
         return parser;
     }
 
+    private static void validateStyleAttributeCss(String attributeValue, String fullFieldName) {
+        // Reject any unresolved html entity references. The xml parser resolves only xml references
+        // and numeric character references, but the FHIR spec states that html entity references
+        // are not supported. This will prevent obfuscation by for example disallowing
+        // url&lpar;&rpar; which would be interpreted as url(). The style attribute css shouldn't
+        // usually contain an & (resolved `&amp;` entity reference) except for potentially
+        // custom css strings and font-family such as 'Times New Roman & Bold'. Therefore we allow
+        // it if followed by a space.
+        for (int i = 0; i < attributeValue.length(); i++) {
+            if (attributeValue.charAt(i) == '&') {
+                boolean followedBySpace =
+                        attributeValue.length() > i + 1 && attributeValue.charAt(i + 1) == ' ';
+                if (followedBySpace) {
+                    // This is allowed. See if there are other occurrences
+                    i++;
+                } else {
+                    throw new IllegalArgumentException(
+                            "Found invalid xhtml due to disallowed `&` in style attribute in field:"
+                                    + " "
+                                    + fullFieldName);
+                }
+            }
+        }
+
+        // Reject any ( character to reject functions, except for functions on the allowlist. It's
+        // unlikely any valid css string will contain them outside of those cases, except for custom
+        // css or uncommon font names, which the basic FHIR css probably doesn't need to allow. We
+        // also reject any css escape sequences that would be resolved to that character.
+        Matcher matcher = CSS_LPAREN_CAPTURE_FUNCTION_NAME.matcher(attributeValue);
+        while (matcher.find()) {
+            String functionName = matcher.group(1);
+            if (functionName == null || functionName.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Found invalid xhtml due to disallowed `(` in style attribute"
+                                + " in field: "
+                                + fullFieldName);
+            } else if (!XHTML_ALLOWED_CSS_FUNCTIONS.contains(functionName)) {
+                throw new IllegalArgumentException(
+                        "Found invalid xhtml due to disallowed css function `"
+                                + functionName
+                                + "` in style attribute in field: "
+                                + fullFieldName);
+            }
+        }
+        if (CSS_LPAREN_ESCAPE_SEQUENCE.matcher(attributeValue).find()) {
+            throw new IllegalArgumentException(
+                    "Found invalid xhtml due to disallowed css escape sequence matching `(` in"
+                            + " style attribute in field: "
+                            + fullFieldName);
+        }
+    }
+
     private static boolean requiresXhtmlLinkValidation(String element, String attribute) {
         return XHTML_ELEMENT_TO_ATTRIBUTES_FOR_LINK_VALIDATION.containsKey(element)
                 && XHTML_ELEMENT_TO_ATTRIBUTES_FOR_LINK_VALIDATION.get(element).contains(attribute);
@@ -350,6 +433,21 @@ public class FhirPrimitiveTypeValidator {
                     throw new IllegalArgumentException(
                             "Found invalid xhtml link containing '../' in field: " + fullFieldName);
                 }
+                // getPath will return the first part of the URI (before any query parameters) with
+                // decoded percent-encodings. Reject any encoded colons and any `&` symbols
+                // indicating unresolved html character references, as they could be used to "hide"
+                // a scheme, such as "javascript&colon;alert". Any XML entity references and numeric
+                // character references will have already been resolved by the XML parser.
+                if (parsedUri.getPath().contains(":")) {
+                    throw new IllegalArgumentException(
+                            "Found invalid xhtml link due to encoded `:` in the path in field: "
+                                    + fullFieldName);
+                }
+                if (parsedUri.getPath().contains("&")) {
+                    throw new IllegalArgumentException(
+                            "Found invalid xhtml link due to `&` in the path in field: "
+                                    + fullFieldName);
+                }
                 break;
             case "http":
             case "https":
@@ -364,7 +462,21 @@ public class FhirPrimitiveTypeValidator {
                             "Found invalid xhtml link due to disallowed data scheme in field: "
                                     + fullFieldName);
                 }
-                // TODO(b/402780942) Reject non-image and “image/svg+xml” types.
+                // Reject non-image and “image/svg+xml” types
+                String mediaType =
+                        extractLowerCaseMediaTypeFromDataUrlData(parsedUri.getSchemeSpecificPart());
+                if (mediaType == null || !mediaType.startsWith("image/")) {
+                    throw new IllegalArgumentException(
+                            "Found invalid xhtml link due to missing or non-image media type in"
+                                    + " data url in field: "
+                                    + fullFieldName);
+                }
+                if (mediaType.equals("image/svg+xml")) {
+                    throw new IllegalArgumentException(
+                            "Found invalid xhtml link due to disallowed media type `image/svg+xml`"
+                                    + " in data url in field: "
+                                    + fullFieldName);
+                }
                 break;
             default:
                 throw new IllegalArgumentException(
@@ -373,6 +485,26 @@ public class FhirPrimitiveTypeValidator {
                                 + " scheme in field: "
                                 + fullFieldName);
         }
+    }
+
+    @Nullable
+    private static String extractLowerCaseMediaTypeFromDataUrlData(String data) {
+        // See https://datatracker.ietf.org/doc/html/rfc2397#section-3 for the data url format.
+        String[] typeParts = data.split(",");
+        if (typeParts.length == 0) {
+            return null;
+        }
+        String mediaType = typeParts[0];
+
+        String[] parameterParts = mediaType.split(";");
+        if (parameterParts.length == 0) {
+            return null;
+        }
+        String mediaTypeWithoutParameters = parameterParts[0];
+
+        return mediaTypeWithoutParameters.isEmpty()
+                ? null
+                : mediaTypeWithoutParameters.toLowerCase(Locale.ROOT);
     }
 
     private static int getNextTokenAndHandleException(XmlPullParser parser, String fullFieldName) {

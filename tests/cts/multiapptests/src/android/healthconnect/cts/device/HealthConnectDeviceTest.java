@@ -16,15 +16,21 @@
 
 package android.healthconnect.cts.device;
 
+import static android.health.connect.HealthPermissions.READ_EXERCISE;
+import static android.health.connect.HealthPermissions.READ_HEART_RATE;
+import static android.health.connect.HealthPermissions.READ_SLEEP;
+import static android.health.connect.HealthPermissions.READ_STEPS;
+import static android.health.connect.HealthPermissions.WRITE_DISTANCE;
 import static android.health.connect.datatypes.ExerciseSegmentType.EXERCISE_SEGMENT_TYPE_PAUSE;
 import static android.health.connect.datatypes.ExerciseSessionRecord.EXERCISE_DURATION_TOTAL;
 import static android.health.connect.datatypes.ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING;
 import static android.health.connect.datatypes.StepsRecord.STEPS_COUNT_TOTAL;
 import static android.healthconnect.testing.cts.PermissionUtils.grantAllHealthPermissions;
 import static android.healthconnect.testing.cts.PermissionUtils.grantHealthPermission;
+import static android.healthconnect.testing.cts.PermissionUtils.grantHealthPermissions;
 import static android.healthconnect.testing.cts.PermissionUtils.revokeAllHealthPermissions;
 import static android.healthconnect.testing.cts.PermissionUtils.revokeHealthPermission;
-import static android.healthconnect.testing.cts.TestUtils.connectAppsWithGrantedPermissions;
+import static android.healthconnect.testing.cts.TestUtils.createConnectMatchingAppsIntent;
 import static android.healthconnect.testing.cts.TestUtils.createReadRecordsRequestUsingFilters;
 import static android.healthconnect.testing.cts.TestUtils.deleteAllDataFromHealthConnect;
 import static android.healthconnect.testing.cts.TestUtils.fetchDataOriginsPriorityOrder;
@@ -51,6 +57,7 @@ import static android.healthconnect.testing.shared.DataFactory.getTotalCaloriesB
 
 import static com.android.compatibility.common.util.SystemUtil.eventually;
 import static com.android.compatibility.common.util.SystemUtil.runWithShellPermissionIdentity;
+import static com.android.healthfitness.flags.Flags.FLAG_MATCHMAKING;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -60,6 +67,7 @@ import static org.junit.Assert.fail;
 import static java.time.Duration.ofMinutes;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
@@ -92,6 +100,9 @@ import android.healthconnect.testing.cts.TestUtils;
 import android.healthconnect.testing.cts.testapphelpers.TestAppProxy;
 import android.healthconnect.testing.shared.AssumptionCheckerRule;
 import android.healthconnect.testing.shared.DeviceSupportUtils;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.util.Pair;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -108,13 +119,14 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @RunWith(AndroidJUnit4.class)
 public class HealthConnectDeviceTest {
     public static final String MANAGE_HEALTH_DATA = HealthPermissions.MANAGE_HEALTH_DATA_PERMISSION;
 
-    public static final String APP_A_DECLARED_PERMISSION = HealthPermissions.READ_STEPS;
+    public static final String APP_A_DECLARED_PERMISSION = READ_STEPS;
 
     private static final Instant NOW = Instant.now().truncatedTo(ChronoUnit.MILLIS);
 
@@ -162,10 +174,13 @@ public class HealthConnectDeviceTest {
     private Context mContext;
 
     @Rule
-    public AssumptionCheckerRule mSupportedHardwareRule =
+    public final AssumptionCheckerRule mSupportedHardwareRule =
             new AssumptionCheckerRule(
                     DeviceSupportUtils::isHealthConnectFullySupported,
                     "Tests should run on supported hardware only.");
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Before
     public void setUp() {
@@ -173,8 +188,6 @@ public class HealthConnectDeviceTest {
         grantAllHealthPermissions(APP_A_WITH_READ_WRITE_PERMS.getPackageName());
         grantAllHealthPermissions(APP_B_WITH_READ_WRITE_PERMS.getPackageName());
         grantAllHealthPermissions(APP_WITH_WRITE_PERMS_ONLY.getPackageName());
-        // TODO(b/421834796): Remove once AppInfo is created on demand on all tested branches.
-        connectAppsWithGrantedPermissions();
     }
 
     @After
@@ -1005,6 +1018,147 @@ public class HealthConnectDeviceTest {
                                                                         .getPackageName()))
                                                 .build()));
         assertThat(e.getErrorCode()).isEqualTo(HealthConnectException.ERROR_SECURITY);
+    }
+
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testMatchingApps_hasMatchingApp_returnTrue() throws Exception {
+        grantAllHealthPermissions(APP_A_WITH_READ_WRITE_PERMS.getPackageName());
+        revokeAllHealthPermissions(
+                APP_B_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+
+        boolean canConnect = APP_A_WITH_READ_WRITE_PERMS.canConnectMatchingApps(Set.of());
+
+        assertThat(canConnect).isTrue();
+    }
+
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testMatchingApps_callingAppHasNoReadPermission_returnFalse() throws Exception {
+        revokeAllHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+        revokeAllHealthPermissions(
+                APP_B_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+
+        boolean canConnect = APP_A_WITH_READ_WRITE_PERMS.canConnectMatchingApps(Set.of());
+
+        assertThat(canConnect).isFalse();
+    }
+
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testMatchingApps_sleepRequested_noReadSleepPermission_returnFalse()
+            throws Exception {
+        revokeAllHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+        grantHealthPermission(APP_A_WITH_READ_WRITE_PERMS.getPackageName(), READ_STEPS);
+        revokeAllHealthPermissions(
+                APP_B_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+
+        boolean canConnect =
+                APP_A_WITH_READ_WRITE_PERMS.canConnectMatchingApps(
+                        Set.of(SleepSessionRecord.class));
+
+        assertThat(canConnect).isFalse();
+    }
+
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testMatchingApps_sleepRequested_hasReadSleepPermission_returnTrue()
+            throws Exception {
+        revokeAllHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+        grantHealthPermission(APP_A_WITH_READ_WRITE_PERMS.getPackageName(), READ_SLEEP);
+        revokeAllHealthPermissions(
+                APP_B_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+
+        boolean canConnect =
+                APP_A_WITH_READ_WRITE_PERMS.canConnectMatchingApps(
+                        Set.of(SleepSessionRecord.class));
+
+        assertThat(canConnect).isTrue();
+    }
+
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testMatchingApps_multipleRequested_noReadPermission_returnFalse() throws Exception {
+        revokeAllHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+        grantHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(),
+                List.of(READ_STEPS, READ_EXERCISE, WRITE_DISTANCE));
+        revokeAllHealthPermissions(
+                APP_B_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+
+        boolean canConnect =
+                APP_A_WITH_READ_WRITE_PERMS.canConnectMatchingApps(
+                        Set.of(DistanceRecord.class, SleepSessionRecord.class));
+
+        assertThat(canConnect).isFalse();
+    }
+
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testMatchingApps_multipleRequested_readPermissionForOne_returnTrue()
+            throws Exception {
+        revokeAllHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+        grantHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(),
+                List.of(READ_STEPS, READ_EXERCISE, READ_SLEEP, WRITE_DISTANCE));
+        revokeAllHealthPermissions(
+                APP_B_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+
+        boolean canConnect =
+                APP_A_WITH_READ_WRITE_PERMS.canConnectMatchingApps(
+                        Set.of(SleepSessionRecord.class, StepsRecord.class, HeartRateRecord.class));
+
+        assertThat(canConnect).isTrue();
+    }
+
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testMatchingApps_multipleRequested_readPermissionForAll_returnTrue()
+            throws Exception {
+        revokeAllHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+        grantHealthPermissions(
+                APP_A_WITH_READ_WRITE_PERMS.getPackageName(),
+                List.of(
+                        READ_STEPS,
+                        READ_EXERCISE,
+                        READ_SLEEP,
+                        WRITE_DISTANCE,
+                        READ_HEART_RATE,
+                        READ_SLEEP));
+        revokeAllHealthPermissions(
+                APP_B_WITH_READ_WRITE_PERMS.getPackageName(), "HealthConnectDeviceTest");
+
+        boolean canConnect =
+                APP_A_WITH_READ_WRITE_PERMS.canConnectMatchingApps(
+                        Set.of(SleepSessionRecord.class, StepsRecord.class, HeartRateRecord.class));
+
+        assertThat(canConnect).isTrue();
+    }
+
+    // TODO(b/427663271): Replace this with meaningful test once the controller handles this intent.
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testCreateMatchingAppsIntent_success() {
+
+        Intent matchingAppsIntent = createConnectMatchingAppsIntent(Set.of());
+        assertThat(matchingAppsIntent.getAction()).isNotNull();
+    }
+
+    // TODO(b/427663271): Replace this with meaningful test once the controller handles this intent.
+    @RequiresFlagsEnabled(FLAG_MATCHMAKING)
+    @Test
+    public void testCreateMatchingAppsIntent_multipleRecordsPassed_success() {
+
+        Intent matchingAppsIntent =
+                createConnectMatchingAppsIntent(
+                        Set.of(StepsRecord.class, SleepSessionRecord.class));
+        assertThat(matchingAppsIntent.getAction()).isNotNull();
     }
 
     private static Pair<Class<? extends Record>, String> insertRecord(

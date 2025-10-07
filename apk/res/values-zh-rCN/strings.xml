@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"所有类别"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"查看所有类别"</string>
     <string name="no_data" msgid="1906986019249068659">"无数据"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"管理您已连接的设备"</string>
+    <string name="devices_title" msgid="7548105261104504301">"设备"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"应用权限"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"管理应用和权限"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> 个应用有访问权限（共 <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> 个）"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"尼古丁摄入数据"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"读取尼古丁摄入数据"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"写入尼古丁摄入数据"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"饮酒量"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"饮酒量"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"读取饮酒量数据"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"写入饮酒量数据"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"允许 <xliff:g id="APP_NAME">%1$s</xliff:g> 读取"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"允许“<xliff:g id="APP_NAME">%1$s</xliff:g>”写入"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"允许"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"选择您希望允许此应用写入到“健康数据共享”的数据"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"选择此应用可从“健康数据共享”读取或向其中写入的数据"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"选择您希望允许此应用从“健康数据共享”读取的数据"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"在应用之间共享数据"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"“<xliff:g id="APP_NAME">%1$s</xliff:g>”的数据"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"允许“<xliff:g id="APP_NAME">%1$s</xliff:g>”应用使用“健康数据共享”读取此设备上其他应用中的数据"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"可以同步此数据的应用"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"如需了解“<xliff:g id="APP_NAME">%1$s</xliff:g>”如何使用您的数据，请参阅其"<a href="%2$s">"《隐私权政策》"</a>"。"</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"借助“健康数据共享”，您可以在多个应用之间共享健康与健身数据。这能帮您获得更多见解和体验，同时保障数据安全。"</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"详细了解“健康数据共享”"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"如果您授予读取权限，该应用可以读取新数据和过去 30 天的数据"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"如果您授予读取权限，该应用可以读取新数据和过往数据"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"要允许 <xliff:g id="APP_NAME">%1$s</xliff:g> 访问“健康数据共享”吗？"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"音乐"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"其他"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"无指导"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"总正念时长为 <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"中等"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"剧烈"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} 口电子烟}other{{quantity} 口电子烟}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} 根香烟}other{{quantity} 根香烟}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number}未知"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> 分钟"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> 小时 <xliff:g id="MIN">%2$s</xliff:g> 分钟"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> 小时"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"继续恢复数据之前，请先更新您的手机系统。"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"立即更新"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"数据总值"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"应用来源"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"您可以将应用来源添加到列表中，看看数据总值会如何变化。从该列表中删除某个应用后，该应用的数据将不再计入总值，但该应用仍具有写入权限。"</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"没有任何应用来源"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"您为应用授予写入<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>数据的权限后，系统就会在这里显示来源。"</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"数据源"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"将数据源添加到列表中，查看数据总值如何变化。从此列表中删除某个数据源后，该数据源的数据将不再计入总值，但该数据源仍具有写入权限。"</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"没有数据源"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"您为数据源授予写入<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>数据的权限后，相应数据源就会显示在此处。"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"来源和优先级的运作方式"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"添加应用"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"编辑应用来源"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"添加数据源"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"修改数据源"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"设备默认设置"</string>
     <string name="move_up" msgid="9136155291380319606">"上移"</string>
     <string name="move_down" msgid="4404970288236170693">"下移"</string>
@@ -1249,4 +1268,21 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"借助“健康数据共享”，您可以在应用之间共享健身和身心状态数据。立即查看可以关联哪些应用。"</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"关联第二个应用"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"将另一款应用与“健康数据共享”连接，以便它可以开始共享健身与健康数据"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"当前设备"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"未知设备"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"设备信息"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"此设备收集的数据将存储在“健康数据共享”中，关联的应用将可访问这些数据"</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"此设备不支持步数跟踪，但仍会有数据存储在“健康数据共享”中"</string>
+    <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"此设备无法跟踪步数"</string>
+    <string name="device_settings_label" msgid="9053791237491247819">"允许写入"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"设备数据"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"管理设备"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"查看设备数据"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"手机跟踪的步数将显示在“健康数据共享”中"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"此设备跟踪的步数现已存储在“健康数据共享”中，可供关联的应用访问"</string>
+    <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"关闭"</string>
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"查看"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"步数现已存储在“健康数据共享”中"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"此设备跟踪的步数现已存储在“健康数据共享”中，可供关联的应用访问"</string>
+    <string name="banner_default_dismiss_button" msgid="3193723491836994371">"以后再说"</string>
 </resources>

@@ -16,6 +16,7 @@
 
 package com.android.server.healthconnect.device.tracker;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
@@ -23,18 +24,22 @@ import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.health.connect.HealthDataCategory;
 import android.health.connect.HealthPermissions;
+import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.Slog;
 
 import com.android.healthfitness.flags.Flags;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
+import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.device.DeviceDataSourcesHelper;
 import com.android.server.healthconnect.device.DeviceRecordHelper;
+import com.android.server.healthconnect.device.notification.NativeStepsNotificationSender;
+import com.android.server.healthconnect.device.notification.NativeStepsNotificationStateManager;
 import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
-import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -49,31 +54,62 @@ public class TrackerManagerImpl implements TrackerManager {
     private static final int SAMPLING_PERIOD_US = 60_000_000; // 60 seconds in microseconds
     private static final int MAX_REPORT_LATENCY_US = 60_000_000; // 60 seconds in microseconds
 
+    /**
+     * Key that stores if the user has enabled or disabled native tracking for steps.
+     *
+     * <p>This constant is from the prefix {@code HealthConnectManager#TRACKING_PREFERENCE_PREFIX}
+     * and suffix from the {@code RecordTypeIdentifier} for {@code StepsRecord.class}
+     *
+     * @hide
+     */
+    private static final String STEP_TRACKING_PREFERENCE_KEY = "TRACKING_PREF_1";
+
+    static final String HAS_DEVICE_PACKAGE_BEEN_APPENDED_TO_PRIORITY_LIST_KEY =
+            "has_device_package_been_appended_to_priority_list_key";
+
     private final Context mContext;
-    private final HealthConnectPermissionHelper mPermissionHelper;
     private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
-    private final StepSensorEventListener mListener;
     private final UserManager mUserManager;
     private final PackageManager mPackageManager;
+    private final PreferenceHelper mPreferenceHelper;
+
+    private boolean mSubscribed = false;
+    private Optional<PackageManager.OnPermissionsChangedListener> mPermissionListenerOptional =
+            Optional.empty();
+
+    private NativeStepsNotificationSender mNativeStepsNotificationSender;
+
+    private NativeStepsNotificationStateManager mNativeStepsNotificationStateManager;
+
+    private UserHandle mUserHandle;
+
+    @VisibleForTesting StepSensorEventListener mListener;
 
     public TrackerManagerImpl(
             Context context,
-            HealthConnectPermissionHelper permissionHelper,
             HealthConnectThreadScheduler threadScheduler,
             DeviceRecordHelper deviceRecordHelper,
             DeviceDataSourcesHelper deviceDataSourcesHelper,
             HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
-            UserManager userManager) {
+            UserManager userManager,
+            PreferenceHelper preferenceHelper,
+            UserHandle userHandle,
+            NativeStepsNotificationStateManager nativeStepsNotificationStateManager,
+            NativeStepsNotificationSender nativeStepsNotificationSender) {
         mContext = context;
-        mPermissionHelper = permissionHelper;
         mHealthDataCategoryPriorityHelper = healthDataCategoryPriorityHelper;
         mListener =
                 new StepSensorEventListener(
                         mContext, threadScheduler, deviceRecordHelper, deviceDataSourcesHelper);
         mUserManager = userManager;
         mPackageManager = context.getPackageManager();
+        mPreferenceHelper = preferenceHelper;
+        mNativeStepsNotificationSender = nativeStepsNotificationSender;
+        mNativeStepsNotificationStateManager = nativeStepsNotificationStateManager;
+        mUserHandle = userHandle;
     }
 
+    @SuppressLint("MissingPermission")
     @Override
     public void initializeOrRefresh() {
         if (!Flags.stepTrackingEnabled()) {
@@ -93,45 +129,100 @@ public class TrackerManagerImpl implements TrackerManager {
             return;
         }
 
-        mPackageManager.addOnPermissionsChangeListener(
-                uid -> {
-                    if (android.health.connect.Constants.DEBUG) {
-                        Slog.d(TAG, "Permissions changed, refreshing tracker status");
-                    }
-                    // If tracking wasn't enabled and an app gets the READ_STEPS permission, we'll
-                    // start tracking. If tracking was enabled and READ_STEPS was revoked for all
-                    // apps, we'll disable tracking.
-                    refreshTrackerStatus();
-                });
+        // Check up front if a step sensor is available. If not, there's no point listening for
+        // permission changes.
+        if (!isStepSensorAvailable()) {
+            Slog.w(TAG, "No step sensor found. Aborting initialization.");
+            return;
+        }
 
         refreshTrackerStatus();
     }
 
     @Override
-    public void setStepTrackingEnabled(boolean enabled) {
-        if (Flags.stepTrackingEnabled()) {
-            // Implementation goes here. Do nothing for now.
+    public void clearTracker() {
+        if (!Flags.stepTrackingEnabled()) {
+            return;
         }
+
+        if (mPackageManager.hasSystemFeature(PackageManager.FEATURE_WATCH)) {
+            // Health Connect runs on Wear for permission management but we don't want to enable
+            // passive step tracking for it
+            return;
+        }
+
+        unregisterPermissionListener();
+        unsubscribeFromSensorManager();
+    }
+
+    @Override
+    public boolean isStepTrackingActive() {
+        if (!Flags.stepTrackingEnabled()) {
+            return false;
+        }
+        return mSubscribed;
+    }
+
+    @Override
+    public boolean isStepTrackingExplicitlyDisabled() {
+        if (!Flags.stepTrackingEnabled()) {
+            return false;
+        }
+        String stepTrackingPreferenceEnabled =
+                mPreferenceHelper.getPreference(STEP_TRACKING_PREFERENCE_KEY);
+        return stepTrackingPreferenceEnabled != null
+                && !Boolean.parseBoolean(stepTrackingPreferenceEnabled);
     }
 
     /** Updates the Sensor Manager subscription in case app permissions have changed. */
     // TODO(b/397419957): Call this when an app is uninstalled in case we want to disable tracking
+    @SuppressLint("MissingPermission")
     private void refreshTrackerStatus() {
-        if (packagesEligibleForStepTracking(mContext, mPermissionHelper).isEmpty()) {
-            Slog.d(TAG, "No packages eligible for step tracking. Aborting initialization.");
+        // If a preference has been set and step tracking has been disabled, don't start tracking.
+        String stepTrackingPreferenceEnabled =
+                mPreferenceHelper.getPreference(STEP_TRACKING_PREFERENCE_KEY);
+        if (stepTrackingPreferenceEnabled != null
+                && !Boolean.parseBoolean(stepTrackingPreferenceEnabled)) {
+            Slog.d(TAG, "Tracking disabled, aborting initialization.");
+            unregisterPermissionListener();
             unsubscribeFromSensorManager();
             return;
         }
 
-        // Normally, this is carried out whenever an app is granted permissions. Since no
-        // permissions are involved for step tracking, we need to do it here.
-        // This also has the effect of adding the "android" package to the app info table.
-        // Note: this is idempotent and can be called for every initialization.
-        Slog.d(TAG, "Adding device data provider package to app priority list.");
-        mHealthDataCategoryPriorityHelper.appendToPriorityList(
-                DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE,
-                HealthDataCategory.ACTIVITY,
-                mContext.getUser());
+        if (mPermissionListenerOptional.isEmpty()) {
+            mPermissionListenerOptional = Optional.of(this::onPermissionsChanged);
+            mPackageManager.addOnPermissionsChangeListener(mPermissionListenerOptional.get());
+        }
+
+        if (packagesEligibleForStepTracking(mContext, mPackageManager).isEmpty()) {
+            Slog.d(TAG, "No packages eligible for step tracking. Aborting initialization.");
+            unsubscribeFromSensorManager();
+
+            // This notification only needs to be shown for users who have apps that were granted
+            // READ_STEPS permission before this feature existed
+            mNativeStepsNotificationStateManager.disable();
+
+            return;
+        }
+        if (!Boolean.parseBoolean(
+                mPreferenceHelper.getPreference(
+                        HAS_DEVICE_PACKAGE_BEEN_APPENDED_TO_PRIORITY_LIST_KEY))) {
+            // Normally, this is carried out whenever an app is granted permissions. Since no
+            // permissions are involved for step tracking, we need to do it here.
+            // This also has the effect of adding the "android" package to the app info table.
+            // Note: this is idempotent and can be called for every initialization.
+            Slog.d(TAG, "Adding device data provider package to app priority list.");
+            mHealthDataCategoryPriorityHelper.appendToPriorityList(
+                    DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE,
+                    HealthDataCategory.ACTIVITY,
+                    mContext.getUser());
+            mPreferenceHelper.insertOrReplacePreference(
+                    HAS_DEVICE_PACKAGE_BEEN_APPENDED_TO_PRIORITY_LIST_KEY, Boolean.toString(true));
+        }
+
+        if (mUserHandle != null && mNativeStepsNotificationStateManager.isEnabled()) {
+            mNativeStepsNotificationSender.sendNotification(mUserHandle);
+        }
 
         subscribeToSensorManager();
     }
@@ -145,16 +236,15 @@ public class TrackerManagerImpl implements TrackerManager {
      */
     @VisibleForTesting
     static List<String> packagesEligibleForStepTracking(
-            Context context, HealthConnectPermissionHelper mPermissionHelper) {
+            Context context, PackageManager packageManager) {
         if (android.health.connect.Constants.DEBUG) {
             Slog.d(TAG, "Calling packagesEligibleForStepTracking()");
         }
 
         String[] permissions = new String[] {HealthPermissions.READ_STEPS};
         List<PackageInfo> packageInfos =
-                context.getPackageManager()
-                        .getPackagesHoldingPermissions(
-                                permissions, PackageManager.PackageInfoFlags.of(0));
+                packageManager.getPackagesHoldingPermissions(
+                        permissions, PackageManager.PackageInfoFlags.of(0));
 
         // Get app package names and filter out any system apps pre-granted READ_STEPS as step
         // tracking is initialized for them separately.
@@ -164,7 +254,7 @@ public class TrackerManagerImpl implements TrackerManager {
                         .filter(
                                 packageName ->
                                         hasUserGrantedStepsPermission(
-                                                context, mPermissionHelper, packageName))
+                                                context, packageName, packageManager))
                         .collect(Collectors.toList());
 
         if (android.health.connect.Constants.DEBUG) {
@@ -183,23 +273,38 @@ public class TrackerManagerImpl implements TrackerManager {
      * return false.
      */
     private static boolean hasUserGrantedStepsPermission(
-            Context context, HealthConnectPermissionHelper mPermissionHelper, String packageName) {
-        int flag =
-                mPermissionHelper.getHealthPermissionFlags(
-                        packageName, context.getUser(), HealthPermissions.READ_STEPS);
-        boolean isPregrantedPermission =
-                (flag & PackageManager.FLAG_PERMISSION_GRANTED_BY_DEFAULT) != 0;
+            Context context, String packageName, PackageManager packageManager) {
+        try {
+            @SuppressLint("MissingPermission")
+            int flag =
+                    packageManager.getPermissionFlags(
+                            HealthPermissions.READ_STEPS, packageName, context.getUser());
+            boolean isPregrantedPermission =
+                    (flag & PackageManager.FLAG_PERMISSION_GRANTED_BY_DEFAULT) != 0;
 
-        if (android.health.connect.Constants.DEBUG && isPregrantedPermission) {
-            Slog.d(TAG, "Filtering out pre-granted package : " + packageName);
+            if (android.health.connect.Constants.DEBUG && isPregrantedPermission) {
+                Slog.d(TAG, "Filtering out pre-granted package : " + packageName);
+            }
+
+            return !isPregrantedPermission;
+        } catch (IllegalArgumentException e) {
+            Slog.e(
+                    TAG,
+                    "Failed to obtain permission flags. Package likely uninstalled immediately"
+                            + " after permission change.",
+                    e);
         }
-
-        return !isPregrantedPermission;
+        return false;
     }
 
-    private void unsubscribeFromSensorManager() {
+    @VisibleForTesting
+    void unsubscribeFromSensorManager() {
         if (android.health.connect.Constants.DEBUG) {
             Slog.d(TAG, "Calling unsubscribeFromSensorManager()");
+        }
+
+        if (!mSubscribed) {
+            return;
         }
 
         // TODO(b/413703946): Check that the sensor service is always initialised before this call.
@@ -210,11 +315,17 @@ public class TrackerManagerImpl implements TrackerManager {
         }
 
         sensorManager.unregisterListener(mListener);
+        mListener.reset();
+        mSubscribed = false;
     }
 
     private void subscribeToSensorManager() {
         if (android.health.connect.Constants.DEBUG) {
             Slog.d(TAG, "Calling subscribeToSensorManager()");
+        }
+
+        if (mSubscribed) {
+            return;
         }
 
         // TODO(b/413703946): Check that the sensor service is always initialised before this call.
@@ -226,12 +337,47 @@ public class TrackerManagerImpl implements TrackerManager {
 
         Sensor stepCounterSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
         if (stepCounterSensor == null) {
-            Slog.e(TAG, "No step sensor found.");
+            Slog.d(TAG, "No step sensor found.");
             return;
         }
 
-        // TODO(b/397420313): Check that this subscription is successful
-        sensorManager.registerListener(
-                mListener, stepCounterSensor, SAMPLING_PERIOD_US, MAX_REPORT_LATENCY_US);
+        boolean subscribeSuccessful =
+                sensorManager.registerListener(
+                        mListener, stepCounterSensor, SAMPLING_PERIOD_US, MAX_REPORT_LATENCY_US);
+        // Flush immediately so that a baseline step count can be set ASAP.
+        sensorManager.flush(mListener);
+
+        if (!subscribeSuccessful) {
+            Slog.e(TAG, "Failed to subscribe to step sensor");
+        }
+        mSubscribed = subscribeSuccessful;
+    }
+
+    private boolean isStepSensorAvailable() {
+        SensorManager sensorManager = mContext.getSystemService(SensorManager.class);
+        if (sensorManager == null) {
+            return false;
+        }
+        Sensor stepCounterSensor = sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER);
+        return stepCounterSensor != null;
+    }
+
+    private void onPermissionsChanged(int uid) {
+        try {
+            if (android.health.connect.Constants.DEBUG) {
+                Slog.d(TAG, "Permissions changed, refreshing tracker status");
+            }
+            // If tracking wasn't enabled and an app gets the READ_STEPS permission,
+            // we'll start tracking. If tracking was enabled and READ_STEPS was revoked
+            // for all apps, we'll disable tracking.
+            refreshTrackerStatus();
+        } catch (RuntimeException e) {
+            Slog.e(TAG, "Unhandled failure in permissions change listener", e);
+        }
+    }
+
+    private void unregisterPermissionListener() {
+        mPermissionListenerOptional.ifPresent(mPackageManager::removeOnPermissionsChangeListener);
+        mPermissionListenerOptional = Optional.empty();
     }
 }

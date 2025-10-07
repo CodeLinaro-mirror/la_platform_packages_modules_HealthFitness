@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Барлық санат"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Барлық санатты көру"</string>
     <string name="no_data" msgid="1906986019249068659">"Ешқандай дерек жоқ."</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Жалғанған құрылғыларды басқару"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Құрылғылар"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Қолданба рұқсаттары"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Қолданбаларды және пайдалану рұқсаттарын басқарыңыз."</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g>/<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> қолданбаға рұқсат берілген."</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"никотин жұту"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Никотин жұту дерегін оқу"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Никотин жұту дерегін жазу"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Ішімдік ішу"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"ішімдік ішу"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Ішімдік ішу деректерін оқу"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Ішімдік ішу деректерін жазу"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"\"<xliff:g id="APP_NAME">%1$s</xliff:g>\" қолданбасына оқуға рұқсат беру"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"\"<xliff:g id="APP_NAME">%1$s</xliff:g>\" қолданбасына жазуға рұқсат беру"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Рұқсат беру"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Бұл қолданба Health Connect қолданбасына жазатын деректерді таңдаңыз."</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Бұл қолданба оқитын немесе Health Connect қолданбасына жазатын деректерді таңдаңыз."</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Бұл қолданба Health Connect қолданбасынан оқитын деректерді таңдаңыз."</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Деректерді қолданбалар арасында бөлісу"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Дереккөз: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"<xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасына осы құрылғыдағы басқа қолданбалардың деректерін Health Connect көмегімен оқуға рұқсат беру"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Бұл деректерді синхрондай алатын қолданбалар"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасының деректеріңізді қалай пайдаланатынын оның "<a href="%2$s">"құпиялық саясатынан"</a>" қараңыз."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect денсаулық және фитнес деректерін бірнеше қолданба арасында бөлісуге мүмкіндік береді. Сондай-ақ статистика мен функциялар құлпын ашуға көмектеседі әрі деректеріңізді қорғайды."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect туралы қосымша ақпарат"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Оқуға рұқсат берсеңіз, қолданба жаңа деректер мен соңғы 30 күндегі деректерді оқи алады."</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Оқуға рұқсат берсеңіз, қолданба жаңа және бұрынғы деректерді оқи алады."</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> қолданбасына Health Connect-ті пайдалануға рұқсат берілсін бе?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Музыка"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Басқа"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Көмекшісіз"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"<xliff:g id="DURATION">%1$s</xliff:g> жалпы саналылық уақыты"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Орташа"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Қарқынды"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{Вейпті {quantity} рет тарту}other{Вейпті {quantity} рет тарту}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} темекі}other{{quantity} темекі}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} белгісіз"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> мин"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> сағ <xliff:g id="MIN">%2$s</xliff:g> мин"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> сағ"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Деректеріңізді қалпына келтірмей тұрып, телефон жүйесін жаңартып алыңыз."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Қазір жаңарту"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Деректер жиыны"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Қолданба дереккөздері"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Деректер жиынының қалай өзгеретінін көру үшін тізімге қолданба дереккөздерін енгізіңіз. Бұл тізімнен қолданбаны өшірсеңіз, деректер жиынына үлес қоса алмайсыз, бірақ жазу рұқсаттарыңыз болады."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Қолданба дереккөзі жоқ."</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"\"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>\" санатындағы деректерді жазуға қолданба рұқсаттарын бергеннен кейін, дереккөздер осы жерде көрсетіледі."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Дереккөздер"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Деректер жиынының қалай өзгеретінін көру үшін тізімге дереккөздер қосыңыз. Бұл тізімнен дереккөзді өшірсеңіз, ол деректер жиынына үлес қоса алмайды, бірақ оның жазу рұқсаттары болады."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Дереккөздер жоқ"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Дереккөздерге <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> деректерін жазуға рұқсат берсеңіз, дереккөздер осы жерде көрсетіледі."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Дереккөздер мен басымдық туралы ақпарат"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Қолданба қосу"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Қолданба дереккөздерін өзгерту"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Дереккөз қосу"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Дереккөздерді өзгерту"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Құрылғының әдепкі қолданбасы"</string>
     <string name="move_up" msgid="9136155291380319606">"Жоғары жылжыту"</string>
     <string name="move_down" msgid="4404970288236170693">"Төмен жылжыту"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect фитнес пен денсаулық деректерін қолданбалар арасында бөлісуге мүмкіндік береді. Қазір қандай қолданбаларды байланыстыруға болатынын көріңіз."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Екінші қолданбаны байланыстырыңыз"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Тағы бір қолданба фитнес пен денсаулық деректерін бөлісуді бастауы үшін, Health Connect-пен оның параметрлерін реттеңіз"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Осы құрылғы"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Белгісіз құрылғы"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Құрылғы туралы ақпарат"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Бұл құрылғы жинайтын деректер Health Connect-те сақталады және ол жерде деректерді байланысқан қолданбалар пайдаланады"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Жазуға рұқсаты бар"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Құрылғыдағы дерек"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Құрылғыны басқару"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Құрылғыдағы деректі көру"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Телефон бақылаған қадамдар Health Connect-те пайда болады"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Байланысқан қолданбалар қол жеткізуі үшін, бұл құрылғы бақылаған қадамдар енді Health Connect-ке сақталады."</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Тексеру"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Қадамдар енді Health Connect-ке қосылады"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Байланысқан қолданбалар қол жеткізуі үшін, бұл құрылғы бақылаған қадамдар енді Health Connect-ке сақталады."</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

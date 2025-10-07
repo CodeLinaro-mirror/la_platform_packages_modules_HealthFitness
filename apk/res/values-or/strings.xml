@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"ସମସ୍ତ ବର୍ଗ"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"ସମସ୍ତ ବର୍ଗ ଦେଖନ୍ତୁ"</string>
     <string name="no_data" msgid="1906986019249068659">"କୌଣସି ଡାଟା ନାହିଁ"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"ଆପଣଙ୍କ କନେକ୍ଟେଡ ଡିଭାଇସଗୁଡ଼ିକୁ ପରିଚାଳନା କରନ୍ତୁ"</string>
+    <string name="devices_title" msgid="7548105261104504301">"ଡିଭାଇସ"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"ଆପ ଅନୁମତି"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"ଆପଣଙ୍କ ଆପ୍ସ ଏବଂ ଅନୁମତିଗୁଡ଼ିକୁ ପରିଚାଳନା କରନ୍ତୁ"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g>ରୁ <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ଆପର ଆକ୍ସେସ ଅଛି"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"ନିକୋଟିନ ଇନଟେକ"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"ନିକୋଟିନ ଇନଟେକ ପଢ଼ନ୍ତୁ"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"ନିକୋଟିନ ଇନଟେକ ଲେଖନ୍ତୁ"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"ଆଲକୋହଲ ସେବନ"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"ଆଲକୋହଲ ସେବନ"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"ଆଲକୋହଲ ସେବନ ପଢ଼ନ୍ତୁ"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"ଆଲକୋହଲ ସେବନ ଲେଖନ୍ତୁ"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"ପଢ଼ିବା ପାଇଁ “<xliff:g id="APP_NAME">%1$s</xliff:g>”କୁ ଅନୁମତି ଦିଅନ୍ତୁ"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"ଲେଖିବା ପାଇଁ “<xliff:g id="APP_NAME">%1$s</xliff:g>”କୁ ଅନୁମତି ଦିଅନ୍ତୁ"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"ଅନୁମତି ଦିଅନ୍ତୁ"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Health Connectରେ ଏହି ଆପ ଯେଉଁ ଡାଟାକୁ ଲେଖୁ ବୋଲି ଆପଣ ଚାହୁଁଛନ୍ତି ତାହା ବାଛନ୍ତୁ"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Health Connectରେ ଏହି ଆପ ଯେଉଁ ଡାଟାକୁ ପଢ଼ୁ କିମ୍ବା ଲେଖୁ ବୋଲି ଆପଣ ଚାହୁଁଛନ୍ତି ତାହା ବାଛନ୍ତୁ"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Health Connectରେ ଏହି ଆପ ଯେଉଁ ଡାଟାକୁ ପଢ଼ୁ ବୋଲି ଆପଣ ଚାହୁଁଛନ୍ତି ତାହା ବାଛନ୍ତୁ"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"ଆପ୍ସ ମଧ୍ୟରେ ଡାଟାକୁ ସେୟାର କରନ୍ତୁ"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g>ରୁ ଡାଟା"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Health Connectକୁ ବ୍ୟବହାର କରି ଏହି ଡିଭାଇସରେ ଥିବା ଅନ୍ୟ ଆପ୍ସରୁ ଡାଟା ପଢ଼ିବାକୁ <xliff:g id="APP_NAME">%1$s</xliff:g> ଆପକୁ ଅନୁମତି ଦିଅନ୍ତୁ।"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"ଏହି ଡାଟାକୁ ସିଙ୍କ କରିପାରୁଥିବା ଆପ୍ସ"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ଆପଣଙ୍କ ଡାଟାକୁ କିପରି ଏହାର "<a href="%2$s">"ଗୋପନୀୟତା ନୀତି"</a>"ରେ ବ୍ୟବହାର କରେ ତାହା ଜାଣନ୍ତୁ।"</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ଆପଣଙ୍କୁ ଆପଣଙ୍କର ସ୍ୱାସ୍ଥ୍ୟ ଏବଂ ଫିଟନେସ ଡାଟାକୁ ଏକାଧିକ ଆପ୍ସ ମଧ୍ୟରେ ସେୟାର କରିବାକୁ ଦିଏ। ଏହା ଆପଣଙ୍କ ଡାଟାକୁ ସୁରକ୍ଷିତ ରଖିବା ସମୟରେ ଇନସାଇଟ ଏବଂ ଅନୁଭୂତିଗୁଡ଼ିକୁ ଅନଲକ କରିବାରେ ସାହାଯ୍ୟ କରେ।"</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect ବିଷୟରେ ଅଧିକ ସୂଚନା"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"ଯଦି ଆପଣ ପଢ଼ିବା ଆକ୍ସେସ ଦିଅନ୍ତି, ତେବେ ଆପ ନୂଆ ଡାଟା ଏବଂ ଗତ 30 ଦିନର ଡାଟାକୁ ପଢ଼ିପାରିବ"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"ଯଦି ଆପଣ ପଢ଼ିବା ଆକ୍ସେସ ଦିଅନ୍ତି, ତେବେ ଆପ ନୂଆ ଏବଂ ଅତୀତର ଡାଟାକୁ ପଢ଼ିପାରିବ"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Health Connectକୁ ଆକ୍ସେସ କରିବା ପାଇଁ <xliff:g id="APP_NAME">%1$s</xliff:g>କୁ ଅନୁମତି ଦେବେ?"</string>
@@ -429,8 +442,7 @@
     <string name="raw_fhir_field_value" msgid="369633095565031835">"<xliff:g id="PREFIX">%1$s</xliff:g> ଫିଲ୍ଡ <xliff:g id="FIELD">%2$s</xliff:g> ମୂଲ୍ୟ"</string>
     <string name="raw_fhir_value" msgid="8627152854130338531">"<xliff:g id="PREFIX">%1$s</xliff:g>: <xliff:g id="VALUE">%2$s</xliff:g>।"</string>
     <string name="raw_fhir_content_description" msgid="1491420802097635439">"ସବିଶେଷ ସୋର୍ସ କୋଡ: <xliff:g id="SOURCE_CODE">%1$s</xliff:g>"</string>
-    <!-- no translation found for pretty_fhir_header_view_source_data (6928222157951266082) -->
-    <skip />
+    <string name="pretty_fhir_header_view_source_data" msgid="6928222157951266082">"ସୋର୍ସ ଡାଟା ଭ୍ୟୁ କରନ୍ତୁ"</string>
     <string name="health_permission_header_description" msgid="7497601695462373927">"ଏହି ଅନୁମତି ଥିବା ଆପ୍ସ ଆପଣଙ୍କ ସ୍ୱାସ୍ଥ୍ୟ ଏବଂ ଫିଟନେସ ଡାଟାକୁ ପଢ଼ିପାରିବ ଓ ଲେଖିପାରିବ।"</string>
     <string name="connected_apps_text" msgid="1177626440966855831">"Health Connectରେ ଷ୍ଟୋର କରାଯାଇଥିବା ଡାଟାକୁ କେଉଁ ଆପ୍ସ ଆକ୍ସେସ କରିପାରିବ ତାହା ନିୟନ୍ତ୍ରଣ କରନ୍ତୁ। ଏକ ଆପ ପଢ଼ିପାରୁଥିବା କିମ୍ବା ଲେଖିପାରୁଥିବା ଡାଟାକୁ ସମୀକ୍ଷା କରିବା ପାଇଁ ଏଥିରେ ଟାପ କରନ୍ତୁ।"</string>
     <string name="connected_apps_section_title" msgid="2415288099612126258">"ଆକ୍ସେସକୁ ଅନୁମତି ଦିଆଯାଇଛି"</string>
@@ -815,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"ମ୍ୟୁଜିକ"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"ଅନ୍ୟ"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"ଗାଇଡ କରାଯାଇନଥିବା"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"ମୋଟ ଏକାଗ୍ରତାର ସମୟ <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"ମଧ୍ୟମ"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"ଭିଗୋରୋସ"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} ଭେପ ପଫ}other{{quantity} ଭେପ ପଫ}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} ସିଗାରେଟ}other{{quantity} ସିଗାରେଟ}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} ଅଜଣା"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g>ମି"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g>ଘ <xliff:g id="MIN">%2$s</xliff:g>ମି"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g>ଘ"</string>
@@ -1118,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"ଆପଣଙ୍କ ଡାଟା ରିଷ୍ଟୋର କରିବା ଜାରି ରଖିବା ପୂର୍ବରୁ, ଆପଣଙ୍କ ଫୋନ ସିଷ୍ଟମକୁ ଅପଡେଟ କରନ୍ତୁ।"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"ଏବେ ଅପଡେଟ କରନ୍ତୁ"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"ଡାଟା ଟୋଟାଲ୍ସ"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"ଆପ ସୋର୍ସଗୁଡ଼ିକ"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"ମୋଟ ଡାଟାକୁ କିପରି ପରିବର୍ତ୍ତନ କରାଯାଇପାରିବ ତାହା ଦେଖିବା ପାଇଁ ତାଲିକାରେ ଆପ ସୋର୍ସଗୁଡ଼ିକୁ ଯୋଗ କରନ୍ତୁ। ଏହି ତାଲିକାରୁ ଏକ ଆପକୁ କାଢ଼ି ଦେବା ଫଳରେ ମୋଟ ପରିମାଣରେ କଣ୍ଟ୍ରିବ୍ୟୁଟ ହେବାରୁ ଏହାକୁ ବନ୍ଦ କରିଦେବ କିନ୍ତୁ ଏହାର ଲେଖିବା ଅନୁମତି ଏବେ ବି ରହିବ।"</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"କୌଣସି ଆପ ସୋର୍ସ ନାହିଁ"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g> ଡାଟା ଲେଖିବାକୁ ଆପଣ ଆପ ଅନୁମତି ଦେବା ପରେ ଏଠାରେ ସୋର୍ସଗୁଡ଼ିକ ଦେଖାଯିବ।"</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"ଡାଟା ସୋର୍ସ"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"ଡାଟା ଟୋଟାଲ୍ସ କିପରି ପରିବର୍ତ୍ତନ ହୋଇପାରିବ ତାହା ଦେଖିବାକୁ ତାଲିକାରେ ଡାଟା ସୋର୍ସଗୁଡ଼ିକୁ ଯୋଗ କରନ୍ତୁ। ଏହି ତାଲିକାରୁ ଏକ ଡାଟା ସୋର୍ସକୁ କାଢ଼ି ଦେବା ଫଳରେ ଏହା ଟୋଟାଲ୍ସରେ କଣ୍ଟ୍ରିବ୍ୟୁଟ କରିବାରୁ ଏହାକୁ ବନ୍ଦ କରିବ, କିନ୍ତୁ ଏହାର ଏବେ ବି ଲେଖିବା ଅନୁମତି ରହିବ।"</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"କୌଣସି ଡାଟା ସୋର୍ସ ନାହିଁ"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"ଆପଣ <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> ଡାଟା ଲେଖିବା ପାଇଁ ଡାଟା ସୋର୍ସକୁ ଅନୁମତି ଦେବା ପରେ, ସୋର୍ସଗୁଡ଼ିକ ଏଠାରେ ଦେଖାଯିବ।"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"ସୋର୍ସ ଏବଂ ପ୍ରାଥମିକତା କିପରି କାର୍ଯ୍ୟ କରେ"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"ଏକ ଆପ ଯୋଗ କରନ୍ତୁ"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"ଆପ ସୋର୍ସଗୁଡ଼ିକୁ ଏଡିଟ କରନ୍ତୁ"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"ଏକ ଡାଟା ସୋର୍ସ ଯୋଗ କରନ୍ତୁ"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"ଡାଟା ସୋର୍ସଗୁଡ଼ିକୁ ଏଡିଟ କରନ୍ତୁ"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"ଡିଭାଇସ୍ ଡିଫଲ୍ଟ"</string>
     <string name="move_up" msgid="9136155291380319606">"ଉପରକୁ ମୁଭ କରନ୍ତୁ"</string>
     <string name="move_down" msgid="4404970288236170693">"ତଳକୁ ମୁଭ କରନ୍ତୁ"</string>
@@ -1250,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect ଆପଣଙ୍କୁ ଆପଣଙ୍କ ଆପ୍ସ ମଧ୍ୟରେ ଫିଟନେସ ଏବଂ ସୁସ୍ଥତା ଡାଟା ସେୟାର କରିବାକୁ ଅନୁମତି ଦିଏ। ଆପଣ ଏବେ କେଉଁ ଆପ୍ସ ସହ କନେକ୍ଟ କରିପାରିବେ ତାହା ଦେଖନ୍ତୁ।"</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"ଏକ ଦ୍ୱିତୀୟ ଆପ କନେକ୍ଟ କରନ୍ତୁ"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Health Connect ସହ ଅନ୍ୟ ଏକ ଆପ ସେଟ ଅପ କରନ୍ତୁ ଯାହା ଫଳରେ ଏହା ଫିଟନେସ ଏବଂ ସୁସ୍ଥତା ଡାଟା ସେୟାର କରିବା ଆରମ୍ଭ କରିପାରିବ"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"ବର୍ତ୍ତମାନର ଡିଭାଇସ"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"ଅଜଣା ଡିଭାଇସ"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"ଡିଭାଇସ ସୂଚନା"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"ଏହି ଡିଭାଇସ ଦ୍ୱାରା ସଂଗ୍ରହ କରାଯାଇଥିବା ଡାଟା Health Connectରେ ଷ୍ଟୋର କରାଯିବ, ଯେଉଁଠି କନେକ୍ଟ ହୋଇଥିବା ଆପ୍ସ ଏହାକୁ ଆକ୍ସେସ କରିପାରିବ"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"ଲେଖିବାକୁ ଅନୁମତି ଦିଆଯାଇଛି"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"ଡିଭାଇସ ଡାଟା"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"ଡିଭାଇସକୁ ପରିଚାଳନା କରନ୍ତୁ"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"ଡିଭାଇସ ଡାଟା ଦେଖନ୍ତୁ"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"ଫୋନରେ ଟ୍ରାକ ହୋଇଥିବା ଷ୍ଟେପ Health Connectରେ ଦେଖାଯିବ"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"କନେକ୍ଟ ହୋଇଥିବା ଆପ୍ସକୁ ଆକ୍ସେସ କରିବା ପାଇଁ ଏହି ଡିଭାଇସ ଦ୍ୱାରା ଟ୍ରାକ କରାଯାଇଥିବା ଷ୍ଟେପଗୁଡ଼ିକୁ ବର୍ତ୍ତମାନ Health Connectରେ ଷ୍ଟୋର କରାଯାଇଛି"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"ରିଭ୍ୟୁ କରନ୍ତୁ"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"ଷ୍ଟେପଗୁଡ଼ିକ ଏବେ Health Connectରେ ଅଛି"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"କନେକ୍ଟ ହୋଇଥିବା ଆପ୍ସକୁ ଆକ୍ସେସ କରିବା ପାଇଁ ଏହି ଡିଭାଇସ ଦ୍ୱାରା ଟ୍ରାକ କରାଯାଇଥିବା ଷ୍ଟେପଗୁଡ଼ିକୁ ବର୍ତ୍ତମାନ Health Connectରେ ଷ୍ଟୋର କରାଯାଇଛି"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Visos kategorijos"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Žr. visas kategorijas"</string>
     <string name="no_data" msgid="1906986019249068659">"Nėra jokių duomenų"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Prijungtų įrenginių tvarkymas"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Įrenginiai"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Programos leidimai"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Tvarkykite programas ir leidimus"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"Programų, kurioms suteikta prieiga: <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> iš <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g>"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"nikotino vartojimas"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Skaityti nikotino vartojimo duomenis"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Rašyti nikotino vartojimo duomenis"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Alkoholio vartojimas"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"alkoholio vartojimas"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Skaityti alkoholio vartojimo duomenis"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Rašyti alkoholio vartojimo duomenis"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Leidimas „<xliff:g id="APP_NAME">%1$s</xliff:g>“ skaityti"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Leidimas „<xliff:g id="APP_NAME">%1$s</xliff:g>“ rašyti"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Leisti"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Pasirinkite duomenis, kuriuos ši programa galės rašyti naudojant „Health Connect“"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Pasirinkite duomenis, kuriuos ši programa galės skaityti ar rašyti naudojant „Health Connect“"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Pasirinkite duomenis, kuriuos ši programa galės skaityti iš „Health Connect“"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Bendrinkite duomenis tarp programų"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Duomenys iš „<xliff:g id="APP_NAME">%1$s</xliff:g>“"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Leisti programai „<xliff:g id="APP_NAME">%1$s</xliff:g>“ skaityti duomenis iš kitų programų šiame įrenginyje naudojant „Health Connect“"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Programos, kurios gali sinchronizuoti šiuos duomenis"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Sužinokite, kaip „<xliff:g id="APP_NAME">%1$s</xliff:g>“ naudoja jūsų duomenis, jos "<a href="%2$s">"privatumo politikoje"</a>"."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Naudodami „Health Connect“ galite bendrinti sveikatos ir kūno rengybos duomenis tarp kelių programų. Tai padeda gauti įžvalgų ir funkcijų, o jūsų duomenys lieka saugūs."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Daugiau apie „Health Connect“"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Suteikus skaitymo prieigą, programa galės skaityti naujus ir pastarųjų trisdešimt dienų duomenis"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Suteikus skaitymo prieigą, programa galės skaityti naujus ir ankstesnius duomenis"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Leisti programai „<xliff:g id="APP_NAME">%1$s</xliff:g>“ pasiekti „Health Connect“?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Muzika"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Kita"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Be vadovo"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Bendras sąmoningumo laikas: <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Vidutinis"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Energingas"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} gariklio dūmas}one{{quantity} gariklio dūmas}few{{quantity} gariklio dūmai}many{{quantity} gariklio dūmo}other{{quantity} gariklio dūmų}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} cigaretė}one{{quantity} cigaretė}few{{quantity} cigaretės}many{{quantity} cigaretės}other{{quantity} cigarečių}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Nežinoma: {quantity, number}"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> min."</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> val. <xliff:g id="MIN">%2$s</xliff:g> min."</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> val."</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Prieš tęsdami duomenų atkūrimą, atnaujinkite telefono sistemą."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Atnaujinti dabar"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Bendri duomenys"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Programų šaltiniai"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Pridėkite prie sąrašo programų šaltinių, kad matytumėte, kaip gali keistis bendri duomenys. Pašalinus programą iš sąrašo, ji nebeprisidės prie bendrų duomenų, bet vis tiek turės redagavimo leidimus."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Nėra programų šaltinių"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Kai suteiksite programos leidimus įrašyti kategorijos „<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>“ duomenis, šaltiniai bus rodomi čia."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Duomenų šaltiniai"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Pridėkite prie sąrašo duomenų šaltinių, kad matytumėte, kaip gali keistis bendri duomenys. Pašalinus duomenų šaltinį iš šio sąrašo, jis nebeprisidės prie bendrų duomenų, bet vis tiek turės redagavimo leidimus."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Nėra duomenų šaltinių"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Kai suteiksite duomenų šaltiniui leidimą įrašyti kategorijos „<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>“ duomenis, šaltiniai bus rodomi čia."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Kaip veikia šaltiniai ir prioritetų nustatymas"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Programos pridėjimas"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Redaguoti programų šaltinius"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Duomenų šaltinio pridėjimas"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Redaguoti duomenų šaltinius"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Numatytasis įrenginio nustatymas"</string>
     <string name="move_up" msgid="9136155291380319606">"Perkelti aukštyn"</string>
     <string name="move_down" msgid="4404970288236170693">"Perkelti žemyn"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Naudodami „Health Connect“ galite bendrinti kūno rengybos ir sveikatingumo duomenis tarp programų. Peržiūrėkite, kurias programas galite prijungti dabar."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Prijunkite antrą programą"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Nustatykite kitą programą naudodami „Health Connect“, kad ji galėtų pradėti bendrinti kūno rengybos ir sveikatingumo duomenis"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Dabartinis įrenginys"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Nežinomas įrenginys"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Įrenginio informacija"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Šio įrenginio surinkti duomenys bus saugomi „Health Connect“, kur prijungtos programos galės juos pasiekti"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Leidžiama rašyti"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Įrenginio duomenys"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Įrenginio tvarkymas"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Žr. įrenginio duomenis"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Telefone stebimi žingsniai bus rodomi sistemoje „Health Connect“"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Šio įrenginio stebimi žingsniai dabar saugomi sistemoje „Health Connect“, kad prijungtos programos galėtų juos pasiekti"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Peržiūrėti"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Žingsniai saugomi sistemoje „Health Connect“"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Šio įrenginio stebimi žingsniai dabar saugomi sistemoje „Health Connect“, kad prijungtos programos galėtų juos pasiekti"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

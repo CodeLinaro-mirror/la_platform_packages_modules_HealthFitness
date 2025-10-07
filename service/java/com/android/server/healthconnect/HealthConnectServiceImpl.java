@@ -16,6 +16,7 @@
 
 package com.android.server.healthconnect;
 
+import static android.Manifest.permission.BACKUP;
 import static android.Manifest.permission.BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS;
 import static android.Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA;
 import static android.Manifest.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS;
@@ -37,6 +38,7 @@ import static android.health.connect.datatypes.MedicalDataSource.validateMedical
 
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPhrChangeLogsEnabled;
+import static com.android.internal.util.Preconditions.checkArgument;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.API_METHOD_UNKNOWN;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.CREATE_MEDICAL_DATA_SOURCE;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
@@ -61,6 +63,7 @@ import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
 
 import android.Manifest;
+import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.annotation.RequiresApi;
 import android.content.AttributionSource;
@@ -70,11 +73,12 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.sqlite.SQLiteException;
 import android.health.HealthFitnessStatsLog;
-import android.health.connect.CanConnectMatchingAppsRequest;
 import android.health.connect.Constants;
 import android.health.connect.CreateMedicalDataSourceRequest;
 import android.health.connect.DeleteMedicalResourcesRequest;
 import android.health.connect.FetchDataOriginsPriorityOrderResponse;
+import android.health.connect.GetMatchingAppsRequest;
+import android.health.connect.GetMatchingAppsResponse;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
@@ -111,6 +115,7 @@ import android.health.connect.aidl.IGetHealthConnectDataStateCallback;
 import android.health.connect.aidl.IGetHealthConnectMigrationUiStateCallback;
 import android.health.connect.aidl.IGetHealthConnectOnboardingStateCallback;
 import android.health.connect.aidl.IGetLatestMetadataForBackupResponseCallback;
+import android.health.connect.aidl.IGetMatchingAppsCallback;
 import android.health.connect.aidl.IGetPriorityResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IInsertRecordsResponseCallback;
@@ -133,6 +138,9 @@ import android.health.connect.aidl.UpdatePriorityRequestParcel;
 import android.health.connect.aidl.UpsertMedicalResourceRequestsParcel;
 import android.health.connect.backuprestore.BackupMetadata;
 import android.health.connect.backuprestore.RestoreChange;
+import android.health.connect.backuprestore.UpdateBackupAndRestoreSettingsRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectBackupStatusRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectRestoreStatusRequest;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
@@ -192,6 +200,7 @@ import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
+import com.android.server.healthconnect.device.tracker.TrackerManager;
 import com.android.server.healthconnect.exportimport.DocumentProvidersManager;
 import com.android.server.healthconnect.exportimport.ExportImportJobs;
 import com.android.server.healthconnect.exportimport.ExportImportLogger;
@@ -215,7 +224,7 @@ import com.android.server.healthconnect.migration.MigrationUiStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
 import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
 import com.android.server.healthconnect.onboarding.OnboardingStateManager;
-import com.android.server.healthconnect.onboarding.matchingapps.MatchingAppsManager;
+import com.android.server.healthconnect.onboarding.matchmaking.MatchmakingManager;
 import com.android.server.healthconnect.permission.DataPermissionEnforcer;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
@@ -316,6 +325,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private final TimeSource mTimeSource;
     private final DatabaseHelpers mDatabaseHelpers;
     private final PreferencesManager mPreferencesManager;
+    private final TrackerManager mTrackerManager;
     private final RateLimiter mRateLimiter;
     // Used if PHR_FHIR_RESOURCE_VALIDATOR_USE_WEAK_REFERENCE is false.
     @Nullable private FhirResourceValidator mFhirResourceValidator;
@@ -324,7 +334,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             new WeakReference<>(null);
     private final HealthConnectThreadScheduler mThreadScheduler;
     private final HealthFitnessStatsLog mStatsLog;
-    @Nullable private final MatchingAppsManager mMatchingAppsManager;
+    @Nullable private final MatchmakingManager mMatchmakingManager;
 
     private volatile UserHandle mCurrentForegroundUser;
 
@@ -369,9 +379,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             HealthFitnessStatsLog statsLog,
             BackupRestoreLogger backupRestoreLogger,
             ExportImportNotificationFactory exportImportNotificationFactory,
+            TrackerManager trackerManager,
             @Nullable CloudBackupManager cloudBackupManager,
             @Nullable CloudRestoreManager cloudRestoreManager,
-            @Nullable MatchingAppsManager matchingAppsManager) {
+            @Nullable MatchmakingManager matchmakingManager) {
         mContext = context;
         mCurrentForegroundUser = context.getUser();
         mTimeSource = timeSource;
@@ -434,16 +445,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         mFitnessRecordReadHelper,
                         mDeviceInfoHelper,
                         mHealthDataCategoryPriorityHelper,
-                        Flags.exportImportFastFollow() ? clockForLogging : null,
+                        clockForLogging,
                         exportImportNotificationSender,
                         environmentDataDirectory,
                         exportImportLogger,
                         exportImportNotificationFactory);
 
+        mTrackerManager = trackerManager;
         mCloudBackupManager = cloudBackupManager;
         mCloudRestoreManager = cloudRestoreManager;
         mStatsLog = statsLog;
-        mMatchingAppsManager = matchingAppsManager;
+        mMatchmakingManager = matchmakingManager;
     }
 
     public void setupForUser(UserHandle currentForegroundUser) {
@@ -1236,43 +1248,27 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        List<DataOrigin> dataOriginInPriorityOrder =
-                                mHealthDataCategoryPriorityHelper
-                                        .syncAndGetPriorityOrder(dataCategory)
-                                        .stream()
-                                        .map(
-                                                (name) ->
-                                                        new DataOrigin.Builder()
-                                                                .setPackageName(name)
-                                                                .build())
-                                        .collect(toList());
-                        callback.onResult(
-                                new GetPriorityResponseParcel(
-                                        new FetchDataOriginsPriorityOrderResponse(
-                                                dataOriginInPriorityOrder)));
-                    } catch (SQLiteException sqLiteException) {
-                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
-                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    List<DataOrigin> dataOriginInPriorityOrder =
+                            mHealthDataCategoryPriorityHelper
+                                    .syncAndGetPriorityOrder(dataCategory)
+                                    .stream()
+                                    .map(
+                                            (name) ->
+                                                    new DataOrigin.Builder()
+                                                            .setPackageName(name)
+                                                            .build())
+                                    .collect(toList());
+                    callback.onResult(
+                            new GetPriorityResponseParcel(
+                                    new FetchDataOriginsPriorityOrderResponse(
+                                            dataOriginInPriorityOrder)));
+                },
+                errorCallback);
     }
 
     /** API to update priority for permission category(ies) */
@@ -1285,33 +1281,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        mHealthDataCategoryPriorityHelper.setPriorityOrder(
-                                updatePriorityRequest.getDataCategory(),
-                                updatePriorityRequest.getPackagePriorityOrder());
-                        callback.onResult();
-                    } catch (SQLiteException sqLiteException) {
-                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
-                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    mHealthDataCategoryPriorityHelper.setPriorityOrder(
+                            updatePriorityRequest.getDataCategory(),
+                            updatePriorityRequest.getPackagePriorityOrder());
+                    callback.onResult();
+                },
+                errorCallback);
     }
 
     @Override
@@ -1323,31 +1303,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        mPreferencesManager.setRecordRetentionPeriodInDays(days);
-                        callback.onResult();
-                    } catch (SQLiteException sqLiteException) {
-                        Slog.e(TAG, "SQLiteException: ", sqLiteException);
-                        tryAndThrowException(wrappedCallback, sqLiteException, ERROR_IO);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(wrappedCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                wrappedCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(wrappedCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    mPreferencesManager.setRecordRetentionPeriodInDays(days);
+                    callback.onResult();
+                },
+                wrappedCallback);
     }
 
     @Override
@@ -1385,38 +1349,21 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        // Get AppInfo IDs which has PHR data.
-                        Set<Long> appIdsWithPhrData = Set.of();
-                        appIdsWithPhrData = mMedicalDataSourceHelper.getAllContributorAppInfoIds();
-                        // Get all AppInfos which has either Fitness data or PHR data.
-                        List<AppInfo> applicationInfosWithData =
-                                mAppInfoHelper.getApplicationInfosWithRecordTypesOrInIdsList(
-                                        appIdsWithPhrData);
-                        callback.onResult(
-                                new ApplicationInfoResponseParcel(applicationInfosWithData));
-                    } catch (SQLiteException sqLiteException) {
-                        Slog.e(TAG, "SqlException: ", sqLiteException);
-                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception e) {
-                        Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    // Get AppInfo IDs which has PHR data.
+                    Set<Long> appIdsWithPhrData =
+                            mMedicalDataSourceHelper.getAllContributorAppInfoIds();
+                    // Get all AppInfos which has either Fitness data or PHR data.
+                    List<AppInfo> applicationInfosWithData =
+                            mAppInfoHelper.getApplicationInfosWithRecordTypesOrInIdsList(
+                                    appIdsWithPhrData);
+                    callback.onResult(new ApplicationInfoResponseParcel(applicationInfosWithData));
+                },
+                errorCallback);
     }
 
     /** Retrieves {@link RecordTypeInfoResponse} for each RecordType. */
@@ -1428,30 +1375,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        callback.onResult(
-                                new RecordTypeInfoResponseParcel(
-                                        getPopulatedRecordTypeInfoResponses()));
-                    } catch (SQLiteException sqLiteException) {
-                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    callback.onResult(
+                            new RecordTypeInfoResponseParcel(
+                                    getPopulatedRecordTypeInfoResponses()));
+                },
+                errorCallback);
     }
 
     /**
@@ -1466,29 +1399,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
 
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        final List<AccessLog> accessLogsList =
-                                mAccessLogsHelper.queryAccessLogs(userHandle);
-                        callback.onResult(new AccessLogsResponseParcel(accessLogsList));
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    final List<AccessLog> accessLogsList =
+                            mAccessLogsHelper.queryAccessLogs(userHandle);
+                    callback.onResult(new AccessLogsResponseParcel(accessLogsList));
+                },
+                errorCallback);
     }
 
     /**
@@ -1511,34 +1431,18 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
 
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        List<LocalDate> localDates =
-                                mRecordDateHelper.getRecordDates(
-                                        activityDatesRequestParcel.getRecordTypes());
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    List<LocalDate> localDates =
+                            mRecordDateHelper.getRecordDates(
+                                    activityDatesRequestParcel.getRecordTypes());
 
-                        callback.onResult(new ActivityDatesResponseParcel(localDates));
-                    } catch (SQLiteException sqLiteException) {
-                        Slog.e(TAG, "SqlException: ", sqLiteException);
-                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception e) {
-                        Slog.e(TAG, "Exception: ", e);
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
-                    }
-                });
+                    callback.onResult(new ActivityDatesResponseParcel(localDates));
+                },
+                errorCallback);
     }
 
     /**
@@ -1842,6 +1746,32 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mBackupRestore.updateDataDownloadState(downloadState);
     }
 
+    @Override
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    public void updateHealthConnectBackupAndRestoreSettings(
+            UpdateBackupAndRestoreSettingsRequest request) {
+
+        enforceIsForegroundUser(Binder.getCallingUserHandle());
+
+        mDataPermissionEnforcer.enforceAnyOfPermissions(
+                BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP);
+
+        // TODO: b/426180714 Introduce settings storage and write the settings into it, similar to
+        // configureScheduledExport()
+    }
+
+    @Override
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    public void updateHealthConnectRestoreStatus(
+            @NonNull UpdateHealthConnectRestoreStatusRequest request) {
+        enforceIsForegroundUser(Binder.getCallingUserHandle());
+
+        mDataPermissionEnforcer.enforceAnyOfPermissions(
+                RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP);
+
+        // TODO(b/427455608): Add implementation, write data into settings etc.
+    }
+
     /**
      * @see HealthConnectManager#getHealthConnectDataState
      */
@@ -2037,26 +1967,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        final Context userContext = mContext.createContextAsUser(userHandle, 0);
-                        ScheduledExportStatus status =
-                                mExportImportSettingsStorage.getScheduledExportStatus(userContext);
-                        callback.onResult(status);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    final Context userContext = mContext.createContextAsUser(userHandle, 0);
+                    ScheduledExportStatus status =
+                            mExportImportSettingsStorage.getScheduledExportStatus(userContext);
+                    callback.onResult(status);
+                },
+                errorCallback);
     }
 
     @Override
@@ -2087,24 +2007,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        ImportStatus status = mExportImportSettingsStorage.getImportStatus();
-                        callback.onResult(status);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    ImportStatus status = mExportImportSettingsStorage.getImportStatus();
+                    callback.onResult(status);
+                },
+                errorCallback);
     }
 
     @Override
@@ -2116,24 +2026,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        mImportManager.runImport(userHandle, file);
-                        callback.onResult();
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_IO);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    mImportManager.runImport(userHandle, file);
+                    callback.onResult();
+                },
+                errorCallback);
     }
 
     @Override
@@ -2144,25 +2044,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        // TODO(b/370954019): Modify runExport to use specific file.
-                        mExportManager.runExport(userHandle);
-                        callback.onResult();
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_IO);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    // TODO(b/370954019): Modify runExport to use specific file.
+                    mExportManager.runExport(userHandle);
+                    callback.onResult();
+                },
+                errorCallback);
     }
 
     /** Queries the document providers available to be used for export/import. */
@@ -2175,29 +2065,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
 
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        final Context userContext = mContext.createContextAsUser(userHandle, 0);
-                        final List<ExportImportDocumentProvider> providers =
-                                DocumentProvidersManager.queryDocumentProviders(userContext);
-                        callback.onResult(providers);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        Slog.e(TAG, "Exception: ", exception);
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    final Context userContext = mContext.createContextAsUser(userHandle, 0);
+                    final List<ExportImportDocumentProvider> providers =
+                            DocumentProvidersManager.queryDocumentProviders(userContext);
+                    callback.onResult(providers);
+                },
+                errorCallback);
     }
 
     /** Service implementation of {@link HealthConnectManager#createMedicalDataSource} */
@@ -2954,98 +2831,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 /* isController= */ holdsDataManagementPermission);
     }
 
-    private void scheduleLoggingHealthDataApiErrors(
-            Task task,
-            HealthConnectServiceLogger.Builder logger,
-            ErrorCallback errorCallback,
-            int uid,
-            boolean isController) {
-        mThreadScheduler.schedule(
-                mContext,
-                () -> {
-                    int errorCode = ERROR_UNKNOWN;
-                    Exception exception = null;
-                    try {
-                        task.execute();
-                    } catch (JSONException | SQLiteException jsonException) {
-                        errorCode = ERROR_IO;
-                        exception = jsonException;
-                    } catch (SecurityException securityException) {
-                        errorCode = ERROR_SECURITY;
-                        exception = securityException;
-                    } catch (IllegalArgumentException illegalArgumentException) {
-                        errorCode = ERROR_INVALID_ARGUMENT;
-                        exception = illegalArgumentException;
-                    } catch (HealthConnectException healthConnectException) {
-                        errorCode = healthConnectException.getErrorCode();
-                        exception = healthConnectException;
-                    } catch (UnsupportedOperationException unsupportedOperationException) {
-                        errorCode = ERROR_UNSUPPORTED_OPERATION;
-                        exception = unsupportedOperationException;
-                    } catch (Exception e) { // including IllegalStateException
-                        errorCode = ERROR_INTERNAL;
-                        exception = e;
-                    } finally {
-                        try {
-                            if (exception != null) {
-                                String msg = exception.getClass().getSimpleName() + ": ";
-                                if (exception instanceof IllegalArgumentException
-                                        && Flags.logcatCensorIae()) {
-                                    Slog.e(TAG, getStackTraceOnlyString(exception));
-                                } else {
-                                    Slog.e(TAG, msg, exception);
-                                }
-                                if (errorCode == ERROR_UNKNOWN) {
-                                    Slog.e(TAG, "errorCode should not be ERROR_UNKNOWN!");
-                                }
-                                logger.setHealthDataServiceApiStatusError(errorCode);
-                                tryAndThrowException(errorCallback, exception, errorCode);
-                            }
-                        } finally {
-                            logger.build().log();
-                        }
-                    }
-                },
-                uid,
-                isController);
-    }
-
-    /**
-     * Returns a string from an exception that contains the stack trace but not the message.
-     *
-     * <p>The message for an exception may reveal privacy sensitive information. So this method
-     * returns the stack trace as a string including the cause chain for the exception, if it
-     * exists. The stack trace is not communicated through Binder, so is lost to if it is not
-     * logged.
-     */
-    private static String getStackTraceOnlyString(Throwable ex) {
-        StringWriter sw = new StringWriter();
-        PrintWriter pw = new PrintWriter(sw, false);
-        pw.println(ex.getClass().getName());
-        printStackTrace(ex, pw);
-        Throwable cause = ex.getCause();
-        while (cause != null) {
-            pw.println(String.format("Caused by: %s", cause.getClass().getName()));
-            printStackTrace(cause, pw);
-            cause = cause.getCause();
-        }
-        pw.flush();
-        return sw.toString();
-    }
-
-    private static void printStackTrace(Throwable ex, PrintWriter pw) {
-        StackTraceElement[] stackTraceElements = ex.getStackTrace();
-        for (StackTraceElement element : stackTraceElements) {
-            pw.println(
-                    String.format(
-                            " at %s.%s(%s:%s)",
-                            element.getClassName(),
-                            element.getMethodName(),
-                            element.getFileName(),
-                            element.getLineNumber()));
-        }
-    }
-
     /**
      * Retrieves {@link MedicalResourceTypeInfo} for each {@link
      * MedicalResource.MedicalResourceType}.
@@ -3057,28 +2842,27 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                        throwExceptionIfDataSyncInProgress();
-                        callback.onResult(getPopulatedMedicalResourceTypeInfos());
-                    } catch (SQLiteException sqLiteException) {
-                        tryAndThrowException(errorCallback, sqLiteException, ERROR_IO);
-                    } catch (SecurityException securityException) {
-                        Slog.e(TAG, "SecurityException: ", securityException);
-                        tryAndThrowException(errorCallback, securityException, ERROR_SECURITY);
-                    } catch (HealthConnectException healthConnectException) {
-                        Slog.e(TAG, "HealthConnectException: ", healthConnectException);
-                        tryAndThrowException(
-                                errorCallback,
-                                healthConnectException,
-                                healthConnectException.getErrorCode());
-                    } catch (Exception exception) {
-                        tryAndThrowException(errorCallback, exception, ERROR_INTERNAL);
-                    }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    throwExceptionIfDataSyncInProgress();
+                    callback.onResult(getPopulatedMedicalResourceTypeInfos());
+                },
+                errorCallback);
+    }
+
+    @Override
+    @RequiresApi(Build.VERSION_CODES.BAKLAVA)
+    public void updateHealthConnectBackupStatus(
+            @NonNull UpdateHealthConnectBackupStatusRequest request) {
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        enforceIsForegroundUser(userHandle);
+
+        mDataPermissionEnforcer.enforceAnyOfPermissions(
+                BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS, BACKUP);
+
+        // TODO(b/427454680): Add implementation, write the provided data into settings storage
     }
 
     @Override
@@ -3089,35 +2873,23 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final ErrorCallback errorCallback = callback::onError;
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        // TODO(b/400105647): Remove duplicate flag check once excess code size is
-                        // resolved.
-                        if (mCloudBackupManager == null
-                                || !Flags.cloudBackupAndRestore()
-                                || !isCloudBackupRestoreEnabled()) {
-                            throw new UnsupportedOperationException(
-                                    "getChangesForBackup is not supported.");
-                        }
-                        enforceIsForegroundUser(userHandle);
-
-                        mContext.enforcePermission(
-                                BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS,
-                                pid,
-                                uid,
-                                "Caller does not have permission to call getChangesForBackup.");
-                        callback.onResult(mCloudBackupManager.getChangesForBackup(changeToken));
-                    } catch (UnsupportedOperationException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_UNSUPPORTED_OPERATION);
-                    } catch (SecurityException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_SECURITY);
-                    } catch (IllegalArgumentException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INVALID_ARGUMENT);
-                    } catch (Exception e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
+                    // resolved.
+                    if (mCloudBackupManager == null || !isCloudBackupRestoreEnabled()) {
+                        throw new UnsupportedOperationException(
+                                "getChangesForBackup is not supported.");
                     }
-                });
+                    enforceIsForegroundUser(userHandle);
+
+                    mContext.enforcePermission(
+                            BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS,
+                            pid,
+                            uid,
+                            "Caller does not have permission to call getChangesForBackup.");
+                    callback.onResult(mCloudBackupManager.getChangesForBackup(changeToken));
+                },
+                errorCallback);
     }
 
     @Override
@@ -3128,33 +2900,22 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final ErrorCallback errorCallback = callback::onError;
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        // TODO(b/400105647): Remove duplicate flag check once excess code size is
-                        // resolved.
-                        if (mCloudBackupManager == null
-                                || !Flags.cloudBackupAndRestore()
-                                || !isCloudBackupRestoreEnabled()) {
-                            throw new UnsupportedOperationException(
-                                    "getLatestMetadataForBackup is not supported.");
-                        }
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(
-                                BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS,
-                                pid,
-                                uid,
-                                "Caller does not have permission to call"
-                                        + " getLatestMetadataForBackup.");
-                        callback.onResult(mCloudBackupManager.getSettingsForBackup());
-                    } catch (UnsupportedOperationException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_UNSUPPORTED_OPERATION);
-                    } catch (SecurityException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_SECURITY);
-                    } catch (Exception e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
+                    if (mCloudBackupManager == null || !isCloudBackupRestoreEnabled()) {
+                        throw new UnsupportedOperationException(
+                                "getLatestMetadataForBackup is not supported.");
                     }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(
+                            BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS,
+                            pid,
+                            uid,
+                            "Caller does not have permission to call"
+                                    + " getLatestMetadataForBackup.");
+                    callback.onResult(mCloudBackupManager.getSettingsForBackup());
+                },
+                errorCallback);
     }
 
     @Override
@@ -3167,36 +2928,23 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final ErrorCallback errorCallback = callback::onError;
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        // TODO(b/400105647): Remove duplicate flag check once excess code size is
-                        // resolved.
-                        if (mCloudRestoreManager == null
-                                || !Flags.cloudBackupAndRestore()
-                                || !isCloudBackupRestoreEnabled()) {
-                            throw new UnsupportedOperationException(
-                                    "restoreSettings is not supported.");
-                        }
-                        enforceIsForegroundUser(userHandle);
-
-                        mContext.enforcePermission(
-                                RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS,
-                                pid,
-                                uid,
-                                "Caller does not have permission to call restoreSettings.");
-                        mCloudRestoreManager.restoreSettings(backupMetadata);
-                        callback.onResult();
-                    } catch (UnsupportedOperationException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_UNSUPPORTED_OPERATION);
-                    } catch (SecurityException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_SECURITY);
-                    } catch (IllegalArgumentException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INVALID_ARGUMENT);
-                    } catch (Exception e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
+                    if (mCloudRestoreManager == null || !isCloudBackupRestoreEnabled()) {
+                        throw new UnsupportedOperationException(
+                                "restoreSettings is not supported.");
                     }
-                });
+                    enforceIsForegroundUser(userHandle);
+
+                    mContext.enforcePermission(
+                            RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS,
+                            pid,
+                            uid,
+                            "Caller does not have permission to call restoreSettings.");
+                    mCloudRestoreManager.restoreSettings(backupMetadata);
+                    callback.onResult();
+                },
+                errorCallback);
     }
 
     @Override
@@ -3207,31 +2955,20 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final ErrorCallback errorCallback = callback::onError;
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        // TODO(b/400105647): Remove duplicate flag check once excess code size is
-                        // resolved.
-                        if (mCloudRestoreManager == null
-                                || !Flags.cloudBackupAndRestore()
-                                || !isCloudBackupRestoreEnabled()) {
-                            throw new UnsupportedOperationException("canRestore is not supported.");
-                        }
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(
-                                RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS,
-                                pid,
-                                uid,
-                                "Caller does not have permission to call canRestore.");
-                        callback.onResult(mCloudRestoreManager.canRestore(dataVersion));
-                    } catch (UnsupportedOperationException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_UNSUPPORTED_OPERATION);
-                    } catch (SecurityException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_SECURITY);
-                    } catch (Exception e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
+                    if (mCloudRestoreManager == null || !isCloudBackupRestoreEnabled()) {
+                        throw new UnsupportedOperationException("canRestore is not supported.");
                     }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(
+                            RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS,
+                            pid,
+                            uid,
+                            "Caller does not have permission to call canRestore.");
+                    callback.onResult(mCloudRestoreManager.canRestore(dataVersion));
+                },
+                errorCallback);
     }
 
     @Override
@@ -3242,35 +2979,21 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final ErrorCallback errorCallback = callback::onError;
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        // TODO(b/400105647): Remove duplicate flag check once excess code size is
-                        // resolved.
-                        if (mCloudRestoreManager == null
-                                || !Flags.cloudBackupAndRestore()
-                                || !isCloudBackupRestoreEnabled()) {
-                            throw new UnsupportedOperationException(
-                                    "restoreChanges is not supported.");
-                        }
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(
-                                RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS,
-                                pid,
-                                uid,
-                                "Caller does not have permission to call" + " restoreChanges.");
-                        mCloudRestoreManager.restoreChanges(changes);
-                        callback.onResult();
-                    } catch (UnsupportedOperationException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_UNSUPPORTED_OPERATION);
-                    } catch (SecurityException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_SECURITY);
-                    } catch (IllegalArgumentException e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INVALID_ARGUMENT);
-                    } catch (Exception e) {
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
+                    if (mCloudRestoreManager == null || !isCloudBackupRestoreEnabled()) {
+                        throw new UnsupportedOperationException("restoreChanges is not supported.");
                     }
-                });
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(
+                            RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS,
+                            pid,
+                            uid,
+                            "Caller does not have permission to call" + " restoreChanges.");
+                    mCloudRestoreManager.restoreChanges(changes);
+                    callback.onResult();
+                },
+                errorCallback);
     }
 
     /**
@@ -3283,81 +3006,195 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final ErrorCallback errorCallback = callback::onError;
-        mThreadScheduler.scheduleControllerTask(
+        scheduleControllerTaskWithExceptionHandling(
                 () -> {
-                    try {
-                        if (!Flags.onboarding()) {
-                            throw new UnsupportedOperationException(
-                                    "Getting health connect onboarding state is not supported");
-                        }
-                        enforceIsForegroundUser(userHandle);
-                        mContext.enforcePermission(
-                                MANAGE_HEALTH_DATA_PERMISSION,
-                                pid,
-                                uid,
-                                "Caller does not have " + MANAGE_HEALTH_DATA_PERMISSION);
-                        callback.onResult(
-                                new HealthConnectOnboardingState(
-                                        mOnboardingStateManager.updateAndGetOnboardingState(
-                                                /* bypassInstallTime= */ true)));
-                    } catch (SecurityException e) {
-                        Slog.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
-                        tryAndThrowException(errorCallback, e, ERROR_SECURITY);
-                    } catch (UnsupportedOperationException e) {
-                        Slog.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
-                        tryAndThrowException(errorCallback, e, ERROR_UNSUPPORTED_OPERATION);
-                    } catch (Exception e) {
-                        Slog.e(TAG, "getHealthConnectOnboardingState: Exception encountered", e);
-                        tryAndThrowException(errorCallback, e, ERROR_INTERNAL);
+                    if (!Flags.onboarding()) {
+                        throw new UnsupportedOperationException(
+                                "Getting health connect onboarding state is not supported");
+                    }
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(
+                            MANAGE_HEALTH_DATA_PERMISSION,
+                            pid,
+                            uid,
+                            "Caller does not have " + MANAGE_HEALTH_DATA_PERMISSION);
+                    callback.onResult(
+                            new HealthConnectOnboardingState(
+                                    mOnboardingStateManager.updateAndGetOnboardingState(
+                                            /* bypassInstallTime= */ true)));
+                },
+                errorCallback);
+    }
+
+    /**
+     * @see HealthConnectManager#canConnectMatchingApps(Set, Executor, OutcomeReceiver)
+     */
+    @Override
+    public void canConnectMatchingApps(
+            AttributionSource attributionSource,
+            GetMatchingAppsRequest request,
+            ICanConnectMatchingAppsCallback callback) {
+        checkParamsNonNull(attributionSource, request, callback);
+        getMatchingApps(
+                attributionSource,
+                request,
+                new IGetMatchingAppsCallback.Stub() {
+                    @Override
+                    public void onResult(GetMatchingAppsResponse response) throws RemoteException {
+                        callback.onResult(response.hasMatchingApps());
+                    }
+
+                    @Override
+                    public void onError(HealthConnectExceptionParcel exception)
+                            throws RemoteException {
+                        callback.onError(exception);
                     }
                 });
     }
 
     /**
-     * @see HealthConnectManager#canConnectMatchingApps
+     * @see HealthConnectManager#getMatchingApps(Set, String, Executor, OutcomeReceiver)
      */
     @Override
-    public void canConnectMatchingApps(
+    public void getMatchingApps(
             AttributionSource attributionSource,
-            CanConnectMatchingAppsRequest request,
-            ICanConnectMatchingAppsCallback callback) {
+            GetMatchingAppsRequest request,
+            IGetMatchingAppsCallback callback) {
         checkParamsNonNull(attributionSource, request, callback);
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         // TODO(b/425634323): Update logger
+        String attributionPackageName = attributionSource.getPackageName();
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
                                 holdsDataManagementPermission, API_METHOD_UNKNOWN)
                         .setHealthFitnessStatsLog(mStatsLog)
-                        .setPackageName(attributionSource.getPackageName());
+                        .setPackageName(attributionPackageName);
         ErrorCallback errorCallback = callback::onError;
 
         scheduleLoggingHealthDataApiErrors(
                 () -> {
-                    if (mMatchingAppsManager == null || !Flags.matchmaking()) {
-                        throw new UnsupportedOperationException(
-                                "canConnectMatchingApps is not supported");
+                    if (mMatchmakingManager == null || !Flags.matchmaking()) {
+                        throw new UnsupportedOperationException("getMatchingApps is not supported");
                     }
                     enforceIsForegroundUser(userHandle);
-                    verifyPackageNameFromUid(uid, attributionSource);
                     throwExceptionIfDataSyncInProgress();
-                    boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
-                    if (!holdsDataManagementPermission) {
+                    String requestPackageName = request.getPackageName();
+                    if (holdsDataManagementPermission) {
+                        checkArgument(requestPackageName != null, "package name must be provided");
+                    } else {
+                        checkArgument(
+                                requestPackageName == null
+                                        || requestPackageName.equals(attributionPackageName),
+                                "invalid package name provided");
+                        verifyPackageNameFromUid(uid, attributionSource);
+                        boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
                         tryAcquireApiCallQuota(
                                 uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
                     }
+                    String packageName =
+                            holdsDataManagementPermission
+                                    ? requestPackageName
+                                    : attributionPackageName;
                     Set<Class<? extends Record>> recordTypes = request.getRecordTypes();
-                    callback.onResult(
-                            mMatchingAppsManager.canConnectMatchingApps(
-                                    recordTypes, attributionSource.getPackageName()));
+                    Map<String, Set<String>> matchingApps =
+                            mMatchmakingManager.fetchMatchingApps(recordTypes, packageName);
+                    callback.onResult(new GetMatchingAppsResponse(matchingApps));
                     // TODO(b/425634323): Add logging.
                 },
                 logger,
                 errorCallback,
                 uid,
                 holdsDataManagementPermission);
+    }
+
+    /**
+     * @see HealthConnectManager#recordMatchmakingDenial(String, List, Executor, OutcomeReceiver)
+     */
+    @Override
+    public void recordMatchmakingDenial(
+            AttributionSource attributionSource,
+            String deniedPackageName,
+            List<String> deniedPermissions,
+            IEmptyResponseCallback callback) {
+        checkParamsNonNull(attributionSource, deniedPackageName, callback);
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        final ErrorCallback errorCallback = callback::onError;
+
+        scheduleControllerTaskWithExceptionHandling(
+                () -> {
+                    if (mMatchmakingManager == null || !Flags.matchmaking()) {
+                        throw new UnsupportedOperationException("getMatchingApps is not supported");
+                    }
+                    enforceIsForegroundUser(userHandle);
+                    verifyPackageNameFromUid(uid, attributionSource);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    if (deniedPackageName.isEmpty()) {
+                        throw new HealthConnectException(
+                                ERROR_INVALID_ARGUMENT, "Package name can't be empty.");
+                    }
+                    throwExceptionIfDataSyncInProgress();
+                    if (mMatchmakingManager != null) {
+                        mMatchmakingManager.recordMatchmakingDenial(
+                                deniedPackageName, deniedPermissions);
+                    }
+                    callback.onResult();
+                },
+                errorCallback);
+    }
+
+    /**
+     * @see HealthConnectManager#setTrackingEnabled
+     */
+    @Override
+    public void setTrackingEnabled(
+            String dataTypePrefKey, boolean enabled, IEmptyResponseCallback callback) {
+        checkParamsNonNull(dataTypePrefKey, callback);
+        ErrorCallback errorCallback = callback::onError;
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+
+        scheduleControllerTaskWithExceptionHandling(
+                () -> {
+                    enforceIsForegroundUser(userHandle);
+                    mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+                    mPreferenceHelper.insertOrReplacePreference(
+                            dataTypePrefKey, String.valueOf(enabled));
+                    mTrackerManager.initializeOrRefresh();
+                    callback.onResult();
+                },
+                errorCallback);
+    }
+
+    /**
+     * @see HealthConnectManager#isTrackingEnabled
+     */
+    @Override
+    public Map<String, Boolean> isTrackingEnabled(List<String> dataTypePrefKeys) {
+        checkParamsNonNull(dataTypePrefKeys);
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        enforceIsForegroundUser(userHandle);
+        mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
+
+        Map<String, Boolean> result = new ArrayMap<>();
+        for (String key : dataTypePrefKeys) {
+            String enabled = mPreferenceHelper.getPreference(key);
+            if (enabled == null) {
+                // User has never toggled the tracking preference, default tracking to on.
+                result.put(key, true);
+            } else {
+                result.put(key, Boolean.parseBoolean(enabled));
+            }
+        }
+
+        return result;
     }
 
     /**
@@ -3396,6 +3233,100 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     // Cancel BR timeouts - this might be needed when a user is going into background.
     void cancelBackupRestoreTimeouts() {
         mBackupRestore.cancelAllJobs();
+    }
+
+    private void scheduleLoggingHealthDataApiErrors(
+            Task task,
+            HealthConnectServiceLogger.Builder logger,
+            ErrorCallback errorCallback,
+            int uid,
+            boolean isController) {
+        mThreadScheduler.schedule(
+                mContext,
+                () -> {
+                    try {
+                        task.execute();
+                    } catch (Exception exception) {
+                        int errorCode = getErrorCode(exception);
+                        if (exception instanceof IllegalArgumentException
+                                && Flags.logcatCensorIae()) {
+                            Slog.e(TAG, getStackTraceOnlyString(exception));
+                        } else {
+                            Slog.e(TAG, exception.getClass().getSimpleName() + ": ", exception);
+                        }
+                        if (errorCode == ERROR_UNKNOWN) {
+                            Slog.e(TAG, "errorCode should not be ERROR_UNKNOWN!");
+                        }
+                        logger.setHealthDataServiceApiStatusError(errorCode);
+                        tryAndThrowException(errorCallback, exception, errorCode);
+                    } finally {
+                        logger.build().log();
+                    }
+                },
+                uid,
+                isController);
+    }
+
+    private void scheduleControllerTaskWithExceptionHandling(
+            Task task, ErrorCallback errorCallback) {
+        mThreadScheduler.scheduleControllerTask(
+                () -> {
+                    try {
+                        task.execute();
+                    } catch (Exception e) {
+                        Slog.e(TAG, e.getClass().getSimpleName() + ": ", e);
+                        @HealthConnectException.ErrorCode final int errorCode = getErrorCode(e);
+                        tryAndThrowException(errorCallback, e, errorCode);
+                    }
+                });
+    }
+
+    private static int getErrorCode(Exception exception) {
+        return switch (exception) {
+            case JSONException ignored -> ERROR_IO;
+            case SQLiteException ignored -> ERROR_IO;
+            case SecurityException ignored -> ERROR_SECURITY;
+            case IllegalArgumentException ignored -> ERROR_INVALID_ARGUMENT;
+            case HealthConnectException hce -> hce.getErrorCode();
+            case UnsupportedOperationException ignored -> ERROR_UNSUPPORTED_OPERATION;
+            default -> ERROR_INTERNAL;
+        };
+    }
+
+    /**
+     * Returns a string from an exception that contains the stack trace but not the message.
+     *
+     * <p>The message for an exception may reveal privacy sensitive information. So this method
+     * returns the stack trace as a string including the cause chain for the exception, if it
+     * exists. The stack trace is not communicated through Binder, so is lost to if it is not
+     * logged.
+     */
+    private static String getStackTraceOnlyString(Throwable ex) {
+        StringWriter sw = new StringWriter();
+        PrintWriter pw = new PrintWriter(sw, false);
+        pw.println(ex.getClass().getName());
+        printStackTrace(ex, pw);
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            pw.println(String.format("Caused by: %s", cause.getClass().getName()));
+            printStackTrace(cause, pw);
+            cause = cause.getCause();
+        }
+        pw.flush();
+        return sw.toString();
+    }
+
+    private static void printStackTrace(Throwable ex, PrintWriter pw) {
+        StackTraceElement[] stackTraceElements = ex.getStackTrace();
+        for (StackTraceElement element : stackTraceElements) {
+            pw.println(
+                    String.format(
+                            " at %s.%s(%s:%s)",
+                            element.getClassName(),
+                            element.getMethodName(),
+                            element.getFileName(),
+                            element.getLineNumber()));
+        }
     }
 
     private void tryAcquireApiCallQuota(

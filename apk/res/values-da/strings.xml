@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Alle kategorier"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Se alle kategorier"</string>
     <string name="no_data" msgid="1906986019249068659">"Ingen data"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Administrer dine forbundne enheder"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Enheder"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Apptilladelser"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Administrer dine apps og tilladelser"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> af <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> apps har adgang"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"nikotinindtag"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Læse nikotinindtag"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Skrive nikotinindtag"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Alkoholforbrug"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"alkoholforbrug"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Læs alkoholforbrug"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Skriv alkoholforbrug"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Giv \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" tilladelse til at læse"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Giv \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" tilladelse til at skrive"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Tillad"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Vælg, hvilke data denne app skal kunne skrive til Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Vælg, hvilke data denne app skal kunne læse eller skrive til Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Vælg, hvilke data denne app skal kunne læse fra Health Connect"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Del data mellem apps"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Data fra <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Giv appen <xliff:g id="APP_NAME">%1$s</xliff:g> tilladelse til at læse data fra andre apps på denne enhed ved hjælp af Health Connect"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Apps, der kan synkronisere disse data"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Få flere oplysninger om, hvordan <xliff:g id="APP_NAME">%1$s</xliff:g> bruger dine data, i "<a href="%2$s">"privatlivspolitikken"</a>"."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect giver dig mulighed for at dele dine sundheds- og træningsdata mellem flere apps. Det hjælper dig med at få indsigt og oplevelser, samtidig med at dine data beskyttes."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Mere om Health Connect"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Hvis du giver læseadgang, kan appen læse nye data og data fra de seneste 30 dage"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Hvis du giver læseadgang, kan appen læse nye og gamle data"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Vil du give <xliff:g id="APP_NAME">%1$s</xliff:g> adgang til Health Connect?"</string>
@@ -757,7 +770,7 @@
     <string name="strength_training" msgid="56772956237540768">"Styrketræning"</string>
     <string name="stretching" msgid="8667864173383423787">"Udstrækning"</string>
     <string name="surfing" msgid="7612503593241904984">"Surfing"</string>
-    <string name="swimming_open_water" msgid="1030388267758027037">"Havsvømning"</string>
+    <string name="swimming_open_water" msgid="1030388267758027037">"Svømning i åbent vand"</string>
     <string name="swimming_pool" msgid="1584809250142187550">"Banesvømning"</string>
     <string name="swimming_freestyle" msgid="5969535751316106638">"Fri svømning"</string>
     <string name="swimming_backstroke" msgid="7293002996518694035">"Rygsvømning"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Musik"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Andet"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Uden vejledning"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Samlet tid brugt på mindfulness: <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Moderat"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Højintensiv"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} sug fra e-cigaret}one{{quantity} sug fra e-cigaret}other{{quantity} sug fra e-cigaret}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} cigaret}one{{quantity} cigaret}other{{quantity} cigaretter}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} ukendt"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> min."</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> t. og <xliff:g id="MIN">%2$s</xliff:g> min."</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> t."</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Inden du fortsætter med gendannelsen af dine data, skal du opdatere telefonens system."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Opdater nu"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Samlede data"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Appkilder"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Føj appkilder til listen for at se, hvordan de samlede data kan ændre sig. Hvis du fjerner en app fra denne liste, vil den ikke længere bidrage til de samlede data, men den vil stadig have skrivetilladelser."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Ingen appkilder"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Når du har givet apptilladelser til at skrive <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>-data, vises kilderne her."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Datakilder"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Føj datakilder til listen for at se, hvordan de samlede data kan ændre sig. Hvis du fjerner en datakilde fra denne liste, vil den ikke længere bidrage til de samlede data, men den vil stadig have skrivetilladelser."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Ingen datakilder"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Når du har givet en datakilde tilladelse til at skrive <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>-data, vises kilderne her."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Sådan fungerer kilder og prioritering"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Tilføj en app"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Rediger appkilder"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Tilføj en datakilde"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Rediger datakilder"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Enhedens standardapp"</string>
     <string name="move_up" msgid="9136155291380319606">"Flyt op"</string>
     <string name="move_down" msgid="4404970288236170693">"Flyt ned"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Med Health Connect kan du dele trænings- og velværedata mellem dine apps. Se, hvilke apps du kan tilknytte nu."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Tilknyt en anden app"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Knyt en anden app til Health Connect, så den kan begynde at dele trænings- og velværedata"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Aktuel enhed"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Ukendt enhed"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Enhedsoplysninger"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"De data, der indsamles af denne enhed, gemmes i Health Connect, hvor tilknyttede apps kan tilgå dem"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Har tilladelse til at redigere"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Enhedsdata"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Administrer enhed"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Se enhedsdata"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Skridt registreret på din telefon vises i Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Skridt, der registreres af denne enhed, gemmes nu i Health Connect, så tilknyttede apps kan tilgå dem"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Gennemgå"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Skridt kan nu ses i Health Connect"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Skridt, der registreres af denne enhed, gemmes nu i Health Connect, så tilknyttede apps kan tilgå dem"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"すべてのカテゴリ"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"すべてのカテゴリを表示"</string>
     <string name="no_data" msgid="1906986019249068659">"データがありません"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"接続済みのデバイスを管理する"</string>
+    <string name="devices_title" msgid="7548105261104504301">"デバイス"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"アプリの権限"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"アプリと権限を管理します"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g>/<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> 個のアプリに権限が付与されています"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"ニコチン摂取量"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"ニコチン摂取量の読み取り"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"ニコチン摂取量の書き込み"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"アルコール摂取量"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"アルコール摂取量"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"アルコール摂取量の読み取り"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"アルコール摂取量の書き込み"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」に読み取りを許可する"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"「<xliff:g id="APP_NAME">%1$s</xliff:g>」に書き込みを許可する"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"許可する"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"このアプリにヘルスコネクトへの書き込みを許可するデータを選択できます"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"このアプリにヘルスコネクトでの読み取りまたは書き込みを許可するデータを選択します"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"このアプリにヘルスコネクトからの読み取りを許可するデータを選択できます"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"アプリ間でのデータの共有"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> のデータ"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"<xliff:g id="APP_NAME">%1$s</xliff:g> アプリに、ヘルスコネクトを使用してこのデバイス上の他のアプリからデータを読み取ることを許可します"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"このデータを同期できるアプリ"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> がユーザーデータをどのように使用するかについては、"<a href="%2$s">"プライバシー ポリシー"</a>"をご覧ください。"</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"ヘルスコネクトを使用すると、健康とフィットネスに関するデータを複数のアプリ間で共有できます。これにより、データの安全を保ちながら、分析情報やエクスペリエンスを活用できます。"</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"ヘルスコネクトの詳細"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"読み取りアクセス権を付与すると、このアプリは新規データと過去 30 日間のデータを読み取れるようになります"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"読み取りアクセス権を付与すると、このアプリは新規データと過去のデータを読み取れるようになります"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> にヘルスコネクトへのアクセスを許可しますか？"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"音楽"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"その他"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"ガイドなし"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"<xliff:g id="DURATION">%1$s</xliff:g> のマインドフルネスの合計時間"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"中"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"高"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{電子タバコ {quantity} 回}other{電子タバコ {quantity} 回}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{タバコ {quantity} 本}other{タバコ {quantity} 本}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"不明: {quantity, number}"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> 分"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> 時間 <xliff:g id="MIN">%2$s</xliff:g> 分"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> 時間"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"データの復元を続行する前に、スマートフォンのシステムを更新してください。"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"今すぐ更新"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"データの合計"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"アプリのソース"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"アプリのソースをリストに追加して、データの合計がどのように変わるかを確認します。このリストからアプリを削除すると、合計が変化することはなくなりますが、書き込み権限は付与されたままになります。"</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"アプリのソースがありません。"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g> のデータを書き込む権限をアプリに付与すると、ソースがここに表示されます。"</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"データソース"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"データソースをリストに追加すると、データの合計がどのように変わるかを確認できます。このリストからデータソースを削除すると、合計には加算されなくなりますが、書き込み権限は付与されたままになります。"</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"データソースなし"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>のデータを書き込む権限をデータソースに付与すると、ソースがここに表示されます。"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"ソースと優先度の仕組み"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"アプリを追加"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"アプリのソースを編集する"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"データソースを追加する"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"データソースを編集"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"デバイスのデフォルト"</string>
     <string name="move_up" msgid="9136155291380319606">"上に移動"</string>
     <string name="move_down" msgid="4404970288236170693">"下に移動"</string>
@@ -1249,4 +1268,21 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"ヘルスコネクトを使用すると、フィットネスとウェルネスに関するデータをアプリ間で共有できます。接続できるアプリをご確認ください。"</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"2 つ目のアプリを接続"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"ヘルスコネクトに別のアプリを設定して、フィットネスとウェルネスに関するデータを共有できるようにしましょう"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"現在のデバイス"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"不明なデバイス"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"デバイス情報"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"このデバイスで収集されたデータはヘルスコネクトに保存され、接続されているアプリがアクセスできるようになります"</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"このデバイスは歩数の記録に対応していませんが、ヘルスコネクトにデータがまだ保存されています"</string>
+    <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"このデバイスでは歩数は記録されません"</string>
+    <string name="device_settings_label" msgid="9053791237491247819">"書き込みの許可"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"デバイスデータ"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"デバイスの管理"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"デバイスデータを表示"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"スマートフォンで記録された歩数がヘルスコネクトに表示されます"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"このデバイスで記録された歩数がヘルスコネクトに保存され、接続されているアプリがアクセスできるようになりました"</string>
+    <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"閉じる"</string>
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"確認"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"歩数がヘルスコネクトに保存されます"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"このデバイスで記録された歩数がヘルスコネクトに保存され、接続されているアプリがアクセスできるようになりました"</string>
+    <string name="banner_default_dismiss_button" msgid="3193723491836994371">"後で"</string>
 </resources>

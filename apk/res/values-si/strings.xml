@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"ප්‍රවර්ග සියල්ල"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"සියලු ප්‍රවර්ග බලන්න"</string>
     <string name="no_data" msgid="1906986019249068659">"දත්ත නැත"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"ඔබේ සම්බන්ධිත උපාංග කළමනාකරණය කරන්න"</string>
+    <string name="devices_title" msgid="7548105261104504301">"උපාංග"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"යෙදුම් අවසර"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"ඔබගේ යෙදුම් සහ අවසර කළමනා කරන්න"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"යෙදුම් <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g>කින් <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g>කට ප්‍රවේශය ඇත"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"නිකොටින් පරිභෝජනය"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"නිකොටින් පරිභෝජනය කියවන්න"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"නිකොටින් පරිභෝජනය ලියන්න"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"මත්පැන් පරිභෝජනය"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"මත්පැන් පරිභෝජනය"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"මත්පැන් පරිභෝජනය කියවන්න"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"මත්පැන් පරිභෝජනය ලියන්න"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” හට කියවීමට ඉඩ දෙන්න"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” හට ලිවීමට ඉඩ දෙන්න"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"ඉඩ දෙන්න"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"ඔබට මෙම යෙදුම Health Connect වෙත ලිවීමට අවශ්‍ය දත්ත තෝරා ගන්න"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"ඔබට මෙම යෙදුම Health Connect වෙත කියවීමට හෝ ලිවීමට අවශ්‍ය දත්ත තෝරන්න"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Health Connect වෙතින් ඔබට මෙම යෙදුම කියවීමට අවශ්‍ය දත්ත තෝරා ගන්න"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"යෙදුම් අතර දත්ත බෙදා ගන්න"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> වෙතින් දත්ත"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Health Connect භාවිතයෙන් මෙම උපාංගයේ අනෙකුත් යෙදුම්වලින් දත්ත කියවීමට <xliff:g id="APP_NAME">%1$s</xliff:g> යෙදුමට ඉඩ දෙන්න"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"මෙම දත්ත සමමුහුර්ත කළ හැකි යෙදුම්"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ඔවුන්ගේ "<a href="%2$s">"පෞද්ගලිකත්ව ප්‍රතිපත්තියේ"</a>" ඔබේ දත්ත භාවිතා කරන ආකාරය දැන ගන්න."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect මඟින් ඔබේ සෞඛ්‍ය සහ යෝග්‍යතා දත්ත බහු යෙදුම් අතර බෙදා ගැනීමට ඔබට ඉඩ දෙයි. මෙය ඔබේ දත්ත සුරක්ෂිතව තබා ගනිමින් ඇතුළාන්තයන් සහ අත්දැකීම් අගුළු හැරීමට ඔබට උදවු වේ."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect පිළිබඳ වැඩිදුර"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"ඔබ කියවීම් ප්‍රවේශය ලබා දෙන්නේ නම්, යෙදුමට පසුගිය දින 30 සිට නව දත්ත සහ දත්ත කියවිය හැක"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"ඔබ කියවීමට ප්‍රවේශය ලබා දෙන්නේ නම්, යෙදුමට නව සහ අතීත දත්ත කියවිය හැක"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> හට Health Connect වෙත ප්‍රවේශ වීමට ඉඩ දෙන්නද?"</string>
@@ -429,8 +442,7 @@
     <string name="raw_fhir_field_value" msgid="369633095565031835">"<xliff:g id="PREFIX">%1$s</xliff:g> ක්ෂේත්‍රය <xliff:g id="FIELD">%2$s</xliff:g> අගය"</string>
     <string name="raw_fhir_value" msgid="8627152854130338531">"<xliff:g id="PREFIX">%1$s</xliff:g>: <xliff:g id="VALUE">%2$s</xliff:g>."</string>
     <string name="raw_fhir_content_description" msgid="1491420802097635439">"සවිස්තරාත්මක මූලාශ්‍ර කේතය: <xliff:g id="SOURCE_CODE">%1$s</xliff:g>"</string>
-    <!-- no translation found for pretty_fhir_header_view_source_data (6928222157951266082) -->
-    <skip />
+    <string name="pretty_fhir_header_view_source_data" msgid="6928222157951266082">"මූලාශ්‍ර දත්ත බලන්න"</string>
     <string name="health_permission_header_description" msgid="7497601695462373927">"මෙම අවසරය ඇති යෙදුම්වලට ඔබේ සෞඛ්‍ය සහ යෝග්‍යතා දත්ත කියවීමට සහ ලිවීමට හැකිය."</string>
     <string name="connected_apps_text" msgid="1177626440966855831">"Health Connect තුළ ගබඩා කර ඇති දත්ත වෙත ප්‍රවේශ විය හැකි යෙදුම් පාලන කරන්න. යෙදුමට කියවීමට හෝ ලිවීමට හැකි දත්ත සමාලෝචන කිරීමට එය තට්ටු කරන්න."</string>
     <string name="connected_apps_section_title" msgid="2415288099612126258">"ප්‍රවේශයට ඉඩ දුන්නා"</string>
@@ -815,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"සංගීතය"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"වෙනත්"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"මගපෙන්වීමක් නැත"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"<xliff:g id="DURATION">%1$s</xliff:g> හි මුළු සිහිකල්පනා කාලය"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"මධ්‍යස්ථ"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"ජවසම්පන්න"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{වේප් පෆ් {quantity}}one{වේප් පෆ් {quantity}}other{වේප් පෆ් {quantity}}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} සිගරට්ටුවක්}one{සිගරට් {quantity}ක්}other{සිගරට් {quantity}ක්}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} නොදනී"</string>
     <string name="minute_duration" msgid="9035288227090160206">"මිනි <xliff:g id="MINUTE">%1$s</xliff:g>ක්"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"පැ<xliff:g id="HOUR">%1$s</xliff:g> මි<xliff:g id="MIN">%2$s</xliff:g>"</string>
     <string name="hour_duration" msgid="3472489613837138711">"පැය <xliff:g id="HOUR">%1$s</xliff:g>ක්"</string>
@@ -1118,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"ඔබේ දත්ත ප්‍රතිසාධනය කරගෙන යාමට පෙර, ඔබේ දුරකථන පද්ධතිය යාවත්කාලීන කරන්න."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"දැන් යාවත්කාලීන කරන්න"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"දත්ත එකතු"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"යෙදුම් මූලාශ්‍ර"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"දත්ත එකතුව වෙනස් විය හැකි ආකාරය බැලීමට ලැයිස්තුවට යෙදුම් මූලාශ්‍ර එක් කරන්න. මෙම ලැයිස්තුවෙන් යෙදුමක් ඉවත් කිරීමෙන් එය එකතුවට දායක වීම නවත්වනු ඇති නමුත්, එයට තවමත් ලිවීමේ අවසර ඇත."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"යෙදුම් මූලාශ්‍ර නැත"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g> දත්ත ලිවීමට ඔබ යෙදුම් අවසර දුන් පසු මූලාශ්‍ර මෙහි පෙන්වනු ලැබේ."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"දත්ත මූලාශ්‍ර"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"දත්ත එකතුව වෙනස් විය හැකි ආකාරය බැලීමට ලැයිස්තුවට දත්ත මූලාශ්‍ර එක් කරන්න. මෙම ලැයිස්තුවෙන් දත්ත මූලාශ්‍රයක් ඉවත් කිරීමෙන් එය එකතුවට දායක වීම නවත්වනු ඇත, නමුත් එයට තවමත් ලිවීමේ අවසර ඇත."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"දත්ත මූලාශ්‍ර නොමැත"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"ඔබ දත්ත මූලාශ්‍රයකට දත්ත ලිවීමට <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> අවසර දුන් පසු, මූලාශ්‍ර මෙහි පෙන්වනු ඇත."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"මූලාශ්‍ර සහ ප්‍රමුඛතා දීම ක්‍රියා කරන ආකාරය"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"යෙදුමක් එක් කරන්න"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"යෙදුම් මූලාශ්‍ර සංස්කරණය කරන්න"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"දත්ත මූලාශ්‍රයක් එක් කරන්න"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"දත්ත මූලාශ්‍ර සංස්කරණය කරන්න"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"උපාංගයේ පෙරනිමිය"</string>
     <string name="move_up" msgid="9136155291380319606">"ඉහළට ගෙන යන්න"</string>
     <string name="move_down" msgid="4404970288236170693">"පහළට ගෙන යන්න"</string>
@@ -1250,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect මඟින් ඔබේ යෙදුම් අතර යෝග්‍යතා සහ සුවතා දත්ත බෙදා ගැනීමට ඔබට ඉඩ දෙයි. ඔබට දැන් සම්බන්ධ කළ හැකි යෙදුම් මොනවා දැයි බලන්න."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"දෙවන යෙදුමක් සම්බන්ධ කරන්න"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"යෝග්‍යතා සහ සුවතා දත්ත බෙදා ගැනීම ආරම්භ කළ හැකි වන පරිදි Health Connect සමග තවත් යෙදුමක් පිහිටුවන්න"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"වත්මන් උපාංගය"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"නොදන්නා උපාංගය"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"උපාංග තතු"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"මෙම උපාංගය මගින් රැස් කරන ලද දත්ත Health Connect හි ගබඩා කරනු ලබන අතර, එහි දී සම්බන්ධිත යෙදුම් එයට ප්‍රවේශ වනු ඇත"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"ලිවීමට ඉඩ දුන්නා"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"උපාංග දත්ත"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"උපාංගය කළමනාකරණය කරන්න"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"උපාංග දත්ත බලන්න"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"ඔබේ දුරකථනයේ නිරීක්ෂණය කරන ලද පියවර Health Connect හි දිස්වනු ඇත"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"සම්බන්ධිත යෙදුම් වෙත ප්‍රවේශ වීම සඳහා මෙම උපාංගය මඟින් නිරීක්ෂණය කරන ලද පියවර දැන් Health Connect හි ගබඩා කර ඇත"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"සමාලෝචන කරන්න"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"පියවර දැන් Health Connect හි ඇත"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"සම්බන්ධිත යෙදුම් වෙත ප්‍රවේශ වීම සඳහා මෙම උපාංගය මඟින් නිරීක්ෂණය කරන ලද පියවර දැන් Health Connect හි ගබඩා කර ඇත"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

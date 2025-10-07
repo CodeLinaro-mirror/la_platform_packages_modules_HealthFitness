@@ -21,22 +21,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material.MaterialTheme
 import androidx.wear.compose.material.Text
 import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionStrings
 import com.android.healthconnect.controller.permissions.data.HealthPermission
-import com.android.healthconnect.controller.permissions.data.HealthPermission.FitnessPermission.Companion.fromPermissionString
+import com.android.healthconnect.controller.shared.WearPermissionsPaddingValues
 import com.android.permissioncontroller.wear.permission.components.ScrollableScreen
 import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionButton
 import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionButtonStyle
@@ -50,38 +48,31 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun PerDataTypeScreen(
     viewModel: WearConnectedAppsViewModel,
-    permissionStr: String,
-    dataTypeStr: String,
+    fitnessPermission: HealthPermission.FitnessPermission,
     showRecentAccess: Boolean,
-    onAppChipClick: (String, String, String) -> Unit,
-    onRemoveAllAppAccessButtonClick: (String, String) -> Unit,
+    onAppChipClick: (String, String) -> Unit,
+    onRemoveAllAppAccessButtonClick: (String) -> Unit,
     onShowSystemClick: (Boolean) -> Unit,
 ) {
-    // TODO: b/401597500 - The HealthPermission should be passed into these composables.
-    val healthPermission = fromPermissionString(permissionStr)
-    val dataTypeToAllowedApps by viewModel.dataTypeToAllowedApps.collectAsState()
-    val dataTypeToDeniedApps by viewModel.dataTypeToDeniedApps.collectAsState()
-    val dataTypeToAppToLastAccessTime by viewModel.dataTypeToAppToLastAccessTime.collectAsState()
+    val dataTypeStr =
+        stringResource(
+            FitnessPermissionStrings.fromPermissionType(fitnessPermission.fitnessPermissionType)
+                .uppercaseLabel
+        )
+
+    val wearHealthApps by viewModel.wearHealthApps.collectAsState()
     val showSystem by viewModel.showSystemFlow.collectAsState()
 
     ScrollableScreen(asScalingList = true, showTimeText = true, title = dataTypeStr) {
+        val allowedApps = wearHealthApps.getAllowedApps(fitnessPermission, showSystem)
 
-        // Allowed apps.
-        var allowedApps = dataTypeToAllowedApps[healthPermission]
-        var usedApps =
-            dataTypeToAppToLastAccessTime.find { it.permission == healthPermission }?.appAccesses
-        if (!showSystem) {
-            allowedApps = allowedApps?.filter { !it.isSystem }?.toMutableList()
-            usedApps = usedApps?.filter { !it.app.isSystem }?.toMutableList()
-        }
-
-        if (allowedApps?.isNotEmpty() == true) {
-            allowedApps.sortBy { it.appName }
-            val nApps = allowedApps.size
+        if (allowedApps.isNotEmpty() == true) {
             item {
                 // Allowed text.
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 6.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(WearPermissionsPaddingValues.allowedAppsHeaderPaddingValues),
                     horizontalArrangement = Arrangement.Start,
                 ) {
                     Text(stringResource(R.string.allowed))
@@ -89,26 +80,31 @@ fun PerDataTypeScreen(
             }
 
             // A chip for each allowed app for this data type.
-            items(allowedApps.size) { index ->
-                val app = allowedApps[index]
-                WearPermissionButton(
-                    label = app.appName,
-                    labelMaxLines = 3,
-                    secondaryLabel =
-                        if (showRecentAccess) {
-                            val lastAccessTime = usedApps?.find { it.app == app }?.lastAccessTime
-                            lastAccessTime?.let {
-                                stringResource(R.string.accessed, formatTime(it))
-                            }
-                        } else {
-                            null
-                        },
-                    onClick = {
-                        onAppChipClick(healthPermission.toString(), dataTypeStr, app.packageName)
-                    },
-                    iconBuilder = app.icon?.let { WearPermissionIconBuilder.builder(it) },
-                )
-            }
+            allowedApps
+                .sortedBy { it.appMetadata.appName }
+                .forEach { app ->
+                    item {
+                        WearPermissionButton(
+                            label = app.appMetadata.appName.toString(),
+                            modifier = Modifier.testTag(app.appMetadata.appName),
+                            labelMaxLines = 3,
+                            secondaryLabel =
+                                if (showRecentAccess) {
+                                    val lastAccessTime = app.lastAccessTime
+                                    lastAccessTime?.let {
+                                        stringResource(R.string.accessed, formatTime(it))
+                                    }
+                                } else {
+                                    null
+                                },
+                            onClick = {
+                                onAppChipClick(fitnessPermission.toString(), app.packageName)
+                            },
+                            iconBuilder =
+                                app.appMetadata.icon?.let { WearPermissionIconBuilder.builder(it) },
+                        )
+                    }
+                }
 
             // Don't show the remove all button if all of the system apps are shown since
             // the user should revoke each of these manually if desired.
@@ -120,19 +116,16 @@ fun PerDataTypeScreen(
                     WearPermissionButton(
                         label = stringResource(R.string.disconnect_all_apps),
                         labelMaxLines = 3,
-                        onClick = {
-                            onRemoveAllAppAccessButtonClick(
-                                healthPermission.toString(),
-                                dataTypeStr,
-                            )
-                        },
+                        onClick = { onRemoveAllAppAccessButtonClick(fitnessPermission.toString()) },
                         iconBuilder =
                             WearPermissionIconBuilder.builder(
                                     R.drawable.ic_remove_access_for_all_apps
                                 )
                                 .tint(Color(0xFFEC928E)),
                         modifier =
-                            Modifier.padding(start = 2.dp, end = 2.dp, top = 2.dp, bottom = 8.dp),
+                            Modifier.padding(
+                                WearPermissionsPaddingValues.removeAllAppsButtonPaddingValues
+                            ),
                         style = WearPermissionButtonStyle.Warning,
                     )
                 }
@@ -144,34 +137,34 @@ fun PerDataTypeScreen(
             val lowercaseDataTypeStr =
                 stringResource(
                     FitnessPermissionStrings.fromPermissionType(
-                            (healthPermission as HealthPermission.FitnessPermission)
-                                .fitnessPermissionType
+                            fitnessPermission.fitnessPermissionType
                         )
                         .lowercaseLabel
                 )
             Row(
                 horizontalArrangement = Arrangement.Start,
-                modifier = Modifier.padding(start = 12.dp, bottom = 8.dp),
+                modifier =
+                    Modifier.padding(
+                        WearPermissionsPaddingValues.permissionSensorAccessNotePaddingValues
+                    ),
             ) {
                 Text(
                     text = stringResource(R.string.access_sensor_note, lowercaseDataTypeStr),
-                    style = TextStyle(fontSize = 12.sp),
+                    style = MaterialTheme.typography.caption2,
                 )
             }
         }
 
         // Not allowed apps.
-        var deniedApps = dataTypeToDeniedApps[healthPermission]
-        if (!showSystem) {
-            deniedApps = deniedApps?.filter { !it.isSystem }?.toMutableList()
-        }
-        if (deniedApps?.isNotEmpty() == true) {
-            deniedApps.sortBy { it.appName }
-            val nApps = deniedApps.size
+        val deniedApps = wearHealthApps.getDeniedApps(fitnessPermission, showSystem)
+
+        if (deniedApps.isNotEmpty() == true) {
             item {
                 // Not allowed text.
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(start = 12.dp, bottom = 6.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(WearPermissionsPaddingValues.allowedAppsHeaderPaddingValues),
                     horizontalArrangement = Arrangement.Start,
                 ) {
                     Text(stringResource(R.string.not_allowed))
@@ -179,26 +172,31 @@ fun PerDataTypeScreen(
             }
 
             // A chip for each denied app for this data type.
-            items(deniedApps.size) { index ->
-                val app = deniedApps[index]
-                WearPermissionButton(
-                    label = app.appName,
-                    labelMaxLines = 3,
-                    secondaryLabel =
-                        if (showRecentAccess) {
-                            val lastAccessTime = usedApps?.find { it.app == app }?.lastAccessTime
-                            lastAccessTime?.let {
-                                stringResource(R.string.accessed, formatTime(it))
-                            }
-                        } else {
-                            null
-                        },
-                    onClick = {
-                        onAppChipClick(healthPermission.toString(), dataTypeStr, app.packageName)
-                    },
-                    iconBuilder = app.icon?.let { WearPermissionIconBuilder.builder(it) },
-                )
-            }
+            deniedApps
+                .sortedBy { it.appMetadata.appName }
+                .forEach { app ->
+                    item {
+                        WearPermissionButton(
+                            label = app.appMetadata.appName.toString(),
+                            modifier = Modifier.testTag(app.appMetadata.appName),
+                            labelMaxLines = 3,
+                            secondaryLabel =
+                                if (showRecentAccess) {
+                                    val lastAccessTime = app.lastAccessTime
+                                    lastAccessTime?.let {
+                                        stringResource(R.string.accessed, formatTime(it))
+                                    }
+                                } else {
+                                    null
+                                },
+                            onClick = {
+                                onAppChipClick(fitnessPermission.toString(), app.packageName)
+                            },
+                            iconBuilder =
+                                app.appMetadata.icon?.let { WearPermissionIconBuilder.builder(it) },
+                        )
+                    }
+                }
         }
 
         // Show system apps button.
@@ -212,7 +210,15 @@ fun PerDataTypeScreen(
                     },
                 labelMaxLines = Int.MAX_VALUE,
                 onClick = { onShowSystemClick(!showSystem) },
-                modifier = Modifier.padding(start = 2.dp, end = 2.dp),
+                modifier =
+                    Modifier.padding(WearPermissionsPaddingValues.showSystemAppsButtonPaddingValues)
+                        .testTag(
+                            if (showSystem) {
+                                "HideSystemButton"
+                            } else {
+                                "ShowSystemButton"
+                            }
+                        ),
             )
         }
     }

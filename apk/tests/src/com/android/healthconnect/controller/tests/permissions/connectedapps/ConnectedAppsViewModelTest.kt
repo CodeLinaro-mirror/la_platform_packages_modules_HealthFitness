@@ -48,10 +48,12 @@ import org.junit.runner.RunWith
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 
-private val SYSTEM_APP_INFO = AppMetadata("com.system.app", "System App", mock(), isSystem = true)
-private val NORMAL_APP_INFO = AppMetadata("com.normal.app", "Normal App", mock(), isSystem = false)
-private val SYSTEM_APP = ConnectedAppMetadata(SYSTEM_APP_INFO, status = ConnectedAppStatus.ALLOWED)
-private val NORMAL_APP = ConnectedAppMetadata(NORMAL_APP_INFO, status = ConnectedAppStatus.ALLOWED)
+private val SYSTEM_APP_INFO = AppMetadata("com.system.app", "System App", mock())
+private val NORMAL_APP_INFO = AppMetadata("com.normal.app", "Normal App", mock())
+private val SYSTEM_APP =
+    ConnectedAppMetadata(SYSTEM_APP_INFO, status = ConnectedAppStatus.ALLOWED, isSystem = true)
+private val NORMAL_APP =
+    ConnectedAppMetadata(NORMAL_APP_INFO, status = ConnectedAppStatus.ALLOWED, isSystem = false)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltAndroidTest
@@ -283,5 +285,28 @@ class ConnectedAppsViewModelTest {
 
         val actual = testObserver.getLastValue()
         assertThat(actual).containsExactlyElementsIn(listOf(SYSTEM_APP, NORMAL_APP))
+    }
+
+    @Test
+    fun searchConnectedApps_filtersOutDeviceDataProviderPackage() = runTest {
+        (loadHealthPermissionApps as FakeHealthPermissionAppsUseCase).updateList(
+            listOf(
+                NORMAL_APP,
+                ConnectedAppMetadata(
+                    NORMAL_APP_INFO.copy(packageName = "android"),
+                    status = ConnectedAppStatus.ALLOWED,
+                ),
+            )
+        )
+
+        val testObserver = TestObserver<List<ConnectedAppMetadata>>()
+        viewModel.connectedApps.observeForever(testObserver)
+        advanceUntilIdle()
+
+        viewModel.searchConnectedApps("a")
+        advanceUntilIdle()
+
+        val actual = testObserver.getLastValue()
+        assertThat(actual).containsExactly(NORMAL_APP)
     }
 }

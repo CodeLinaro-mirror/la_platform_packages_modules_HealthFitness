@@ -68,6 +68,7 @@ import com.android.healthconnect.controller.utils.logging.DisconnectAllAppsDialo
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.MigrationElement
 import com.android.healthconnect.controller.utils.logging.PageName
+import com.android.healthconnect.controller.utils.logging.ToolbarElement
 import com.android.healthconnect.controller.utils.pref
 import com.android.healthconnect.controller.utils.setupMenu
 import com.android.healthconnect.controller.utils.showLoadingDialog
@@ -123,6 +124,32 @@ class ConnectedAppsFragment : Hilt_ConnectedAppsFragment() {
     private val settingsAndHelpCategory: PreferenceGroup by pref(SETTINGS_AND_HELP)
     private val bannerGroup: BannerMessagePreferenceGroup by pref(BANNER_GROUP)
 
+    private val onEmptyState: (MenuItem) -> Boolean = { menuItem ->
+        when (menuItem.itemId) {
+            R.id.menu_show_hide_system -> {
+                updateShowSystem()
+                true
+            }
+            else -> false
+        }
+    }
+
+    private val onExistingAppsState: (MenuItem) -> Boolean = { menuItem ->
+        when (menuItem.itemId) {
+            R.id.menu_search -> {
+                searchMenuItem = menuItem
+                logger.logInteraction(AppPermissionsElement.SEARCH_BUTTON)
+                findNavController().navigate(R.id.action_connectedApps_to_searchApps)
+                true
+            }
+            R.id.menu_show_hide_system -> {
+                updateShowSystem()
+                true
+            }
+            else -> false
+        }
+    }
+
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         super.onCreatePreferences(savedInstanceState, rootKey)
         setPreferencesFromResource(R.xml.connected_apps_screen, rootKey)
@@ -169,28 +196,12 @@ class ConnectedAppsFragment : Hilt_ConnectedAppsFragment() {
     }
 
     private fun observeConnectedApps() {
-        setupMenu(R.menu.connected_apps, viewLifecycleOwner, logger) { menuItem ->
-            when (menuItem.itemId) {
-                R.id.menu_search -> {
-                    searchMenuItem = menuItem
-                    logger.logInteraction(AppPermissionsElement.SEARCH_BUTTON)
-                    findNavController().navigate(R.id.action_connectedApps_to_searchApps)
-                    true
-                }
-                R.id.menu_show_hide_system -> {
-                    val isShowingSystem = viewModel.showSystemApps.value ?: false
-                    menuItem.setTitle(
-                        if (isShowingSystem) R.string.menu_show_system
-                        else R.string.menu_hide_system
-                    )
-                    viewModel.setShowSystemApps(!isShowingSystem)
-                    true
-                }
-                else -> false
-            }
-        }
         viewModel.connectedApps.observe(viewLifecycleOwner) { connectedApps ->
             clearAllCategories()
+            rebuildMenu(
+                hasApps = connectedApps.isNotEmpty(),
+                isShowingSystem = viewModel.showSystemApps.value ?: true,
+            )
             if (connectedApps.isEmpty()) {
                 setUpEmptyState()
             } else {
@@ -616,5 +627,48 @@ class ConnectedAppsFragment : Hilt_ConnectedAppsFragment() {
                         }
                     }
                 }
+    }
+
+    private fun updateShowSystem() {
+        val isShowingSystem = viewModel.showSystemApps.value ?: false
+        val willBeShowingSystem = !isShowingSystem
+        rebuildMenu(viewModel.connectedApps.value?.isNotEmpty() ?: false, willBeShowingSystem)
+        viewModel.setShowSystemApps(willBeShowingSystem)
+    }
+
+    private fun rebuildMenu(hasApps: Boolean, isShowingSystem: Boolean) {
+        if (hasApps && !isShowingSystem) {
+            logger.logImpression(ToolbarElement.TOOLBAR_ENTER_EXISTING_APPS_STATE_SHOW_SYSTEM_MENU)
+            setupMenu(
+                R.menu.connected_apps_show_system,
+                viewLifecycleOwner,
+                logger,
+                onExistingAppsState,
+            )
+        } else if (hasApps && isShowingSystem) {
+            logger.logImpression(ToolbarElement.TOOLBAR_ENTER_EXISTING_APPS_STATE_HIDE_SYSTEM_MENU)
+            setupMenu(
+                R.menu.connected_apps_hide_system,
+                viewLifecycleOwner,
+                logger,
+                onExistingAppsState,
+            )
+        } else if (!hasApps && !isShowingSystem) {
+            logger.logImpression(ToolbarElement.TOOLBAR_ENTER_EMPTY_STATE_SHOW_SYSTEM_MENU)
+            setupMenu(
+                R.menu.connected_apps_show_system_empty_state,
+                viewLifecycleOwner,
+                logger,
+                onEmptyState,
+            )
+        } else {
+            logger.logImpression(ToolbarElement.TOOLBAR_ENTER_EMPTY_STATE_HIDE_SYSTEM_MENU)
+            setupMenu(
+                R.menu.connected_apps_hide_system_empty_state,
+                viewLifecycleOwner,
+                logger,
+                onEmptyState,
+            )
+        }
     }
 }

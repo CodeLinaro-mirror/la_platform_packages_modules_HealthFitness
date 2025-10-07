@@ -34,6 +34,7 @@ import android.health.connect.datatypes.HydrationRecord
 import android.health.connect.datatypes.IntermenstrualBleedingRecord
 import android.health.connect.datatypes.MedicalDataSource
 import android.health.connect.datatypes.MedicalResource
+import android.health.connect.datatypes.MenstruationPeriodRecord
 import android.health.connect.datatypes.Metadata
 import android.health.connect.datatypes.OxygenSaturationRecord
 import android.health.connect.datatypes.PlannedExerciseBlock
@@ -54,8 +55,10 @@ import android.health.connect.datatypes.units.Temperature
 import android.health.connect.datatypes.units.Velocity
 import android.health.connect.datatypes.units.Volume
 import android.net.Uri
+import com.android.healthconnect.controller.data.entries.FormattedEntry.FormattedMedicalDataEntry
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
 import com.android.healthconnect.controller.permissions.data.HealthPermission
+import com.android.healthconnect.controller.shared.Constants
 import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.units.PowerConverter
 import com.android.healthconnect.controller.utils.TimeSource
@@ -63,6 +66,7 @@ import com.android.healthconnect.controller.utils.randomInstant
 import com.android.healthconnect.controller.utils.toInstant
 import com.android.healthconnect.controller.utils.toLocalDateTime
 import com.google.common.truth.Truth.assertThat
+import java.time.Duration.ofDays
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -135,6 +139,10 @@ fun getIntermenstrualBleedingRecord(time: Instant): IntermenstrualBleedingRecord
     return IntermenstrualBleedingRecord.Builder(getMetaData(), time).build()
 }
 
+fun getMenstruationPeriodRecord(startTime: Instant, endTime: Instant): MenstruationPeriodRecord {
+    return MenstruationPeriodRecord.Builder(getMetaData(), startTime, endTime).build()
+}
+
 fun getBodyTemperatureRecord(
     time: Instant,
     location: Int,
@@ -159,16 +167,19 @@ fun getRandomRecord(fitnessPermissionType: FitnessPermissionType, date: LocalDat
     return when (fitnessPermissionType) {
         FitnessPermissionType.STEPS ->
             getStepsRecord(Random.nextLong(0, 5000), date.randomInstant())
+
         FitnessPermissionType.DISTANCE ->
             getDistanceRecord(
                 Length.fromMeters(Random.nextDouble(0.0, 5000.0)),
                 date.randomInstant(),
             )
+
         FitnessPermissionType.TOTAL_CALORIES_BURNED ->
             getTotalCaloriesBurnedRecord(
                 Energy.fromCalories(Random.nextDouble(1500.0, 5000.0)),
                 date.randomInstant(),
             )
+
         FitnessPermissionType.SLEEP -> getSleepSessionRecord(date.randomInstant())
         else ->
             throw IllegalArgumentException(
@@ -450,6 +461,9 @@ val WEIGHT_STARTDATE_100: WeightRecord = getWeightRecord(START_TIME, Mass.fromGr
 val INTERMENSTRUAL_BLEEDING_DAY: IntermenstrualBleedingRecord =
     getIntermenstrualBleedingRecord(INSTANT_DAY)
 
+val MENSTRUATION_PERIOD_5D: MenstruationPeriodRecord =
+    getMenstruationPeriodRecord(START_TIME, START_TIME.plus(ofDays(5)))
+
 val BODYTEMPERATURE_MONTH: BodyTemperatureRecord =
     getBodyTemperatureRecord(
         INSTANT_MONTH3,
@@ -498,6 +512,7 @@ fun Array<String>.toPermissionsList(): List<HealthPermission> {
 const val TEST_APP_PACKAGE_NAME = "android.healthconnect.controller.test.app"
 const val TEST_APP_PACKAGE_NAME_2 = "android.healthconnect.controller.test.app2"
 const val TEST_APP_PACKAGE_NAME_3 = "package.name.3"
+const val DEVICE_DATA_PROVIDER_PACKAGE_NAME = Constants.DEVICE_DATA_PROVIDER_PACKAGE
 const val UNSUPPORTED_TEST_APP_PACKAGE_NAME = "android.healthconnect.controller.test.app3"
 const val OLD_PERMISSIONS_TEST_APP_PACKAGE_NAME = "android.healthconnect.controller.test.app4"
 const val MEDICAL_PERMISSIONS_TEST_APP_PACKAGE_NAME = "android.healthconnect.controller.test.app5"
@@ -509,6 +524,7 @@ const val BODY_SENSORS_AND_HEALTH_TEST_APP_PACKAGE_NAME =
 const val TEST_APP_NAME = "Health Connect test app"
 const val TEST_APP_NAME_2 = "Health Connect test app 2"
 const val TEST_APP_NAME_3 = "Health Connect test app 3"
+const val DEVICE_DATA_PROVIDER_APP_NAME = "Pixel 9a"
 const val OLD_APP_NAME = "Old permissions test app"
 const val MEDICAL_APP_NAME = "Medical permissions HC app"
 const val BODY_SENSORS_TEST_APP_NAME = "Body Sensors Test App"
@@ -519,6 +535,12 @@ val TEST_APP_2 =
     AppMetadata(packageName = TEST_APP_PACKAGE_NAME_2, appName = TEST_APP_NAME_2, icon = null)
 val TEST_APP_3 =
     AppMetadata(packageName = TEST_APP_PACKAGE_NAME_3, appName = TEST_APP_NAME_3, icon = null)
+val DEVICE_DATA_PROVIDER_APP =
+    AppMetadata(
+        packageName = DEVICE_DATA_PROVIDER_PACKAGE_NAME,
+        appName = DEVICE_DATA_PROVIDER_APP_NAME,
+        icon = null,
+    )
 val OLD_TEST_APP =
     AppMetadata(
         packageName = OLD_PERMISSIONS_TEST_APP_PACKAGE_NAME,
@@ -632,4 +654,24 @@ val TEST_MEDICAL_DATA_SOURCE_DIFFERENT_APP: MedicalDataSource =
             /* fhirVersion= */ TEST_FHIR_VERSION,
         )
         .build()
+
+val TEST_FORMATTED_MEDICAL_DATA_ENTRY_IMMUNIZATION: FormattedMedicalDataEntry =
+    FormattedMedicalDataEntry(
+        "Test app • Test hospital",
+        "Test app • Test hospital",
+        "Test immunization",
+        "Test immunization",
+        INSTANT_DAY,
+        TEST_MEDICAL_RESOURCE_IMMUNIZATION.id,
+    )
+
+val TEST_FORMATTED_MEDICAL_DATA_ENTRY_IMMUNIZATION_LONG: FormattedMedicalDataEntry =
+    FormattedMedicalDataEntry(
+        "Test app • Test hospital",
+        "Test app • Test hospital",
+        "Test immunization long",
+        "Test immunization long",
+        INSTANT_DAY,
+        TEST_MEDICAL_RESOURCE_IMMUNIZATION_LONG.id,
+    )
 // endregion

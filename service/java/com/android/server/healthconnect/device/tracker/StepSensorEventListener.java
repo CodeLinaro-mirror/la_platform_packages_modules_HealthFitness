@@ -20,6 +20,7 @@ import static android.health.connect.datatypes.Metadata.RECORDING_METHOD_AUTOMAT
 import static java.util.concurrent.TimeUnit.MINUTES;
 import static java.util.concurrent.TimeUnit.SECONDS;
 
+import android.annotation.Nullable;
 import android.content.Context;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -50,8 +51,6 @@ class StepSensorEventListener implements SensorEventListener {
     private static final long BATCHING_DURATION_MILLIS = SECONDS.toMillis(60);
     @VisibleForTesting static final double MIN_STEPS_PER_MINUTE = 30;
 
-    @VisibleForTesting static final Instant BOOT_TIME = computeBootTime();
-
     private final Context mContext;
     private final HealthConnectThreadScheduler mThreadScheduler;
     private final DeviceRecordHelper mDeviceRecordHelper;
@@ -60,15 +59,15 @@ class StepSensorEventListener implements SensorEventListener {
     private final DeviceDataSourcesHelper mDeviceDataSourcesHelper;
 
     /** Class to hold a cumulative step data point and associated timestamp since boot time. */
-    private record SensorData(int sensorValue, long sensorTimestampNanos) {}
+    @VisibleForTesting
+    record SensorData(int sensorValue, long sensorTimestampNanos) {}
 
     // Sensor manager step count resets on device boot, which is also when the Health Connect
     // process starts.
-    // TODO(b/397400522): Check if we need to handle user switching.
-    private SensorData mLastSavedData =
-            new SensorData(/* sensorValue= */ 0, /* sensorTimestampNanos= */ 0);
-    private SensorData mPendingData =
-            new SensorData(/* sensorValue= */ 0, /* sensorTimestampNanos= */ 0);
+    @VisibleForTesting @Nullable SensorData mLastSavedData = null;
+
+    @VisibleForTesting @Nullable SensorData mPendingData = null;
+
     @VisibleForTesting Optional<ScheduledFuture<?>> mPendingBatchWriteFuture = Optional.empty();
 
     StepSensorEventListener(
@@ -96,6 +95,20 @@ class StepSensorEventListener implements SensorEventListener {
         // Accuracy ignored.
     }
 
+    /**
+     * Clears internal state, pending data and cancels any scheduled tasks.
+     *
+     * <p>This should only be called after {@code SensorManager#unregisterListener}.
+     */
+    public void reset() {
+        mLastSavedData = null;
+        mPendingData = null;
+        if (mPendingBatchWriteFuture.isPresent()) {
+            mPendingBatchWriteFuture.get().cancel(/* mayInterruptIfRunning= */ false);
+            mPendingBatchWriteFuture = Optional.empty();
+        }
+    }
+
     private void processSensorEvent(SensorEvent event) {
         if (event.sensor.getType() != Sensor.TYPE_STEP_COUNTER) {
             Slog.e(TAG, "Not expecting sensor type: " + event.sensor.getName());
@@ -109,6 +122,18 @@ class StepSensorEventListener implements SensorEventListener {
         mThreadScheduler.schedulePassiveTrackerTask(
                 () -> {
                     if (isOldOrInvalidValue(sensorValueCumulative, sensorEventTimestampNanos)) {
+                        return;
+                    }
+                    if (mLastSavedData == null) {
+                        // Set baseline cumulative step count after initial tracking start or after
+                        // a #reset due to a user switch or unsubscribe.
+                        if (android.health.connect.Constants.DEBUG) {
+                            Slog.d(TAG, "First event since tracking enabled, setting baseline.");
+                        }
+
+                        mLastSavedData =
+                                new SensorData(sensorValueCumulative, sensorEventTimestampNanos);
+
                         return;
                     }
 
@@ -125,14 +150,22 @@ class StepSensorEventListener implements SensorEventListener {
     }
 
     private boolean isOldOrInvalidValue(int sensorValueCumulative, long sensorEventTimestampNanos) {
-        if (sensorValueCumulative <= mPendingData.sensorValue) {
+        if (sensorValueCumulative < 0 || sensorEventTimestampNanos < 0) {
+            if (android.health.connect.Constants.DEBUG) {
+                Slog.d(TAG, "Ignoring event as value or timestamp is negative");
+            }
+            return true;
+        }
+
+        if (mPendingData != null && sensorValueCumulative <= mPendingData.sensorValue) {
             if (android.health.connect.Constants.DEBUG) {
                 Slog.d(TAG, "Ignoring event as value is same or lower than pending value");
             }
             return true;
         }
 
-        if (sensorEventTimestampNanos <= mPendingData.sensorTimestampNanos) {
+        if (mPendingData != null
+                && sensorEventTimestampNanos <= mPendingData.sensorTimestampNanos) {
             if (android.health.connect.Constants.DEBUG) {
                 Slog.d(
                         TAG,
@@ -141,14 +174,15 @@ class StepSensorEventListener implements SensorEventListener {
             return true;
         }
 
-        if (sensorValueCumulative <= mLastSavedData.sensorValue) {
+        if (mLastSavedData != null && sensorValueCumulative <= mLastSavedData.sensorValue) {
             if (android.health.connect.Constants.DEBUG) {
                 Slog.d(TAG, "Ignoring event as value is same or lower than saved value");
             }
             return true;
         }
 
-        if (sensorEventTimestampNanos <= mLastSavedData.sensorTimestampNanos) {
+        if (mLastSavedData != null
+                && sensorEventTimestampNanos <= mLastSavedData.sensorTimestampNanos) {
             if (android.health.connect.Constants.DEBUG) {
                 Slog.d(TAG, "Ignoring event as sensor timestamp is same or lower than saved value");
             }
@@ -159,6 +193,11 @@ class StepSensorEventListener implements SensorEventListener {
     }
 
     private void writeBatchAndScheduleNextWrite(boolean isDelayedTask) {
+        if (mLastSavedData == null || mPendingData == null) {
+            Slog.w(TAG, "Last saved or pending data is null, aborting");
+            return;
+        }
+
         int stepDelta =
                 mPendingData.sensorValue
                         - mLastSavedData
@@ -170,14 +209,17 @@ class StepSensorEventListener implements SensorEventListener {
             return;
         }
 
+        Instant bootTime = computeBootTime();
         Instant realStartTimestamp =
                 calculateRealEventTimestamp(
+                        bootTime,
                         estimateStartTime(
                                 stepDelta,
                                 mLastSavedData.sensorTimestampNanos,
                                 mPendingData.sensorTimestampNanos,
                                 isDelayedTask));
-        Instant realEndTimestamp = calculateRealEventTimestamp(mPendingData.sensorTimestampNanos);
+        Instant realEndTimestamp =
+                calculateRealEventTimestamp(bootTime, mPendingData.sensorTimestampNanos);
         writeSteps(getStepsRecordInternal(stepDelta, realStartTimestamp, realEndTimestamp));
         mLastSavedData = mPendingData;
 
@@ -289,12 +331,14 @@ class StepSensorEventListener implements SensorEventListener {
                 mDeviceDataSourcesHelper.getCurrentDevice(mContext), List.of(stepsRecordInternal));
     }
 
-    private static Instant calculateRealEventTimestamp(long eventTimestampNanosSinceBoot) {
-        // TODO(b/397400522): Add validation to ensure this is a valid timestamp.
-        return BOOT_TIME.plusNanos(eventTimestampNanosSinceBoot);
+    @VisibleForTesting
+    Instant computeBootTime() {
+        return Instant.ofEpochMilli(System.currentTimeMillis() - SystemClock.elapsedRealtime());
     }
 
-    private static Instant computeBootTime() {
-        return Instant.ofEpochMilli(System.currentTimeMillis() - SystemClock.elapsedRealtime());
+    private Instant calculateRealEventTimestamp(
+            Instant bootTime, long eventTimestampNanosSinceBoot) {
+        // TODO(b/397400522): Add validation to ensure this is a valid timestamp.
+        return bootTime.plusNanos(eventTimestampNanosSinceBoot);
     }
 }

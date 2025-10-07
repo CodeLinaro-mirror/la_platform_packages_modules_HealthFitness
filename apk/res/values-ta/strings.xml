@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"அனைத்து வகைகளும்"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"அனைத்து வகைகளையும் காட்டு"</string>
     <string name="no_data" msgid="1906986019249068659">"தரவு எதுவும் இல்லை"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"இணைக்கப்பட்டுள்ள சாதனங்களை நிர்வகிக்கலாம்"</string>
+    <string name="devices_title" msgid="7548105261104504301">"சாதனங்கள்"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"ஆப்ஸ் அனுமதிகள்"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"உங்கள் ஆப்ஸையும் அனுமதிகளையும் நிர்வகிக்கலாம்"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> ஆப்ஸில் <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ஆப்ஸ் அணுகலைப் பெற்றுள்ளது"</string>
@@ -39,7 +41,7 @@
     <string name="entry_details_title" msgid="590184849040247850">"உள்ளீட்டு விவரங்கள்"</string>
     <string name="browse_data_title" msgid="5232691805953326097">"தரவை உலாவுக"</string>
     <string name="browse_data_subtitle" msgid="7025164374898103993">"தரவையும் அதை எந்தெந்த ஆப்ஸ் அணுகலாம் என்பதையும் பார்க்கலாம்"</string>
-    <string name="manage_data_summary" msgid="8537870912521944449">"தானாக நீக்குதல், தரவு மூலங்கள், காப்புப் பிரதி மற்றும் மீட்டெடுத்தல்"</string>
+    <string name="manage_data_summary" msgid="8537870912521944449">"தானாக நீக்குதல், தரவு ஆதாரங்கள், காப்புப் பிரதி மற்றும் மீட்டெடுத்தல்"</string>
     <string name="banner_group_more_items" msgid="1071243933488973950">"மேலும்"</string>
     <string name="banner_group_fewer_items" msgid="3792478123282046349">"சுருக்கு"</string>
     <string name="settings_manage_permission" msgid="3805037674102124581">"Health Connect"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"நிக்கோடின் எடுத்துக்கொள்ளுதல்"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"நிக்கோடின் எடுத்துக்கொள்ளுதல் குறித்த தரவை வாசிக்கும்"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"நிக்கோடின் எடுத்துக்கொள்ளுதல் குறித்த தரவை எழுதும்"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"மது அருந்துதல்"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"மது அருந்துதல்"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"மது அருந்துதல் தொடர்பான தரவை வாசிக்கும்"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"மது அருந்துதல் தொடர்பான தரவை எழுதும்"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"படிக்க “<xliff:g id="APP_NAME">%1$s</xliff:g>” ஆப்ஸை அனுமதிக்கவும்"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"எழுத “<xliff:g id="APP_NAME">%1$s</xliff:g>” ஆப்ஸை அனுமதிக்கவும்"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"அனுமதி"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Health Connectடில் இந்த ஆப்ஸ் எந்தத் தரவை எழுத வேண்டும் என்பதைத் தேர்வுசெய்யுங்கள்"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Health Connectடில் இந்த ஆப்ஸ் எந்தத் தரவை வாசிக்க/எழுத வேண்டும் என்பதை நீங்கள் தேர்வுசெய்யுங்கள்"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Health Connectடில் இந்த ஆப்ஸ் எந்தத் தரவை வாசிக்க வேண்டும் என்பதைத் தேர்வுசெய்யுங்கள்"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"ஆப்ஸுக்கிடையே தரவைப் பகிர்தல்"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> வழங்கும் தரவு"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"இந்தச் சாதனத்திலுள்ள பிற ஆப்ஸின் தரவை Health Connect மூலம் படிக்க <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸை அனுமதியுங்கள்"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"இந்தத் தரவை ஒத்திசைக்கக்கூடிய ஆப்ஸ்"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"உங்கள் தரவை <xliff:g id="APP_NAME">%1$s</xliff:g> எப்படிப் பயன்படுத்துகிறது என்பதை அதன் "<a href="%2$s">"தனியுரிமைக் கொள்கையில்"</a>" தெரிந்துகொள்ளுங்கள்."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"உங்கள் ஆரோக்கியம் மற்றும் ஃபிட்னஸ் தொடர்பான தரவை Health Connect மூலம் பல்வேறு ஆப்ஸுக்கிடையே பகிரலாம். இது உங்கள் தரவைப் பாதுகாப்பாக வைத்திருப்பதோடு, நீங்கள் புள்ளிவிவரங்களையும் அனுபவங்களையும் பெற உதவுகிறது."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect பற்றிய கூடுதல் தகவல்கள்"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"வாசிப்பதற்கான அணுகலை வழங்கினால், புதிய தரவையும் கடந்த 30 நாட்களில் பெறப்பட்ட தரவையும் ஆப்ஸ் வாசிக்க முடியும்"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"வாசிப்பதற்கான அணுகலை வழங்கினால், புதிய தரவையும் முந்தைய தரவையும் ஆப்ஸ் வாசிக்க முடியும்"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Health Connectடை அணுக <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸை அனுமதிக்கவா?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"இசை"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"மற்றவை"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"வழிகாட்டல் இல்லை"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"மொத்த மனவிழிப்பு நிலையின் நேரம் <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"நடுத்தரம்"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"தீவிரம்"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} வேப் பஃப்}other{{quantity} வேப் பஃப்கள்}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} சிகரெட்}other{{quantity} சிகரெட்டுகள்}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} தெரியவில்லை"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g>நி"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g>ம.நே <xliff:g id="MIN">%2$s</xliff:g>நி"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g>ம.நே"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"தரவை மீட்டெடுப்பதைத் தொடருவதற்கு முன்பு, உங்கள் மொபைல் சிஸ்டத்தைப் புதுப்பியுங்கள்."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"இப்போதே புதுப்பி"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"மொத்தத் தரவு"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"ஆப்ஸ்"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"மொத்தத் தரவையும் எப்படி மாற்றலாம் என்பதைப் பார்க்க பட்டியலில் ஆப்ஸைச் சேர்க்கவும். இந்தப் பட்டியலிலிருந்து ஓர் ஆப்ஸை அகற்றினால் அதன் பங்களிப்பை நிறுத்தும். ஆனால் ரைட் பர்மிஷனை ஆப்ஸ் கொண்டிருக்கும்."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"ஆப்ஸ் தகவல்கள் எதுவுமில்லை"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g> தொடர்பான தரவை எழுதுவதற்கு நீங்கள் ஆப்ஸிற்கு அனுமதிகள் வழங்கியதும் அவை இங்கே காட்டப்படும்."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"தரவு மூலங்கள்"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"தரவின் மொத்த மதிப்புகள் எப்படி மாறலாம் என்பதைப் பார்க்க பட்டியலில் தரவு மூலங்களைச் சேருங்கள். இந்தப் பட்டியலிலிருந்து ஒரு தரவு மூலத்தை அகற்றினால் மொத்த மதிப்புகளுக்கான அதன் பங்களிப்பு நிறுத்தப்படும், ஆனால் எழுதுவதற்கான அனுமதிகள் அதனிடம் தொடர்ந்து இருக்கும்."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"தரவு மூலங்கள் இல்லை"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g> தரவை எழுத ஒரு தரவு மூலத்திற்கு நீங்கள் அனுமதியளித்த பிறகு மூலங்கள் இங்கே காட்டப்படும்."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"மூலங்களும் முன்னுரிமையும் செயல்படும் விதம்"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"ஆப்ஸைச் சேர்த்தல்"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"ஆப்ஸ் ஆதாரங்களை மாற்றுதல்"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"தரவு மூலத்தைச் சேர்"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"தரவு மூலங்களை மாற்றுதல்"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"சாதனத்தின் இயல்புநிலை"</string>
     <string name="move_up" msgid="9136155291380319606">"மேலே நகர்த்து"</string>
     <string name="move_down" msgid="4404970288236170693">"கீழே நகர்த்து"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect மூலம் உங்கள் ஆப்ஸுக்கு இடையில் ஃபிட்னஸ் மற்றும் ஆரோக்கியம் குறித்த தரவைப் பகிரலாம். இப்போது எந்தெந்த ஆப்ஸை இணைக்கலாம் என்று பாருங்கள்."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"இரண்டாவது ஆப்ஸை இணையுங்கள்"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"ஃபிட்னஸ் மற்றும் ஆரோக்கியம் குறித்த தரவைப் பகிரும் வகையில் மற்றொரு ஆப்ஸை Health Connect ஆப்ஸுடன் அமைக்கலாம்"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"இந்தச் சாதனம்"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"ஏதோ ஒரு சாதனம்"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"சாதனத் தகவல்கள்"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"இந்தச் சாதனத்தால் சேகரிக்கப்பட்ட தரவு Health Connectடில் சேமிக்கப்படும், அங்கு இணைக்கப்பட்ட ஆப்ஸ் அதை அணுகும்"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"எழுத அனுமதிக்கப்பட்டவை"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"சாதனத் தரவு"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"சாதனத்தை நிர்வகியுங்கள்"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"சாதனத் தரவைக் காட்டு"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"மொபைல் டிராக் காலடிகள் Health Connectடில் காட்டப்படும்"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"இந்தச் சாதனத்தால் டிராக் செய்யப்படும் காலடிகள் இப்போது Health Connectடில் சேமிக்கப்படுகின்றன, இணைக்கப்பட்ட ஆப்ஸ் அவற்றை அணுகலாம்"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"சரிபாருங்கள்"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Health Connectடில் தற்போது காலடிகளை டிராக் செய்யலாம்"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"இந்தச் சாதனத்தால் டிராக் செய்யப்படும் காலடிகள் இப்போது Health Connectடில் சேமிக்கப்படுகின்றன, இணைக்கப்பட்ட ஆப்ஸ் அவற்றை அணுகலாம்"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

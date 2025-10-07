@@ -25,14 +25,17 @@ import com.android.healthconnect.controller.data.access.LoadFitnessTypeContribut
 import com.android.healthconnect.controller.data.access.LoadMedicalTypeContributorAppsUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadDataAggregationsUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadDataEntriesUseCase
+import com.android.healthconnect.controller.data.entries.api.ILoadLatestEntryDateUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadMedicalEntriesUseCase
 import com.android.healthconnect.controller.data.entries.api.ILoadMenstruationDataUseCase
 import com.android.healthconnect.controller.data.entries.api.LoadDataAggregationsUseCase
 import com.android.healthconnect.controller.data.entries.api.LoadDataEntriesUseCase
 import com.android.healthconnect.controller.data.entries.api.LoadEntriesHelper
+import com.android.healthconnect.controller.data.entries.api.LoadLatestEntryDateUseCase
 import com.android.healthconnect.controller.data.entries.api.LoadMedicalEntriesUseCase
 import com.android.healthconnect.controller.data.entries.api.LoadMenstruationDataUseCase
 import com.android.healthconnect.controller.data.formatters.DistanceFormatter
+import com.android.healthconnect.controller.data.formatters.MindfulnessSessionFormatter
 import com.android.healthconnect.controller.data.formatters.SleepSessionFormatter
 import com.android.healthconnect.controller.data.formatters.StepsFormatter
 import com.android.healthconnect.controller.data.formatters.TotalCaloriesBurnedFormatter
@@ -51,6 +54,12 @@ import com.android.healthconnect.controller.datasources.api.LoadPriorityEntriesU
 import com.android.healthconnect.controller.datasources.api.LoadPriorityListUseCase
 import com.android.healthconnect.controller.datasources.api.SleepSessionHelper
 import com.android.healthconnect.controller.datasources.api.UpdatePriorityListUseCase
+import com.android.healthconnect.controller.devices.ILoadDeviceDataSources
+import com.android.healthconnect.controller.devices.ILoadSensorListUseCase
+import com.android.healthconnect.controller.devices.ISetTrackingEnabled
+import com.android.healthconnect.controller.devices.LoadDeviceDataSources
+import com.android.healthconnect.controller.devices.LoadSensorListUseCase
+import com.android.healthconnect.controller.devices.SetTrackingEnabled
 import com.android.healthconnect.controller.exportimport.api.HealthDataExportManager
 import com.android.healthconnect.controller.exportimport.api.HealthDataImportManager
 import com.android.healthconnect.controller.exportimport.api.ILoadExportSettingsUseCase
@@ -77,6 +86,7 @@ import com.android.healthconnect.controller.permissions.api.GetGrantedHealthPerm
 import com.android.healthconnect.controller.permissions.api.GetHealthPermissionsFlagsUseCase
 import com.android.healthconnect.controller.permissions.api.HealthPermissionManager
 import com.android.healthconnect.controller.permissions.api.IGetGrantedHealthPermissionsUseCase
+import com.android.healthconnect.controller.permissions.app.ILoadAppPermissionsStatusUseCase
 import com.android.healthconnect.controller.permissions.app.LoadAppPermissionsStatusUseCase
 import com.android.healthconnect.controller.permissions.connectedapps.ILoadHealthPermissionApps
 import com.android.healthconnect.controller.permissions.connectedapps.LoadHealthPermissionApps
@@ -129,11 +139,32 @@ class UseCaseModule {
     }
 
     @Provides
+    fun providesLoadAppPermissionsStatusUseCase(
+        loadGrantedHealthPermissionsUseCase: IGetGrantedHealthPermissionsUseCase,
+        healthPermissionReader: HealthPermissionReader,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+    ): ILoadAppPermissionsStatusUseCase {
+        return LoadAppPermissionsStatusUseCase(
+            loadGrantedHealthPermissionsUseCase,
+            healthPermissionReader,
+            dispatcher,
+        )
+    }
+
+    @Provides
     fun providesLoadDataEntriesUseCase(
         @IoDispatcher dispatcher: CoroutineDispatcher,
         loadEntriesHelper: LoadEntriesHelper,
     ): ILoadDataEntriesUseCase {
         return LoadDataEntriesUseCase(dispatcher, loadEntriesHelper)
+    }
+
+    @Provides
+    fun providesLatestEntryDateUseCase(
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+        loadEntriesHelper: LoadEntriesHelper,
+    ): ILoadLatestEntryDateUseCase {
+        return LoadLatestEntryDateUseCase(dispatcher, loadEntriesHelper)
     }
 
     @Provides
@@ -167,6 +198,7 @@ class UseCaseModule {
         totalCaloriesBurnedFormatter: TotalCaloriesBurnedFormatter,
         distanceFormatter: DistanceFormatter,
         sleepSessionFormatter: SleepSessionFormatter,
+        mindfulnessSessionFormatter: MindfulnessSessionFormatter,
         healthConnectManager: HealthConnectManager,
         appInfoReader: AppInfoReader,
         loadEntriesHelper: LoadEntriesHelper,
@@ -177,6 +209,7 @@ class UseCaseModule {
             totalCaloriesBurnedFormatter,
             distanceFormatter,
             sleepSessionFormatter,
+            mindfulnessSessionFormatter,
             healthConnectManager,
             appInfoReader,
             dispatcher,
@@ -412,5 +445,27 @@ class UseCaseModule {
         @IoDispatcher dispatcher: CoroutineDispatcher,
     ): ILoadOnboardingStateUseCase {
         return LoadOnboardingStateUseCase(healthOnboardingManager, dispatcher)
+    }
+
+    @Provides
+    fun provideLocalDeviceDataSources(
+        loadDeviceDataSources: LoadDeviceDataSources
+    ): ILoadDeviceDataSources {
+        return loadDeviceDataSources
+    }
+
+    @Provides
+    fun provideSetTrackingEnabledUseCase(
+        setTrackingEnabled: SetTrackingEnabled
+    ): ISetTrackingEnabled {
+        return setTrackingEnabled
+    }
+
+    @Provides
+    fun provideLoadSensorListUseCase(
+        @ApplicationContext context: Context,
+        @IoDispatcher dispatcher: CoroutineDispatcher,
+    ): ILoadSensorListUseCase {
+        return LoadSensorListUseCase(context, dispatcher)
     }
 }

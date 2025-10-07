@@ -15,6 +15,7 @@
  */
 package com.android.healthconnect.testapps.toolbox.ui
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -30,6 +31,7 @@ import android.widget.Button
 import android.widget.Toast
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.viewModels
 import androidx.navigation.NavController
@@ -154,10 +156,9 @@ class HomeFragment : Fragment() {
         view.requireViewById<Button>(R.id.backup_restore_button).setOnClickListener {
             goToBackupRestorePage()
         }
-
-        // view
-        //     .findViewById<Button>(R.id.seed_performance_insert_data_button_in_parallel)
-        //     .setOnClickListener { performanceTestingViewModel.beginInsertingData(true) }
+        view.requireViewById<Button>(R.id.access_log_button).setOnClickListener {
+            accessLogButtonPressed()
+        }
         mNavigationController = findNavController()
 
         homeFragmentViewModel.seedAllDataState.observe(viewLifecycleOwner) { state ->
@@ -167,12 +168,56 @@ class HomeFragment : Fragment() {
                 Toast.makeText(context, R.string.toast_seed_data_success, Toast.LENGTH_SHORT).show()
             }
         }
+
+        setUpMatchmaking(view)
+    }
+
+    private fun setUpMatchmaking(view: View) {
+        val matchmakingButton = view.requireViewById<Button>(R.id.matchmaking_button)
+        homeFragmentViewModel.loadMatchmakingStatus(manager)
+        homeFragmentViewModel.canConnectMatchingApps.observe(viewLifecycleOwner) { canConnect ->
+            matchmakingButton.isVisible = canConnect
+        }
+
+        val matchingAppsIntent = homeFragmentViewModel.createMatchmakingIntent(manager)
+        matchmakingButton.setOnClickListener {
+            matchmakingActivityResultLauncher.launch(matchingAppsIntent)
+        }
+    }
+
+    private val matchmakingActivityResultLauncher: ActivityResultLauncher<Intent> =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == Activity.RESULT_OK) {
+                Toast.makeText(context, "Matchmaking successful", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(context, "Matchmaking activity cancelled", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+    override fun onResume() {
+        super.onResume()
+        homeFragmentViewModel.loadMatchmakingStatus(manager)
     }
 
     private fun launchHealthConnect() {
         val intent = Intent("android.health.connect.action.HEALTH_HOME_SETTINGS")
         intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
         startActivity(intent)
+    }
+
+    private fun accessLogButtonPressed() {
+        try {
+            // Foreground 15-minute write quota = 1000
+            SeedData(requireContext(), manager).seedRandomDataToGenerateAccessLog(1_000)
+            Toast.makeText(
+                    this.requireContext(),
+                    R.string.toast_seed_data_success,
+                    Toast.LENGTH_SHORT,
+                )
+                .show()
+        } catch (ex: Exception) {
+            Toast.makeText(requireContext(), ex.localizedMessage, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun seedDataButtonPressed() {

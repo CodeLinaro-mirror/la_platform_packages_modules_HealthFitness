@@ -27,6 +27,8 @@
     <string name="all_categories_title" description="Title of a screen that lists all health data categories. [CHAR_LIMIT=40]">All categories</string>
     <string name="see_all_categories" description="Label for a button that takes the user to the all categories screens. [CHAR_LIMIT=40]">See all categories</string>
     <string name="no_data" description="Label that is displayed when the given health data category does not have any data.">No data</string>
+    <string name="devices_summary" description="Summary for the devices menu item. [CHAR_LIMIT=100]">Manage your connected devices</string>
+    <string name="devices_title" description="Label for a button that takes the user to the devices screen. [CHAR_LIMIT=40]">Devices</string>
     <string name="connected_apps_title" description="Label for a button that takes the user to the connected apps' permissions screens. [CHAR_LIMIT=40]">App permissions</string>
     <string name="connected_apps_subtitle" description="Description for a button that takes the user to the connected apps' permissions screens. [CHAR_LIMIT=NONE]">Manage your apps and permissions</string>
     <string name="only_one_connected_app_button_subtitle" description="Description for a button that takes the user to the connected apps' permissions screens. [CHAR_LIMIT=NONE]"><xliff:g example="1" id="num_apps_connected">%1$s</xliff:g> of <xliff:g example="3" id="num_possible_apps">%2$s</xliff:g> apps has access</string>
@@ -507,6 +509,11 @@
     <string name="nicotine_intake_read_content_description" description="Content description for switch that enables permissions for reading user's nicotine intake data [CHAR_LIMIT=NONE]">Read nicotine intake</string>
     <string name="nicotine_intake_write_content_description" description="Content description for switch that enables permissions for writing user's nicotine intake data [CHAR_LIMIT=NONE]">Write nicotine intake</string>
 
+    <string name="alcohol_consumption_uppercase_label" description="Uppercase label used to show user's alcohol consumption data [CHAR_LIMIT=50]">Alcohol consumption</string>
+    <string name="alcohol_consumption_lowercase_label" description="Lowercase label used to show user's alcohol consumption data [CHAR_LIMIT=50]">alcohol consumption</string>
+    <string name="alcohol_consumption_read_content_description" description="Content description for switch that enables permissions for reading user's alcohol consumption data [CHAR_LIMIT=NONE]">Read alcohol consumption</string>
+    <string name="alcohol_consumption_write_content_description" description="Content description for switch that enables permissions for writing user's alcohol consumption data [CHAR_LIMIT=NONE]">Write alcohol consumption</string>
+
     <!--endregion-->
 
     <!-- region Permissions -->
@@ -524,6 +531,15 @@
     <string name="request_medical_permissions_data_access_type_read" description="Text asking the user to select permissions for an app. [CHAR_LIMIT=NONE]">Choose data you want this app to read from Health&#160;Connect</string>
     <!--endregion-->
 
+    <!-- region Matchmaking request strings -->
+    <string name="matchmaking_screen_title" description="Title for match making screen to add missing data">Share data between apps</string>
+    <string name="matchmaking_screen_data_from_app" description="Title for category that holds list of matching apps">Data from <xliff:g example="Run Tracker" id="app_name">%1$s</xliff:g></string>
+    <string name="matchmaking_screen_summary" description="Summary on match making screen to allow the given app to read data from other apps using Health Connect">Allow the <xliff:g example="Run Tracker" id="app_name">%1$s</xliff:g> app to read data from other apps on this device using Health&#160;Connect</string>
+    <string name="matchmaking_screen_apps_category_title" description="Title for category that holds list of matching apps">Apps that can sync this data</string>
+    <string name="app_privacy_policy_footer" description="Footer with a link to the app's privacy policy.">Learn how <xliff:g example="Run Tracker" id="app_name">%1$s</xliff:g> uses your data in their <a href="%2$s">privacy policy</a>.</string>
+    <string name="matchmaking_screen_footer" descriptio="Summary on match making screen explaining how Health Connect share health and fitness data between multiple apps">Health Connect lets you share your health and fitness data between multiple apps. This helps you unlock insights and experiences while keeping your data secure.</string>
+    <string name="more_about_health_connect" description="Title for link to learn more about Health Connect">More about Health&#160;Connect</string>
+    <!--endregion-->
 
     <!-- region Fitness permission request -->
     <string name="request_permissions_header_time_frame_desc" description="Text describing the time frame of data which an app will be able to access. [CHAR_LIMIT=NONE]">If you give read access, the app can read new data and data from the past 30 days</string>
@@ -857,6 +873,7 @@
     <string name="data_entry_header_without_source_app" translatable="false"><xliff:g example="14:41" id="time">%1$s</xliff:g></string>
     <string name="data_entry_header_date_range_with_source_app" translatable="false"><xliff:g example="Nov 11 - Nov 17" id="date_range">%1$s</xliff:g> • <xliff:g example="Run tracker" id="app_data">%2$s</xliff:g></string>
     <string name="data_entry_header_date_range_without_source_app" translatable="false"><xliff:g example="Nov 11 - Nov 17" id="date_range">%1$s</xliff:g></string>
+    <string name="data_entry_header_with_source_app_and_data_source" translatable="false"><xliff:g example="14:41" id="time">%1$s</xliff:g> • <xliff:g example="Run tracker" id="app_data">%2$s</xliff:g> • <xliff:g example="Medical Centre" id="data_source">%3$s</xliff:g></string>
 
     <string name="data_point_action_content_description" description="Content description for the menu button of an individual data entry [CHAR LIMIT=NONE]">Delete data entry <xliff:g example="1000 steps" id="entry_to_delete">%s</xliff:g></string>
     <string name="delete_data_point" description="Menu option for deleting an individual data entry [CHAR LIMIT=50]">Delete entry <xliff:g example="1000 steps" id="entry_to_delete">%s</xliff:g></string>
@@ -1100,11 +1117,22 @@
     <string name="mindfulness_type_music" description="Mindfulness session type: Music. [CHAR LIMIT=20]">Music</string>
     <string name="mindfulness_type_other" description="Mindfulness session type: Other. [CHAR LIMIT=20]">Other</string>
     <string name="mindfulness_type_unguided" description="Mindfulness session type: Unguided. [CHAR LIMIT=20]">Unguided</string>
+    <string name="mindfulness_a11y_text" description="Mindfulness text for the aggregation A11y value [CHAR LIMIT=NONE]">
+        Total mindfulness time of <xliff:g example="12 hours 3 minutes" id="duration">%1$s</xliff:g>
+    </string>
     <!--endregion-->
 
     <!-- region Activity Intensity -->
     <string name="activity_intensity_type_moderate" description="Activity intensity type: Moderate. [CHAR LIMIT=20]">Moderate</string>
     <string name="activity_intensity_type_vigorous" description="Activity intensity type: Vigorous. [CHAR LIMIT=20]">Vigorous</string>
+    <!--endregion-->
+
+    <!-- region Nicotine Intake -->
+    <string name="nicotine_intake_title" description="Nicotine intake value with unit. [CHAR LIMIT=50]"><xliff:g example="1 cigarette" id="quantity">%1$s</xliff:g> • <xliff:g example="500 mg" id="intake">%2$s</xliff:g></string>
+    <string name="nicotine_intake_title_long" description="Nicotine intake value with unit. [CHAR LIMIT=160]"><xliff:g example="1 cigarette" id="quantity">%1$s</xliff:g> • <xliff:g example="500 milligrams" id="intake">%2$s</xliff:g></string>
+    <string name="nicotine_intake_type_vape" description="Nicotine intake type: Vape [CHAR LIMIT=20]">{quantity, plural, =1 {{quantity} vape puff} other {{quantity} vape puffs}}</string>
+    <string name="nicotine_intake_type_cigarette" description="Nicotine intake type: Cigarette [CHAR LIMIT=20]">{quantity, plural, =1 {{quantity} cigarette} other {{quantity} cigarettes}}</string>
+    <string name="nicotine_intake_type_unknown" description="Nicotine intake type: Unknown [CHAR LIMIT=20]">{quantity, number} unknown</string>
     <!--endregion-->
     <!-- endregion -->
 
@@ -1548,13 +1576,13 @@
 
     <!-- region Data sources -->
     <string name="data_totals_header" description="Header for section showing cards with data type totals [CHAR_LIMIT=70]">Data totals</string>
-    <string name="app_sources_header" description="Header for section showing apps contributing to the shown totals [CHAR_LIMIT=70]">App sources</string>
-    <string name="data_sources_footer" description="Footer note explaining how app sources work [CHAR_LIMIT=NONE]">Add app sources to the list to see how the data totals can change. Removing an app from this list will stop it from contributing to totals, but it will still have write permissions.</string>
-    <string name="data_sources_empty_state" description="Text for the empty state of the data sources screen explaining why there are no apps shown [CHAR_LIMIT=NONE]">No app sources</string>
-    <string name="data_sources_empty_state_footer" description="Text for the footer of the empty state of the data sources screen [CHAR_LIMIT=NONE]">Once you give app permissions to write <xliff:g example="activity" id="category_name">%1$s</xliff:g> data, sources will show here.</string>
+    <string name="app_sources_header" description="Header for section showing apps contributing to the shown totals [CHAR_LIMIT=70]">Data sources</string>
+    <string name="data_sources_footer" description="Footer note explaining how app sources work [CHAR_LIMIT=NONE]">Add data sources to the list to see how the data totals can change. Removing a data source from this list will stop it from contributing to totals, but it will still have write permissions.</string>
+    <string name="data_sources_empty_state" description="Text for the empty state of the data sources screen explaining why there are no apps shown [CHAR_LIMIT=NONE]">No data sources</string>
+    <string name="data_sources_empty_state_footer" description="Text for the footer of the empty state of the data sources screen [CHAR_LIMIT=NONE]">Once you give a data source permission to write <xliff:g example="activity" id="category_name">%1$s</xliff:g> data, sources will show here.</string>
     <string name="data_sources_help_link" description="Text for helper link in the data sources screen taking the user to an article about how sources and prioritization work [CHAR_LIMIT=NONE]">How sources &amp; prioritization work</string>
-    <string name="data_sources_add_app" description="Title for preference in the data sources screen used to add an app to the list of data sources [CHAR_LIMIT=NONE]">Add an app</string>
-    <string name="edit_data_sources" description="Menu option for adding or removing apps from the app sources list">Edit app sources</string>
+    <string name="data_sources_add_app" description="Title for preference in the data sources screen used to add an app or device to the list of data sources [CHAR_LIMIT=NONE]">Add a data source</string>
+    <string name="edit_data_sources" description="Menu option for adding or removing data sources from the data sources list">Edit data sources</string>
     <string name="default_app_summary" description="Text for an app on the priority list that is the device default app for health connect data [CHAR_LIMIT=50]">Device default</string>
     <string name="move_up" description="Menu option for moving an app up in the app sources list">Move up</string>
     <string name="move_down" description="Menu option for moving an app down in the app sources list">Move down</string>
@@ -1608,6 +1636,7 @@
     <string name="deletion_confirmation_dialog_body" description="Text for dialog asking the user to confirm they want to delete all data">Connected apps will no longer be able to read this data from Health&#160;Connect</string>
     <string name="a11y_checked" description="A11y title for an entry that has a checkbox showing and the checkbox is checked">Checked</string>
     <string name="a11y_unchecked" description="A11y title for an entry that has a checkbox showing and the checkbox is not checked">Not checked</string>
+    <string name="a11y_checkbox_description" description="A11y title for an entry with a title and header that has a checkbox."><xliff:g example="from 11:00 AM to 12:00 AM • Run Tracker" id="header">%1$s</xliff:g>, <xliff:g example="123 Steps" id="title">%2$s</xliff:g></string>
     <string name="a11y_map_description" description="Generic description of map to indicate it is present in an exercise entry view">Exercise map route available</string>
     <string name="a11y_next_day" description="Content description for the next day button in the entries screen">Next day</string>
     <string name="a11y_next_week" description="Content description for the next week button in the entries screen">Next week</string>
@@ -1760,7 +1789,32 @@
 
     <string name="one_app_onboarding_notification_title" description="Title of notification to take users to a page where they can connect a second app to Health Connect [CHAR_LIMIT=NONE]">Connect a second app</string>
     <string name="one_app_onboarding_notification_summary" description="Summary of notification to take users to a page where they can connect a second app to Health Connect [CHAR_LIMIT=NONE]">Set up another app with Health&#160;Connect so it can start sharing fitness and wellness data</string>
-
     <!-- endregion -->
+
+    <!-- region Connected devices -->
+    <string name="devices_current_device" description="Preference summary text that indicates that the specified device is the current device (phone) rather than a peripheral device such as a watch. [CHAR_LIMIT=40]">Current device</string>
+    <string name="devices_unknown_device" description="Fallback string for a device that isn't recognised or has no name. [CHAR_LIMIT=40]">Unknown device</string>
+    <string name="device_management_screen_title" description="Title for the device management screen. [CHAR_LIMIT=40]">Device info</string>
+    <string name="device_management_screen_footer" description="Footer text that explains the consequences of enabling tracking of device data. [CHAR_LIMIT=NONE]">Data collected by this device will be stored in Health Connect, where connected apps will access it</string>
+    <string name="device_management_screen_no_step_sensor_footer" description="Footer text that explains that this device does not have a steps sensor but still has data stored. [CHAR_LIMIT=NONE]">This device doesn\'t support step tracking, but still has data stored in Health Connect</string>
+    <string name="device_management_screen_no_step_sensor_header" description="Header to display when the device does not have a steps sensor. [CHAR_LIMIT=100]">This device doesn\'t track steps</string>
+    <string name="device_settings_label" description="Label for the device settings category. [CHAR_LIMIT=40]">Allowed to write</string>
+    <string name="device_data_screen_title" description="Title for the device data screen. [CHAR_LIMIT=40]">Device data</string>
+    <string name="device_data_label" description="Label for the device settings category. [CHAR_LIMIT=40]">Manage device</string>
+    <string name="device_data_button" description="Button for taking users to device data screen. [CHAR_LIMIT=40]">See device data</string>
+    <!-- endregion -->
+
+    <!-- region Native Steps -->
+    <string name="native_steps_banner_title" description="Title of banner for native step tracking in Health Connect. [CHAR_LIMIT=100]">Steps tracked on your phone will appear in Health Connect</string>
+    <string name="native_steps_banner_summary" description="Description of banner for native step tracking in Health Connect. [CHAR_LIMIT=NONE]">Steps tracked by this device are now stored in Health Connect for connected apps to access</string>
+    <string name="native_steps_banner_dismiss_button" description="Button to dismiss the banner for native step tracking in Health Connect. [CHAR_LIMIT=NONE]">Dismiss</string>
+    <string name="native_steps_banner_review_button" description="Button of banner to take users to a page where they can review device access to Health Connect. [CHAR_LIMIT=NONE]">Review</string>
+
+    <string name="native_steps_notification_title" description="Title of notification for native step tracking in Health Connect. [CHAR_LIMIT=NONE]">Steps are now in Health Connect</string>
+    <string name="native_steps_notification_content" description="Description of notification for native step tracking in Health Connect. [CHAR_LIMIT=NONE]">Steps tracked by this device are now stored in Health Connect for connected apps to access</string>
+    <!-- endregion -->
+
+    <string name="banner_default_dismiss_button" description="Default button to dismiss a banner in Health Connect [CHAR_LIMIT=NONE]">Not now</string>
+
     <!-- endregion -->
 </resources>

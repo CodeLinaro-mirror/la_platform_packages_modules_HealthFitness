@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"ሁሉም ምድቦች"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"ሁሉንም ምድቦች አሳይ"</string>
     <string name="no_data" msgid="1906986019249068659">"ውሂብ የለም"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"የተገናኙ መሣሪያዎችዎን ያስተዳድሩ"</string>
+    <string name="devices_title" msgid="7548105261104504301">"መሣሪያዎች"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"የመተግበሪያ ፈቃዶች"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"የእርስዎን መተግበሪያዎች እና ፈቃዶች ያስተዳድሩ"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ከ<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> መተግበሪያዎች መዳረሻ አለው"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"ኒኮቲን ማስገባት"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"ኒኮቲን ማስገባትን ማንበብ"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"ኒኮቲን ማስገባትን መፃፍ"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"አልኮል መጠቀም"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"አልኮል መጠቀም"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"አልኮል መጠቀምን ያንብቡ"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"አልኮል መጠቀምን ይጻፉ"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"«<xliff:g id="APP_NAME">%1$s</xliff:g>» እንዲያነብ ይፍቀዱለት"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"«<xliff:g id="APP_NAME">%1$s</xliff:g>» እንዲጽፍ ይፍቀዱለት"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"ፍቀድ"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"ይህ መተግበሪያ የጤና አገናኝ ላይ እንዲጽፍ የሚፈልጉትን ውሂብ ይምረጡ"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"ይህ መተግበሪያ እንዲያነብብ ወይም በጤና አገናኝ ላይ እንዲጽፍ የሚፈልጉትን ውሂብ ይምረጡ"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"ይህ መተግበሪያ ከጤና አገናኝ ላይ እንዲያነብብ የሚፈልጉትን ውሂብ ይምረጡ"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"በመተግበሪያዎች መካከል ውሂብ ያጋሩ"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"ውሂብ ከ<xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"የጤና አገናኝን በመጠቀም የ<xliff:g id="APP_NAME">%1$s</xliff:g> መተግበሪያ በዚህ መሣሪያ ላይ የሌሎች መተግበሪያዎችን ውሂብ እንዲያነብ ይፍቀዱለት"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"ይህን ውሂብ ማስመር የሚችሉ መተግበሪያዎች"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"እንዴት <xliff:g id="APP_NAME">%1$s</xliff:g> ውሂብዎን በእነሱ "<a href="%2$s">"የግላዊነት መመሪያ"</a>" ውስጥ እንደሚጠቀም ይወቁ።"</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"የጤና አገናኝ የጤና እና የአካል ብቃት ውሂብዎን በበርካታ መተግበሪያዎች መካከል እንዲያጋሩ ያስችልዎታል። ይህ የውሂብዎ ደህንነት ተጠብቆ ሳለ ግንዛቤዎችን እና ተሞክሮዎችን ለመክፈት ያግዝዎታል።"</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"ስለ የጤና አገናኝ ተጨማሪ"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"የንባብ መዳረሻ ከሰጡ መተግበሪያው አዲስ ውሂብን እና የያለፉት 30 ቀናት ውሂብን ማንበብ ይችላል"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"የንባብ መዳረሻ ከሰጡ መተግበሪያው አዲስ እና ያለፈ ውሂብን ማንበብ ይችላል"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> የጤና አገናኝን እንዲደርስ ይፈቀድለት?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"ሙዚቃ"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"ሌላ"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"ያልተመራ"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"የ<xliff:g id="DURATION">%1$s</xliff:g> ጠቅላላ አሰላሳይነት ጊዜ"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"መለስተኛ"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"ከባድ"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} ኤሌክትሮኒክ ሲጋራ}one{{quantity} ኤሌክትሮኒክ ሲጋራ}other{{quantity} ኤሌክትሮኒክ ሲጋራዎች}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} ሲጋራ}one{{quantity} ሲጋራ}other{{quantity} ሲጋራዎች}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} ያልታወቀ"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> ደ"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> ሰ <xliff:g id="MIN">%2$s</xliff:g> ደ"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> ሰ"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"ውሂብዎን ወደነበረበት ለመመለስ ከመቀጠልዎ በፊት የስልክዎን ስርዓት ያዘምኑ።"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"አሁን አዘምን"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"የውሂብ ጠቅላላ"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"የመተግበሪያ ምንጮች"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"እንዴት የውሂብ ጠቅላላው ሊለወጥ እንደሚችል ለመመልከት የመተግበሪያ ምንጮችን ወደ ዝርዝሩ ያክሉ። አንድ መተግበሪያን ከዚህ ዝርዝር ማስወገድ ለጠቅላላው አስተዋጽዖ ከማድረግ ያቆማል፣ ነገር ግን የመፃፍ ፈቃዶችን ይኖረዋል።"</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"ምንም የመተግበሪያ ምንጮች የሉም"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"አንዴ የ<xliff:g id="CATEGORY_NAME">%1$s</xliff:g> ውሂብን እንዲጽፍ የመተግበሪያ ፈቃዶችን ከሰጡ ምንጮች እዚህ ይታያሉ።"</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"የውሂብ ምንጮች"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"እንዴት የውሂብ ጠቅላላዎች ሊለወጡ እንደሚችሉ ለመመልከት የውሂብ ምንጮችን ወደ ዝርዝሩ ያክሉ። የውሂብ ምንጭን ከዚህ ዝርዝር ማስወገድ ለጠቅላላዎች አስተዋጽዖ ከማድረግ ያቆመዋል፣ ነገር ግን አሁንም የመፃፍ ፈቃዶች ይኖሩታል።"</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"ምንም የውሂብ ምንጮች የሉም"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"አንዴ የውሂብ ምንጭ <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> ውሂብ እንዲጽፍ ፈቃድ ከሰጡ ምንጮች እዚህ ይታያሉ።"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"ምንጮች እና ቅድሚያ አሰጣጥ እንዴት እንደሚሰሩ"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"መተግበሪያ ያክሉ"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"የመተግበሪያ ምንጮችን ያርትዑ"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"የውሂብ ምንጭ ያክሉ"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"የውሂብ ምንጮችን ያርትዑ"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"የመሣሪያ ነባሪ"</string>
     <string name="move_up" msgid="9136155291380319606">"ወደላይ ያንቀሳቅሱ"</string>
     <string name="move_down" msgid="4404970288236170693">"ወደታች ያንቀሳቅሱ"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"የጤና አገናኝ በመተግበሪያዎችዎ መካከል የአካል ብቃት እና የደህንነት ውሂብን እንዲያጋሩ ያስችልዎታል። አሁን የትኛዎቹን መተግበሪያዎች ማገናኘት እንደሚችሉ ይመልከቱ።"</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"ሁለተኛ መተግበሪያ ያገናኙ"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"ሌላ መተግበሪያ የአካል ብቃት እና የደህንነት ውሂብ ማጋራት መጀመር እንዲችል ከጤና አገናኝ ጋር ያዋቅሩት"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"የአሁኑ መሣሪያ"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"ያልታወቀ መሣሪያ"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"የመሣሪያ መረጃ"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"የጤና አገናኝ ውስጥ በዚህ መሣሪያ የተሰበሰብ ውሂብ ይከማቻል፣ እዚህም የተገናኙ መተግበሪያዎች ይደርሱታል"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"ለመፃፍ የተፈቀደለት"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"የመሣሪያ ውሂብ"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"መሣሪያን አስተዳድር"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"የመሣሪያ ውሂብ አሳይ"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"በስልክዎ ላይ ክትትል የተደረገባቸው እርምጃዎች የጤና አገናኝ ውስጥ ይታያሉ"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"በዚህ መሣሪያ ክትትል የተደረገባቸው እርምጃዎች አሁን የተገናኙ መተግበሪያዎች እንዲደርሷቸው የጤና አገናኝ ውስጥ ይቀመጣሉ"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"ገምግም"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"እርምጃዎች አሁን የጤና አገናኝ ውስጥ ናቸው"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"በዚህ መሣሪያ ክትትል የተደረገባቸው እርምጃዎች አሁን የተገናኙ መተግበሪያዎች እንዲደርሷቸው የጤና አገናኝ ውስጥ ይቀመጣሉ"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Všetky kategórie"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Zobraziť všetky kategórie"</string>
     <string name="no_data" msgid="1906986019249068659">"Žiadne údaje"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Spravovať pripojené zariadenia"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Zariadenia"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Povolenia aplikácií"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Spravovať aplikácie a povolenia"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"Prístup má <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> z <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> aplikácií"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"príjem nikotínu"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Čítanie údajov o príjme nikotínu"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Zapisovanie údajov o príjme nikotínu"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Spotreba alkoholu"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"spotreba alkoholu"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Čítanie spotreby alkoholu"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Zapisovať spotrebu alkoholu"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Povoliť aplikácii <xliff:g id="APP_NAME">%1$s</xliff:g> čítať"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Povoliť aplikácii <xliff:g id="APP_NAME">%1$s</xliff:g> zapisovať"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Povoliť"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Vyberte údaje, ktoré má táto aplikácia zapisovať do Dát o zdraví"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Vyberte údaje, ktoré má táto aplikácia čítať z Dát o zdraví alebo do nich zapisovať"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Vyberte údaje, ktoré má táto aplikácia čítať z Dát o zdraví"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Zdieľanie údajov medzi aplikáciami"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Údaje z aplikácie <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Povoľte aplikácii <xliff:g id="APP_NAME">%1$s</xliff:g> čítať údaje z iných aplikácií v tomto zariadení pomocou Dát o zdraví"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Aplikácie, ktoré môžu synchronizovať tieto údaje"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Prečítajte si, ako <xliff:g id="APP_NAME">%1$s</xliff:g> používa vaše údaje, v jej "<a href="%2$s">"pravidlách ochrany súkromia"</a>"."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Dáta o zdraví umožňujú zdieľať údaje o zdraví a kondícii medzi viacerými aplikáciami. Pomôže vám to získať štatistiky aj prostredia a zároveň zachovať zabezpečenie údajov."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Ďalšie informácie o Dátach o zdraví"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Ak udelíte prístup na čítanie, aplikácia bude môcť čítať nové údaje aj údaje z posledných 30 dní"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Ak udelíte prístup na čítanie, aplikácia bude môcť čítať nové aj minulé údaje"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Chcete povoliť aplikácii <xliff:g id="APP_NAME">%1$s</xliff:g> prístup k Dátam o zdraví?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Hudba"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Iné"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Bez sprievodcu"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Celkový čas bdelej pozornosti <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Stredná"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Intenzívna"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} vdýchnutie z elektronickej cigarety}few{{quantity} vdýchnutia z elektronickej cigarety}many{{quantity} vape puffs}other{{quantity} vdýchnutí z elektronickej cigarety}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} cigareta}few{{quantity} cigarety}many{{quantity} cigarettes}other{{quantity} cigariet}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Neznáme ({quantity, number})"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> min"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> h <xliff:g id="MIN">%2$s</xliff:g> min"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> h"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Než budete pokračovať v obnove údajov, aktualizujte systém telefónu."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Aktualizovať"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Celkové hodnoty údajov"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Zdrojové aplikácie"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Pridajte zdrojové aplikácie do zoznamu a zistite, ako sa celkové hodnoty údajov môžu meniť. Ak aplikáciu odstránite z tohto zoznamu, už nebude prispievať k celkovým hodnotám, ale stále bude mať povolenia na zápis."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Žiadne zdrojové aplikácie"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Keď aplikáciám udelíte povolenia zapisovať údaje v kategórii <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, zdroje sa zobrazia tu."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Zdroje údajov"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Pridajte zdroje údajov do zoznamu a zistite, ako sa celkové údaje môžu meniť. Ak zdroj údajov odstránite z tohto zoznamu, už nebude prispievať k celkovým údajom, ale stále bude mať povolenia na zápis."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Žiadne zdroje údajov"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Tu sa budú zobrazovať zdroje, keď udelíte zdroju údajov povolenie zapisovať údaje kategórie <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Ako fungujú zdroje a priorizácia"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Pridať aplikáciu"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Upraviť zdroje aplikácií"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Pridať zdroj údajov"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Upraviť zdroje údajov"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Predvolená aplikácia zariadenia"</string>
     <string name="move_up" msgid="9136155291380319606">"Presunúť nahor"</string>
     <string name="move_down" msgid="4404970288236170693">"Presunúť nadol"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Dáta o zdraví vám umožňujú zdieľať údaje o kondícii a celkovej pohode medzi aplikáciami. Pozrite sa, ktoré aplikácie môžete pripojiť."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Pripojte druhú aplikáciu"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Nastavte v ďalšej aplikácii Dáta o zdraví, aby mohla začať zdieľať údaje o kondícii a celkovej pohode"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Aktuálne zariadenie"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Neznáme zariadenie"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Informácie o zariadení"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Údaje zhromaždené týmto zariadením sa budú ukladať v Dátach o zdraví, kde k nim budú mať prístup pripojené aplikácie"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Môže zapisovať"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Dáta zo zariadenia"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Správa zariadenia"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Zobraziť dáta zo zariadenia"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Kroky sledované v telefóne sa budú zobrazovať v Dátach o zdraví"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Kroky sledované týmto zariadením sa teraz ukladajú v Dátach o zdraví, aby k nim mali prístup pripojené aplikácie"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Skontrolovať"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Kroky sú teraz v Dátach o zdraví"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Kroky sledované týmto zariadením sa teraz ukladajú v Dátach o zdraví, aby k nim mali prístup pripojené aplikácie"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

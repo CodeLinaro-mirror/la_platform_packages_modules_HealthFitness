@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Të gjitha kategoritë"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Shiko të gjitha kategoritë"</string>
     <string name="no_data" msgid="1906986019249068659">"Nuk ka të dhëna"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Menaxho pajisjet e lidhura"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Pajisjet"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Lejet e aplikacioneve"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Menaxho aplikacionet dhe lejet"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> nga <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> aplikacione ka qasje"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"marrja e nikotinës"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Të lexojë të dhënat për marrjen e nikotinës"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Të shkruajë të dhënat për marrjen e nikotinës"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Konsumi i alkoolit"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"konsumi i alkoolit"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Lexo konsumin e alkoolit"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Shkruaj konsumin e alkoolit"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Lejo \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" të lexojë"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Lejo \"<xliff:g id="APP_NAME">%1$s</xliff:g>\" të shkruajë"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Lejo"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Zgjidh të dhënat që dëshiron që ky aplikacion të shkruajë te Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Zgjidh të dhënat që dëshiron që ky aplikacion të lexojë ose të shkruajë te Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Zgjidh të dhënat që dëshiron që ky aplikacion të lexojë nga Health Connect"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Ndaj të dhënat midis aplikacioneve"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Të dhënat nga <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Lejo që aplikacioni <xliff:g id="APP_NAME">%1$s</xliff:g> të lexojë të dhënat nga aplikacionet e tjera në këtë pajisje duke përdorur Health Connect"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Aplikacionet që mund të sinkronizojnë këto të dhëna"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Mëso se si <xliff:g id="APP_NAME">%1$s</xliff:g> i përdor të dhënat e tua në "<a href="%2$s">"politikën e vet të privatësisë"</a>"."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect të lejon të ndash të dhënat e tua të shëndetit dhe fitnesit midis disa aplikacioneve. Kjo të ndihmon të shkyçësh statistikat dhe përvojat ndërkohë që i mban të dhënat të sigurta."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Më shumë rreth Health Connect"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Nëse i jep qasje për të lexuar, aplikacioni mund të lexojë të dhëna të reja dhe të dhëna nga 30 ditët e fundit"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Nëse i jep qasje për të lexuar, aplikacioni mund të lexojë të dhënat e reja dhe të kaluara"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Të lejohet <xliff:g id="APP_NAME">%1$s</xliff:g> që të ketë qasje në Health Connect?"</string>
@@ -482,7 +495,7 @@
     <string name="next_export_time" msgid="3138247220014510213">"Eksportimi i radhës: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"Eksportimi i radhës do të fillojë së shpejti"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"Rezervo"</string>
-    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Rezervo dhe restauro"</string>
+    <string name="backup_and_restore_settings_screen_title" msgid="5391086732955348809">"Rezervimi dhe restaurimi"</string>
     <string name="last_export_time" msgid="9205875050823594041">"Eksportimi i fundit: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="last_export_time_now" msgid="31498024135933750">"Eksportimi i fundit: tani"</string>
     <string name="last_export_time_minutes_ago" msgid="5279296486877765961">"{count,plural, =1{Eksportimi i fundit: 1 minutë më parë}other{Eksportimi i fundit: # minuta më parë}}"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Muzikë"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Tjetër"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Pa udhëzime"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Koha totale e ndërgjegjësimit të plotë prej <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Mesatar"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"I vrullshëm"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} cigare elektronike}other{{quantity} cigare elektronike}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} cigare}other{{quantity} cigare}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} - e panjohur"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> min."</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> orë e <xliff:g id="MIN">%2$s</xliff:g> min."</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> orë"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Përpara se të vazhdosh me restaurimin e të dhënave, përditëso sistemin e telefonit."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Përditëso tani"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Totalet e të dhënave"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Burimet e aplikacioneve"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Shto burimet e aplikacioneve në listë për të parë se si mund të ndryshojnë totalet e të dhënave. Heqja e një aplikacioni nga kjo listë do të ndalojë kontribuimin e tij në totale, por ai do të ketë ende leje për të shkruar."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Nuk ka burime aplikacionesh"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Pasi t\'i japësh aplikacionit leje për të shkruar të dhëna të <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, burimet do të shfaqen këtu."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Burimet e të dhënave"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Shto burimet e të dhënave në listë për të parë se si mund të ndryshojnë totalet e të dhënave. Heqja e një burimi të dhënash nga kjo listë do të ndalojë kontribuimin e tij në totale, por ai do të ketë ende leje për të shkruar."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Nuk ka asnjë burim të dhënash"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Pasi t\'i japësh një burimi të dhënash leje për të shkruar të dhëna në kategorinë \"<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>\", burimet do të shfaqen këtu."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Si funksionojnë burimet dhe dhënia e përparësisë"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Shto një aplikacion"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Modifiko burimet e aplikacioneve"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Shto një burim të dhënash"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Modifiko burimet e të dhënave"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Parazgjedhja e pajisjes"</string>
     <string name="move_up" msgid="9136155291380319606">"Zhvendos lart"</string>
     <string name="move_down" msgid="4404970288236170693">"Zhvendos poshtë"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect të lejon të ndash të dhënat e fitnesit dhe mirëqenies midis aplikacioneve. Shiko se cilat aplikacione mund të lidhësh tani."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Lidh një aplikacion të dytë"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Konfiguro një aplikacion tjetër me Health Connect që të mund të fillojë të ndajë të dhënat e fitnesit dhe mirëqenies"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Pajisja aktuale"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Pajisje e panjohur"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Informacionet e pajisjes"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Të dhënat e mbledhura nga kjo pajisje do të ruhen në Health Connect, ku aplikacionet e lidhura do të kenë qasje në to"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"I lejohet të shkruajë"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Të dhënat e pajisjes"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Menaxho pajisjen"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Shiko të dhënat e pajisjes"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Hapat e gjurmuar në telefon shfaqen në Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Hapat e gjurmuar nga kjo pajisje tani ruhen në Health Connect për t\'u qasur nga aplikacionet e lidhura"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Rishiko"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Hapat tani janë në Health Connect"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Hapat e gjurmuar nga kjo pajisje tani ruhen në Health Connect për t\'u qasur nga aplikacionet e lidhura"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

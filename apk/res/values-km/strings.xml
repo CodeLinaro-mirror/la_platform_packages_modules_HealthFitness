@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"គ្រប់ប្រភេទ"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"មើលប្រភេទទាំងអស់"</string>
     <string name="no_data" msgid="1906986019249068659">"គ្មាន​ទិន្នន័យទេ"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"គ្រប់គ្រងឧបករណ៍​ដែលបានភ្ជាប់របស់អ្នក"</string>
+    <string name="devices_title" msgid="7548105261104504301">"ឧបករណ៍"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"ការអនុញ្ញាតកម្មវិធី"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"គ្រប់គ្រងកម្មវិធី និងការអនុញ្ញាតរបស់អ្នក"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"កម្មវិធី <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> នៃ <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> មានសិទ្ធិចូលប្រើ"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"ការទទួលទានជាតិ​នីកូទីន"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"អានទិន្នន័យនៃការទទួលទានជាតិ​នីកូទីន"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"សរសេរទិន្នន័យនៃការទទួលទានជាតិ​នីកូទីន"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"ការផឹក​គ្រឿងស្រវឹង"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"ការផឹក​គ្រឿងស្រវឹង"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"អានការផឹក​គ្រឿងស្រវឹង"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"សរសេរការផឹក​គ្រឿងស្រវឹង"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"អនុញ្ញាតឱ្យ “<xliff:g id="APP_NAME">%1$s</xliff:g>” អាន"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"អនុញ្ញាតឱ្យ “<xliff:g id="APP_NAME">%1$s</xliff:g>” សរសេរ"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"អនុញ្ញាត"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"ជ្រើសរើសទិន្នន័យដែលអ្នកចង់ឱ្យកម្មវិធីនេះសរសេរទៅ Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"ជ្រើសរើសទិន្នន័យដែលអ្នកចង់ឱ្យកម្មវិធីនេះអាន ឬសរសេរទៅ Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"ជ្រើសរើសទិន្នន័យដែលអ្នកចង់ឱ្យកម្មវិធីនេះអានពី Health Connect"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"ចែករំលែកទិន្នន័យរវាងកម្មវិធី"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"ទិន្នន័យពី <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"អនុញ្ញាតឱ្យកម្មវិធី <xliff:g id="APP_NAME">%1$s</xliff:g> អានទិន្នន័យពីកម្មវិធីផ្សេងទៀតនៅលើឧបករណ៍នេះដោយប្រើ Health Connect"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"កម្មវិធីដែលអាចធ្វើ​សម​កាល​កម្មទិន្នន័យនេះ"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"ស្វែងយល់អំពីរបៀប<xliff:g id="APP_NAME">%1$s</xliff:g>ប្រើប្រាស់ទិន្នន័យរបស់អ្នកនៅក្នុង"<a href="%2$s">"គោលការណ៍​ឯកជនភាព"</a>"របស់កម្មវិធី។"</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect អនុញ្ញាតឱ្យអ្នកចែករំលែកទិន្នន័យសុខភាព និង​សម្បទារបស់អ្នករវាងកម្មវិធីជាច្រើន។ ការធ្វើបែបនេះជួយឱ្យអ្នកទទួលបានព័ត៌មានស៊ីជម្រៅ និងបទពិសោធប្រើប្រាស់ ដោយរក្សាទិន្នន័យរបស់អ្នកឱ្យមានសុវត្ថិភាព។"</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"ព័ត៌មានបន្ថែម​អំពី Health Connect"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"ប្រសិនបើអ្នកផ្ដល់សិទ្ធិចូលអាន កម្មវិធីនេះអាចអានទិន្នន័យថ្មី និងទិន្នន័យពី 30 ថ្ងៃចុងក្រោយ"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"ប្រសិនបើអ្នកផ្ដល់សិទ្ធិចូលអាន កម្មវិធីនេះអាចអានទិន្នន័យថ្មី និងពីមុន"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"អនុញ្ញាតឱ្យ <xliff:g id="APP_NAME">%1$s</xliff:g> ចូលប្រើ Health Connect ឬ?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"តន្ត្រី"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"ផ្សេងៗ"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"គ្មានការណែនាំ"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"ពេលវេលានៃការតាំងសតិសរុប <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"មធ្យម"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"ខ្លាំងក្លា"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{ឧបករណ៍ជក់បារីអេឡិចត្រូនិក {quantity}}other{ឧបករណ៍ជក់បារីអេឡិចត្រូនិក {quantity}}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{បារី {quantity}}other{បារី {quantity}}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} មិនស្គាល់"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g>ន"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g>ម៉ <xliff:g id="MIN">%2$s</xliff:g>ន"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g>ម៉"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"មុនពេលបន្តស្ដារទិន្នន័យរបស់អ្នក សូមធ្វើបច្ចុប្បន្នភាពប្រព័ន្ធទូរសព្ទរបស់អ្នក។"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"ធ្វើ​បច្ចុប្បន្នភាព​ឥឡូវនេះ"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"ចំនួនទិន្នន័យសរុប"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"ប្រភពកម្មវិធី"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"បញ្ចូល​ប្រភពកម្មវិធី​ទៅក្នុងបញ្ជី ដើម្បីមើលពីរបៀបដែលចំនួនទិន្នន័យសរុប​អាចផ្លាស់ប្ដូរ។ ការដក​កម្មវិធីចេញពី​បញ្ជីនេះនឹង​បញ្ឈប់កម្មវិធីនេះពី​ការចូលរួមចំណែក​ដល់ចំនួនសរុប ប៉ុន្តែកម្មវិធីនេះ​នឹងនៅតែមាន​ការអនុញ្ញាតឱ្យសរសេរ។"</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"មិនមានប្រភពកម្មវិធី"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"នៅពេល​អ្នកផ្ដល់​ការអនុញ្ញាតកម្មវិធី​ឱ្យសរសេរទិន្នន័យ <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> ប្រភពនឹង​បង្ហាញនៅទីនេះ។"</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"ប្រភពទិន្នន័យ"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"បញ្ចូល​ប្រភពទិន្នន័យ​ទៅក្នុងបញ្ជី ដើម្បីមើលឃើញរបៀបដែលចំនួនទិន្នន័យសរុប​អាចផ្លាស់ប្ដូរ។ ការដក​ប្រភពទិន្នន័យចេញពី​បញ្ជីនេះនឹង​បញ្ឈប់កម្មវិធីនេះពី​ការចូលរួមចំណែក​ដល់ចំនួនសរុប ប៉ុន្តែកម្មវិធីនេះ​នឹងនៅតែមាន​ការអនុញ្ញាតឱ្យសរសេរដដែល។"</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"គ្មានប្រភពទិន្នន័យ"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"ពេលអ្នកផ្ដល់ការអនុញ្ញាតឱ្យសរសេរទិន្នន័យ<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>សម្រាប់ប្រភពទិន្នន័យ ប្រភពនឹងបង្ហាញនៅទីនេះ។"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"របៀបដែល​ប្រភព និងការកំណត់អាទិភាព​ដំណើរការ"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"បញ្ចូល​កម្មវិធី"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"កែប្រភពកម្មវិធី"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"បញ្ចូលប្រភពទិន្នន័យ"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"កែប្រភពទិន្នន័យ"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"លំនាំដើម​របស់ឧបករណ៍"</string>
     <string name="move_up" msgid="9136155291380319606">"ផ្លាស់ទី​ឡើង​លើ"</string>
     <string name="move_down" msgid="4404970288236170693">"ផ្លាស់ទី​ចុះ​ក្រោម"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect អនុញ្ញាតឱ្យអ្នកចែករំលែកទិន្នន័យសម្បទា និងសុខុមាលភាពរវាងកម្មវិធីរបស់អ្នក។ មើល​ថាតើអ្នកអាចភ្ជាប់កម្មវិធីណាខ្លះបាននៅពេលនេះ។"</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"ភ្ជាប់កម្មវិធីទីពីរ"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"រៀបចំកម្មវិធីមួយទៀតជាមួយ Health Connect ដូច្នេះកម្មវិធីនោះអាចចាប់ផ្ដើមចែករំលែកទិន្នន័យសម្បទា និងសុខុមាលភាពបាន"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"ឧបករណ៍បច្ចុប្បន្ន"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"ឧបករណ៍​ដែលមិន​ស្គាល់"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"ព័ត៌មានឧបករណ៍"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"ទិន្នន័យដែលបានប្រមូលបានដោយឧបករណ៍នេះនឹងត្រូវបានរក្សាទុកនៅក្នុង Health Connect ដែលកម្មវិធី​តភ្ជាប់នឹងចូលប្រើទិន្នន័យនោះ"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"បានអនុញ្ញាតឱ្យសរសេរ"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"ទិន្នន័យឧបករណ៍"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"គ្រប់គ្រង​ឧបករណ៍"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"មើលទិន្នន័យឧបករណ៍"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"ចំនួនជំហានដែលបានតាមដានលើទូរសព្ទអ្នកនឹងបង្ហាញក្នុង Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"ឥឡូវនេះ ចំនួនជំហានដែលតាមដានដោយឧបករណ៍នេះត្រូវបានរក្សាទុកនៅក្នុង Health Connect សម្រាប់ឱ្យកម្មវិធីតភ្ជាប់ចូលប្រើ"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"ពិនិត្យមើល"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"ឥឡូវ ចំនួនជំហានមានក្នុង Health Connect"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"ឥឡូវនេះ ចំនួនជំហានដែលតាមដានដោយឧបករណ៍នេះត្រូវបានរក្សាទុកនៅក្នុង Health Connect សម្រាប់ឱ្យកម្មវិធីតភ្ជាប់ចូលប្រើ"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

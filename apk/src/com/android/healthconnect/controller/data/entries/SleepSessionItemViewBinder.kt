@@ -18,7 +18,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.LinearLayout
-import android.widget.RelativeLayout
 import android.widget.TextView
 import androidx.core.view.isVisible
 import com.android.healthconnect.controller.R
@@ -55,7 +54,6 @@ class SleepSessionItemViewBinder(
         isDeletionState: Boolean,
         isChecked: Boolean,
     ) {
-        val container = view.findViewById<RelativeLayout>(R.id.item_data_entry_container)
         val divider = view.findViewById<LinearLayout>(R.id.item_data_entry_divider)
         val header = view.findViewById<TextView>(R.id.item_data_entry_header)
         val title = view.findViewById<TextView>(R.id.item_data_entry_title)
@@ -67,17 +65,11 @@ class SleepSessionItemViewBinder(
         notes.isVisible = !data.notes.isNullOrBlank()
         notes.text = data.notes
         divider.isVisible = false
-        container.setOnClickListener {
+        view.setOnClickListener {
             if (isDeletionState) {
                 onSelectEntryListener?.onSelectEntry(data.uuid, data.dataType, index)
                 checkBox.toggle()
-                title.contentDescription =
-                    getUpdatedContentDescription(
-                        title.resources,
-                        data.titleA11y,
-                        isDeletionState,
-                        checkBox.isChecked,
-                    )
+                title.contentDescription = data.titleA11y
                 logger.logInteraction(logNameWithCheckbox)
             } else {
                 logger.logInteraction(logNameWithoutCheckbox)
@@ -93,23 +85,17 @@ class SleepSessionItemViewBinder(
         checkBox.isChecked = isChecked
         checkBox.setOnClickListener {
             onSelectEntryListener?.onSelectEntry(data.uuid, data.dataType, index)
-            title.contentDescription =
-                getUpdatedContentDescription(
-                    title.resources,
-                    data.titleA11y,
-                    isDeletionState,
-                    checkBox.isChecked,
-                )
+            title.contentDescription = data.titleA11y
             logger.logInteraction(logNameWithCheckbox)
         }
 
         title.text = data.title
-        title.contentDescription =
-            getUpdatedContentDescription(
-                title.resources,
+        title.contentDescription = data.titleA11y
+        checkBox.contentDescription =
+            view.context.getString(
+                R.string.a11y_checkbox_description,
+                data.headerA11y,
                 data.titleA11y,
-                isDeletionState,
-                isChecked,
             )
     }
 }

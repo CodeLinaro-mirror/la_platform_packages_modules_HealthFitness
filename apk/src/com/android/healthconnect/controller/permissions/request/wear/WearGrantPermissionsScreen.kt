@@ -34,7 +34,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.Text
@@ -43,9 +42,11 @@ import com.android.healthconnect.controller.permissions.data.FitnessPermissionSt
 import com.android.healthconnect.controller.permissions.data.HealthPermission
 import com.android.healthconnect.controller.permissions.data.HealthPermission.FitnessPermission
 import com.android.healthconnect.controller.permissions.request.RequestPermissionViewModel
+import com.android.healthconnect.controller.shared.WearPermissionsPaddingValues
 import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.permissioncontroller.wear.permission.components.ScrollableScreen
 import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionButton
+import com.android.permissioncontroller.wear.permission.components.material3.WearPermissionIconBuilder
 import com.android.permissioncontroller.wear.permission.components.theme.ResourceHelper
 
 /**
@@ -99,7 +100,7 @@ fun GrantMultipleFitnessPermissions(
         materialUIVersion = materialUIVersion,
         asScalingList = true,
         showTimeText = false,
-        image = R.drawable.ic_health_connect,
+        imageBuilder = WearPermissionIconBuilder.builder(R.drawable.ic_health_connect),
         title = res.getString(R.string.wear_allow_app_access_fitness_and_wellness_data, appName),
         subtitle =
             res.getString(
@@ -158,7 +159,9 @@ fun GrantMultipleFitnessPermissions(
                     }
                     onButtonClicked()
                 },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(WearPermissionsPaddingValues.defaultButtonPaddingValues),
                 labelMaxLines = Integer.MAX_VALUE,
                 materialUIVersion = materialUIVersion,
             )
@@ -198,7 +201,7 @@ fun GrantSingleFitnessPermission(
         materialUIVersion = materialUIVersion,
         showTimeText = false,
         asScalingList = true,
-        image = R.drawable.ic_health_connect,
+        imageBuilder = WearPermissionIconBuilder.builder(R.drawable.ic_health_connect),
         title =
             res.getString(
                 R.string.wear_request_single_data_type_permission,
@@ -260,7 +263,7 @@ fun GrantReadBackgroundHealthPermission(
         materialUIVersion = materialUIVersion,
         showTimeText = false,
         asScalingList = true,
-        image = R.drawable.ic_health_connect,
+        imageBuilder = WearPermissionIconBuilder.builder(R.drawable.ic_health_connect),
         title = res.getString(R.string.allow_all_the_time_prompt, appName),
     ) {
         // Allow all the time button.

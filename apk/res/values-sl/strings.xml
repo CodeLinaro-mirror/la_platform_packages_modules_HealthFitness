@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Vse kategorije"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Pokaži vse kategorije"</string>
     <string name="no_data" msgid="1906986019249068659">"Ni podatkov"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Upravljanje povezanih naprav"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Naprave"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Dovoljenja za aplikacije"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Upravljanje aplikacij in dovoljenj"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"Dostop ima <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> od <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> aplikacij"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"vnos nikotina"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Branje vnosa nikotina"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Zapisovanje vnosa nikotina"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Uživanje alkohola"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"uživanje alkohola"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Branje podatkov o uživanju alkohola"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Zapisovanje podatkov o uživanju alkohola"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Dovoljevanje branja aplikaciji »<xliff:g id="APP_NAME">%1$s</xliff:g>«"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Dovoljevanje pisanja aplikaciji »<xliff:g id="APP_NAME">%1$s</xliff:g>«"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Dovoli"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Izberite, katere podatke lahko ta aplikacija zapisuje v storitvi Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Izberite, katere podatke lahko ta aplikacija bere ali zapisuje v storitvi Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Izberite, katere podatke lahko ta aplikacija bere v storitvi Health Connect"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Deljenje podatkov med aplikacijami"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Podatki iz aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Aplikaciji <xliff:g id="APP_NAME">%1$s</xliff:g> dovolite branje podatkov iz drugih aplikacij v tej napravi s storitvijo Health Connect"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Aplikacije, ki lahko sinhronizirajo te podatke"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"V "<a href="%2$s">"pravilniku o zasebnosti"</a>" preberite, kako <xliff:g id="APP_NAME">%1$s</xliff:g> uporablja vaše podatke."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect vam omogoča deljenje podatkov o zdravju in telesni pripravljenosti med več aplikacijami. S tem imate dostop do vpogledov in izkušenj ter hkrati poskrbite za varnost podatkov."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Več o storitvi Health Connect"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Če odobrite dostop za branje, lahko aplikacija bere nove podatke in podatke za zadnjih 30 dni"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Če odobrite dostop za branje, lahko aplikacija bere nove in pretekle podatke"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Želite aplikaciji <xliff:g id="APP_NAME">%1$s</xliff:g> dovoliti, da dostopa do storitve Health Connect?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Glasba"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Drugo"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Nevodeno"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Skupni čas čuječnosti: <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Zmerno"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Intenzivno"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} vdih iz vejpa}one{{quantity} vdih iz vejpa}two{{quantity} vdiha iz vejpa}few{{quantity} vdihi iz vejpa}other{{quantity} vdihov iz vejpa}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} cigareta}one{{quantity} cigareta}two{{quantity} cigareti}few{{quantity} cigarete}other{{quantity} cigaret}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} neznano"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> m"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> h <xliff:g id="MIN">%2$s</xliff:g> min"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> h"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Pred nadaljevanjem obnavljanja podatkov posodobite sistem telefona."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Posodobi zdaj"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Skupne količine podatkov"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Aplikacijski viri"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Dodajte aplikacijske vire na seznam, da boste videli, kako se skupne količine podatkov lahko spreminjajo. Če aplikacijo odstranite s seznama, ne bo več prispevala k skupnim količinam podatkov, vendar bo še naprej imela dovoljenja za zapisovanje."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Ni virov aplikacij."</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Ko boste aplikacijam dodelili dovoljenja za zapisovanje podatkov vrste »<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>«, bodo viri prikazani tukaj."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Podatkovni viri"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Dodajte podatkovne vire na seznam, da boste videli, kako se skupne količine podatkov lahko spreminjajo. Če podatkovni vir odstranite s seznama, ne bo več prispeval k skupnim količinam podatkov, vendar bo še naprej imel dovoljenja za zapisovanje."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Ni podatkovnih virov"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Ko boste podatkovnemu viru omogočili dovoljenje za zapisovanje podatkov vrste »<xliff:g id="CATEGORY_NAME">%1$s</xliff:g>«, bodo viri prikazani tukaj."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Kako delujejo viri in dodeljevanje prednosti"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Dodajanje aplikacije"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Urejanje virov aplikacij"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Dodaj podatkovni vir"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Urejanje podatkovnih virov"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Privzeta aplikacija v napravi"</string>
     <string name="move_up" msgid="9136155291380319606">"Premakni navzgor"</string>
     <string name="move_down" msgid="4404970288236170693">"Premakni navzdol"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect vam omogoča deljenje podatkov o telesni pripravljenosti in počutju med aplikacijami. Oglejte si, katere aplikacije lahko povežete v tem trenutku."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Povežite drugo aplikacijo"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Povežite še eno aplikacijo s storitvijo Health Connect, da bo lahko začela deliti podatke o telesni pripravljenosti in počutju"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Trenutna naprava"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Neznana naprava"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Podatki o napravi"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Podatki, ki jih zbere ta naprava, bodo shranjeni v storitvi Health Connect, kjer bodo do njih dostopale povezane aplikacije"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Dovoljeno zapisovanje"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Podatki v napravi"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Upravljanje naprave"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Ogled podatkov v napravi"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Koraki v telefonu bodo prikazani v storitvi Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Koraki, ki jih spremlja ta naprava, so zdaj shranjeni v storitvi Health Connect, da lahko do njih dostopajo povezane aplikacije"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Pregled"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Koraki so zdaj v storitvi Health Connect"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Koraki, ki jih spremlja ta naprava, so zdaj shranjeni v storitvi Health Connect, da lahko do njih dostopajo povezane aplikacije"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

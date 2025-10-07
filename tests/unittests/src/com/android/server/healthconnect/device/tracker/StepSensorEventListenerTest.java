@@ -66,6 +66,8 @@ import org.mockito.junit.MockitoRule;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ScheduledFuture;
@@ -87,6 +89,8 @@ public class StepSensorEventListenerTest {
     @Mock private AppOpLogsHelper mAppOpLogsHelper;
 
     private static final String TEST_PACKAGE_NAME = "package.name";
+
+    private static final Instant TEST_BOOT_TIME = Instant.ofEpochSecond(1234567890);
 
     private HealthConnectThreadScheduler mThreadScheduler;
     private FitnessTestUtils mFitnessTestUtils;
@@ -120,6 +124,7 @@ public class StepSensorEventListenerTest {
 
         // Reduce the batching delay to speed up the tests
         when(mStepSensorEventListener.getBatchingDurationMillis()).thenReturn(500L);
+        when(mStepSensorEventListener.computeBootTime()).thenReturn(TEST_BOOT_TIME);
     }
 
     @Test
@@ -136,6 +141,7 @@ public class StepSensorEventListenerTest {
         long endTimestampNanos = MINUTES.toNanos(2);
         long expectedStartTimestampNanos = 0;
 
+        setBaselineStepCount(0);
         triggerStepEvent(stepCount, endTimestampNanos);
         awaitPassiveSensorTasksComplete();
         List<RecordInternal<?>> records =
@@ -153,6 +159,7 @@ public class StepSensorEventListenerTest {
         long endTimestampNanos = MINUTES.toNanos(10);
         long expectedStartTimestampNanos = endTimestampNanos - getDurationNanosForSteps(stepCount);
 
+        setBaselineStepCount(0);
         triggerStepEvent(stepCount, endTimestampNanos);
         awaitPassiveSensorTasksComplete();
         List<RecordInternal<?>> records =
@@ -160,6 +167,54 @@ public class StepSensorEventListenerTest {
 
         assertThat(records).hasSize(1);
         assertRecord(records.get(0), stepCount, expectedStartTimestampNanos, endTimestampNanos);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
+    public void onSensorChanged_initialDeltaOfZero_setsBaseline() throws Exception {
+        int stepCount = 0;
+        long endTimestampNanos = MINUTES.toNanos(2);
+
+        triggerStepEvent(stepCount, endTimestampNanos);
+        awaitPassiveSensorTasksComplete();
+        List<RecordInternal<?>> records =
+                mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
+
+        assertThat(records).hasSize(0);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
+    public void afterBaselineEvent_savesBaselineData() throws Exception {
+        setBaselineStepCount(5);
+
+        awaitPassiveSensorTasksComplete();
+
+        assertThat(mStepSensorEventListener.mLastSavedData.sensorValue()).isEqualTo(5);
+        assertThat(mStepSensorEventListener.mLastSavedData.sensorTimestampNanos()).isEqualTo(0);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
+    public void onSensorChanged_hasInitialDelta_setsBaselineAndCalculatesDelta() throws Exception {
+        int baselineStepCount = 100;
+        long baselineStepCountTimestampNanos = MINUTES.toNanos(1);
+        int firstStepCount = 150;
+        int expectedStepCountDelta = firstStepCount - baselineStepCount;
+        long firstStepCountEndTimestampNanos = baselineStepCountTimestampNanos + MINUTES.toNanos(1);
+
+        triggerStepEvent(baselineStepCount, baselineStepCountTimestampNanos);
+        triggerStepEvent(firstStepCount, firstStepCountEndTimestampNanos);
+        awaitPassiveSensorTasksComplete();
+        List<RecordInternal<?>> records =
+                mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
+
+        assertThat(records).hasSize(1);
+        assertRecord(
+                records.get(0),
+                expectedStepCountDelta,
+                baselineStepCountTimestampNanos,
+                firstStepCountEndTimestampNanos);
     }
 
     @Test
@@ -176,6 +231,7 @@ public class StepSensorEventListenerTest {
         long secondEndTimestampNanos = firstEndTimestampNanos + secondTimestampDelayNanos;
         long expectedSecondStartTimestampNanos = firstEndTimestampNanos;
 
+        setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
         sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
@@ -214,6 +270,7 @@ public class StepSensorEventListenerTest {
         long thirdEndTimestampNanos = secondEndTimestampNanos + thirdTimestampDelayNanos;
         long expectedThirdStartTimestampNanos = firstEndTimestampNanos;
 
+        setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
         sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
@@ -247,6 +304,7 @@ public class StepSensorEventListenerTest {
         long secondTimestampDelayNanos = MILLISECONDS.toNanos(100);
         long secondEndTimestampNanos = firstEndTimestampNanos + secondTimestampDelayNanos;
 
+        setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
         sleep(secondTimestampDelayNanos);
         triggerStepEvent(firstStepCount, secondEndTimestampNanos);
@@ -273,6 +331,7 @@ public class StepSensorEventListenerTest {
         long secondTimestampDelayNanos = MILLISECONDS.toNanos(100);
         long secondEndTimestampNanos = firstEndTimestampNanos + secondTimestampDelayNanos;
 
+        setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
         sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
@@ -299,6 +358,7 @@ public class StepSensorEventListenerTest {
         int secondStepCount = firstStepCount + 5;
         long secondTimestampDelayNanos = MILLISECONDS.toNanos(100);
 
+        setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
         sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, firstEndTimestampNanos);
@@ -325,6 +385,7 @@ public class StepSensorEventListenerTest {
         long secondTimestampDelayNanos = MILLISECONDS.toNanos(100);
         long secondEndTimestampNanos = firstEndTimestampNanos - secondTimestampDelayNanos;
 
+        setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
         sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
@@ -347,6 +408,7 @@ public class StepSensorEventListenerTest {
         long endTimestampNanos = SECONDS.toNanos(10);
         long expectedStartTimestampNanos = 0;
 
+        setBaselineStepCount(0);
         triggerStepEvent(stepCount, endTimestampNanos);
         awaitPassiveSensorTasksComplete();
         List<RecordInternal<?>> records =
@@ -362,6 +424,7 @@ public class StepSensorEventListenerTest {
         int stepDelta = 10;
         long endTimestampNanos = MINUTES.toNanos(10);
 
+        setBaselineStepCount(0);
         triggerStepEvent(stepDelta, endTimestampNanos);
         // Wait for the scheduled task to instantly process the event and schedule the next write
         mThreadScheduler
@@ -374,6 +437,9 @@ public class StepSensorEventListenerTest {
                 .get();
 
         assertThat(mStepSensorEventListener.mPendingBatchWriteFuture).isPresent();
+        assertThat(mStepSensorEventListener.mPendingData.sensorValue()).isEqualTo(stepDelta);
+        assertThat(mStepSensorEventListener.mPendingData.sensorTimestampNanos())
+                .isEqualTo(endTimestampNanos);
     }
 
     @Test
@@ -382,6 +448,7 @@ public class StepSensorEventListenerTest {
         int timeoutBuffer = 100;
         int stepDelta = 10;
         long endTimestampNanos = MINUTES.toNanos(10);
+        setBaselineStepCount(0);
         triggerStepEvent(stepDelta, endTimestampNanos);
         // Wait for the future task to be scheduled
         mThreadScheduler.mPassiveTrackerExecutor.submit(() -> {}).get();
@@ -488,9 +555,90 @@ public class StepSensorEventListenerTest {
 
     @Test
     @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
+    public void onSensorChanged_timeTravelsForwards_writesStepsWithNewTime() throws Exception {
+        int firstStepCount = 10;
+        long firstEndTimestampNanos = MINUTES.toNanos(10);
+        int secondStepCount = firstStepCount + 5;
+        long secondTimestampDelayNanos = MILLISECONDS.toNanos(100);
+        long secondEndTimestampNanos = firstEndTimestampNanos + secondTimestampDelayNanos;
+        setBaselineStepCount(0);
+        triggerStepEvent(firstStepCount, firstEndTimestampNanos);
+        sleep(secondTimestampDelayNanos);
+        Instant futureBootTime = TEST_BOOT_TIME.plus(10, ChronoUnit.HOURS);
+
+        when(mStepSensorEventListener.computeBootTime()).thenReturn(futureBootTime);
+        triggerStepEvent(secondStepCount, secondEndTimestampNanos);
+        awaitPassiveSensorTasksComplete();
+        List<RecordInternal<?>> records =
+                mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
+
+        assertThat(records).hasSize(2);
+
+        StepsRecordInternal firstStepsRecord = (StepsRecordInternal) records.get(0);
+        assertThat(firstStepsRecord.getCount()).isEqualTo(10);
+        assertThat(firstStepsRecord.getStartTimeInMillis()).isEqualTo(1234568470000L);
+        assertThat(firstStepsRecord.getEndTimeInMillis()).isEqualTo(1234568490000L);
+        StepsRecordInternal secondStepsRecord = (StepsRecordInternal) records.get(1);
+        assertThat(secondStepsRecord.getCount()).isEqualTo(5);
+        assertThat(secondStepsRecord.getStartTimeInMillis()).isEqualTo(1234604490000L);
+        assertThat(secondStepsRecord.getEndTimeInMillis()).isEqualTo(1234604490100L);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
+    public void onSensorChanged_timeTravelsBackwards_writesStepsWithNewTime() throws Exception {
+        int firstStepCount = 10;
+        long firstEndTimestampNanos = MINUTES.toNanos(10);
+        int secondStepCount = firstStepCount + 5;
+        long secondTimestampDelayNanos = MILLISECONDS.toNanos(100);
+        long secondEndTimestampNanos = firstEndTimestampNanos + secondTimestampDelayNanos;
+        setBaselineStepCount(0);
+        triggerStepEvent(firstStepCount, firstEndTimestampNanos);
+        sleep(secondTimestampDelayNanos);
+        Instant pastBootTime = TEST_BOOT_TIME.minus(10, ChronoUnit.HOURS);
+
+        when(mStepSensorEventListener.computeBootTime()).thenReturn(pastBootTime);
+        triggerStepEvent(secondStepCount, secondEndTimestampNanos);
+        awaitPassiveSensorTasksComplete();
+        List<RecordInternal<?>> records =
+                mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
+
+        assertThat(records).hasSize(2);
+        StepsRecordInternal earlierStepsRecord = (StepsRecordInternal) records.get(0);
+        assertThat(earlierStepsRecord.getCount()).isEqualTo(5);
+        assertThat(earlierStepsRecord.getStartTimeInMillis()).isEqualTo(1234532490000L);
+        assertThat(earlierStepsRecord.getEndTimeInMillis()).isEqualTo(1234532490100L);
+        StepsRecordInternal laterStepsRecord = (StepsRecordInternal) records.get(1);
+        assertThat(laterStepsRecord.getCount()).isEqualTo(firstStepCount);
+        assertThat(laterStepsRecord.getStartTimeInMillis()).isEqualTo(1234568470000L);
+        assertThat(laterStepsRecord.getEndTimeInMillis()).isEqualTo(1234568490000L);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
+    public void reset_clearsDataAndCancelsFuture() throws Exception {
+        setBaselineStepCount(0);
+        triggerStepEvent(10, MINUTES.toNanos(1));
+        // Wait for the initial processing to complete and schedule the next write
+        mThreadScheduler.mPassiveTrackerExecutor.submit(() -> {}).get();
+        assertThat(mStepSensorEventListener.mPendingBatchWriteFuture).isPresent();
+
+        mStepSensorEventListener.reset();
+
+        assertThat(mStepSensorEventListener.mLastSavedData).isEqualTo(null);
+        assertThat(mStepSensorEventListener.mPendingData).isEqualTo(null);
+        assertThat(mStepSensorEventListener.mPendingBatchWriteFuture).isEmpty();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
     public void onAccuracyChanged_doesNotThrow() throws Exception {
         mStepSensorEventListener.onAccuracyChanged(
                 createSensor(), SensorManager.SENSOR_STATUS_ACCURACY_HIGH);
+    }
+
+    private void setBaselineStepCount(int stepCount) throws Exception {
+        triggerStepEvent(stepCount, 0);
     }
 
     private void triggerStepEvent(int stepCount, long timestampNanos) throws Exception {
@@ -552,7 +700,7 @@ public class StepSensorEventListenerTest {
         Thread.sleep(NANOSECONDS.toMillis(nanos));
     }
 
-    private static void assertRecord(
+    private void assertRecord(
             RecordInternal<?> record,
             int stepCount,
             long startTimestampNanos,
@@ -560,13 +708,9 @@ public class StepSensorEventListenerTest {
         StepsRecordInternal stepsRecord = (StepsRecordInternal) record;
         assertThat(stepsRecord.getCount()).isEqualTo(stepCount);
         assertThat(stepsRecord.getStartTimeInMillis())
-                .isEqualTo(getTimestampAfterBoot(startTimestampNanos));
+                .isEqualTo(TEST_BOOT_TIME.plusNanos(startTimestampNanos).toEpochMilli());
         assertThat(stepsRecord.getEndTimeInMillis())
-                .isEqualTo(getTimestampAfterBoot(endTimestampNanos));
-    }
-
-    private static long getTimestampAfterBoot(long timestampSinceBootNanos) {
-        return StepSensorEventListener.BOOT_TIME.plusNanos(timestampSinceBootNanos).toEpochMilli();
+                .isEqualTo(TEST_BOOT_TIME.plusNanos(endTimestampNanos).toEpochMilli());
     }
 
     /**

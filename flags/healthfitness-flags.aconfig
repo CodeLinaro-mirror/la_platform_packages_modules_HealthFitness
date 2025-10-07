@@ -187,15 +187,6 @@ flag {
 }
 
 flag {
-    name: "ecosystem_metrics"
-    namespace: "health_fitness_aconfig"
-    description: "Enables collection of ecosystem metrics."
-    bug: "369507783"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
     name: "immediate_export"
     namespace: "health_fitness_aconfig"
     description: "Enables immediate export."
@@ -239,12 +230,11 @@ flag {
 }
 
 flag {
-    name: "ecosystem_metrics_db_changes"
+    name: "cloud_backup_and_restore_count_api"
     namespace: "health_fitness_aconfig"
-    description: "Enables DB modification to allow collection of ecosystem metrics."
-    bug: "369507783"
+    description: "Enables the API for counting cloud B&R changes in Health Connect."
+    bug: "400640806"
     is_fixed_read_only: true
-    is_exported: true
 }
 
 flag {
@@ -578,5 +568,98 @@ flag {
     description: "Flag to enable collection of latency metrics."
     bug: "427160716"
     is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "health_app_cache"
+    namespace: "health_fitness_aconfig"
+    description: "Flag to enable caching of HealthApps data in the UI."
+    bug: "427960369"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "mindfulness_aggregation"
+    namespace: "health_fitness_aconfig"
+    description: "adds mindfulness aggregation"
+    bug: "380271142"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "alcohol_consumption"
+    namespace: "health_fitness_aconfig"
+    description: "Enables the alcohol consumption data type."
+    bug: "397369117"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "alcohol_consumption_db"
+    namespace: "health_fitness_aconfig"
+    description: "Enables DB changes to support the alcohol consumption data type."
+    bug: "397369117"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "data_completeness"
+    namespace: "health_fitness_aconfig"
+    description: "Collecting and logging completeness metric for data quality telemetry"
+    bug: "432241024"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "fix_change_log_when_insert_with_same_timestamps"
+    namespace: "health_fitness_aconfig"
+    description: "Both the issue and the fix are quite subtle, for more context, see b/430891167. This flag is only for fixing the major part of the issue, but not fixing it completely."
+    bug: "369507783"
+    is_fixed_read_only: true
+    is_exported: false
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "new_home_screen"
+    namespace: "health_fitness_aconfig"
+    description: "Enables the new home screen UI."
+    bug: "434918574"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "active_data_granularity"
+    namespace: "health_fitness_aconfig"
+    description: "Collecting and logging granularity data for active data."
+    bug: "435361004"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "permissions_grouping_ui"
+    namespace: "health_fitness_aconfig"
+    description: "Flag to show the updated permissions grouped by data category UI"
+    bug: "436747979"
+    is_fixed_read_only: true
+    is_exported: false
+}
+
+flag {
+    name: "device_data_providers_db"
+    namespace: "health_fitness_aconfig"
+    description: "Enables device data providers database changes."
+    bug: "416236349"
+    is_fixed_read_only: false
     is_exported: false
 }

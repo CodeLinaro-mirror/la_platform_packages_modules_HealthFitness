@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"Semua kategori"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"Lihat semua kategori"</string>
     <string name="no_data" msgid="1906986019249068659">"Tidak ada data"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"Mengelola perangkat terhubung"</string>
+    <string name="devices_title" msgid="7548105261104504301">"Perangkat"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"Izin aplikasi"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"Kelola aplikasi dan izin Anda"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> dari <xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> aplikasi memiliki akses"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"asupan nikotin"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Baca asupan nikotin"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Tulis asupan nikotin"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Konsumsi alkohol"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"konsumsi alkohol"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Baca konsumsi alkohol"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Tulis konsumsi alkohol"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Izinkan “<xliff:g id="APP_NAME">%1$s</xliff:g>” membaca"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Izinkan “<xliff:g id="APP_NAME">%1$s</xliff:g>” untuk menulis"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Izinkan"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Pilih data yang dapat ditulis oleh aplikasi ini ke Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Pilih data yang dapat dibaca atau ditulis oleh aplikasi ini ke Health Connect"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Pilih data yang boleh dibaca aplikasi ini dari Health Connect"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Bagikan data antar-aplikasi"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Data dari <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"Izinkan aplikasi <xliff:g id="APP_NAME">%1$s</xliff:g> membaca data dari aplikasi lain di perangkat ini menggunakan Health Connect"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Aplikasi yang dapat menyinkronkan data ini"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Pelajari cara <xliff:g id="APP_NAME">%1$s</xliff:g> menggunakan data Anda dalam "<a href="%2$s">"kebijakan privasi"</a>" mereka."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect memungkinkan Anda berbagi data kesehatan dan kebugaran antar-aplikasi. Hal ini membantu Anda mendapatkan analisis dan pengalaman baru sambil tetap menjaga keamanan data Anda."</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Selengkapnya tentang Health Connect"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Jika Anda memberikan akses baca, aplikasi dapat membaca data baru dan data dari 30 hari terakhir"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Jika Anda memberikan akses baca, aplikasi dapat membaca data baru dan data lama"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Izinkan <xliff:g id="APP_NAME">%1$s</xliff:g> mengakses Health Connect?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"Musik"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"Lainnya"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"Tanpa panduan"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"Total waktu perhatian penuh <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"Sedang"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"Berat"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} isapan vape}other{{quantity} isapan vape}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} batang rokok}other{{quantity} batang rokok}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} tidak diketahui"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> m"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> j <xliff:g id="MIN">%2$s</xliff:g> m"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> j"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Sebelum melanjutkan pemulihan data, update sistem ponsel Anda."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Update sekarang"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Total data"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"Sumber aplikasi"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"Tambahkan sumber aplikasi ke daftar ini untuk melihat perubahan total data. Aplikasi yang dihapus dari daftar ini akan berhenti berkontribusi pada total data, tetapi tetap memiliki izin tulis."</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"Tidak ada sumber aplikasi"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"Setelah Anda memberi aplikasi izin untuk menulis data <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, sumber akan muncul di sini."</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"Sumber data"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"Tambahkan sumber data ke daftar ini untuk melihat bagaimana total data dapat berubah. Sumber data yang dihapus dari daftar ini akan berhenti berkontribusi pada total data, tetapi tetap memiliki izin tulis."</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"Tidak ada sumber data"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"Setelah Anda memberi sumber data izin untuk menulis data <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>, sumber tersebut akan muncul di sini."</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"Cara kerja sumber &amp; prioritas"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"Tambahkan aplikasi"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"Edit sumber aplikasi"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"Tambahkan sumber data"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"Edit sumber data"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"Default perangkat"</string>
     <string name="move_up" msgid="9136155291380319606">"Pindahkan ke atas"</string>
     <string name="move_down" msgid="4404970288236170693">"Pindahkan ke bawah"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect memungkinkan Anda berbagi data kesehatan dan kebugaran antar-aplikasi. Lihat aplikasi yang dapat Anda hubungkan sekarang."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Hubungkan aplikasi kedua"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Siapkan aplikasi lain dengan Health Connect agar dapat mulai berbagi data kebugaran dan kesehatan"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"Perangkat saat ini"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"Perangkat tidak dikenal"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"Info perangkat"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Data yang dikumpulkan oleh perangkat ini akan disimpan di Health Connect, tempat aplikasi yang terhubung akan mengaksesnya"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"Diizinkan menulis"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"Data perangkat"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"Kelola perangkat"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"Lihat data perangkat"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"Langkah yang dilacak di ponsel Anda akan muncul di Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"Langkah yang dilacak perangkat ini kini disimpan di Health Connect agar dapat diakses oleh aplikasi yang terhubung"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Tinjau"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"Langkah kini tersedia di Health Connect"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Langkah yang dilacak perangkat ini kini disimpan di Health Connect agar dapat diakses oleh aplikasi yang terhubung"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

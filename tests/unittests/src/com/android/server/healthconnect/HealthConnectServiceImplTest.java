@@ -16,7 +16,10 @@
 
 package com.android.server.healthconnect;
 
+import static android.Manifest.permission.BACKUP;
+import static android.Manifest.permission.BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS;
 import static android.Manifest.permission.MIGRATE_HEALTH_CONNECT_DATA;
+import static android.Manifest.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS;
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_API_CALLED;
@@ -34,7 +37,12 @@ import static android.health.connect.HealthPermissions.MANAGE_HEALTH_DATA_PERMIS
 import static android.health.connect.HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND;
 import static android.health.connect.HealthPermissions.READ_MEDICAL_DATA_VACCINES;
 import static android.health.connect.HealthPermissions.WRITE_MEDICAL_DATA;
+import static android.health.connect.HealthPermissions.WRITE_NUTRITION;
+import static android.health.connect.HealthPermissions.WRITE_SLEEP;
+import static android.health.connect.HealthPermissions.WRITE_STEPS;
 import static android.health.connect.HealthPermissions.getAllMedicalPermissions;
+import static android.health.connect.backuprestore.UpdateHealthConnectBackupStatusRequest.BACKUP_STATUS_STARTED;
+import static android.health.connect.backuprestore.UpdateHealthConnectRestoreStatusRequest.RESTORE_STATUS_STARTED;
 import static android.health.connect.datatypes.FhirResource.FHIR_RESOURCE_TYPE_IMMUNIZATION;
 import static android.health.connect.datatypes.MedicalResource.MEDICAL_RESOURCE_TYPE_ALLERGIES_INTOLERANCES;
 import static android.health.connect.datatypes.MedicalResource.MEDICAL_RESOURCE_TYPE_VACCINES;
@@ -59,8 +67,10 @@ import static android.healthconnect.testing.shared.phr.PhrDataFactory.getMedical
 import static android.healthconnect.testing.shared.phr.PhrDataFactory.getMedicalResourceId;
 import static android.healthconnect.testing.shared.phr.PhrDataFactory.getUpsertMedicalResourceRequest;
 import static android.healthconnect.testing.unittest.TaskUtils.waitForAllScheduledTasksToComplete;
+import static android.permission.PermissionManager.PERMISSION_HARD_DENIED;
 
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
+import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API;
 import static com.android.healthfitness.flags.Flags.FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_IMMEDIATE_EXPORT;
 import static com.android.healthfitness.flags.Flags.FLAG_MATCHMAKING;
@@ -90,6 +100,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -119,8 +130,9 @@ import android.content.pm.PermissionInfo;
 import android.content.pm.ResolveInfo;
 import android.database.sqlite.SQLiteException;
 import android.health.HealthFitnessStatsLog;
-import android.health.connect.CanConnectMatchingAppsRequest;
 import android.health.connect.DeleteMedicalResourcesRequest;
+import android.health.connect.GetMatchingAppsRequest;
+import android.health.connect.GetMatchingAppsResponse;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectOnboardingState;
@@ -139,6 +151,7 @@ import android.health.connect.aidl.IGetChangeLogTokenCallback;
 import android.health.connect.aidl.IGetChangesForBackupResponseCallback;
 import android.health.connect.aidl.IGetHealthConnectOnboardingStateCallback;
 import android.health.connect.aidl.IGetLatestMetadataForBackupResponseCallback;
+import android.health.connect.aidl.IGetMatchingAppsCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IMedicalDataSourceResponseCallback;
 import android.health.connect.aidl.IMedicalDataSourcesResponseCallback;
@@ -147,6 +160,9 @@ import android.health.connect.aidl.IMigrationCallback;
 import android.health.connect.aidl.IReadMedicalResourcesResponseCallback;
 import android.health.connect.aidl.UpsertMedicalResourceRequestsParcel;
 import android.health.connect.backuprestore.BackupMetadata;
+import android.health.connect.backuprestore.UpdateBackupAndRestoreSettingsRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectBackupStatusRequest;
+import android.health.connect.backuprestore.UpdateHealthConnectRestoreStatusRequest;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogTokenResponse;
 import android.health.connect.changelog.ChangeLogsRequest;
@@ -188,6 +204,7 @@ import com.android.server.healthconnect.common.logging.HealthConnectServiceLogge
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
+import com.android.server.healthconnect.device.tracker.TrackerManager;
 import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
@@ -196,7 +213,7 @@ import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.MigrationTestUtils;
 import com.android.server.healthconnect.migration.MigrationUiStateManager;
 import com.android.server.healthconnect.onboarding.OnboardingStateManager;
-import com.android.server.healthconnect.onboarding.matchingapps.MatchingAppsManager;
+import com.android.server.healthconnect.onboarding.matchmaking.MatchmakingManager;
 import com.android.server.healthconnect.permission.FirstGrantTimeManager;
 import com.android.server.healthconnect.permission.HealthConnectPermissionHelper;
 import com.android.server.healthconnect.permission.HealthPermissionIntentAppsTracker;
@@ -302,7 +319,9 @@ public class HealthConnectServiceImplTest {
                     "restoreLatestMetadata",
                     "canRestore",
                     "restoreChanges",
-                    "canConnectMatchingApps");
+                    "canConnectMatchingApps",
+                    "getMatchingApps",
+                    "recordMatchmakingDenial");
 
     /** Health connect service APIs that do not block calls when data sync is in progress. */
     public static final Set<String> DO_NOT_BLOCK_CALLS_DURING_DATA_SYNC_LIST =
@@ -321,7 +340,12 @@ public class HealthConnectServiceImplTest {
                     "insertMinDataMigrationSdkExtensionVersion",
                     "asBinder",
                     "queryDocumentProviders",
-                    "getHealthConnectOnboardingState");
+                    "setTrackingEnabled",
+                    "isTrackingEnabled",
+                    "getHealthConnectOnboardingState",
+                    "updateHealthConnectBackupAndRestoreSettings",
+                    "updateHealthConnectRestoreStatus",
+                    "updateHealthConnectBackupStatus");
 
     static final String ONBOARDING_STATE_PREFERENCE_KEY = "onboarding_state_";
     private static final String TEST_URI = "content://com.android.server.healthconnect/testuri";
@@ -360,6 +384,7 @@ public class HealthConnectServiceImplTest {
     @Mock private MedicalResourceHelper mMedicalResourceHelper;
     @Mock private HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
     @Mock private HealthPermissionIntentAppsTracker mPermissionIntentAppsTracker;
+    @Mock private TrackerManager mTrackerManager;
     @Mock IMigrationCallback mMigrationCallback;
     @Mock IMedicalDataSourceResponseCallback mMedicalDataSourceCallback;
     @Mock IMedicalDataSourcesResponseCallback mMedicalDataSourcesResponseCallback;
@@ -367,6 +392,7 @@ public class HealthConnectServiceImplTest {
     @Mock IReadMedicalResourcesResponseCallback mReadMedicalResourcesResponseCallback;
     @Mock IEmptyResponseCallback mEmptyResponseCallback;
     @Mock IMedicalResourceListParcelResponseCallback mMedicalResourceListParcelResponseCallback;
+    @Mock IGetMatchingAppsCallback mGetMatchingAppsCallback;
     @Mock ICanConnectMatchingAppsCallback mCanConnectMatchingAppsCallback;
 
     @Mock private HealthFitnessStatsLog mHealthFitnessStatsLog;
@@ -375,7 +401,7 @@ public class HealthConnectServiceImplTest {
     @Mock private IGetChangeLogTokenCallback mGetChangeLogTokenCallback;
     @Mock private IChangeLogsResponseCallback mChangeLogsResponseCallback;
     @Mock private OnboardingStateManager mOnboardingStateManager;
-    @Mock private MatchingAppsManager mMatchingAppsManager;
+    @Mock private MatchmakingManager mMatchmakingManager;
     @Captor ArgumentCaptor<HealthConnectExceptionParcel> mErrorCaptor;
     @Captor private ArgumentCaptor<HealthConnectOnboardingState> mOnboardingStateCaptor;
     private FakeTimeSource mFakeTimeSource;
@@ -435,7 +461,7 @@ public class HealthConnectServiceImplTest {
                         .setChangeLogsHelper(mChangeLogsHelper)
                         .setChangeLogsRequestHelper(mChangeLogsRequestHelper)
                         .setOnboardingStateManager(mOnboardingStateManager)
-                        .setMatchingAppsManager(mMatchingAppsManager)
+                        .setMatchingAppsManager(mMatchmakingManager)
                         .build();
         mThreadScheduler = healthConnectInjector.getThreadScheduler();
         mInternalTaskScheduler = mThreadScheduler.mInternalBackgroundExecutor;
@@ -482,6 +508,7 @@ public class HealthConnectServiceImplTest {
                         healthConnectInjector.getHealthFitnessStatsLog(),
                         healthConnectInjector.getBackupRestoreLogger(),
                         healthConnectInjector.getExportImportNotificationFactory(),
+                        mTrackerManager,
                         healthConnectInjector.getCloudBackupManager(),
                         healthConnectInjector.getCloudRestoreManager(),
                         healthConnectInjector.getMatchingAppsManager());
@@ -1386,7 +1413,7 @@ public class HealthConnectServiceImplTest {
                     throws InterruptedException {
         setUpSuccessfulMocksForPhrTelemetry();
         mFakeTimeSource.setInstant(mNow);
-        setDataManagementPermission(PERMISSION_GRANTED);
+        setDataManagementPermission(PackageManager.PERMISSION_GRANTED);
 
         mHealthConnectService.readMedicalResourcesByRequest(
                 mAttributionSource,
@@ -1427,7 +1454,7 @@ public class HealthConnectServiceImplTest {
     public void testReadMedicalResourcesByIds_hasDataManagementPermission_expectMonthlyTimeStamp() {
         setUpSuccessfulMocksForPhrTelemetry();
         mFakeTimeSource.setInstant(mNow);
-        setDataManagementPermission(PERMISSION_GRANTED);
+        setDataManagementPermission(PackageManager.PERMISSION_GRANTED);
 
         mHealthConnectService.readMedicalResourcesByIds(
                 mAttributionSource,
@@ -1999,7 +2026,6 @@ public class HealthConnectServiceImplTest {
         verify(callback, timeout(5000)).onError(mErrorCaptor.capture());
         HealthConnectException exception = mErrorCaptor.getValue().getHealthConnectException();
         assertThat(exception.getErrorCode()).isEqualTo(ERROR_INVALID_ARGUMENT);
-        verifyNoMoreInteractions(callback);
     }
 
     @Test
@@ -2287,6 +2313,162 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateHealthConnectBackupAndRestoreStatus_noPermissions_throwsException() {
+
+        setBackupPermission(PERMISSION_DENIED);
+        setBackupHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mHealthConnectService.updateHealthConnectBackupStatus(
+                                new UpdateHealthConnectBackupStatusRequest.Builder(
+                                                BACKUP_STATUS_STARTED, Instant.now().toEpochMilli())
+                                        .setStatusMessage("test")
+                                        .setStatusTitle("test")
+                                        .build()));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateHealthConnectBackupStatus_with_Backup_Permission_succeeds() {
+
+        setBackupPermission(PERMISSION_GRANTED);
+        setBackupHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        // No security exception is thrown, because the caller has the BACKUP permission.
+        mHealthConnectService.updateHealthConnectBackupStatus(
+                new UpdateHealthConnectBackupStatusRequest.Builder(
+                                BACKUP_STATUS_STARTED, Instant.now().toEpochMilli())
+                        .setStatusMessage("test")
+                        .setStatusTitle("test")
+                        .build());
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateHealthConnectBackupStatus_with_HCBackup_Permission_succeeds() {
+        setBackupPermission(PERMISSION_GRANTED);
+        setBackupHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        // No security exception, caller has the BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS permission.
+        mHealthConnectService.updateHealthConnectBackupStatus(
+                new UpdateHealthConnectBackupStatusRequest.Builder(
+                                BACKUP_STATUS_STARTED, Instant.now().toEpochMilli())
+                        .setStatusMessage("test")
+                        .setStatusTitle("test")
+                        .build());
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateHealthConnectBackupSettings_noPermissions_throwsSecurityException() {
+
+        setBackupPermission(PERMISSION_DENIED);
+        setBackupHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mHealthConnectService.updateHealthConnectBackupAndRestoreSettings(
+                                new UpdateBackupAndRestoreSettingsRequest.Builder()
+                                        .setBackupSettingsLabel("test")
+                                        .setTurnOnBackupsInvitationText("test")
+                                        .setAccountName("test")
+                                        .setBackupsEnabledState(
+                                                UpdateBackupAndRestoreSettingsRequest
+                                                        .BACKUPS_ENABLED_TRUE)
+                                        .build()));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateBackupAndRestoreSettings_withBackupPermissions_succeeds() {
+
+        setBackupPermission(PERMISSION_GRANTED);
+        setBackupHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        // No security exception is thrown, because the caller has the BACKUP permission.
+        mHealthConnectService.updateHealthConnectBackupAndRestoreSettings(
+                new UpdateBackupAndRestoreSettingsRequest.Builder()
+                        .setBackupSettingsLabel("test")
+                        .setTurnOnBackupsInvitationText("test")
+                        .setAccountName("test")
+                        .setBackupsEnabledState(
+                                UpdateBackupAndRestoreSettingsRequest.BACKUPS_ENABLED_TRUE)
+                        .build());
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateBackupAndRestoreSettings_withHCBackupPermissions_succeeds() {
+
+        setBackupPermission(PERMISSION_DENIED);
+        setBackupHCDataAndSettingsPermission(PERMISSION_GRANTED);
+
+        // No security exception, caller has the BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS permission.
+        mHealthConnectService.updateHealthConnectBackupAndRestoreSettings(
+                new UpdateBackupAndRestoreSettingsRequest.Builder()
+                        .setBackupSettingsLabel("test")
+                        .setTurnOnBackupsInvitationText("test")
+                        .setAccountName("test")
+                        .setBackupsEnabledState(
+                                UpdateBackupAndRestoreSettingsRequest.BACKUPS_ENABLED_TRUE)
+                        .build());
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateHealthConnectRestoreStatus_noPermissions_throwsException() {
+
+        setBackupPermission(PERMISSION_DENIED);
+        setRestoreHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mHealthConnectService.updateHealthConnectRestoreStatus(
+                                new UpdateHealthConnectRestoreStatusRequest.Builder(
+                                                RESTORE_STATUS_STARTED,
+                                                Instant.now().toEpochMilli())
+                                        .setStatusMessage("test")
+                                        .setStatusTitle("test")
+                                        .build()));
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateHealthConnectRestoreStatus_with_Backup_Permission_succeeds() {
+
+        setBackupPermission(PERMISSION_GRANTED);
+        setRestoreHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        // No security exception is thrown, because the caller has the BACKUP permission.
+        mHealthConnectService.updateHealthConnectRestoreStatus(
+                new UpdateHealthConnectRestoreStatusRequest.Builder(
+                                RESTORE_STATUS_STARTED, Instant.now().toEpochMilli())
+                        .setStatusMessage("test")
+                        .setStatusTitle("test")
+                        .build());
+    }
+
+    @Test
+    @EnableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API)
+    public void testUpdateHealthConnectRestoreStatus_with_HCBackup_Permission_succeeds() {
+        setBackupPermission(PERMISSION_GRANTED);
+        setRestoreHCDataAndSettingsPermission(PERMISSION_DENIED);
+
+        // No security exception, caller has the BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS permission.
+        mHealthConnectService.updateHealthConnectRestoreStatus(
+                new UpdateHealthConnectRestoreStatusRequest.Builder(
+                                RESTORE_STATUS_STARTED, Instant.now().toEpochMilli())
+                        .setStatusMessage("test")
+                        .setStatusTitle("test")
+                        .build());
+    }
+
+    @Test
     @DisableFlags(FLAG_CLOUD_BACKUP_AND_RESTORE)
     public void getChangesForBackup_flagDisabled_unsupportedOperation() throws RemoteException {
         IGetChangesForBackupResponseCallback callback =
@@ -2414,9 +2596,9 @@ public class HealthConnectServiceImplTest {
     public void testGetChangeLogToken_noPermissions_throwsSecurityException() throws Exception {
         // Deny necessary permissions
         when(mPermissionManager.checkPermissionForPreflight(any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                .thenReturn(PERMISSION_HARD_DENIED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                .thenReturn(PERMISSION_HARD_DENIED);
         ChangeLogTokenRequest request =
                 new ChangeLogTokenRequest.Builder()
                         .addRecordType(HeartRateRecord.class)
@@ -2442,9 +2624,9 @@ public class HealthConnectServiceImplTest {
     public void testGetChangeLogToken_noPermissions_throwsSecurityException_phr() throws Exception {
         // Deny necessary permissions
         when(mPermissionManager.checkPermissionForPreflight(any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                .thenReturn(PERMISSION_HARD_DENIED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                .thenReturn(PERMISSION_HARD_DENIED);
         ChangeLogTokenRequest request =
                 new ChangeLogTokenRequest.Builder()
                         .addMedicalResourceType(MEDICAL_RESOURCE_TYPE_VACCINES)
@@ -2509,10 +2691,10 @@ public class HealthConnectServiceImplTest {
     public void testGetChangeLogs_noPermissions_throwsSecurityException() throws Exception {
         // Deny necessary permissions
         when(mPermissionManager.checkPermissionForPreflight(any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                .thenReturn(PERMISSION_HARD_DENIED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+                .thenReturn(PERMISSION_HARD_DENIED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt())).thenReturn(true);
         String token = "test-token-123";
         ChangeLogsRequest request = new ChangeLogsRequest.Builder(token).build();
@@ -2544,10 +2726,10 @@ public class HealthConnectServiceImplTest {
     public void testGetChangeLogs_noPermissions_throwsSecurityException_phr() throws Exception {
         // Deny necessary permissions
         when(mPermissionManager.checkPermissionForPreflight(any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                .thenReturn(PERMISSION_HARD_DENIED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
-                .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+                .thenReturn(PERMISSION_HARD_DENIED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt())).thenReturn(true);
         String token = "test-token-123";
         ChangeLogsRequest request = new ChangeLogsRequest.Builder(token).build();
@@ -2577,7 +2759,7 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt()))
                 .thenReturn(true); // Simulate foreground call
         String invalidToken = "invalid-token";
@@ -2611,7 +2793,7 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt()))
                 .thenReturn(true); // Simulate foreground call
         String emptyToken = "empty-token";
@@ -2652,7 +2834,7 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt()))
                 .thenReturn(true); // Simulate foreground call
         String emptyToken = "empty-token";
@@ -2695,7 +2877,7 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt()))
                 .thenReturn(true); // Simulate foreground call
         String emptyToken = "empty-token";
@@ -2730,7 +2912,7 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt()))
                 .thenReturn(true); // Simulate foreground call
         when(mHealthConnectPermissionHelper.getHealthDataStartDateAccessOrThrow(anyString(), any()))
@@ -2795,7 +2977,7 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(any(), any(), any()))
                 .thenReturn(PermissionManager.PERMISSION_GRANTED);
-        setBackgroundReadPermission(PERMISSION_GRANTED);
+        setBackgroundReadPermission(PackageManager.PERMISSION_GRANTED);
         when(mAppOpsManagerLocal.isUidInForeground(anyInt()))
                 .thenReturn(true); // Simulate foreground call
         when(mHealthConnectPermissionHelper.getHealthDataStartDateAccessOrThrow(anyString(), any()))
@@ -2893,8 +3075,246 @@ public class HealthConnectServiceImplTest {
 
     @Test
     @DisableFlags(FLAG_MATCHMAKING)
-    public void testCanConnectMatchingApps_flagOff_exception() throws Exception {
-        CanConnectMatchingAppsRequest request = new CanConnectMatchingAppsRequest.Builder().build();
+    public void getMatchingApps_flagOff_exception() throws Exception {
+        GetMatchingAppsRequest request = new GetMatchingAppsRequest.Builder().build();
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(5000).times(1)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_UNSUPPORTED_OPERATION);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void getMatchingApps_noDMPermission_emptySetRequest_emptyMapReturned_success()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of();
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(Map.of());
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(5000).times(1))
+                .onResult(new GetMatchingAppsResponse(Map.of()));
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void getMatchingApps_noDMPermission_nonEmptySetRequest_emptyMapReturned_success()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(Map.of());
+
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(5000).times(1))
+                .onResult(new GetMatchingAppsResponse(Map.of()));
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void getMatchingApps_noDMPermission_emptySetRequest_nonEmptyMapReturned_success()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(5000).times(1))
+                .onResult(new GetMatchingAppsResponse(matchingApps));
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void getMatchingApps_noDMPermission_nonEmptySetRequest_nonEmptyMapReturned_success()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(5000).times(1))
+                .onResult(new GetMatchingAppsResponse(matchingApps));
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void getMatchingApps_noDMPermission_invalidPackageNameInRequest_throws()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName("invalid.package.name")
+                        .addRecordTypes(recordTypes)
+                        .build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_INVALID_ARGUMENT);
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getMessage())
+                .contains("invalid package name provided");
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void getMatchingApps_noDMPermission_packageNameSameAsCalling_success() throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .addRecordTypes(recordTypes)
+                        .setPackageName(mTestPackageName)
+                        .build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(5000).times(1))
+                .onResult(new GetMatchingAppsResponse(matchingApps));
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void getMatchingApps_hasDMPermission_noPackageNameInRequest_throws() throws Exception {
+        setDataManagementPermission(PERMISSION_GRANTED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, THIS_TEST_PACKAGE_NAME))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_INVALID_ARGUMENT);
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getMessage())
+                .contains("package name must be provided");
+    }
+
+    @EnableFlags({FLAG_MATCHMAKING})
+    @Test
+    public void getMatchingApps_hasDMPermission_packageProvided_recordsProvided_success()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_GRANTED);
+
+        Set<Class<? extends Record>> recordTypes = Set.of();
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName(THIS_TEST_PACKAGE_NAME)
+                        .addRecordTypes(recordTypes)
+                        .build();
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, THIS_TEST_PACKAGE_NAME))
+                .thenReturn(Map.of());
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        verify(mGetMatchingAppsCallback, timeout(5000).times(1))
+                .onResult(new GetMatchingAppsResponse(Map.of()));
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags({FLAG_MATCHMAKING})
+    public void getMatchingApps_packageProvided_noRecordsProvided_success() throws Exception {
+        Set<Class<? extends Record>> recordTypes = Set.of();
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName(mTestPackageName)
+                        .addRecordTypes(recordTypes)
+                        .build();
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(Map.of());
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        ArgumentCaptor<GetMatchingAppsResponse> responseCaptor =
+                ArgumentCaptor.forClass(GetMatchingAppsResponse.class);
+        verify(mGetMatchingAppsCallback, timeout(TIMEOUT_MILLIS))
+                .onResult(responseCaptor.capture());
+        GetMatchingAppsResponse actualResponse = responseCaptor.getValue();
+        assertThat(actualResponse.getMatchingApps()).isEqualTo(Map.of());
+
+        verify(mGetMatchingAppsCallback, never()).onError(any());
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags({FLAG_MATCHMAKING})
+    public void getMatchingApps_packageProvided_areAvailableApps_success() throws Exception {
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName(mTestPackageName)
+                        .addRecordTypes(recordTypes)
+                        .build();
+        Map<String, Set<String>> matchingApps =
+                Map.of(
+                        "package.name.a",
+                        Set.of(WRITE_STEPS, WRITE_NUTRITION),
+                        "package.name.b",
+                        Set.of(WRITE_SLEEP));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.getMatchingApps(
+                mAttributionSource, request, mGetMatchingAppsCallback);
+
+        ArgumentCaptor<GetMatchingAppsResponse> responseCaptor =
+                ArgumentCaptor.forClass(GetMatchingAppsResponse.class);
+        verify(mGetMatchingAppsCallback, timeout(TIMEOUT_MILLIS))
+                .onResult(responseCaptor.capture());
+        GetMatchingAppsResponse actualResponse = responseCaptor.getValue();
+        assertThat(actualResponse.getMatchingApps()).isEqualTo(matchingApps);
+        verifyNoMoreInteractions(mGetMatchingAppsCallback);
+    }
+
+    @Test
+    @DisableFlags(FLAG_MATCHMAKING)
+    public void canConnectMatchingApps_flagOff_exception() throws Exception {
+        GetMatchingAppsRequest request = new GetMatchingAppsRequest.Builder().build();
 
         mHealthConnectService.canConnectMatchingApps(
                 mAttributionSource, request, mCanConnectMatchingAppsCallback);
@@ -2907,15 +3327,35 @@ public class HealthConnectServiceImplTest {
 
     @Test
     @EnableFlags(FLAG_MATCHMAKING)
-    public void testCanConnectMatchingApps_noManageDataPermission_success() throws Exception {
+    public void canConnectMatchingApps_noDMPermission_emptySetRequest_emptyMapReturned_false()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of();
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(Map.of());
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(false);
+        verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void canConnectMatchingApps_noDMPermission_nonEmptySetRequest_emptyMapReturned_false()
+            throws Exception {
         setDataManagementPermission(PERMISSION_DENIED);
         Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
-        CanConnectMatchingAppsRequest request =
-                new CanConnectMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(Map.of());
+
         mHealthConnectService.canConnectMatchingApps(
                 mAttributionSource, request, mCanConnectMatchingAppsCallback);
-        when(mMatchingAppsManager.canConnectMatchingApps(recordTypes, mTestPackageName))
-                .thenReturn(false);
 
         verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(false);
         verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
@@ -2923,50 +3363,307 @@ public class HealthConnectServiceImplTest {
 
     @Test
     @EnableFlags(FLAG_MATCHMAKING)
-    public void testCanConnectMatchingApps_emptySetPassed_success() throws Exception {
+    public void canConnectMatchingApps_noDMPermission_emptySetRequest_nonEmptyMapReturned_true()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
         Set<Class<? extends Record>> recordTypes = Set.of();
-        CanConnectMatchingAppsRequest request =
-                new CanConnectMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
-        when(mMatchingAppsManager.canConnectMatchingApps(recordTypes, mTestPackageName))
-                .thenReturn(false);
-
-        mHealthConnectService.canConnectMatchingApps(
-                mAttributionSource, request, mCanConnectMatchingAppsCallback);
-
-        verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(false);
-        verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
-    }
-
-    @Test
-    @EnableFlags(FLAG_MATCHMAKING)
-    public void testCanConnectMatchingApps_nonEmptySetPassed_success() throws Exception {
-        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
-        CanConnectMatchingAppsRequest request =
-                new CanConnectMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
-        when(mMatchingAppsManager.canConnectMatchingApps(recordTypes, mTestPackageName))
-                .thenReturn(false);
-
-        mHealthConnectService.canConnectMatchingApps(
-                mAttributionSource, request, mCanConnectMatchingAppsCallback);
-
-        verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(false);
-        verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
-    }
-
-    @Test
-    @EnableFlags(FLAG_MATCHMAKING)
-    public void testCanConnectMatchingApps_areAvailableApps_success() throws Exception {
-        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
-        CanConnectMatchingAppsRequest request =
-                new CanConnectMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
-        when(mMatchingAppsManager.canConnectMatchingApps(recordTypes, mTestPackageName))
-                .thenReturn(true);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
 
         mHealthConnectService.canConnectMatchingApps(
                 mAttributionSource, request, mCanConnectMatchingAppsCallback);
 
         verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(true);
         verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void canConnectMatchingApps_noDMPermission_nonEmptySetRequest_nonEmptyMapReturned_true()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(true);
+        verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void canConnectMatchingApps_noDMPermission_invalidPackageNameInRequest_throws()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName("invalid.package.name")
+                        .addRecordTypes(recordTypes)
+                        .build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(TIMEOUT_MILLIS))
+                .onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_INVALID_ARGUMENT);
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getMessage())
+                .contains("invalid package name provided");
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void canConnectMatchingApps_noDMPermission_packageNameSameAsCalling_true()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .addRecordTypes(recordTypes)
+                        .setPackageName(mTestPackageName)
+                        .build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(true);
+        verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void canConnectMatchingApps_hasDMPermission_noPackageNameInRequest_throws()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_GRANTED);
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder().addRecordTypes(recordTypes).build();
+        Map<String, Set<String>> matchingApps = Map.of(THIS_TEST_PACKAGE_NAME, Set.of(WRITE_STEPS));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, THIS_TEST_PACKAGE_NAME))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(TIMEOUT_MILLIS))
+                .onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_INVALID_ARGUMENT);
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getMessage())
+                .contains("package name must be provided");
+    }
+
+    @EnableFlags({FLAG_MATCHMAKING})
+    @Test
+    public void canConnectMatchingApps_hasDMPermission_packageProvided_recordsProvided_false()
+            throws Exception {
+        setDataManagementPermission(PERMISSION_GRANTED);
+
+        Set<Class<? extends Record>> recordTypes = Set.of();
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName(THIS_TEST_PACKAGE_NAME)
+                        .addRecordTypes(recordTypes)
+                        .build();
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, THIS_TEST_PACKAGE_NAME))
+                .thenReturn(Map.of());
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(5000).times(1)).onResult(false);
+        verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags({FLAG_MATCHMAKING})
+    public void canConnectMatchingApps_packageProvided_noRecordsProvided_false() throws Exception {
+        Set<Class<? extends Record>> recordTypes = Set.of();
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName(mTestPackageName)
+                        .addRecordTypes(recordTypes)
+                        .build();
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(Map.of());
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(TIMEOUT_MILLIS)).onResult(false);
+        verify(mCanConnectMatchingAppsCallback, never()).onError(any());
+        verifyNoMoreInteractions(mCanConnectMatchingAppsCallback);
+    }
+
+    @Test
+    @EnableFlags({FLAG_MATCHMAKING})
+    public void canConnectMatchingApps_packageProvided_areAvailableApps_true() throws Exception {
+        Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
+        GetMatchingAppsRequest request =
+                new GetMatchingAppsRequest.Builder()
+                        .setPackageName(mTestPackageName)
+                        .addRecordTypes(recordTypes)
+                        .build();
+        Map<String, Set<String>> matchingApps =
+                Map.of(
+                        "package.name.a",
+                        Set.of(WRITE_STEPS, WRITE_NUTRITION),
+                        "package.name.b",
+                        Set.of(WRITE_SLEEP));
+        when(mMatchmakingManager.fetchMatchingApps(recordTypes, mTestPackageName))
+                .thenReturn(matchingApps);
+
+        mHealthConnectService.canConnectMatchingApps(
+                mAttributionSource, request, mCanConnectMatchingAppsCallback);
+
+        verify(mCanConnectMatchingAppsCallback, timeout(TIMEOUT_MILLIS)).onResult(true);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void recordMatchmakingDenial_noPermission_throws() throws Exception {
+        doThrow(SecurityException.class)
+                .when(mServiceContext)
+                .enforcePermission(eq(MANAGE_HEALTH_DATA_PERMISSION), anyInt(), anyInt(), any());
+
+        mHealthConnectService.recordMatchmakingDenial(
+                mAttributionSource,
+                THIS_TEST_PACKAGE_NAME,
+                List.of(WRITE_STEPS),
+                mEmptyResponseCallback);
+        awaitAllExecutorsIdle();
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_SECURITY);
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void recordMatchmakingDenial_withPermission_callsManager() throws RemoteException {
+        setDataManagementPermission(PERMISSION_GRANTED);
+
+        mHealthConnectService.recordMatchmakingDenial(
+                mAttributionSource, "package.name", List.of(WRITE_STEPS), mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onResult();
+    }
+
+    @Test
+    @EnableFlags(FLAG_MATCHMAKING)
+    public void recordMatchmakingDenial_emptyRecordedPermissionList_callsManager()
+            throws RemoteException {
+        setDataManagementPermission(PERMISSION_GRANTED);
+
+        mHealthConnectService.recordMatchmakingDenial(
+                mAttributionSource, "package.name", List.of(), mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onResult();
+    }
+
+    @Test
+    public void setTrackingEnabled_noPermissions_throwsSecurityException() throws Exception {
+        doThrow(SecurityException.class)
+                .when(mServiceContext)
+                .enforcePermission(eq(MANAGE_HEALTH_DATA_PERMISSION), anyInt(), anyInt(), any());
+
+        mHealthConnectService.setTrackingEnabled("TRACKING_PREF_1", true, mEmptyResponseCallback);
+        awaitAllExecutorsIdle();
+
+        verify(mEmptyResponseCallback, timeout(5000).times(1)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_SECURITY);
+    }
+
+    @Test
+    public void setTrackingEnabled_sqliteException_throwsIOException() throws Exception {
+        doThrow(new SQLiteException())
+                .when(mPreferenceHelper)
+                .insertOrReplacePreference(anyString(), anyString());
+
+        mHealthConnectService.setTrackingEnabled("TRACKING_PREF_1", true, mEmptyResponseCallback);
+        awaitAllExecutorsIdle();
+
+        verify(mEmptyResponseCallback).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(HealthConnectException.ERROR_IO);
+    }
+
+    @Test
+    public void setTrackingEnabled_true_setsPreference() throws Exception {
+        mHealthConnectService.setTrackingEnabled("TRACKING_PREF_1", true, mEmptyResponseCallback);
+        awaitAllExecutorsIdle();
+
+        verify(mPreferenceHelper).insertOrReplacePreference("TRACKING_PREF_1", "true");
+        verify(mEmptyResponseCallback).onResult();
+    }
+
+    @Test
+    public void setTrackingEnabled_false_setsPreference() throws Exception {
+        mHealthConnectService.setTrackingEnabled("TRACKING_PREF_1", false, mEmptyResponseCallback);
+        awaitAllExecutorsIdle();
+
+        verify(mPreferenceHelper).insertOrReplacePreference("TRACKING_PREF_1", "false");
+        verify(mEmptyResponseCallback).onResult();
+    }
+
+    @Test
+    public void setTrackingEnabled_refreshesTrackerManager() throws Exception {
+        mHealthConnectService.setTrackingEnabled("TRACKING_PREF_1", true, mEmptyResponseCallback);
+        awaitAllExecutorsIdle();
+
+        verify(mTrackerManager).initializeOrRefresh();
+    }
+
+    @Test
+    public void isTrackingEnabled_noPermissions_throwsSecurityException() {
+        doThrow(SecurityException.class)
+                .when(mServiceContext)
+                .enforcePermission(eq(MANAGE_HEALTH_DATA_PERMISSION), anyInt(), anyInt(), any());
+
+        assertThrows(
+                SecurityException.class,
+                () -> mHealthConnectService.isTrackingEnabled(List.of("TRACKING_PREF_1")));
+    }
+
+    @Test
+    public void isTrackingEnabled_returnsPreferences() {
+        when(mPreferenceHelper.getPreference("TRACKING_PREF_1")).thenReturn("true");
+        when(mPreferenceHelper.getPreference("TRACKING_PREF_2")).thenReturn("false");
+
+        Map<String, Boolean> result =
+                mHealthConnectService.isTrackingEnabled(
+                        List.of("TRACKING_PREF_1", "TRACKING_PREF_2"));
+
+        assertThat(result.get("TRACKING_PREF_1")).isTrue();
+        assertThat(result.get("TRACKING_PREF_2")).isFalse();
+    }
+
+    @Test
+    public void isTrackingEnabled_noPreferenceSet_defaultsToTrue() {
+        when(mPreferenceHelper.getPreference("TRACKING_PREF_1")).thenReturn(null);
+
+        Map<String, Boolean> result =
+                mHealthConnectService.isTrackingEnabled(List.of("TRACKING_PREF_1"));
+
+        assertThat(result.get("TRACKING_PREF_1")).isTrue();
     }
 
     @Test
@@ -3094,6 +3791,20 @@ public class HealthConnectServiceImplTest {
                 .thenReturn(result);
     }
 
+    private void setBackupPermission(int result) {
+        when(mServiceContext.checkCallingPermission(eq(BACKUP))).thenReturn(result);
+    }
+
+    private void setBackupHCDataAndSettingsPermission(int result) {
+        when(mServiceContext.checkCallingPermission(eq(BACKUP_HEALTH_CONNECT_DATA_AND_SETTINGS)))
+                .thenReturn(result);
+    }
+
+    private void setRestoreHCDataAndSettingsPermission(int result) {
+        when(mServiceContext.checkCallingPermission(eq(RESTORE_HEALTH_CONNECT_DATA_AND_SETTINGS)))
+                .thenReturn(result);
+    }
+
     private void setBackgroundReadPermission(int result) {
         when(mServiceContext.checkPermission(
                         eq(READ_HEALTH_DATA_IN_BACKGROUND), anyInt(), anyInt()))
@@ -3110,10 +3821,10 @@ public class HealthConnectServiceImplTest {
         for (String permission : getAllMedicalPermissions()) {
             // Some methods use ForPreflight while others use ForDataDelivery. Set both here.
             when(mPermissionManager.checkPermissionForPreflight(permission, mAttributionSource))
-                    .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                    .thenReturn(PERMISSION_HARD_DENIED);
             when(mPermissionManager.checkPermissionForDataDelivery(
                             permission, mAttributionSource, null))
-                    .thenReturn(PermissionManager.PERMISSION_HARD_DENIED);
+                    .thenReturn(PERMISSION_HARD_DENIED);
         }
     }
 

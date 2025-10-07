@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"सबै कोटीहरू"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"सबै कोटीहरू हेर्नुहोस्"</string>
     <string name="no_data" msgid="1906986019249068659">"डेटा छैन"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"आफ्ना कनेक्ट गरिएका डिभाइसहरू व्यवस्थापन गर्नुहोस्"</string>
+    <string name="devices_title" msgid="7548105261104504301">"डिभाइसहरू"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"एपलाई दिइएका अनुमति"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"आफ्ना एप र ती एपलाई दिइएका अनुमति व्यवस्थापन गर्नुहोस्"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> ध्ये <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> वटा एपलाई एक्सेस दिइएको छ"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"निकोटिन सेवन"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"निकोटिन सेवनसम्बन्धी डेटा रिड गर्नुहोस्"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"निकोटिन सेवनसम्बन्धी डेटा राइट गर्नुहोस्"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"मदिरा सेवन"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"मदिरा सेवन"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"मदिरा सेवनसम्बन्धी डेटा रिड गर्नुहोस्"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"मदिरा सेवनसम्बन्धी डेटा राइट गर्नुहोस्"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” लाई रिड गर्ने अनुमति दिनुहोस्"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” लाई राइट गर्ने अनुमति दिनुहोस्"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"अनुमति दिनुहोस्"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"तपाईं यो एपलाई Health Connect मा कुन कुन जानकारी राइट गर्न दिन चाहनुहुन्छ छनौट गर्नुहोस्"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"तपाईं यो एपलाई Health Connect मा कुन कुन डेटा रिड वा राइट गर्न दिन चाहनुहुन्छ छनौट गर्नुहोस्"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"तपाईं यो एपलाई Health Connect मा कुन कुन जानकारी रिड गर्न दिन चाहनुहुन्छ छनौट गर्नुहोस्"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"एपहरूका बिचमा डेटा सेयर गर्नुहोस्"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> मा भएको डेटा"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"<xliff:g id="APP_NAME">%1$s</xliff:g> एपलाई Health Connect प्रयोग गरी यो डिभाइसका अन्य एपमा भएको डेटा रिड गर्ने अनुमति दिनुहोस्"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"यो डेटा सिंक गर्न सक्ने एपहरू"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> को "<a href="%2$s">"गोपनीयता नीति"</a>" पढेर यस एपले तपाईंको डेटा कसरी प्रयोग गर्छ भन्ने कुरा थाहा पाउनुहोस्।"</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"तपाईं Health Connect प्रयोग गरी एकभन्दा बढी एपहरूका बिचमा आफ्नो स्वास्थ्य र व्यायामसम्बन्धी डेटा सेयर गर्न सक्नुहुन्छ। तपाईं यसका सहायताले आफ्नो डेटा सुरक्षित राखेर विश्लेषणात्मक डेटा र सुविधाहरू प्राप्त गर्न सक्नुहुन्छ।"</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect का बारेमा थप जानकारी"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"तपाईंले डेटा रिड गर्ने अनुमति दिनुभयो भने यो एपले नयाँ डेटाका साथै पछिल्ला ३० दिनका डेटा पनि रिड गर्न सक्छ"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"तपाईंले डेटा रिड गर्ने अनुमति दिनुभयो भने यो एपले नयाँ तथा पुराना डेटा रिड गर्न सक्छ"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> लाई Health Connect एक्सेस गर्ने अनुमति दिने हो?"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"सङ्गीत"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"अन्य"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"निर्देशन नदिइने"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"सचेतनाको स्थितिमा रहेको कुल समय: <xliff:g id="DURATION">%1$s</xliff:g>"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"मध्यम"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"कडा"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{{quantity} सर्को भेप}other{{quantity} सर्को भेप}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{{quantity} खिल्ली चुरोट}other{{quantity} खिल्ली चुरोट}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} अज्ञात"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> मिनेट"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> घण्टा <xliff:g id="MIN">%2$s</xliff:g> मिनेट"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> घण्टा"</string>
@@ -1117,14 +1136,14 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"तपाईंको डेटा रिस्टोर गर्ने प्रक्रिया जारी राख्नुभन्दा पहिले आफ्नो फोनको सिस्टम अपडेट गर्नुहोस्।"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"अहिले नै अपडेट गर्नुहोस्"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"कुल डेटा"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"एपका स्रोतहरू"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"कुल डेटा कसरी परिवर्तन हुन्छ भनी हेर्न सूचीमा एपका स्रोतहरू हाल्नुहोस्। यो सूचीबाट एप हटाउनुभयो भने कुल डेटामा यसले गर्ने योगदान रोकिने छ तर यो एपसँग भने राइट गर्ने अनुमति रहिरहने छ।"</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"जानकारीको स्रोतका रूपमा कुनै पनि एप उपलब्ध छैन"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"तपाईंले एपलाई <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> सम्बन्धी डेटा राइट गर्ने अनुमति दिएपछि स्रोतहरू यहाँ देखिने छन्।"</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"डेटाका स्रोतहरू"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"कुल डेटा कसरी परिवर्तन हुन सक्छ भन्ने कुरा हेर्न सूचीमा डेटाका स्रोतहरू हाल्नुहोस्। तपाईंले यो सूचीबाट डेटाको स्रोत हटाउनुभयो भने यसले कुल डेटामा योगदान गर्न छाड्ने छ तर यो एपसँग राइट गर्ने अनुमति भने अझै पनि रहिरहने छ।"</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"डेटाको कुनै पनि स्रोत छैन"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"तपाईंले डेटाको कुनै स्रोतलाई <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> सम्बन्धी डेटा राइट गर्ने अनुमति दिएपछि स्रोतहरू यहाँ देखिने छन्।"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"स्रोत तथा प्राथमिकताले काम गर्ने तरिका"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"कुनै एप हाल्नुहोस्"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"एपका स्रोत सम्पादन गर्नुहोस्"</string>
-    <string name="default_app_summary" msgid="6183876151011837062">"डिफल्ट डिभाइस"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"डेटाको स्रोत हाल्नुहोस्"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"डेटाका स्रोतहरू सम्पादन गर्नुहोस्"</string>
+    <string name="default_app_summary" msgid="6183876151011837062">"डिभाइसको डिफल्ट"</string>
     <string name="move_up" msgid="9136155291380319606">"माथि सार्नुहोस्"</string>
     <string name="move_down" msgid="4404970288236170693">"तल सार्नुहोस्"</string>
     <string name="remove" msgid="1340423400489007362">"हटाउनुहोस्"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"तपाईं Health Connect का सहायताले आफ्ना एपहरूका बिचमा तन्दुरुस्ती तथा आरोग्यसम्बन्धी जानकारी सेयर गर्न सक्नुहुन्छ। तपाईं अहिले कुन कुन एप कनेक्ट गर्न सक्नुहुन्छ भन्ने कुरा हेर्नुहोस्।"</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"दोस्रो एप कनेक्ट गर्नुहोस्"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"कुनै अर्को एपसँग तन्दुरुस्ती तथा आरोग्यसम्बन्धी जानकारी सेयर गर्न उक्त एप Health Connect मा कनेक्ट गर्नुहोस्"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"हालको डिभाइस"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"अज्ञात डिभाइस"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"डिभाइससम्बन्धी जानकारी"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"यो डिभाइसले सङ्कलन गरेको डेटा Health Connect मा भण्डारण गरिने छ। Health Connect मा कनेक्ट भएका एपहरूले यो डेटा एक्सेस गर्ने छन्"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"एपलाई राइट गर्ने अनुमति दिइएको छ"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"डिभाइसमा भएको डेटा"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"डिभाइस व्यवस्थापन गर्नुहोस्"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"डिभाइसमा भएको डेटा हेर्नुहोस्"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"तपाईंको फोनमा ट्र्याक गरिएका कदमहरूसम्बन्धी जानकारी Health Connect मा देखिने छ"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"यो डिभाइसले ट्र्याक गरेका कदमहरूसम्बन्धी जानकारी सम्बन्धित एपहरूले एक्सेस गर्न सकून् भन्नाका लागि उक्त जानकारी अब Health Connect मा भण्डारण गरिन्छ"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"समीक्षा गर्नुहोस्"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"कदमहरूसम्बन्धी जानकारी अब Health Connect मा उपलब्ध छ"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"यो डिभाइसले ट्र्याक गरेका कदमहरूसम्बन्धी जानकारी सम्बन्धित एपहरूले एक्सेस गर्न सकून् भन्नाका लागि उक्त जानकारी अब Health Connect मा भण्डारण गरिन्छ"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>

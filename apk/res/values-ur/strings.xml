@@ -28,6 +28,8 @@
     <string name="all_categories_title" msgid="1446410643217937926">"سبھی زمرے"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"سبھی زمروں کو دیکھیں"</string>
     <string name="no_data" msgid="1906986019249068659">"کوئی ڈیٹا نہیں ہے"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"اپنے منسلک آلات کا نظم کریں"</string>
+    <string name="devices_title" msgid="7548105261104504301">"آلات"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"ایپ کی اجازتیں"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"اپنی ایپس اور اجازتوں کا نظم کریں"</string>
     <string name="only_one_connected_app_button_subtitle" msgid="1429452274331178121">"<xliff:g id="NUM_POSSIBLE_APPS">%2$s</xliff:g> میں سے <xliff:g id="NUM_APPS_CONNECTED">%1$s</xliff:g> ایپس کو رسائی حاصل ہے"</string>
@@ -372,6 +374,10 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"نیکوٹین کا استعمال"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"نیکوٹین کا استعمال پڑھیں"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"نیکوٹین کا استعمال لکھیں"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"الکحل کا استعمال"</string>
+    <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"الکحل کا استعمال"</string>
+    <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"الکحل کا استعمال پڑھیں"</string>
+    <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"الکحل کا استعمال لکھیں"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"‫\"<xliff:g id="APP_NAME">%1$s</xliff:g>\" کو پڑھنے کی اجازت دیں"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"\"<xliff:g id="APP_NAME">%1$s</xliff:g>\" کو لکھنے کی اجازت دیں"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"اجازت دیں"</string>
@@ -382,6 +388,13 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"وہ ڈیٹا منتخب کریں جسے آپ چاہتے ہیں کہ یہ ایپ Health Connect پر پڑھے"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"وہ ڈیٹا منتخب کریں جسے آپ چاہتے ہیں کہ یہ ایپ Health Connect پر پڑھے یا لکھے"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"وہ ڈیٹا منتخب کریں جسے آپ چاہتے ہیں کہ یہ ایپ Health Connect سے پڑھے"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"ایپس کے درمیان ڈیٹا کا اشتراک کریں"</string>
+    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> کا ڈیٹا"</string>
+    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"‫Health Connect کا استعمال کر کے <xliff:g id="APP_NAME">%1$s</xliff:g> ایپ کو اس آلہ پر موجود دیگر ایپس کا ڈیٹا پڑھنے کی اجازت دیں"</string>
+    <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"وہ ایپس جو اس ڈیٹا کو مطابقت پذیر بنا سکتی ہیں"</string>
+    <string name="app_privacy_policy_footer" msgid="5133438020093531052">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> کی "<a href="%2$s">"رازداری کی پالیسی"</a>" میں جانیں کہ وہ آپ کا ڈیٹا کیسے استعمال کرتا ہے۔"</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"‫Health Connect آپ کو اپنی صحت اور تندرستی کا ڈیٹا متعدد ایپس کے درمیان اشتراک کرنے دیتا ہے۔ یہ آپ کے ڈیٹا کو محفوظ رکھتے ہوئے بصیرتوں اور تجربات کو غیر مقفل کرنے میں مدد کرتا ہے۔"</string>
+    <string name="more_about_health_connect" msgid="8105996800108743876">"‫Health Connect سے متعلق مزید"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"اگر آپ پڑھنے کی رسائی دیتے ہیں تو ایپ نیا ڈیٹا اور گزشتہ 30 دن کا ڈیٹا پڑھ سکتی ہے"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"اگر آپ پڑھنے کی رسائی دیتے ہیں تو ایپ نئے اور گزشتہ ڈیٹا کو پڑھ سکتی ہے"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> کو Health Connect تک رسائی کی اجازت دیں؟"</string>
@@ -814,8 +827,14 @@
     <string name="mindfulness_type_music" msgid="7041364137895485917">"موسیقی"</string>
     <string name="mindfulness_type_other" msgid="793524328911038908">"دیگر"</string>
     <string name="mindfulness_type_unguided" msgid="2367259868577157922">"غیر رہنما شدہ سیشن"</string>
+    <string name="mindfulness_a11y_text" msgid="1569084462477858789">"‫<xliff:g id="DURATION">%1$s</xliff:g> کا کل ارتکازِ توجہ کا وقت"</string>
     <string name="activity_intensity_type_moderate" msgid="7974792315871109564">"معتدل"</string>
     <string name="activity_intensity_type_vigorous" msgid="5651020560923780330">"شدید"</string>
+    <string name="nicotine_intake_title" msgid="428157249131107976">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_title_long" msgid="3254332210697516844">"<xliff:g id="QUANTITY">%1$s</xliff:g> • <xliff:g id="INTAKE">%2$s</xliff:g>"</string>
+    <string name="nicotine_intake_type_vape" msgid="8910534364762591958">"{quantity,plural, =1{‫{quantity} ویپ پف}other{‫{quantity} ویپ پفس}}"</string>
+    <string name="nicotine_intake_type_cigarette" msgid="306427848597435195">"{quantity,plural, =1{‫{quantity} سگریٹ}other{‫{quantity} سگریٹس}}"</string>
+    <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"‫{quantity, number} نامعلوم"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> منٹ"</string>
     <string name="hour_minute_duration_short" msgid="6862483734123680444">"<xliff:g id="HOUR">%1$s</xliff:g> گھنٹے <xliff:g id="MIN">%2$s</xliff:g> منٹ"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> گھنٹہ"</string>
@@ -1117,13 +1136,13 @@
     <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"اپنا ڈیٹا بحال کرنے سے پہلے، اپنے فون سسٹم کو اپ ڈیٹ کریں۔"</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"ابھی اپ ڈیٹ کریں"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"ڈیٹا کی کل تعداد"</string>
-    <string name="app_sources_header" msgid="6343062519512947665">"ایپ کے ذرائع"</string>
-    <string name="data_sources_footer" msgid="6414387142919741183">"ایپ کے ذرائع کو فہرست میں شامل کریں یہ دیکھنے کے لیے کہ ڈیٹا کا کل کیسے تبدیل ہو سکتا ہے۔ اس فہرست سے کسی ایپ کو ہٹانے سے وہ کل میں تعاون کرنے سے روک دے گا لیکن اس کے پاس تحریر کرنے کی اجازتیں ابھی بھی ہوں گی۔"</string>
-    <string name="data_sources_empty_state" msgid="1899652759274805556">"ایپ کا کوئی ذریعہ نہیں ہے"</string>
-    <string name="data_sources_empty_state_footer" msgid="8933950342291569638">"ایک بار جب آپ ایپ کو <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> ڈیٹا لکھنے کی اجازتیں دیتے ہیں تو ذرائع یہاں دکھائی دیں گے۔"</string>
+    <string name="app_sources_header" msgid="3776247928235433963">"ڈیٹا کے ماخذات"</string>
+    <string name="data_sources_footer" msgid="2271085147058181039">"ڈیٹا کے ماخذات کو فہرست میں شامل کریں یہ دیکھنے کے لیے کہ ڈیٹا کا کل کیسے تبدیل ہو سکتا ہے۔ اس فہرست سے کسی ڈیٹا کے ماخذ کو ہٹانے سے وہ کل میں تعاون کرنے سے روک دے گا لیکن اس کے پاس تحریر کرنے کی اجازتیں ابھی بھی ہوں گی۔"</string>
+    <string name="data_sources_empty_state" msgid="478270183887252279">"ڈیٹا کا کوئی ماخذ نہیں"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"آپ کے ڈیٹا کے ماخذ کو <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>ڈیٹا لکھنے کی اجازت دینے پر ماخذات یہاں دکھائی دیں گے۔"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"ذرائع اور ترجیح کیسے کام کرتے ہیں"</string>
-    <string name="data_sources_add_app" msgid="319926596123692514">"ایپ شامل کریں"</string>
-    <string name="edit_data_sources" msgid="79641360876849547">"ایپ کے مآخذ میں ترمیم کریں"</string>
+    <string name="data_sources_add_app" msgid="275066335106036460">"ڈیٹا کا ماخذ شامل کریں"</string>
+    <string name="edit_data_sources" msgid="5389744157074260179">"ڈیٹا کے ماخذات میں ترمیم کریں"</string>
     <string name="default_app_summary" msgid="6183876151011837062">"آلہ ڈیفالٹ"</string>
     <string name="move_up" msgid="9136155291380319606">"اوپر منتقل کریں"</string>
     <string name="move_down" msgid="4404970288236170693">"نیچے منتقل کریں"</string>
@@ -1249,4 +1268,25 @@
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"‫Health Connect آپ کو اپنی ایپس کے درمیان فٹنس اور تندرستی کے ڈیٹا کا اشتراک کرنے دیتی ہے۔ دیکھیں کہ آپ اب کن ایپس سے منسلک ہو سکتے ہیں۔"</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"دوسری ایپ کو منسلک کریں"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"‫Health Connect کے ساتھ ایک اور ایپ سیٹ اپ کریں تاکہ یہ تندرستی اور فلاح و بہبود کے ڈیٹا کا اشتراک شروع کر سکے۔"</string>
+    <string name="devices_current_device" msgid="6388308185566619743">"موجودہ آلہ"</string>
+    <string name="devices_unknown_device" msgid="8830092952740474454">"نامعلوم آلہ"</string>
+    <string name="device_management_screen_title" msgid="504259497211017622">"آلہ کی معلومات"</string>
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"اس آلے کے ذریعے جمع کردہ ڈیٹا کو Health Connect میں اسٹور کیا جائے گا، جہاں منسلک ایپس اس تک رسائی حاصل کریں گی"</string>
+    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
+    <skip />
+    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
+    <skip />
+    <string name="device_settings_label" msgid="9053791237491247819">"لکھنے کی اجازت دی گئی"</string>
+    <string name="device_data_screen_title" msgid="2443821236974714385">"آلہ پر موجود ڈیٹا"</string>
+    <string name="device_data_label" msgid="2056618513138892435">"آلہ کا نظم کریں"</string>
+    <string name="device_data_button" msgid="8002406105399136401">"آلہ پر موجود ڈیٹا دیکھیں"</string>
+    <string name="native_steps_banner_title" msgid="7668164332675458871">"آپ کے فون پر ٹریک کیے گئے اقدامات Health Connect میں ظاہر ہوں گے"</string>
+    <string name="native_steps_banner_summary" msgid="7109953051996114646">"اس آلے کے ذریعے ٹریک کیے گئے اقدامات اب Health Connect میں منسلک ایپس تک رسائی کے لیے اسٹور کیے جاتے ہیں"</string>
+    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
+    <skip />
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"جائزہ لیں"</string>
+    <string name="native_steps_notification_title" msgid="4059138095111818516">"اقدامات اب Health Connect میں ہیں"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"اس آلے کے ذریعے ٹریک کیے گئے اقدامات اب Health Connect میں منسلک ایپس تک رسائی کے لیے اسٹور کیے جاتے ہیں"</string>
+    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
+    <skip />
 </resources>
