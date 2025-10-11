@@ -16,6 +16,7 @@
 package android.health.connect.internal.datatypes;
 
 import static android.health.connect.Constants.DEFAULT_DOUBLE;
+import static android.health.connect.datatypes.AlcoholConsumptionRecord.RECORD_TEMPORAL_TYPE_INSTANT;
 
 import static com.android.healthfitness.flags.Flags.FLAG_ALCOHOL_CONSUMPTION;
 
@@ -42,8 +43,8 @@ public class AlcoholConsumptionRecordInternal
     private int mServingCount;
     private int mBeverageType;
     private int mServingSize;
-    private double mServingVolumeLiters;
-    private double mAlcoholByVolume;
+    private double mServingVolumeLiters = DEFAULT_DOUBLE;
+    private double mAlcoholByVolume = DEFAULT_DOUBLE;
     @Nullable private String mNote;
 
     public AlcoholConsumptionRecordInternal() {
@@ -52,30 +53,30 @@ public class AlcoholConsumptionRecordInternal
 
     public AlcoholConsumptionRecordInternal(Parcel parcel) {
         super(parcel);
+        mTemporalType = parcel.readInt();
         mServingCount = parcel.readInt();
         mBeverageType = parcel.readInt();
         mServingSize = parcel.readInt();
         mServingVolumeLiters = parcel.readDouble();
         mAlcoholByVolume = parcel.readDouble();
         mNote = parcel.readString();
-        mTemporalType = parcel.readInt();
     }
 
     @Override
     void populateIntervalRecordTo(@NonNull Parcel parcel) {
+        parcel.writeInt(mTemporalType);
         parcel.writeInt(mServingCount);
         parcel.writeInt(mBeverageType);
         parcel.writeInt(mServingSize);
         parcel.writeDouble(mServingVolumeLiters);
         parcel.writeDouble(mAlcoholByVolume);
         parcel.writeString(mNote);
-        parcel.writeInt(mTemporalType);
     }
 
     @Override
     public AlcoholConsumptionRecord toExternalRecord() {
         AlcoholConsumptionRecord.Builder builder;
-        if (mTemporalType == AlcoholConsumptionRecord.RECORD_TEMPORAL_TYPE_INSTANT) {
+        if (mTemporalType == RECORD_TEMPORAL_TYPE_INSTANT) {
             builder =
                     new AlcoholConsumptionRecord.Builder(
                             buildMetaData(), getStartTime(), mServingCount, mBeverageType);
@@ -96,6 +97,7 @@ public class AlcoholConsumptionRecordInternal
                             mBeverageType);
         }
 
+        builder.setServingSize(mServingSize);
         if (getStartZoneOffset() != null) {
             builder.setStartZoneOffset(getStartZoneOffset());
         }
