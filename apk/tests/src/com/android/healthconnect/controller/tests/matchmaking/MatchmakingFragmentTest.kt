@@ -16,12 +16,14 @@
 
 package com.android.healthconnect.controller.tests.matchmaking
 
+import android.app.Activity.RESULT_CANCELED
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.health.connect.HealthConnectManager
+import android.health.connect.datatypes.HeartRateRecord
 import android.health.connect.datatypes.StepsRecord
 import android.platform.test.annotations.EnableFlags
 import androidx.lifecycle.MutableLiveData
@@ -35,6 +37,7 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.contrib.RecyclerViewActions.scrollToLastPosition
 import androidx.test.espresso.matcher.ViewMatchers.Visibility.GONE
 import androidx.test.espresso.matcher.ViewMatchers.Visibility.VISIBLE
+import androidx.test.espresso.matcher.ViewMatchers.isChecked
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.withEffectiveVisibility
 import androidx.test.espresso.matcher.ViewMatchers.withId
@@ -53,6 +56,8 @@ import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.shared.preference.HealthExpandablePreference
 import com.android.healthconnect.controller.shared.preference.HealthMainSwitchPreference
 import com.android.healthconnect.controller.tests.TestActivity
+import com.android.healthconnect.controller.tests.utils.CALLING_APP_NAME
+import com.android.healthconnect.controller.tests.utils.CALLING_PACKAGE_NAME
 import com.android.healthconnect.controller.tests.utils.TEST_APP_NAME
 import com.android.healthconnect.controller.tests.utils.TEST_APP_NAME_2
 import com.android.healthconnect.controller.tests.utils.TEST_APP_PACKAGE_NAME
@@ -72,7 +77,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @UninstallModules(DeviceInfoUtilsModule::class)
@@ -88,9 +95,6 @@ class MatchmakingFragmentTest {
     @BindValue val logger: HealthConnectLogger = mock<HealthConnectLogger>()
 
     @BindValue val deviceInfoUtils: DeviceInfoUtils = mock<DeviceInfoUtils>()
-
-    private val callingPackageName = "com.example.calling.app"
-    private val callingAppName = "Calling App"
 
     private val matchmakingState = MutableLiveData<MatchmakingViewModel.MatchmakingState>()
     private val expandedKeys = MutableLiveData<Set<String>>(emptySet())
@@ -129,7 +133,7 @@ class MatchmakingFragmentTest {
             )
         matchmakingState.postValue(
             MatchmakingViewModel.MatchmakingState.WithData(
-                AppMetadata(callingPackageName, callingAppName, null),
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
                 apps,
             )
         )
@@ -185,7 +189,27 @@ class MatchmakingFragmentTest {
 
     @Test
     @EnableFlags(Flags.FLAG_MATCHMAKING)
-    fun allowAllSwitch_isChecked_whenAllPermissionsGranted() {
+    fun allowAllSwitch_whenChecked_addsAllPermissionToGrantedList() {
+        val apps =
+            listOf(
+                MatchmakingAppData(
+                    AppMetadata(TEST_APP_PACKAGE_NAME, TEST_APP_NAME, null),
+                    listOf(
+                        FitnessPermission(FitnessPermissionType.EXERCISE, READ),
+                        FitnessPermission(FitnessPermissionType.STEPS, READ),
+                    ),
+                ),
+                MatchmakingAppData(
+                    AppMetadata(TEST_APP_PACKAGE_NAME_2, TEST_APP_NAME_2, null),
+                    listOf(FitnessPermission(FitnessPermissionType.DISTANCE, READ)),
+                ),
+            )
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                apps,
+            )
+        )
         allPermissionsGranted.postValue(true)
         val scenario =
             ActivityScenario.launch<TestActivity>(
@@ -210,6 +234,26 @@ class MatchmakingFragmentTest {
     @Test
     @EnableFlags(Flags.FLAG_MATCHMAKING)
     fun allowAllSwitch_isNotChecked_whenAllPermissionsNotGranted() {
+        val apps =
+            listOf(
+                MatchmakingAppData(
+                    AppMetadata(TEST_APP_PACKAGE_NAME, TEST_APP_NAME, null),
+                    listOf(
+                        FitnessPermission(FitnessPermissionType.EXERCISE, READ),
+                        FitnessPermission(FitnessPermissionType.STEPS, READ),
+                    ),
+                ),
+                MatchmakingAppData(
+                    AppMetadata(TEST_APP_PACKAGE_NAME_2, TEST_APP_NAME_2, null),
+                    listOf(FitnessPermission(FitnessPermissionType.DISTANCE, READ)),
+                ),
+            )
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                apps,
+            )
+        )
         allPermissionsGranted.postValue(false)
         val scenario =
             ActivityScenario.launch<TestActivity>(
@@ -246,7 +290,7 @@ class MatchmakingFragmentTest {
             )
         matchmakingState.postValue(
             MatchmakingViewModel.MatchmakingState.WithData(
-                AppMetadata(callingPackageName, callingAppName, null),
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
                 apps,
             )
         )
@@ -293,7 +337,7 @@ class MatchmakingFragmentTest {
             )
         matchmakingState.postValue(
             MatchmakingViewModel.MatchmakingState.WithData(
-                AppMetadata(callingPackageName, callingAppName, null),
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
                 apps,
             )
         )
@@ -339,7 +383,7 @@ class MatchmakingFragmentTest {
             }
         matchmakingState.postValue(
             MatchmakingViewModel.MatchmakingState.WithData(
-                AppMetadata(callingPackageName, callingAppName, ColorDrawable(Color.BLUE)),
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, ColorDrawable(Color.BLUE)),
                 apps,
             )
         )
@@ -378,7 +422,7 @@ class MatchmakingFragmentTest {
     fun matchmakingFragment_withZeroMatchingApps_hidesIconView() {
         matchmakingState.postValue(
             MatchmakingViewModel.MatchmakingState.WithData(
-                AppMetadata(callingPackageName, callingAppName, null),
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
                 emptyList(),
             )
         )
@@ -416,7 +460,7 @@ class MatchmakingFragmentTest {
             }
         matchmakingState.postValue(
             MatchmakingViewModel.MatchmakingState.WithData(
-                AppMetadata(callingPackageName, callingAppName, ColorDrawable(Color.BLUE)),
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, ColorDrawable(Color.BLUE)),
                 apps,
             )
         )
@@ -451,5 +495,137 @@ class MatchmakingFragmentTest {
         onView(withId(R.id.matched_app_icon_2_container))
             .check(matches(withEffectiveVisibility(GONE)))
         onView(withId(R.id.plus_n_container)).check(matches(isDisplayed()))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MATCHMAKING)
+    fun onCreatePreferences_nullRecordTypes_loadsAppsWithEmptySet() {
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                emptyList(),
+            )
+        )
+
+        val scenario =
+            ActivityScenario.launch<TestActivity>(
+                Intent(context, TestActivity::class.java).apply {
+                    // No EXTRA_RECORD_TYPES
+                }
+            )
+        scenario.onActivity { activity ->
+            activity.supportFragmentManager
+                .beginTransaction()
+                .add(android.R.id.content, MatchmakingFragment())
+                .commitNow()
+        }
+        verify(viewModel).loadMatchmakingApps(any(), eq(emptySet()))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MATCHMAKING)
+    fun onCreatePreferences_invalidRecordTypes_loadsAppsWithEmptySet() {
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                emptyList(),
+            )
+        )
+        val intent =
+            Intent(context, TestActivity::class.java).apply {
+                putExtra(HealthConnectManager.EXTRA_RECORD_TYPES, arrayOf("invalid.record.type"))
+            }
+        val scenario = ActivityScenario.launch<TestActivity>(intent)
+        scenario.onActivity { activity ->
+            activity.supportFragmentManager
+                .beginTransaction()
+                .add(android.R.id.content, MatchmakingFragment())
+                .commitNow()
+        }
+
+        verify(viewModel).loadMatchmakingApps(any(), eq(emptySet()))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MATCHMAKING)
+    fun onCreatePreferences_validRecordTypes_loadsAppsWithCorrectRecordTypes() {
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                emptyList(),
+            )
+        )
+
+        val intent =
+            Intent(context, TestActivity::class.java).apply {
+                putExtra(
+                    HealthConnectManager.EXTRA_RECORD_TYPES,
+                    arrayOf(HeartRateRecord::class.java.name, StepsRecord::class.java.name),
+                )
+            }
+        val scenario = ActivityScenario.launch<TestActivity>(intent)
+        scenario.onActivity { activity ->
+            activity.supportFragmentManager
+                .beginTransaction()
+                .add(android.R.id.content, MatchmakingFragment())
+                .commitNow()
+        }
+
+        verify(viewModel)
+            .loadMatchmakingApps(
+                any(),
+                eq(setOf(HeartRateRecord::class.java, StepsRecord::class.java)),
+            )
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MATCHMAKING)
+    fun onCreatePreferences_validAndInvalidRecordTypes_loadsAppsWithValidRecordType() {
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                emptyList(),
+            )
+        )
+
+        val intent =
+            Intent(context, TestActivity::class.java).apply {
+                putExtra(
+                    HealthConnectManager.EXTRA_RECORD_TYPES,
+                    arrayOf(HeartRateRecord::class.java.name, "invalid.record.type"),
+                )
+            }
+        val scenario = ActivityScenario.launch<TestActivity>(intent)
+        scenario.onActivity { activity ->
+            activity.supportFragmentManager
+                .beginTransaction()
+                .add(android.R.id.content, MatchmakingFragment())
+                .commitNow()
+        }
+
+        verify(viewModel).loadMatchmakingApps(any(), eq(setOf(HeartRateRecord::class.java)))
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MATCHMAKING)
+    fun matchmakingFragment_nullCallingPackage_finishesWithCanceledResult() {
+        val scenario =
+            ActivityScenario.launchActivityForResult<TestActivity>(
+                Intent(context, TestActivity::class.java).apply {
+                    putExtra(
+                        HealthConnectManager.EXTRA_RECORD_TYPES,
+                        arrayOf(StepsRecord::class.java.name),
+                    )
+                }
+            )
+        scenario.onActivity { activity ->
+            activity.callingPackageName = null
+            activity.supportFragmentManager
+                .beginTransaction()
+                .add(android.R.id.content, MatchmakingFragment())
+                .commitNow()
+        }
+
+        assertThat(scenario.result.resultCode).isEqualTo(RESULT_CANCELED)
     }
 }
