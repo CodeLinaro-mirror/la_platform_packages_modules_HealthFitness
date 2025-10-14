@@ -94,6 +94,8 @@ class HomeFragment : Hilt_HomeFragment() {
         BannerFactory(requireContext(), dateFormatter, ::handleBannerAction)
     }
 
+    private var bannerToDismissOnStop: HomeViewModel.BannerData? = null
+
     private fun handleBannerAction(action: BannerAction) {
         when (action) {
             is BannerAction.Navigate -> findNavController().navigate(action.destinationId)
@@ -105,7 +107,7 @@ class HomeFragment : Hilt_HomeFragment() {
             }
             is BannerAction.StartActivityAndDismiss -> {
                 startActivity(action.intent)
-                homeViewModel.onDismissBanner(action.banner)
+                bannerToDismissOnStop = action.banner
             }
         }
     }
@@ -159,13 +161,23 @@ class HomeFragment : Hilt_HomeFragment() {
             R.menu.show_system_with_send_feedback_and_help,
             viewLifecycleOwner,
             healthConnectLogger,
+            onPrepareMenu = { menu ->
+                val showHideSystemMenuItem = menu.findItem(R.id.menu_show_hide_system)
+                showHideSystemMenuItem?.let {
+                    val isShowingSystem = homeViewModel.showSystemApps
+                    it.setTitle(
+                        if (isShowingSystem) {
+                            R.string.menu_hide_system
+                        } else {
+                            R.string.menu_show_system
+                        }
+                    )
+                }
+            },
         ) { menuItem ->
             if (menuItem.itemId == R.id.menu_show_hide_system) {
-                val isShowingSystem = homeViewModel.showSystemApps
-                menuItem.setTitle(
-                    if (isShowingSystem) R.string.menu_show_system else R.string.menu_hide_system
-                )
-                homeViewModel.setShouldShowSystemApps(!isShowingSystem)
+                homeViewModel.setShouldShowSystemApps(!homeViewModel.showSystemApps)
+                requireActivity().invalidateMenu()
                 true
             } else {
                 false
@@ -195,6 +207,14 @@ class HomeFragment : Hilt_HomeFragment() {
     override fun onResume() {
         super.onResume()
         homeViewModel.loadInitialData()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        bannerToDismissOnStop?.let {
+            homeViewModel.onDismissBanner(it)
+            bannerToDismissOnStop = null
+        }
     }
 
     private fun updateBanners(bannerState: HomeViewModel.HomeBannerState) {
