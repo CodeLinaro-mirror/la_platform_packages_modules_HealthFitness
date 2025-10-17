@@ -184,24 +184,58 @@ constructor(
                     )
                 }
             }
+
+            recordDenialForUngrantedPermissions()
+
             grantedPermissions.postValue(emptyMap())
             atLeastOnePermissionGranted.postValue(false)
         }
     }
 
-    fun recordMatchmakingDenial() {
+    private suspend fun recordDenialForUngrantedPermissions() {
         val state = matchmakingState.value
         if (state is MatchmakingState.WithData) {
-            val permissions =
-                state.matchingApps.flatMap { it.permissions }.map { it.toString() }.distinct()
-            recordMatchmakingDenial(state.callingAppMetaData.packageName, permissions)
+            val allPermissionsByPackage =
+                state.matchingApps.associate { it.metadata.packageName to it.permissions.toSet() }
+            val grantedPermissionsByPackage = grantedPermissions.value ?: emptyMap()
+            val deniedApps = mutableMapOf<String, List<String>>()
+
+            allPermissionsByPackage.forEach { (packageName, allPerms) ->
+                val grantedPerms = grantedPermissionsByPackage[packageName]?.toSet() ?: emptySet()
+                val currentDeniedPerms = allPerms - grantedPerms
+                if (currentDeniedPerms.isNotEmpty()) {
+                    deniedApps[packageName] = currentDeniedPerms.map { it.toString() }
+                }
+            }
+
+            if (deniedApps.isNotEmpty()) {
+                recordMatchmakingDenialUseCase.invoke(
+                    RecordMatchmakingDenialInput(state.callingAppMetaData.packageName, deniedApps)
+                )
+            }
         }
     }
 
-    private fun recordMatchmakingDenial(packageName: String, permissions: List<String>) {
+    fun recordMatchmakingDenial() {
+        val state = matchmakingState.value
+        if (state !is MatchmakingState.WithData) {
+            return
+        }
+        val callingPackageName = state.callingAppMetaData.packageName
+        val deniedApps =
+            state.matchingApps
+                .filter { it.permissions.isNotEmpty() }
+                .associate {
+                    it.metadata.packageName to
+                        it.permissions.map { permission -> permission.toString() }
+                }
+
+        if (deniedApps.isEmpty()) {
+            return
+        }
         viewModelScope.launch {
             recordMatchmakingDenialUseCase.invoke(
-                RecordMatchmakingDenialInput(packageName, permissions)
+                RecordMatchmakingDenialInput(callingPackageName, deniedApps)
             )
         }
     }

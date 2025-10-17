@@ -19,6 +19,7 @@ package com.android.server.healthconnect.fitness.helpers;
 import static android.health.connect.datatypes.Device.DEVICE_TYPE_PHONE;
 
 import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorInt;
+import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorLong;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.getCursorString;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.getIntegerAndConvertToBoolean;
 
@@ -31,11 +32,13 @@ import android.health.connect.datatypes.Device;
 import android.health.connect.datatypes.DistanceRecord;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.device.DeviceDataSourceAdvertisement;
 import com.android.server.healthconnect.device.DeviceDataSourceState;
@@ -58,6 +61,7 @@ import org.mockito.junit.MockitoRule;
 
 import java.util.Set;
 
+@EnableFlags({Flags.FLAG_DEVELOPMENT_DATABASE, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
 @RunWith(AndroidJUnit4.class)
 public class DeviceDataProviderHelperTest {
 
@@ -172,7 +176,7 @@ public class DeviceDataProviderHelperTest {
 
     @Test
     public void insertOrUpdateDatabase_insertNewEntry_entryInserted() {
-        int deviceInfoId = insertDeviceInfo();
+        long deviceInfoId = insertDeviceInfo();
         mDeviceDataProviderHelper.insertOrUpdateAdvertisement(
                 TEST_APP_PACKAGE,
                 deviceInfoId,
@@ -214,7 +218,7 @@ public class DeviceDataProviderHelperTest {
 
     @Test
     public void insertOrUpdateDatabase_updateExistingEntry_entryUpdated() {
-        int deviceInfoId = insertDeviceInfo();
+        long deviceInfoId = insertDeviceInfo();
         mDeviceDataProviderHelper.insertOrUpdateAdvertisement(
                 TEST_APP_PACKAGE,
                 deviceInfoId,
@@ -248,7 +252,7 @@ public class DeviceDataProviderHelperTest {
             cursor.moveToFirst();
             assertThat(getCursorString(cursor, DeviceDataProviderHelper.SOURCE_PACKAGE_NAME))
                     .isEqualTo(TEST_APP_PACKAGE);
-            assertThat(getCursorInt(cursor, RecordHelper.DEVICE_INFO_ID_COLUMN_NAME))
+            assertThat(getCursorLong(cursor, RecordHelper.DEVICE_INFO_ID_COLUMN_NAME))
                     .isEqualTo(deviceInfoId);
             assertThat(getCursorInt(cursor, DeviceDataProviderHelper.DATA_TYPE))
                     .isEqualTo(mHealthConnectMappings.getRecordType(StepsRecord.class));
@@ -268,7 +272,7 @@ public class DeviceDataProviderHelperTest {
 
     @Test
     public void insertOrUpdateDatabase_multipleEntries_entriesInserted() {
-        int deviceInfoId = insertDeviceInfo();
+        long deviceInfoId = insertDeviceInfo();
         mDeviceDataProviderHelper.insertOrUpdateAdvertisement(
                 TEST_APP_PACKAGE,
                 deviceInfoId,
@@ -295,7 +299,7 @@ public class DeviceDataProviderHelperTest {
 
     @Test
     public void cache_clearedOnClearData() {
-        int deviceInfoId = insertDeviceInfo();
+        long deviceInfoId = insertDeviceInfo();
         mDeviceDataProviderHelper.insertOrUpdateAdvertisement(
                 TEST_APP_PACKAGE,
                 deviceInfoId,
@@ -320,7 +324,7 @@ public class DeviceDataProviderHelperTest {
 
     @Test
     public void cache_clearedOnClearCache() {
-        int deviceInfoId = insertDeviceInfo();
+        long deviceInfoId = insertDeviceInfo();
         mDeviceDataProviderHelper.insertOrUpdateAdvertisement(
                 TEST_APP_PACKAGE,
                 deviceInfoId,
@@ -357,7 +361,7 @@ public class DeviceDataProviderHelperTest {
 
     @Test
     public void populateDdpCache_readsDbAndPopulatesCache() {
-        int deviceInfoId = insertDeviceInfo();
+        long deviceInfoId = insertDeviceInfo();
         ContentValues contentValues = new ContentValues();
         contentValues.put(DeviceDataProviderHelper.SOURCE_PACKAGE_NAME, TEST_APP_PACKAGE);
         contentValues.put(RecordHelper.DEVICE_INFO_ID_COLUMN_NAME, deviceInfoId);
@@ -393,7 +397,7 @@ public class DeviceDataProviderHelperTest {
 
     @Test
     public void insertOrUpdateAdvertisement_deletesUnspecifiedDataTypes() {
-        int deviceInfoId = insertDeviceInfo();
+        long deviceInfoId = insertDeviceInfo();
         mDeviceDataProviderHelper.insertOrUpdateAdvertisement(
                 TEST_APP_PACKAGE,
                 deviceInfoId,
@@ -435,12 +439,12 @@ public class DeviceDataProviderHelperTest {
         }
     }
 
-    private int insertDeviceInfo() {
+    private long insertDeviceInfo() {
         ContentValues contentValues = new ContentValues();
         contentValues.put(DeviceInfoHelper.MANUFACTURER_COLUMN_NAME, "Google");
         contentValues.put(DeviceInfoHelper.MODEL_COLUMN_NAME, "Pixel");
         contentValues.put(DeviceInfoHelper.DEVICE_TYPE_COLUMN_NAME, DEVICE_TYPE_PHONE);
-        return (int)
+        return (long)
                 mTransactionManager.insertOrThrowOnConflict(
                         new UpsertTableRequest(DeviceInfoHelper.TABLE_NAME, contentValues));
     }
