@@ -16,11 +16,14 @@
 
 package com.android.server.healthconnect.storage;
 
+import static android.healthconnect.testing.unittest.StorageUtils.assertColumnsExist;
 import static android.healthconnect.testing.unittest.StorageUtils.createEmptyDatabase;
 
 import static com.android.healthfitness.flags.DatabaseVersions.LAST_ROLLED_OUT_DB_VERSION;
 import static com.android.healthfitness.flags.Flags.FLAG_DEVELOPMENT_DATABASE;
+import static com.android.healthfitness.flags.Flags.FLAG_SYMPTOMS_DB;
 import static com.android.server.healthconnect.storage.DatabaseUpgradeHelper.onUpgrade;
+import static com.android.server.healthconnect.storage.utils.StorageUtils.checkTableExists;
 
 import static com.google.common.truth.Truth.assertThat;
 
@@ -33,6 +36,10 @@ import android.platform.test.flag.junit.SetFlagsRule;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.server.healthconnect.common.metadata.AppInfoHelper;
+import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
+import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderHelper;
+
 import com.google.common.base.Preconditions;
 
 import org.junit.Before;
@@ -42,6 +49,7 @@ import org.junit.rules.TemporaryFolder;
 import org.junit.runner.RunWith;
 
 import java.io.File;
+import java.util.List;
 
 @RunWith(AndroidJUnit4.class)
 public class DevelopmentDatabaseHelperTest {
@@ -204,6 +212,89 @@ public class DevelopmentDatabaseHelperTest {
 
             assertThat(DevelopmentDatabaseHelper.getOldVersionIfExists(db))
                     .isEqualTo(DevelopmentDatabaseHelper.CURRENT_VERSION);
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEVELOPMENT_DATABASE)
+    public void onUpgrade_ddpInfo_schemaUpToDate() {
+        try (HealthConnectDatabase helper = new HealthConnectDatabase(mHcContext)) {
+            SQLiteDatabase db = helper.getWritableDatabase();
+
+            assertColumnsExist(
+                    db,
+                    AppInfoHelper.TABLE_NAME,
+                    List.of(AppInfoHelper.DEVICE_INFO_ID_COLUMN_NAME));
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEVELOPMENT_DATABASE)
+    public void onUpgrade_enhancedDeviceInfo_schemaUpToDate() {
+        try (HealthConnectDatabase helper = new HealthConnectDatabase(mHcContext)) {
+            SQLiteDatabase db = helper.getWritableDatabase();
+
+            assertColumnsExist(
+                    db,
+                    DeviceInfoHelper.TABLE_NAME,
+                    List.of(
+                            DeviceInfoHelper.DEVICE_ID_COLUMN_NAME,
+                            DeviceInfoHelper.DISPLAY_NAME_COLUMN_NAME));
+        }
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEVELOPMENT_DATABASE)
+    public void onUpgrade_enhancedDeviceInfo_idempotent() {
+        try (HealthConnectDatabase helper = new HealthConnectDatabase(mHcContext)) {
+            SQLiteDatabase db = helper.getWritableDatabase();
+
+            // Force a second run of onOpen() and make sure there are no errors
+            DevelopmentDatabaseHelper.onOpen(db);
+
+            assertColumnsExist(
+                    db,
+                    DeviceInfoHelper.TABLE_NAME,
+                    List.of(
+                            DeviceInfoHelper.DEVICE_ID_COLUMN_NAME,
+                            DeviceInfoHelper.DISPLAY_NAME_COLUMN_NAME));
+        }
+    }
+
+    @Test
+    @EnableFlags({FLAG_DEVELOPMENT_DATABASE, FLAG_SYMPTOMS_DB})
+    public void testOnOpen_symptomsEnabled_createsTable() {
+        SQLiteDatabase db = createEmptyDatabase();
+        // Apply production upgrades first
+        onUpgrade(db, 0, LAST_ROLLED_OUT_DB_VERSION);
+
+        DevelopmentDatabaseHelper.onOpen(db);
+
+        assertThat(checkTableExists(db, "symptom_record_table")).isTrue();
+        db.close();
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEVELOPMENT_DATABASE)
+    @DisableFlags(FLAG_SYMPTOMS_DB)
+    public void testOnOpen_symptomsDisabled_doesNotCreateTable() {
+        SQLiteDatabase db = createEmptyDatabase();
+        // Apply production upgrades first
+        onUpgrade(db, 0, LAST_ROLLED_OUT_DB_VERSION);
+
+        DevelopmentDatabaseHelper.onOpen(db);
+
+        assertThat(checkTableExists(db, "symptom_record_table")).isFalse();
+        db.close();
+    }
+
+    @Test
+    @EnableFlags(FLAG_DEVELOPMENT_DATABASE)
+    public void onUpgrade_deviceDataProviderDb_schemaUpToDate() {
+        try (HealthConnectDatabase helper = new HealthConnectDatabase(mHcContext)) {
+            SQLiteDatabase db = helper.getWritableDatabase();
+
+            assertThat(checkTableExists(db, DeviceDataProviderHelper.TABLE_NAME)).isTrue();
         }
     }
 }

@@ -378,6 +378,10 @@
     <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"الکحل کا استعمال"</string>
     <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"الکحل کا استعمال پڑھیں"</string>
     <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"الکحل کا استعمال لکھیں"</string>
+    <string name="symptom_cough_uppercase_label" msgid="3600429984629423943">"کھانسی"</string>
+    <string name="symptom_cough_lowercase_label" msgid="3028827340410016573">"کھانسی"</string>
+    <string name="symptom_cough_read_content_description" msgid="398516421189288025">"علامات پڑھیں"</string>
+    <string name="symptom_cough_write_content_description" msgid="8535398571528036989">"علامات لکھیں"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"‫\"<xliff:g id="APP_NAME">%1$s</xliff:g>\" کو پڑھنے کی اجازت دیں"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"\"<xliff:g id="APP_NAME">%1$s</xliff:g>\" کو لکھنے کی اجازت دیں"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"اجازت دیں"</string>
@@ -1139,7 +1143,7 @@
     <string name="app_sources_header" msgid="3776247928235433963">"ڈیٹا کے ماخذات"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"ڈیٹا کے ماخذات کو فہرست میں شامل کریں یہ دیکھنے کے لیے کہ ڈیٹا کا کل کیسے تبدیل ہو سکتا ہے۔ اس فہرست سے کسی ڈیٹا کے ماخذ کو ہٹانے سے وہ کل میں تعاون کرنے سے روک دے گا لیکن اس کے پاس تحریر کرنے کی اجازتیں ابھی بھی ہوں گی۔"</string>
     <string name="data_sources_empty_state" msgid="478270183887252279">"ڈیٹا کا کوئی ماخذ نہیں"</string>
-    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"آپ کے ڈیٹا کے ماخذ کو <xliff:g id="CATEGORY_NAME">%1$s</xliff:g>ڈیٹا لکھنے کی اجازت دینے پر ماخذات یہاں دکھائی دیں گے۔"</string>
+    <string name="data_sources_empty_state_footer" msgid="5622400014797683992">"آپ کے ڈیٹا کے ماخذ کو <xliff:g id="CATEGORY_NAME">%1$s</xliff:g> ڈیٹا لکھنے کی اجازت دینے پر ماخذات یہاں دکھائی دیں گے۔"</string>
     <string name="data_sources_help_link" msgid="7740264923634947915">"ذرائع اور ترجیح کیسے کام کرتے ہیں"</string>
     <string name="data_sources_add_app" msgid="275066335106036460">"ڈیٹا کا ماخذ شامل کریں"</string>
     <string name="edit_data_sources" msgid="5389744157074260179">"ڈیٹا کے ماخذات میں ترمیم کریں"</string>
@@ -1148,7 +1152,7 @@
     <string name="move_down" msgid="4404970288236170693">"نیچے منتقل کریں"</string>
     <string name="remove" msgid="1340423400489007362">"ہٹائیں"</string>
     <string name="app_data_title" msgid="6499967982291000837">"ایپ کا ڈیٹا"</string>
-    <string name="app_data_no_data_footer" msgid="7027700714577530371">"<xliff:g id="APP_NAME">%1$s</xliff:g> کا ڈیٹا یہاں دکھائی دے گا"</string>
+    <string name="app_data_no_data_footer" msgid="7027700714577530371">"‫<xliff:g id="APP_NAME">%1$s</xliff:g> کا ڈیٹا یہاں دکھائی دے گا"</string>
     <string name="all_data_no_data_footer" msgid="2553443887019153340">"‫Health Connect تک رسائی والی ایپس کا ڈیٹا یہاں ظاہر ہوگا"</string>
     <string name="date_picker_day" msgid="3076687507968958991">"دن"</string>
     <string name="date_picker_week" msgid="1038805538316142229">"ہفتہ"</string>
@@ -1175,6 +1179,7 @@
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"منسلک ایپس Health Connect سے اس ڈیٹا کو مزید نہیں پڑھ سکیں گی"</string>
     <string name="a11y_checked" msgid="3685413382346589880">"نشان زد کر دیا گیا"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"نشان زد نہیں ہے"</string>
+    <string name="a11y_checkbox_description" msgid="2261163129728710986">"<xliff:g id="HEADER">%1$s</xliff:g>، <xliff:g id="TITLE">%2$s</xliff:g>"</string>
     <string name="a11y_map_description" msgid="4992907698581164434">"ورزش سے متعلق نقشے کا راستہ دستیاب ہے"</string>
     <string name="a11y_next_day" msgid="7298174378837366410">"اگلا دن"</string>
     <string name="a11y_next_week" msgid="6692230156318350735">"اگلا ہفتہ"</string>
@@ -1272,21 +1277,17 @@
     <string name="devices_unknown_device" msgid="8830092952740474454">"نامعلوم آلہ"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"آلہ کی معلومات"</string>
     <string name="device_management_screen_footer" msgid="1787611015335737167">"اس آلے کے ذریعے جمع کردہ ڈیٹا کو Health Connect میں اسٹور کیا جائے گا، جہاں منسلک ایپس اس تک رسائی حاصل کریں گی"</string>
-    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
-    <skip />
-    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
-    <skip />
+    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"یہ آلہ قدم کی ٹریکنگ کا تعاون نہیں کرتا ہے، لیکن اس کے باوجود Health Connect میں ڈیٹا اسٹور ہوتا ہے"</string>
+    <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"یہ آلہ قدموں کو ٹریک نہیں کرتا ہے"</string>
     <string name="device_settings_label" msgid="9053791237491247819">"لکھنے کی اجازت دی گئی"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"آلہ پر موجود ڈیٹا"</string>
     <string name="device_data_label" msgid="2056618513138892435">"آلہ کا نظم کریں"</string>
     <string name="device_data_button" msgid="8002406105399136401">"آلہ پر موجود ڈیٹا دیکھیں"</string>
     <string name="native_steps_banner_title" msgid="7668164332675458871">"آپ کے فون پر ٹریک کیے گئے اقدامات Health Connect میں ظاہر ہوں گے"</string>
     <string name="native_steps_banner_summary" msgid="7109953051996114646">"اس آلے کے ذریعے ٹریک کیے گئے اقدامات اب Health Connect میں منسلک ایپس تک رسائی کے لیے اسٹور کیے جاتے ہیں"</string>
-    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
-    <skip />
+    <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"برخاست کریں"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"جائزہ لیں"</string>
     <string name="native_steps_notification_title" msgid="4059138095111818516">"اقدامات اب Health Connect میں ہیں"</string>
     <string name="native_steps_notification_content" msgid="6606582041727891093">"اس آلے کے ذریعے ٹریک کیے گئے اقدامات اب Health Connect میں منسلک ایپس تک رسائی کے لیے اسٹور کیے جاتے ہیں"</string>
-    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
-    <skip />
+    <string name="banner_default_dismiss_button" msgid="3193723491836994371">"ابھی نہیں"</string>
 </resources>

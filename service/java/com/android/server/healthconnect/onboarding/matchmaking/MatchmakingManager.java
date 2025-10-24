@@ -50,7 +50,6 @@ public final class MatchmakingManager {
     @GuardedBy("this")
     private HealthConnectContext mUserContext;
 
-    private final PackageManager mPackageManager;
     private final MatchmakingDenialStateManager mMatchmakingDenialStateManager;
 
     public MatchmakingManager(
@@ -58,13 +57,11 @@ public final class MatchmakingManager {
             HealthConnectPermissionHelper healthConnectPermissionHelper,
             PackageInfoUtils packageInfoUtils,
             HealthConnectMappings healthConnectMappings,
-            PackageManager packageManager,
             MatchmakingDenialStateManager matchmakingDenialStateManager) {
         mUserContext = userContext;
         mHealthConnectPermissionHelper = healthConnectPermissionHelper;
         mPackageInfoUtils = packageInfoUtils;
         mHealthConnectMappings = healthConnectMappings;
-        mPackageManager = packageManager;
         mMatchmakingDenialStateManager = matchmakingDenialStateManager;
     }
 
@@ -160,7 +157,10 @@ public final class MatchmakingManager {
         }
 
         return getCompatibleApps().stream()
-                .filter(packageInfo -> packageInfo.requestedPermissions != null)
+                .filter(
+                        packageInfo ->
+                                !packageInfo.packageName.equals(readingAppPackageName)
+                                        && packageInfo.requestedPermissions != null)
                 .map(
                         packageInfo -> {
                             Set<String> grantablePermissions =
@@ -211,7 +211,8 @@ public final class MatchmakingManager {
     }
 
     private boolean isDenied(PackageInfo packageInfo, String permission) {
-        return mPackageManager.checkPermission(permission, packageInfo.packageName)
+        return mPackageInfoUtils.checkPermission(
+                        mUserContext, mUserContext.getUser(), permission, packageInfo.packageName)
                 == PERMISSION_DENIED;
     }
 

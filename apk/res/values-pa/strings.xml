@@ -28,7 +28,7 @@
     <string name="all_categories_title" msgid="1446410643217937926">"ਸਾਰੀਆਂ ਸ਼੍ਰੇਣੀਆਂ"</string>
     <string name="see_all_categories" msgid="5599882403901010434">"ਸਾਰੀਆਂ ਸ਼੍ਰੇਣੀਆਂ ਦੇਖੋ"</string>
     <string name="no_data" msgid="1906986019249068659">"ਕੋਈ ਡਾਟਾ ਨਹੀਂ"</string>
-    <string name="devices_summary" msgid="8653563324512654292">"ਆਪਣੇ ਕਨੈਕਟ ਕੀਤੇ ਡੀਵਾਈਸ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ"</string>
+    <string name="devices_summary" msgid="8653563324512654292">"ਆਪਣੇ ਕਨੈਕਟ ਕੀਤੇ ਡੀਵਾਈਸਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ"</string>
     <string name="devices_title" msgid="7548105261104504301">"ਡੀਵਾਈਸ"</string>
     <string name="connected_apps_title" msgid="279942692804743223">"ਐਪ ਇਜਾਜ਼ਤਾਂ"</string>
     <string name="connected_apps_subtitle" msgid="8464462995533399175">"ਆਪਣੀਆਂ ਐਪਾਂ ਅਤੇ ਇਜਾਜ਼ਤਾਂ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ"</string>
@@ -161,8 +161,8 @@
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"ਕਸਰਤ ਦੌਰਾਨ ਖਰਚ ਹੋਈਆਂ ਕੈਲੋਰੀਆਂ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"ਕਸਰਤ ਦੌਰਾਨ ਖਰਚ ਹੋਈਆਂ ਕੈਲੋਰੀਆਂ ਸੰਬੰਧੀ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
     <string name="active_calories_burned_write_content_description" msgid="8794383690157452892">"ਕਸਰਤ ਦੌਰਾਨ ਖਰਚ ਹੋਈਆਂ ਕੈਲੋਰੀਆਂ ਸੰਬੰਧੀ ਡਾਟੇ ਦਾ ਸੰਪਾਦਨ ਕਰੋ"</string>
-    <string name="exercise_uppercase_label" msgid="9174662895529523172">"ਕਸਰਤ"</string>
-    <string name="exercise_lowercase_label" msgid="7210988327804427943">"ਕਸਰਤ"</string>
+    <string name="exercise_uppercase_label" msgid="9174662895529523172">"ਕਸਰਤ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
+    <string name="exercise_lowercase_label" msgid="7210988327804427943">"ਕਸਰਤ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="exercise_read_content_description" msgid="2079728018078185556">"ਕਸਰਤ ਸੰਬੰਧੀ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
     <string name="exercise_write_content_description" msgid="3267630937895011886">"ਕਸਰਤ ਸੰਬੰਧੀ ਡਾਟੇ ਦਾ ਸੰਪਾਦਨ ਕਰੋ"</string>
     <string name="exercise_route_uppercase_label" msgid="6678863538041931754">"ਕਸਰਤ ਕਰਨ ਦਾ ਤਰੀਕਾ"</string>
@@ -174,8 +174,8 @@
     <string name="planned_exercise_lowercase_label" msgid="7642993032791009809">"ਟ੍ਰੇਨਿੰਗ ਸੰਬੰਧੀ ਪਲਾਨ"</string>
     <string name="planned_exercise_read_content_description" msgid="3240286968325192534">"ਟ੍ਰੇਨਿੰਗ ਸੰਬੰਧੀ ਪਲਾਨ ਪੜ੍ਹੋ"</string>
     <string name="planned_exercise_write_content_description" msgid="8146488636094126823">"ਟ੍ਰੇਨਿੰਗ ਸੰਬੰਧੀ ਪਲਾਨ ਲਿਖੋ"</string>
-    <string name="distance_uppercase_label" msgid="1420705424462077174">"ਦੂਰੀ"</string>
-    <string name="distance_lowercase_label" msgid="2287154001209381379">"ਦੂਰੀ"</string>
+    <string name="distance_uppercase_label" msgid="1420705424462077174">"ਦੂਰੀ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
+    <string name="distance_lowercase_label" msgid="2287154001209381379">"ਦੂਰੀ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"ਦੂਰੀ ਸੰਬੰਧੀ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
     <string name="distance_write_content_description" msgid="494549494589487562">"ਦੂਰੀ ਸੰਬੰਧੀ ਡਾਟੇ ਦਾ ਸੰਪਾਦਨ ਕਰੋ"</string>
     <string name="elevation_gained_uppercase_label" msgid="7708101940695442377">"ਉਚਾਈ ਵਿੱਚ ਵਾਧੇ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
@@ -278,8 +278,8 @@
     <string name="hydration_lowercase_label" msgid="7793261552870970551">"ਹਾਈਡਰੇਸ਼ਨ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="hydration_read_content_description" msgid="3255941233933808082">"ਹਾਈਡਰੇਸ਼ਨ ਸੰਬੰਧੀ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
     <string name="hydration_write_content_description" msgid="7549819425875969941">"ਹਾਈਡਰੇਸ਼ਨ ਸੰਬੰਧੀ ਡਾਟੇ ਦਾ ਸੰਪਾਦਨ ਕਰੋ"</string>
-    <string name="nutrition_uppercase_label" msgid="2352959651072134084">"ਪੋਸ਼ਣ"</string>
-    <string name="nutrition_lowercase_label" msgid="4123518952030658702">"ਪੋਸ਼ਣ"</string>
+    <string name="nutrition_uppercase_label" msgid="2352959651072134084">"ਪੋਸ਼ਣ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
+    <string name="nutrition_lowercase_label" msgid="4123518952030658702">"ਪੋਸ਼ਣ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="nutrition_read_content_description" msgid="5820331769605952082">"ਪੋਸ਼ਣ ਸੰਬੰਧੀ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
     <string name="nutrition_write_content_description" msgid="6690090231218210367">"ਪੋਸ਼ਣ ਸੰਬੰਧੀ ਡਾਟੇ ਦਾ ਸੰਪਾਦਨ ਕਰੋ"</string>
     <string name="sleep_uppercase_label" msgid="1458084584315123727">"ਨੀਂਦ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
@@ -378,6 +378,10 @@
     <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"ਅਲਕੋਹਲ ਦੀ ਖਪਤ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"ਅਲਕੋਹਲ ਦੀ ਖਪਤ ਸੰਬੰਧੀ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
     <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"ਅਲਕੋਹਲ ਦੀ ਖਪਤ ਸੰਬੰਧੀ ਡਾਟਾ ਲਿਖੋ"</string>
+    <string name="symptom_cough_uppercase_label" msgid="3600429984629423943">"ਖੰਘ"</string>
+    <string name="symptom_cough_lowercase_label" msgid="3028827340410016573">"ਖੰਘ"</string>
+    <string name="symptom_cough_read_content_description" msgid="398516421189288025">"ਲੱਛਣਾਂ ਦਾ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
+    <string name="symptom_cough_write_content_description" msgid="8535398571528036989">"ਲੱਛਣਾਂ ਦਾ ਡਾਟਾ ਲਿਖੋ"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” ਨੂੰ ਪੜ੍ਹਨ ਦੀ ਆਗਿਆ ਦਿਓ"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” ਨੂੰ ਲਿਖਣ ਦੀ ਆਗਿਆ ਦਿਓ"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"ਆਗਿਆ ਦਿਓ"</string>
@@ -444,7 +448,7 @@
     <string name="raw_fhir_content_description" msgid="1491420802097635439">"ਵੇਰਵੇ ਸਹਿਤ ਸਰੋਤ ਕੋਡ: <xliff:g id="SOURCE_CODE">%1$s</xliff:g>"</string>
     <string name="pretty_fhir_header_view_source_data" msgid="6928222157951266082">"ਸਰੋਤ ਡਾਟਾ ਦੇਖੋ"</string>
     <string name="health_permission_header_description" msgid="7497601695462373927">"ਇਸ ਇਜਾਜ਼ਤ ਵਾਲੀਆਂ ਐਪਾਂ ਤੁਹਾਡੇ ਸਿਹਤ ਅਤੇ ਫਿੱਟਨੈੱਸ ਸੰਬੰਧੀ ਡਾਟੇ ਨੂੰ ਪੜ੍ਹ ਅਤੇ ਲਿੱਖ ਸਕਦੀਆਂ ਹਨ।"</string>
-    <string name="connected_apps_text" msgid="1177626440966855831">"ਕੰਟਰੋਲ ਕਰੋ ਕਿ ਕਿਹੜੀਆਂ ਐਪਾਂ Health Connect ਵਿੱਚ ਸਟੋਰ ਕੀਤੇ ਡਾਟੇ ਤੱਕ ਪਹੁੰਚ ਕਰ ਸਕਦੀਆਂ ਹਨ। ਐਪ ਵੱਲੋਂ ਪੜ੍ਹੇ ਅਤੇ ਸੰਪਾਦਨ ਕੀਤੇ ਜਾਣ ਵਾਲੇ ਡਾਟੇ ਦੀ ਸਮੀਖਿਆ ਕਰਨ ਲਈ ਇਸ \'ਤੇ ਟੈਪ ਕਰੋ।"</string>
+    <string name="connected_apps_text" msgid="1177626440966855831">"ਕੰਟਰੋਲ ਕਰੋ ਕਿ ਕਿਹੜੀਆਂ ਐਪਾਂ Health Connect ਵਿੱਚ ਸਟੋਰ ਕੀਤੇ ਡਾਟੇ ਤੱਕ ਪਹੁੰਚ ਕਰ ਸਕਦੀਆਂ ਹਨ। ਕਿਸੇ ਐਪ ਵੱਲੋਂ ਪੜ੍ਹੇ ਅਤੇ ਲਿਖੇ ਜਾਣ ਵਾਲੇ ਡਾਟੇ ਦੀ ਸਮੀਖਿਆ ਕਰਨ ਲਈ ਐਪ \'ਤੇ ਟੈਪ ਕਰੋ।"</string>
     <string name="connected_apps_section_title" msgid="2415288099612126258">"ਪਹੁੰਚ ਕਰਨ ਦੀ ਆਗਿਆ ਹੈ"</string>
     <string name="not_connected_apps_section_title" msgid="452718769894103039">"ਪਹੁੰਚ ਕਰਨ ਦੀ ਆਗਿਆ ਨਹੀਂ ਹੈ"</string>
     <string name="needs_updating_apps_section_title" msgid="8561510523049921199">"ਅੱਪਡੇਟ ਕਰਨ ਦੀ ਲੋੜ ਹੈ"</string>
@@ -1175,6 +1179,7 @@
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"ਕਨੈਕਟ ਕੀਤੀਆਂ ਐਪਾਂ ਹੁਣ Health Connect ਦੇ ਇਸ ਡਾਟੇ ਨੂੰ ਪੜ੍ਹ ਨਹੀਂ ਸਕਣਗੀਆਂ"</string>
     <string name="a11y_checked" msgid="3685413382346589880">"ਨਿਸ਼ਾਨ ਲਗਾਇਆ"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"ਸਹੀ ਦਾ ਨਿਸ਼ਾਨ ਨਹੀਂ ਲਾਇਆ ਗਿਆ"</string>
+    <string name="a11y_checkbox_description" msgid="2261163129728710986">"<xliff:g id="HEADER">%1$s</xliff:g>, <xliff:g id="TITLE">%2$s</xliff:g>"</string>
     <string name="a11y_map_description" msgid="4992907698581164434">"ਕਸਰਤ ਲਈ ਨਕਸ਼ੇ ਦਾ ਰਸਤਾ ਉਪਲਬਧ ਹੈ"</string>
     <string name="a11y_next_day" msgid="7298174378837366410">"ਅਗਲਾ ਦਿਨ"</string>
     <string name="a11y_next_week" msgid="6692230156318350735">"ਅਗਲਾ ਹਫ਼ਤਾ"</string>
@@ -1272,21 +1277,17 @@
     <string name="devices_unknown_device" msgid="8830092952740474454">"ਅਗਿਆਤ ਡੀਵਾਈਸ"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"ਡੀਵਾਈਸ ਜਾਣਕਾਰੀ"</string>
     <string name="device_management_screen_footer" msgid="1787611015335737167">"ਇਸ ਡੀਵਾਈਸ ਵੱਲੋਂ ਇਕੱਤਰ ਕੀਤਾ ਡਾਟਾ Health Connect ਵਿੱਚ ਸਟੋਰ ਕੀਤਾ ਜਾਵੇਗਾ, ਜਿੱਥੇ ਕਨੈਕਟ ਕੀਤੀਆਂ ਐਪਾਂ ਨੂੰ ਇਸ ਤੱਕ ਪਹੁੰਚ ਹੋਵੇਗੀ"</string>
-    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
-    <skip />
-    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
-    <skip />
+    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"ਇਹ ਡੀਵਾਈਸ ਕਦਮਾਂ ਦੀ ਜਾਣਕਾਰੀ ਟਰੈਕ ਕਰਨ ਦਾ ਸਮਰਥਨ ਨਹੀਂ ਕਰਦਾ, ਪਰ ਫਿਰ ਵੀ ਇਸਦਾ ਡਾਟਾ Health Connect ਵਿੱਚ ਸਟੋਰ ਹੁੰਦਾ ਹੈ"</string>
+    <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"ਇਹ ਡੀਵਾਈਸ ਕਦਮਾਂ ਦੀ ਜਾਣਕਾਰੀ ਟਰੈਕ ਨਹੀਂ ਕਰਦਾ ਹੈ"</string>
     <string name="device_settings_label" msgid="9053791237491247819">"ਲਿਖਣ ਦੀ ਆਗਿਆ ਹੈ"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"ਡੀਵਾਈਸ ਡਾਟਾ"</string>
     <string name="device_data_label" msgid="2056618513138892435">"ਡੀਵਾਈਸ ਦਾ ਪ੍ਰਬੰਧਨ ਕਰੋ"</string>
     <string name="device_data_button" msgid="8002406105399136401">"ਡੀਵਾਈਸ ਡਾਟਾ ਦੇਖੋ"</string>
     <string name="native_steps_banner_title" msgid="7668164332675458871">"ਤੁਹਾਡੇ ਫ਼ੋਨ \'ਤੇ ਟਰੈਕ ਕੀਤੇ ਗਏ ਪੜਾਅ Health Connect ਵਿੱਚ ਦਿਖਣਗੇ"</string>
     <string name="native_steps_banner_summary" msgid="7109953051996114646">"ਇਸ ਡੀਵਾਈਸ ਵੱਲੋਂ ਟਰੈਕ ਕੀਤੇ ਗਏ ਪੜਾਅ ਹੁਣ Health Connect ਵਿੱਚ ਸਟੋਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਤਾਂ ਜੋ ਕਨੈਕਟ ਕੀਤੀਆਂ ਐਪਾਂ ਤੱਕ ਪਹੁੰਚ ਕੀਤੀ ਜਾ ਸਕੇ"</string>
-    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
-    <skip />
+    <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"ਖਾਰਜ ਕਰੋ"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"ਸਮੀਖਿਆ ਕਰੋ"</string>
     <string name="native_steps_notification_title" msgid="4059138095111818516">"ਪੜਾਅ ਹੁਣ Health Connect ਵਿੱਚ ਹਨ"</string>
     <string name="native_steps_notification_content" msgid="6606582041727891093">"ਇਸ ਡੀਵਾਈਸ ਵੱਲੋਂ ਟਰੈਕ ਕੀਤੇ ਗਏ ਪੜਾਅ ਹੁਣ Health Connect ਵਿੱਚ ਸਟੋਰ ਕੀਤੇ ਜਾਂਦੇ ਹਨ, ਤਾਂ ਜੋ ਕਨੈਕਟ ਕੀਤੀਆਂ ਐਪਾਂ ਤੱਕ ਪਹੁੰਚ ਕੀਤੀ ਜਾ ਸਕੇ"</string>
-    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
-    <skip />
+    <string name="banner_default_dismiss_button" msgid="3193723491836994371">"ਹੁਣੇ ਨਹੀਂ"</string>
 </resources>

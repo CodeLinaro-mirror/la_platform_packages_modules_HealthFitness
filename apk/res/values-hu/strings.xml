@@ -378,6 +378,14 @@
     <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"alkoholfogyasztás"</string>
     <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Alkoholfogyasztási adatok olvasása"</string>
     <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Alkoholfogyasztási adatok írása"</string>
+    <!-- no translation found for symptom_cough_uppercase_label (3600429984629423943) -->
+    <skip />
+    <!-- no translation found for symptom_cough_lowercase_label (3028827340410016573) -->
+    <skip />
+    <!-- no translation found for symptom_cough_read_content_description (398516421189288025) -->
+    <skip />
+    <!-- no translation found for symptom_cough_write_content_description (8535398571528036989) -->
+    <skip />
     <string name="read_permission_category" msgid="6002099618259628632">"Olvasási jogosultság a(z) „<xliff:g id="APP_NAME">%1$s</xliff:g>” alkalmazásnak"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Írási jogosultság a(z) „<xliff:g id="APP_NAME">%1$s</xliff:g>” alkalmazásnak"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Engedélyezés"</string>
@@ -530,7 +538,7 @@
     <string name="export_invalid_storage" msgid="1459055934301871321">"Válassza ki azt a felhőtárhely-alkalmazást, amelybe exportálni szeretné az adatait"</string>
     <string name="export_default_file_name" msgid="1146984404965754445">"Health Connect"</string>
     <string name="export_default_file_name_with_sequence" msgid="2380551038319211752">"Health Connect (<xliff:g id="EXPORT_SEQUENTIAL_NUMBER">%1$s</xliff:g>)"</string>
-    <string name="import_confirmation_dialog_title" msgid="1218478436676890997">"Importálja a fájlt!"</string>
+    <string name="import_confirmation_dialog_title" msgid="1218478436676890997">"Importálja a fájlt?"</string>
     <string name="import_confirmation_dialog_text" msgid="7274564242039735667">"A(z) <xliff:g id="FILE_NAME">%1$s</xliff:g> importálva lesz a Health Connect alkalmazásba"</string>
     <string name="import_confirmation_dialog_cancel_button" msgid="4323351978842360895">"Mégse"</string>
     <string name="import_confirmation_dialog_import_button" msgid="7090219024758375606">"Importálás"</string>
@@ -1175,6 +1183,7 @@
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"A társított alkalmazások a továbbiakban nem tudják majd írni a Health Connect szolgáltatásból származó adatokat."</string>
     <string name="a11y_checked" msgid="3685413382346589880">"Bejelölve"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"Nincs bejelölve"</string>
+    <string name="a11y_checkbox_description" msgid="2261163129728710986">"<xliff:g id="HEADER">%1$s</xliff:g>, <xliff:g id="TITLE">%2$s</xliff:g>"</string>
     <string name="a11y_map_description" msgid="4992907698581164434">"Rendelkezésre áll edzési térképes útvonal"</string>
     <string name="a11y_next_day" msgid="7298174378837366410">"Következő nap"</string>
     <string name="a11y_next_week" msgid="6692230156318350735">"Következő hét"</string>
@@ -1271,22 +1280,18 @@
     <string name="devices_current_device" msgid="6388308185566619743">"Jelenlegi eszköz"</string>
     <string name="devices_unknown_device" msgid="8830092952740474454">"Ismeretlen eszköz"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"Eszközadatok"</string>
-    <string name="device_management_screen_footer" msgid="1787611015335737167">"Az eszköz által gyűjtött adatokat a Health Connect tárolja, és a társított alkalmazások itt férnek hozzájuk"</string>
-    <!-- no translation found for device_management_screen_no_step_sensor_footer (4919722476738792627) -->
-    <skip />
-    <!-- no translation found for device_management_screen_no_step_sensor_header (7517509284321019072) -->
-    <skip />
+    <string name="device_management_screen_footer" msgid="1787611015335737167">"Az eszköz által gyűjtött adatokat a Health Connect tárolja, és a társított alkalmazások itt férnek hozzájuk."</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"Ez az eszköz nem támogatja a lépésszámlálást, de továbbra is tárol adatokat a Health Connect szolgáltatásban"</string>
+    <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"Ez az eszköz nem számolja a lépéseket"</string>
     <string name="device_settings_label" msgid="9053791237491247819">"Írhat"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"Eszközadatok"</string>
     <string name="device_data_label" msgid="2056618513138892435">"Eszköz kezelése"</string>
     <string name="device_data_button" msgid="8002406105399136401">"Eszközadatok megtekintése"</string>
     <string name="native_steps_banner_title" msgid="7668164332675458871">"A telefonján nyomon követett lépések a Health Connectben jelennek meg."</string>
     <string name="native_steps_banner_summary" msgid="7109953051996114646">"Az eszköz által nyomon követett lépéseket mostantól a Health Connect tárolja, a társított alkalmazások pedig itt férhetnek hozzájuk."</string>
-    <!-- no translation found for native_steps_banner_dismiss_button (6585196620402280635) -->
-    <skip />
+    <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"Elvetés"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Ellenőrzés"</string>
     <string name="native_steps_notification_title" msgid="4059138095111818516">"A lépések a Health Connectben találhatók"</string>
     <string name="native_steps_notification_content" msgid="6606582041727891093">"Az eszköz által nyomon követett lépéseket mostantól a Health Connect tárolja, a társított alkalmazások pedig itt férhetnek hozzájuk."</string>
-    <!-- no translation found for banner_default_dismiss_button (3193723491836994371) -->
-    <skip />
+    <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Most nem"</string>
 </resources>

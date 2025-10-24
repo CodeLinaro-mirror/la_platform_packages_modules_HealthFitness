@@ -81,15 +81,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Test class for the MatchingAppsManager class. */
+/** Test class for the {@link MatchmakingManager} class. */
 @RunWith(AndroidJUnit4.class)
-public class MatchingAppsManagerTest {
+public class MatchmakingManagerTest {
 
     @Rule public final MockitoRule mMockitoRule = MockitoJUnit.rule();
 
     @Mock private HealthConnectPermissionHelper mHealthConnectPermissionHelper;
     @Mock private PackageInfoUtils mPackageInfoUtils;
-    @Mock private PackageManager mPackageManager;
     @Mock private MatchmakingDenialStateManager mMatchmakingDenialStateManager;
 
     private final HealthConnectMappings mHealthConnectMappings = new HealthConnectMappings();
@@ -111,7 +110,6 @@ public class MatchingAppsManagerTest {
                         mHealthConnectPermissionHelper,
                         mPackageInfoUtils,
                         mHealthConnectMappings,
-                        mPackageManager,
                         mMatchmakingDenialStateManager);
         when(mMatchmakingDenialStateManager.isMatchmakingPaused(anyString(), anyInt()))
                 .thenReturn(false);
@@ -119,7 +117,7 @@ public class MatchingAppsManagerTest {
 
     @After
     public void tearDown() {
-        clearInvocations(mHealthConnectPermissionHelper, mPackageInfoUtils, mPackageManager);
+        clearInvocations(mHealthConnectPermissionHelper, mPackageInfoUtils);
     }
 
     @Test
@@ -511,6 +509,21 @@ public class MatchingAppsManagerTest {
         verify(mMatchmakingDenialStateManager).recordMatchmakingDenial(PACKAGE_NAME, SLEEP);
     }
 
+    @Test
+    public void fetchMatchingApps_readingPackageFilteredOut() {
+        mockReadingApp(PACKAGE_NAME, ImmutableList.of(READ_STEPS));
+        PackageInfo matchingApp = createPackageInfo(PACKAGE_NAME, new String[] {WRITE_STEPS});
+        mockCompatibleHealthConnectApps(ImmutableList.of(matchingApp));
+        mockAppSystemStatus(PACKAGE_NAME, /* isSystemApp= */ false);
+        mockPermissionCheckResult(PACKAGE_NAME, WRITE_STEPS, PERMISSION_DENIED);
+        mockHealthPermissionFlags(PACKAGE_NAME, WRITE_STEPS, 0);
+
+        Map<String, Set<String>> result =
+                mMatchmakingManager.fetchMatchingApps(Collections.emptySet(), PACKAGE_NAME);
+
+        assertThat(result).isEmpty();
+    }
+
     private void mockReadingApp(String packageName, List<String> permissions) {
         when(mHealthConnectPermissionHelper.getGrantedHealthPermissions(eq(packageName), any()))
                 .thenReturn(permissions);
@@ -532,7 +545,8 @@ public class MatchingAppsManagerTest {
     }
 
     private void mockPermissionCheckResult(String packageName, String permission, int result) {
-        when(mPackageManager.checkPermission(eq(permission), eq(packageName))).thenReturn(result);
+        when(mPackageInfoUtils.checkPermission(any(), any(), eq(permission), eq(packageName)))
+                .thenReturn(result);
     }
 
     private void mockHealthPermissionFlags(String packageName, String permission, int flags) {
