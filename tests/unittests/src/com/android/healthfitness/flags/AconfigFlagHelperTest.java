@@ -177,14 +177,14 @@ public class AconfigFlagHelperTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CYCLE_PHASES)
+    @EnableFlags(Flags.FLAG_CYCLE_PHASES_FEATURE)
     public void isCyclePhaseEnabled_featureFlagTrue_expectTrue() {
         assertThat(isCyclePhasesEnabled()).isTrue();
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_CYCLE_PHASES)
-    public void isCyclePhaseEnabled_featureFlagFalse_expectTrue() {
+    @DisableFlags(Flags.FLAG_CYCLE_PHASES_FEATURE)
+    public void isCyclePhaseEnabled_featureFlagFalse_expectFalse() {
         assertThat(isCyclePhasesEnabled()).isFalse();
     }
 }
