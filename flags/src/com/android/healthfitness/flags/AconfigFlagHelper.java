@@ -162,9 +162,9 @@ public final class AconfigFlagHelper {
         return Flags.symptoms() && isDbFlagEnabled(DB_VERSION_SYMPTOMS);
     }
 
-    /** Returns a boolean indicating whether Symptoms data type is enabled. */
+    /** Returns a boolean indicating whether Cycle Phases data type is enabled. */
     public static boolean isCyclePhasesEnabled() {
         // TODO(b/450552432): Use isDbFlagEnabled once the database changes are finalized.
-        return Flags.cyclePhases();
+        return Flags.cyclePhasesFeature();
     }
 }

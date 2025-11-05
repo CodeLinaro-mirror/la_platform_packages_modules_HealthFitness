@@ -18,7 +18,7 @@ package android.health.connect;
 
 import static com.android.healthfitness.flags.Flags.FLAG_ACTIVITY_INTENSITY;
 import static com.android.healthfitness.flags.Flags.FLAG_ALCOHOL_CONSUMPTION;
-import static com.android.healthfitness.flags.Flags.FLAG_CYCLE_PHASES;
+import static com.android.healthfitness.flags.Flags.FLAG_CYCLE_PHASES_FEATURE;
 import static com.android.healthfitness.flags.Flags.FLAG_MINDFULNESS;
 import static com.android.healthfitness.flags.Flags.FLAG_SMOKING;
 import static com.android.healthfitness.flags.Flags.FLAG_SYMPTOMS;
@@ -124,7 +124,8 @@ public class HealthPermissionCategory {
      *
      * @hide
      */
-    @FlaggedApi(FLAG_CYCLE_PHASES)
+    // TODO(b/452289293): Unhide this when API implementation is done
+    @FlaggedApi(FLAG_CYCLE_PHASES_FEATURE)
     public static final int CYCLE_PHASES = 104;
 
     /** Permission category for {IntermenstrualBleedingRecord} */
@@ -538,7 +539,8 @@ public class HealthPermissionCategory {
         SYMPTOM_VAGINAL_ITCHINESS,
         SYMPTOM_VOMITING,
         SYMPTOM_WATER_RETENTION,
-        SYMPTOM_WHEEZING
+        SYMPTOM_WHEEZING,
+        CYCLE_PHASES
     })
     @Retention(RetentionPolicy.SOURCE)
     @Target(ElementType.TYPE_USE)
