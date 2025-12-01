@@ -626,25 +626,23 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                         : builder.mMatchmakingManager;
         mDeviceDataSourcesHelper =
                 builder.mDeviceDataSourcesHelper == null
-                                && Flags.deviceDataProvidersApi()
                                 && AconfigFlagHelper.isDeviceDataProvidersEnabled()
                         ? new DeviceDataSourcesHelper(
                                 mDatabaseHelpers, mTransactionManager, mHealthConnectMappings)
                         : builder.mDeviceDataSourcesHelper;
         mSyntheticPackageNameCreator =
-                builder.mSyntheticPackageNameCreator == null && Flags.deviceDataProvidersApi()
+                builder.mSyntheticPackageNameCreator == null
+                                && AconfigFlagHelper.isDeviceDataProvidersEnabled()
                         ? new SyntheticPackageNameCreator(mPreferenceHelper)
                         : builder.mSyntheticPackageNameCreator;
         mDeviceDataProviderMetadataHelper =
                 builder.mDeviceDataProviderMetadataHelper == null
-                                && Flags.deviceDataProvidersApi()
                                 && AconfigFlagHelper.isDeviceDataProvidersEnabled()
                         ? new DeviceDataProviderMetadataHelper(
                                 mDatabaseHelpers, mTransactionManager)
                         : builder.mDeviceDataProviderMetadataHelper;
         mDeviceDataProviderManager =
                 builder.mDeviceDataProviderManager == null
-                                && Flags.deviceDataProvidersApi()
                                 && AconfigFlagHelper.isDeviceDataProvidersEnabled()
                                 && mDeviceDataSourcesHelper != null
                                 && mDeviceDataProviderMetadataHelper != null
@@ -657,12 +655,13 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mDeviceDataProviderMetadataHelper,
                                 mFitnessRecordUpsertHelper,
                                 mFitnessRecordReadHelper,
+                                mFitnessRecordDeleteHelper,
                                 mSyntheticPackageNameCreator)
                         : builder.mDeviceDataProviderManager;
         mSyntheticPackageNameResolver =
                 builder.mSyntheticPackageNameResolver == null
                                 && mDeviceDataProviderManager != null
-                                && Flags.deviceDataProvidersApi()
+                                && AconfigFlagHelper.isDeviceDataProvidersEnabled()
                         ? new SyntheticPackageNameResolver(
                                 mAppInfoHelper, mDeviceDataProviderManager)
                         : builder.mSyntheticPackageNameResolver;
