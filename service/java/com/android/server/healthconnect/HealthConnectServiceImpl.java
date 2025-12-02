@@ -47,6 +47,7 @@ import static com.android.server.healthconnect.common.logging.HealthConnectServi
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_REQUESTS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES_TOKEN;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MATCHING_DATA_SOURCES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_IDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_REQUESTS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DATA;
@@ -3169,11 +3170,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
-        // TODO(b/425634323): Update logger
         String attributionPackageName = attributionSource.getPackageName();
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
-                                holdsDataManagementPermission, API_METHOD_UNKNOWN)
+                                holdsDataManagementPermission, GET_MATCHING_DATA_SOURCES)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionPackageName);
         ErrorCallback errorCallback = callback::onError;
@@ -3210,8 +3210,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     GetMatchingAppsResponse maskedResponse =
                             new GetMatchingAppsResponse(matchingApps)
                                     .toMasked(getMaskingFunction(attributionPackageName));
+                    logger.setHealthDataServiceApiStatusSuccess();
                     callback.onResult(maskedResponse);
-                    // TODO(b/425634323): Add logging.
                 },
                 logger,
                 errorCallback,
@@ -3414,8 +3414,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             logger,
                             recordsParcel.getRecordsChunkSize());
 
-                    if (!Flags.deviceDataProvidersApi()
-                            || !AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+                    if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
                         throw new UnsupportedOperationException(
                                 "insertDeviceRecords is not supported");
                     }
@@ -3464,7 +3463,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
-        String packageName = attributionSource.getPackageName();
+        String callingPackageName = requireNonNull(attributionSource.getPackageName());
         // TODO(b/455514553): Use specific API method for logging.
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
@@ -3472,7 +3471,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionSource.getPackageName());
         ErrorCallback errorCallback = callback::onError;
-        String unmaskedDeviceId = getUnmaskingFunction(packageName).apply(deviceId);
+        String unmaskedDeviceId = getUnmaskingFunction(callingPackageName).apply(deviceId);
 
         scheduleLoggingHealthDataApiErrors(
                 () -> {
@@ -3491,8 +3490,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             logger,
                             recordsParcel.getRecordsChunkSize());
 
-                    if (!Flags.deviceDataProvidersApi()
-                            || !AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+                    if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
                         throw new UnsupportedOperationException(
                                 "updateDeviceRecords is not supported");
                     }
@@ -3500,13 +3498,13 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     DeviceDataProviderManager deviceDataProviderManager =
                             requireNonNull(mDeviceDataProviderManager);
                     if (!deviceDataProviderManager.isPermittedToProvideDeviceData(
-                            requireNonNull(packageName), uid, pid)) {
+                            requireNonNull(callingPackageName), uid, pid)) {
                         throw new SecurityException(
                                 "Caller is not permitted to provide or update device data");
                     }
 
                     deviceDataProviderManager.updateDeviceRecords(
-                            packageName, unmaskedDeviceId, recordInternals);
+                            callingPackageName, unmaskedDeviceId, recordInternals);
 
                     tryAndReturnResult(callback, logger);
                     // TODO(b/455514553): Add RecordType specific upsert metrics
@@ -3564,14 +3562,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
         enforceIsForegroundUser(userHandle);
         try {
-            DeviceDataProviderManager deviceDataProviderManager =
-                    requireNonNull(mDeviceDataProviderManager);
-
-            if (!Flags.deviceDataProvidersApi()) {
+            if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
                 throw new UnsupportedOperationException(
                         "getCurrentDeviceId is not supported."
                                 + "Make sure to turn on the respective DDP flags.");
             }
+
+            DeviceDataProviderManager deviceDataProviderManager =
+                    requireNonNull(mDeviceDataProviderManager);
 
             if (!deviceDataProviderManager.isPermittedToProvideDeviceData(
                     callingPackageName, uid, pid)) {
@@ -3624,14 +3622,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     verifyPackageNameFromUid(uid, attributionSource);
                     throwExceptionIfDataSyncInProgress();
 
-                    DeviceDataProviderManager deviceDataProviderManager =
-                            requireNonNull(mDeviceDataProviderManager);
-
-                    if (!Flags.deviceDataProvidersApi()) {
+                    if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
                         throw new UnsupportedOperationException(
                                 "readDeviceRecords is not supported."
                                         + "Make sure to turn on the respective DDP flags.");
                     }
+
+                    DeviceDataProviderManager deviceDataProviderManager =
+                            requireNonNull(mDeviceDataProviderManager);
 
                     if (!deviceDataProviderManager.isPermittedToProvideDeviceData(
                             callingPackageName, uid, pid)) {
@@ -3660,6 +3658,63 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                     logger.setDataTypesFromRecordInternals(records)
                             .setHealthDataServiceApiStatusSuccess();
+                },
+                logger,
+                callback::onError,
+                uid,
+                /* isController= */ holdsDataManagementPermission);
+    }
+
+    /**
+     * @see HealthConnectManager#deleteDeviceRecords
+     */
+    @Override
+    public void deleteDeviceRecords(
+            AttributionSource attributionSource,
+            String deviceId,
+            DeleteUsingFiltersRequestParcel request,
+            IEmptyResponseCallback callback) {
+        checkParamsNonNull(attributionSource, request, callback);
+
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
+        final String callingPackageName = requireNonNull(attributionSource.getPackageName());
+        // TODO(b/455514553): Use specific API method for logging.
+        final HealthConnectServiceLogger.Builder logger =
+                new HealthConnectServiceLogger.Builder(
+                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                        .setHealthFitnessStatsLog(mStatsLog)
+                        .setPackageName(callingPackageName);
+        String unmaskedDeviceId = getUnmaskingFunction(callingPackageName).apply(deviceId);
+
+        scheduleLoggingHealthDataApiErrors(
+                () -> {
+                    enforceIsForegroundUser(userHandle);
+                    verifyPackageNameFromUid(uid, attributionSource);
+                    throwExceptionIfDataSyncInProgress();
+
+                    if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+                        throw new UnsupportedOperationException(
+                                "deleteDeviceRecords is not supported."
+                                        + "Make sure to turn on the respective DDP flags.");
+                    }
+
+                    DeviceDataProviderManager deviceDataProviderManager =
+                            requireNonNull(mDeviceDataProviderManager);
+
+                    if (!deviceDataProviderManager.isPermittedToProvideDeviceData(
+                            callingPackageName, uid, pid)) {
+                        throw new SecurityException(
+                                "Caller does not have permission to call deleteDeviceRecords.");
+                    }
+
+                    deviceDataProviderManager.deleteDeviceRecords(
+                            callingPackageName, unmaskedDeviceId, request);
+                    callback.onResult();
+
+                    logger.setHealthDataServiceApiStatusSuccess();
                 },
                 logger,
                 callback::onError,

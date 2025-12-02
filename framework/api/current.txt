@@ -123,6 +123,7 @@ package android.health.connect {
     method @FlaggedApi("com.android.healthfitness.flags.device_data_providers_api") public void getDeviceDataSourceCapabilities(@NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.health.connect.DeviceDataSourceCapabilities,android.health.connect.HealthConnectException>);
     method @FlaggedApi("com.android.healthfitness.flags.personal_health_record") public void getMedicalDataSources(@NonNull java.util.List<java.lang.String>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.health.connect.datatypes.MedicalDataSource>,android.health.connect.HealthConnectException>);
     method @FlaggedApi("com.android.healthfitness.flags.personal_health_record") public void getMedicalDataSources(@NonNull android.health.connect.GetMedicalDataSourcesRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.health.connect.datatypes.MedicalDataSource>,android.health.connect.HealthConnectException>);
+    method @FlaggedApi("com.android.healthfitness.flags.device_data_providers_api") @NonNull public static java.util.Set<java.lang.Class<? extends android.health.connect.datatypes.Record>> getPermissionSensitiveDeviceDataSourceCapabilities();
     method public void insertRecords(@NonNull java.util.List<android.health.connect.datatypes.Record>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.health.connect.InsertRecordsResponse,android.health.connect.HealthConnectException>);
     method @FlaggedApi("com.android.healthfitness.flags.matchmaking") public void isMatchmakingPossible(@NonNull android.health.connect.MatchmakingRequest, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<android.health.connect.MatchmakingResponse,android.health.connect.HealthConnectException>);
     method @FlaggedApi("com.android.healthfitness.flags.personal_health_record") public void readMedicalResources(@NonNull java.util.List<android.health.connect.MedicalResourceId>, @NonNull java.util.concurrent.Executor, @NonNull android.os.OutcomeReceiver<java.util.List<android.health.connect.datatypes.MedicalResource>,android.health.connect.HealthConnectException>);
@@ -136,7 +137,6 @@ package android.health.connect {
     field public static final String CATEGORY_HEALTH_PERMISSIONS = "android.intent.category.HEALTH_PERMISSIONS";
     field public static final String EXTRA_EXERCISE_ROUTE = "android.health.connect.extra.EXERCISE_ROUTE";
     field public static final String EXTRA_SESSION_ID = "android.health.connect.extra.SESSION_ID";
-    field @FlaggedApi("com.android.healthfitness.flags.device_data_providers_api") @NonNull public static final java.util.Set<java.lang.Class<? extends android.health.connect.datatypes.Record>> PERMISSION_SENSITIVE_DEVICE_DATA_SOURCE_CAPABILITIES;
   }
 
   public final class HealthPermissions {
@@ -1249,7 +1249,7 @@ package android.health.connect.datatypes {
     field public static final int EXERCISE_SESSION_TYPE_FOOTBALL_AUSTRALIAN = 14; // 0xe
     field public static final int EXERCISE_SESSION_TYPE_FRISBEE_DISC = 15; // 0xf
     field public static final int EXERCISE_SESSION_TYPE_GOLF = 16; // 0x10
-    field @Deprecated @FlaggedApi("com.android.healthfitness.flags.deprecate_exercise_session_type_breathing") public static final int EXERCISE_SESSION_TYPE_GUIDED_BREATHING = 17; // 0x11
+    field @Deprecated @FlaggedApi("com.android.healthfitness.flags.deprecate_exercise_session_type_guided_breathing") public static final int EXERCISE_SESSION_TYPE_GUIDED_BREATHING = 17; // 0x11
     field public static final int EXERCISE_SESSION_TYPE_GYMNASTICS = 18; // 0x12
     field public static final int EXERCISE_SESSION_TYPE_HANDBALL = 19; // 0x13
     field public static final int EXERCISE_SESSION_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING = 20; // 0x14
@@ -1528,8 +1528,9 @@ package android.health.connect.datatypes {
   @FlaggedApi("com.android.healthfitness.flags.cycle_phases_flag") public static final class MenstrualCyclePhaseRecord.Builder {
     ctor public MenstrualCyclePhaseRecord.Builder(@NonNull android.health.connect.datatypes.Metadata, @NonNull java.time.LocalDate, int);
     method @NonNull public android.health.connect.datatypes.MenstrualCyclePhaseRecord build();
+    method @NonNull public android.health.connect.datatypes.MenstrualCyclePhaseRecord.Builder clearDayOfCycle();
     method @NonNull public android.health.connect.datatypes.MenstrualCyclePhaseRecord.Builder clearStartZoneOffset();
-    method @NonNull public android.health.connect.datatypes.MenstrualCyclePhaseRecord.Builder setDayOfCycle(@IntRange(from=1, to=365) int);
+    method @NonNull public android.health.connect.datatypes.MenstrualCyclePhaseRecord.Builder setDayOfCycle(@IntRange(from=1, to=180) int);
     method @NonNull public android.health.connect.datatypes.MenstrualCyclePhaseRecord.Builder setStartZoneOffset(@NonNull java.time.ZoneOffset);
   }
 

@@ -23,6 +23,7 @@ import static android.Manifest.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTIN
 import static android.content.pm.PackageManager.PERMISSION_DENIED;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_API_CALLED;
+import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_API_CALLED__API_STATUS__ERROR;
 import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS;
 import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_PHR_API_INVOKED;
 import static android.health.HealthFitnessStatsLog.HEALTH_CONNECT_PHR_API_INVOKED__MEDICAL_RESOURCE_TYPE__MEDICAL_RESOURCE_TYPE_ALLERGIES_INTOLERANCES;
@@ -73,12 +74,10 @@ import static android.permission.PermissionManager.PERMISSION_HARD_DENIED;
 
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API;
-import static com.android.healthfitness.flags.Flags.FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_IMMEDIATE_EXPORT;
 import static com.android.healthfitness.flags.Flags.FLAG_MATCHMAKING;
 import static com.android.healthfitness.flags.Flags.FLAG_ONBOARDING;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_CHANGE_LOGS;
-import static com.android.healthfitness.flags.Flags.FLAG_PHR_CHANGE_LOGS_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_RESOURCE_VALIDATOR_USE_WEAK_REFERENCE;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_DOWNLOAD_STATE_KEY;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_RESTORE_STATE_KEY;
@@ -90,6 +89,7 @@ import static com.android.server.healthconnect.common.logging.HealthConnectServi
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_REQUESTS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES_TOKEN;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MATCHING_DATA_SOURCES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_IDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_REQUESTS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_IDS;
@@ -137,6 +137,7 @@ import android.database.sqlite.SQLiteException;
 import android.graphics.drawable.Drawable;
 import android.health.HealthFitnessStatsLog;
 import android.health.connect.DeleteMedicalResourcesRequest;
+import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.GetMatchingAppsResponse;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.HealthConnectException;
@@ -147,7 +148,9 @@ import android.health.connect.MatchmakingResponse;
 import android.health.connect.MedicalResourceId;
 import android.health.connect.ReadMedicalResourcesInitialRequest;
 import android.health.connect.ReadRecordsRequestUsingFilters;
+import android.health.connect.RecordIdFilter;
 import android.health.connect.UpsertMedicalResourceRequest;
+import android.health.connect.aidl.DeleteUsingFiltersRequestParcel;
 import android.health.connect.aidl.DeviceDataSourceCapabilities;
 import android.health.connect.aidl.HealthConnectExceptionParcel;
 import android.health.connect.aidl.IApplicationInfoResponseCallback;
@@ -173,6 +176,7 @@ import android.health.connect.aidl.IReadRecordsResponseCallback;
 import android.health.connect.aidl.InsertRecordsResponseParcel;
 import android.health.connect.aidl.ReadRecordsRequestParcel;
 import android.health.connect.aidl.ReadRecordsResponseParcel;
+import android.health.connect.aidl.RecordIdFiltersParcel;
 import android.health.connect.aidl.RecordsParcel;
 import android.health.connect.aidl.UpsertMedicalResourceRequestsParcel;
 import android.health.connect.backuprestore.BackupMetadata;
@@ -217,6 +221,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.healthfitness.flags.Flags;
 import com.android.server.appop.AppOpsManagerLocal;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
@@ -349,7 +354,8 @@ public class HealthConnectServiceImplTest {
                     "isMatchmakingPossible",
                     "getMatchingApps",
                     "recordMatchmakingDenial",
-                    "readDeviceRecords");
+                    "readDeviceRecords",
+                    "deleteDeviceRecords");
 
     /** Health connect service APIs that do not block calls when data sync is in progress. */
     public static final Set<String> DO_NOT_BLOCK_CALLS_DURING_DATA_SYNC_LIST =
@@ -514,7 +520,7 @@ public class HealthConnectServiceImplTest {
 
         mInternalTaskScheduler = mThreadScheduler.mInternalBackgroundExecutor;
 
-        if (Flags.deviceDataProvidersApi()) {
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
             mDeviceDataProviderManager =
                     spy(
                             new FakeSerialDeviceDataProviderManager(
@@ -525,6 +531,7 @@ public class HealthConnectServiceImplTest {
                                     healthConnectInjector.getDeviceDataProviderMetadataHelper(),
                                     healthConnectInjector.getFitnessRecordUpsertHelper(),
                                     healthConnectInjector.getFitnessRecordReadHelper(),
+                                    healthConnectInjector.getFitnessRecordDeleteHelper(),
                                     healthConnectInjector.getSyntheticPackageNameCreator()));
         }
 
@@ -2682,8 +2689,6 @@ public class HealthConnectServiceImplTest {
     @Test
     @EnableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void testGetChangeLogToken_noPermissions_throwsSecurityException_phr() throws Exception {
         // Deny necessary permissions
@@ -2784,8 +2789,6 @@ public class HealthConnectServiceImplTest {
     @Test
     @EnableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void testGetChangeLogs_noPermissions_throwsSecurityException_phr() throws Exception {
         // Deny necessary permissions
@@ -2847,8 +2850,6 @@ public class HealthConnectServiceImplTest {
     @Test
     @EnableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void testGetChangeLogs_emptyToken_phrFlagOn_throwsIllegalArgumentException()
             throws Exception {
@@ -2888,8 +2889,6 @@ public class HealthConnectServiceImplTest {
     @Test
     @EnableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void testGetChangeLogs_bothTypesToken_phrFlagOn_throwsIllegalArgumentException()
             throws Exception {
@@ -2931,8 +2930,6 @@ public class HealthConnectServiceImplTest {
     @Test
     @DisableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void testGetChangeLogs_emptyToken_phrFlagOff_throwsIllegalArgumentException()
             throws Exception {
@@ -3032,8 +3029,6 @@ public class HealthConnectServiceImplTest {
     @Test
     @EnableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void testGetChangeLogs_validRequest_returnsChangeLogs_phr() throws Exception {
         // Grant necessary permissions
@@ -3251,6 +3246,17 @@ public class HealthConnectServiceImplTest {
                 .isEqualTo(ERROR_INVALID_ARGUMENT);
         assertThat(mErrorCaptor.getValue().getHealthConnectException().getMessage())
                 .contains("invalid package name provided");
+        verify(mHealthFitnessStatsLog, times(1))
+                .write(
+                        eq(HEALTH_CONNECT_API_CALLED),
+                        eq(GET_MATCHING_DATA_SOURCES),
+                        eq(HEALTH_CONNECT_API_CALLED__API_STATUS__ERROR),
+                        anyInt(),
+                        anyLong(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        eq(mTestPackageName));
     }
 
     @Test
@@ -3348,6 +3354,7 @@ public class HealthConnectServiceImplTest {
     @Test
     @EnableFlags({FLAG_MATCHMAKING})
     public void getMatchingApps_packageProvided_areAvailableApps_success() throws Exception {
+        setDataManagementPermission(PERMISSION_DENIED);
         Set<Class<? extends Record>> recordTypes = Set.of(SleepSessionRecord.class);
         MatchmakingRequest request =
                 new MatchmakingRequest.Builder()
@@ -3373,6 +3380,17 @@ public class HealthConnectServiceImplTest {
         GetMatchingAppsResponse actualResponse = responseCaptor.getValue();
         assertThat(actualResponse.getMatchingApps()).isEqualTo(matchingApps);
         verifyNoMoreInteractions(mGetMatchingAppsCallback);
+        verify(mHealthFitnessStatsLog, times(1))
+                .write(
+                        eq(HEALTH_CONNECT_API_CALLED),
+                        eq(GET_MATCHING_DATA_SOURCES),
+                        eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                        anyInt(),
+                        anyLong(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        eq(mTestPackageName));
     }
 
     @Test
@@ -3491,6 +3509,17 @@ public class HealthConnectServiceImplTest {
                 .isEqualTo(ERROR_INVALID_ARGUMENT);
         assertThat(mErrorCaptor.getValue().getHealthConnectException().getMessage())
                 .contains("invalid package name provided");
+        verify(mHealthFitnessStatsLog, times(1))
+                .write(
+                        eq(HEALTH_CONNECT_API_CALLED),
+                        eq(GET_MATCHING_DATA_SOURCES),
+                        eq(HEALTH_CONNECT_API_CALLED__API_STATUS__ERROR),
+                        anyInt(),
+                        anyLong(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        eq(mTestPackageName));
     }
 
     @Test
@@ -3514,6 +3543,17 @@ public class HealthConnectServiceImplTest {
         verify(mIsMatchmakingPossibleCallback, timeout(5000).times(1))
                 .onResult(new MatchmakingResponse.Builder(true).build());
         verifyNoMoreInteractions(mIsMatchmakingPossibleCallback);
+        verify(mHealthFitnessStatsLog, times(1))
+                .write(
+                        eq(HEALTH_CONNECT_API_CALLED),
+                        eq(GET_MATCHING_DATA_SOURCES),
+                        eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                        anyInt(),
+                        anyLong(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        eq(mTestPackageName));
     }
 
     @Test
@@ -4143,6 +4183,40 @@ public class HealthConnectServiceImplTest {
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
         Flags.FLAG_DEVELOPMENT_DATABASE
     })
+    public void updateDeviceRecords_withCurrentDeviceId_unmasks() throws RemoteException {
+        mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
+        setDeviceDataProviderPermission(PERMISSION_GRANTED);
+
+        Device device = buildDevice();
+        String clientExposedId = mHealthConnectService.getCurrentDeviceId(mAttributionSource);
+        advertiseStepsDeviceDataSource(clientExposedId, device);
+
+        String recordId = UUID.randomUUID().toString();
+        StepsRecord stepsRecord =
+                getStepsRecord(
+                        100, new Metadata.Builder().setId(recordId).setDevice(device).build());
+        RecordsParcel recordsParcel = getRestoredStepsRecordsParcel(stepsRecord);
+        IEmptyResponseCallback.Stub callback = mock(IEmptyResponseCallback.Stub.class);
+
+        mHealthConnectService.insertDeviceRecords(
+                mAttributionSource,
+                clientExposedId,
+                recordsParcel,
+                mock(IInsertRecordsResponseCallback.Stub.class));
+        mHealthConnectService.updateDeviceRecords(
+                mAttributionSource, clientExposedId, recordsParcel, callback);
+        verify(callback, timeout(TIMEOUT_MILLIS)).onResult();
+
+        String internalDeviceId = mDeviceDataProviderManager.getStableCurrentDeviceId();
+        verify(mDeviceDataProviderManager).updateDeviceRecords(any(), eq(internalDeviceId), any());
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
     public void insertDeviceRecords_withCurrentDeviceId_unmasks() throws RemoteException {
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
         setDeviceDataProviderPermission(PERMISSION_GRANTED);
@@ -4400,6 +4474,163 @@ public class HealthConnectServiceImplTest {
         verify(mDeviceDataProviderManager).readDeviceRecords(any(), any(), parcelCaptor.capture());
         ReadRecordsRequestParcel capturedParcel = parcelCaptor.getValue();
         assertThat(capturedParcel.getPackageFilters()).containsExactly(internalDeviceId);
+    }
+
+    @Test
+    @DisableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
+    public void deleteDeviceRecords_disabledDdpFlags_throws() throws RemoteException {
+        setDeviceDataProviderPermission(PERMISSION_GRANTED);
+
+        mHealthConnectService.deleteDeviceRecords(
+                mAttributionSource,
+                "some device id",
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder().build()),
+                mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_UNSUPPORTED_OPERATION);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
+    public void deleteDeviceRecords_npDdpPermission_throws() throws RemoteException {
+        setDeviceDataProviderPermission(PERMISSION_DENIED);
+
+        mHealthConnectService.deleteDeviceRecords(
+                mAttributionSource,
+                "some device id",
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder().build()),
+                mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_SECURITY);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
+    public void deleteDeviceRecords_noAdvertising_throws() throws RemoteException {
+        setDeviceDataProviderPermission(PERMISSION_GRANTED);
+
+        mHealthConnectService.deleteDeviceRecords(
+                mAttributionSource,
+                "some device id",
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder().build()),
+                mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_INVALID_ARGUMENT);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
+    public void deleteDeviceRecords_withPackageNameFilter_throws() throws RemoteException {
+        setDeviceDataProviderPermission(PERMISSION_GRANTED);
+
+        mHealthConnectService.deleteDeviceRecords(
+                mAttributionSource,
+                "some device id",
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder()
+                                .addDataOrigin(
+                                        new DataOrigin.Builder().setPackageName("Foo").build())
+                                .build()),
+                mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_INVALID_ARGUMENT);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
+    public void deleteDeviceRecords_withIdFilters_throws() throws RemoteException {
+        setDeviceDataProviderPermission(PERMISSION_GRANTED);
+
+        mHealthConnectService.deleteDeviceRecords(
+                mAttributionSource,
+                "some device id",
+                new DeleteUsingFiltersRequestParcel(
+                        new RecordIdFiltersParcel(
+                                List.of(RecordIdFilter.fromId(StepsRecord.class, "id"))),
+                        mAttributionSource.getPackageName()),
+                mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onError(mErrorCaptor.capture());
+        assertThat(mErrorCaptor.getValue().getHealthConnectException().getErrorCode())
+                .isEqualTo(ERROR_INVALID_ARGUMENT);
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
+    public void deleteDeviceRecords_advertised_emptyRequest_success() throws RemoteException {
+        setDeviceDataProviderPermission(PERMISSION_GRANTED);
+
+        advertiseStepsDeviceDataSource("test device id", buildDevice());
+        mHealthConnectService.deleteDeviceRecords(
+                mAttributionSource,
+                "test device id",
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder().build()),
+                mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onResult();
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE
+    })
+    public void deleteDeviceRecords_currentDeviceId_unmasks() throws RemoteException {
+        mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
+        setDeviceDataProviderPermission(PERMISSION_GRANTED);
+
+        String clientExposedId = mHealthConnectService.getCurrentDeviceId(mAttributionSource);
+        advertiseStepsDeviceDataSource(clientExposedId, buildDevice());
+
+        mHealthConnectService.deleteDeviceRecords(
+                mAttributionSource,
+                clientExposedId,
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder().build()),
+                mEmptyResponseCallback);
+
+        verify(mEmptyResponseCallback, timeout(TIMEOUT_MILLIS)).onResult();
+
+        String internalDeviceId = mDeviceDataProviderManager.getStableCurrentDeviceId();
+        verify(mDeviceDataProviderManager, timeout(TIMEOUT_MILLIS))
+                .deleteDeviceRecords(any(), eq(internalDeviceId), any());
     }
 
     private void setDeviceDataProviderPermission(int result) {
