@@ -31,6 +31,7 @@ import static org.junit.Assert.assertNotEquals;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
+import static org.junit.Assume.assumeTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doReturn;
@@ -112,7 +113,7 @@ import java.util.stream.Collectors;
 @EnableFlags({
     Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
     Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-    Flags.FLAG_DEVELOPMENT_DATABASE
+    Flags.FLAG_DEVELOPMENT_DATABASE_RW
 })
 public class DeviceDataProviderManagerTest {
 
@@ -807,6 +808,22 @@ public class DeviceDataProviderManagerTest {
     }
 
     @Test
+    public void insertDeviceRecords_noAccessLogged() {
+        advertiseDevice(DEVICE_ID);
+
+        List<RecordInternal<?>> records =
+                List.of(
+                        buildStepsRecord(
+                                /* startTimeMillis= */ 1000,
+                                /* endTimeMillis= */ 2000,
+                                /* stepsCount= */ 100));
+        mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, DEVICE_ID, records);
+
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mContext.getUser());
+        assertThat(result).hasSize(0);
+    }
+
+    @Test
     public void advertisementAndNormalInsertion_createsTwoDistinctDeviceInfoEntries() {
         Device device =
                 new Device.Builder()
@@ -901,6 +918,24 @@ public class DeviceDataProviderManagerTest {
                 ((android.health.connect.internal.datatypes.StepsRecordInternal) readRecords.get(0))
                         .toExternalRecord();
         assertThat(stepsRecord.getCount()).isEqualTo(200);
+    }
+
+    @Test
+    public void updateDeviceRecords_noAccessLogged() {
+        advertiseDevice(DEVICE_ID);
+
+        List<RecordInternal<?>> records = List.of(buildStepsRecord(100, 200, 111));
+        List<String> insertedUuids =
+                mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, DEVICE_ID, records);
+
+        RecordInternal<?> updatedRecord = buildStepsRecord(300, 400, 222);
+        updatedRecord.setUuid(UUID.fromString(insertedUuids.get(0)));
+
+        mDeviceDataProviderManager.updateDeviceRecords(
+                PACKAGE_NAME, DEVICE_ID, List.of(updatedRecord));
+
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mContext.getUser());
+        assertThat(result).hasSize(0);
     }
 
     @Test
@@ -1065,6 +1100,9 @@ public class DeviceDataProviderManagerTest {
     @Test
     @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.BAKLAVA)
     public void isPermittedToProvideDeviceData_baklavaAndLower_withManagePermission_returnsTrue() {
+        // TODO: b/425856998 - remove when robolectric supports @SdkSuppress
+        assumeTrue(Build.VERSION.SDK_INT <= Build.VERSION_CODES.BAKLAVA);
+
         doReturn(PackageManager.PERMISSION_DENIED)
                 .when(mContext)
                 .checkPermission(
@@ -1087,6 +1125,9 @@ public class DeviceDataProviderManagerTest {
     @Test
     @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.BAKLAVA)
     public void isPermittedToProvideDeviceData_baklavaAndLower_noPermission_returnsFalse() {
+        // TODO: b/425856998 - remove when robolectric supports @SdkSuppress
+        assumeTrue(Build.VERSION.SDK_INT <= Build.VERSION_CODES.BAKLAVA);
+
         doReturn(PackageManager.PERMISSION_DENIED)
                 .when(mContext)
                 .checkPermission(
@@ -1109,6 +1150,9 @@ public class DeviceDataProviderManagerTest {
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA + 1)
     public void isPermittedToProvideDeviceData_postBaklava_withProvidePermission_returnsTrue() {
+        // TODO: b/425856998 - remove when robolectric supports @SdkSuppress
+        assumeTrue(Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA);
+
         doReturn(PackageManager.PERMISSION_GRANTED)
                 .when(mContext)
                 .checkPermission(
@@ -1131,6 +1175,9 @@ public class DeviceDataProviderManagerTest {
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA + 1)
     public void isPermittedToProvideDeviceData_postBaklava_withManagePermission_returnsFalse() {
+        // TODO: b/425856998 - remove when robolectric supports @SdkSuppress
+        assumeTrue(Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA);
+
         doReturn(PackageManager.PERMISSION_DENIED)
                 .when(mContext)
                 .checkPermission(
@@ -1153,6 +1200,9 @@ public class DeviceDataProviderManagerTest {
     @Test
     @SdkSuppress(minSdkVersion = Build.VERSION_CODES.BAKLAVA + 1)
     public void isPermittedToProvideDeviceData_postBaklava_noPermission_returnsFalse() {
+        // TODO: b/425856998 - remove when robolectric supports @SdkSuppress
+        assumeTrue(Build.VERSION.SDK_INT > Build.VERSION_CODES.BAKLAVA);
+
         doReturn(PackageManager.PERMISSION_DENIED)
                 .when(mContext)
                 .checkPermission(
@@ -1175,6 +1225,9 @@ public class DeviceDataProviderManagerTest {
     @Test
     @SdkSuppress(maxSdkVersion = Build.VERSION_CODES.BAKLAVA)
     public void isPermittedToProvideDeviceData_baklavaAndLower_aRPackage_returnsTrue() {
+        // TODO: b/425856998 - remove when robolectric supports @SdkSuppress
+        assumeTrue(Build.VERSION.SDK_INT <= Build.VERSION_CODES.BAKLAVA);
+
         doReturn(PackageManager.PERMISSION_DENIED)
                 .when(mContext)
                 .checkPermission(
@@ -1369,7 +1422,7 @@ public class DeviceDataProviderManagerTest {
     }
 
     @Test
-    public void withReadUsingIds_readDeviceRecords_noAccessLogged() {
+    public void readDeviceRecords_noAccessLogged() {
         advertiseDevice(DEVICE_ID);
 
         ReadRecordsRequestUsingIds<StepsRecord> request =
@@ -1822,6 +1875,24 @@ public class DeviceDataProviderManagerTest {
                 new DeleteUsingFiltersRequestParcel(
                         new DeleteUsingFiltersRequest.Builder().build()));
         assertThatDdpHasRecordsSizeEqualTo(PACKAGE_NAME, DEVICE_ID, 0, StepsRecord.class);
+    }
+
+    @Test
+    public void deleteDeviceRecords_noAccessLogged() {
+        advertiseDevice(DEVICE_ID);
+
+        List<RecordInternal<?>> records = List.of(buildStepsRecord(100, 200, 111));
+        mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, DEVICE_ID, records);
+        assertThatDdpHasRecordsSizeEqualTo(PACKAGE_NAME, DEVICE_ID, 1, StepsRecord.class);
+
+        mDeviceDataProviderManager.deleteDeviceRecords(
+                PACKAGE_NAME,
+                DEVICE_ID,
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder().build()));
+
+        List<AccessLog> result = mAccessLogsHelper.queryAccessLogs(mContext.getUser());
+        assertThat(result).hasSize(0);
     }
 
     @Test
