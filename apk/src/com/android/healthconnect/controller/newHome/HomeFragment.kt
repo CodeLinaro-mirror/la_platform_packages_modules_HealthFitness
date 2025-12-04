@@ -21,6 +21,9 @@ import android.os.Bundle
 import android.view.View
 import androidx.core.os.bundleOf
 import androidx.fragment.app.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceGroup
@@ -35,31 +38,39 @@ import com.android.healthconnect.controller.shared.preference.HealthButtonPrefer
 import com.android.healthconnect.controller.shared.preference.HealthPreference
 import com.android.healthconnect.controller.shared.preference.HealthPreferenceFragment
 import com.android.healthconnect.controller.shared.preference.NoAppsPreference
+import com.android.healthconnect.controller.shared.preference.NotConnectedAppPreference
 import com.android.healthconnect.controller.utils.AttributeResolver
 import com.android.healthconnect.controller.utils.DeviceInfoUtils
-import com.android.healthconnect.controller.utils.logging.CommonOnboardingPageElement
+import com.android.healthconnect.controller.utils.LocalDateTimeFormatter
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
+import com.android.healthconnect.controller.utils.logging.NewHomePageElement
+import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.pref
+import com.android.healthconnect.controller.utils.setupMenu
 import com.android.healthconnect.controller.utils.tryLaunchAppOnboardingActivity
 import com.android.healthfitness.flags.Flags.stepTrackingEnabled
+import com.android.settingslib.widget.BannerMessagePreferenceGroup
 import com.android.settingslib.widget.FooterPreference
 import com.android.settingslib.widget.SettingsThemeHelper
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint(HealthPreferenceFragment::class)
 class HomeFragment : Hilt_HomeFragment() {
 
     companion object {
+        private const val BANNER_GROUP = "banner_group"
         private const val YOUR_HEALTH_APPS_CATEGORY = "your_health_apps"
-        private const val EMPTY_HEALTH_APPS_PREFERENCE = "empty_health_apps"
-        private const val YOUR_HEALTH_DATA_CATEGORY = "your_health_data"
         private const val DATA_AND_ACCESS = "data_and_access"
         private const val RECENT_ACCESS = "recent_access"
-        private const val PREFERENCES_CATEGORY = "preferences"
         private const val DEVICES = "devices"
         private const val MANAGE_DATA = "manage_data"
         private const val FOOTER = "footer"
+    }
+
+    init {
+        setPageName(PageName.NEW_HOME_PAGE)
     }
 
     private val homeViewModel: HomeViewModel by viewModels()
@@ -68,22 +79,50 @@ class HomeFragment : Hilt_HomeFragment() {
     @Inject lateinit var healthConnectLogger: HealthConnectLogger
     @Inject lateinit var healthPermissionReader: HealthPermissionReader
 
+    private val bannerGroup: BannerMessagePreferenceGroup by pref(BANNER_GROUP)
     private val yourHealthAppsCategory: PreferenceGroup by pref(YOUR_HEALTH_APPS_CATEGORY)
     private val dataAndAccessPreference: HealthPreference by pref(DATA_AND_ACCESS)
     private val recentAccessPreference: HealthPreference by pref(RECENT_ACCESS)
     private val devicesPreference: HealthPreference by pref(DEVICES)
     private val manageDataPreference: HealthPreference by pref(MANAGE_DATA)
     private val footer: FooterPreference by pref(FOOTER)
+    private val dateFormatter: LocalDateTimeFormatter by lazy {
+        LocalDateTimeFormatter(requireContext())
+    }
+
+    private val bannerFactory: BannerFactory by lazy {
+        BannerFactory(requireContext(), dateFormatter, ::handleBannerAction)
+    }
+
+    private var bannerToDismissOnStop: HomeViewModel.BannerData? = null
+
+    private fun handleBannerAction(action: BannerAction) {
+        when (action) {
+            is BannerAction.Navigate -> findNavController().navigate(action.destinationId)
+            is BannerAction.StartActivity -> startActivity(action.intent)
+            is BannerAction.Dismiss -> homeViewModel.onDismissBanner(action.banner)
+            is BannerAction.NavigateAndDismiss -> {
+                findNavController().navigate(action.destinationId)
+                homeViewModel.onDismissBanner(action.banner)
+            }
+            is BannerAction.StartActivityAndDismiss -> {
+                startActivity(action.intent)
+                bannerToDismissOnStop = action.banner
+            }
+        }
+    }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         super.onCreatePreferences(savedInstanceState, rootKey)
         setPreferencesFromResource(R.xml.new_home_screen, rootKey)
 
+        dataAndAccessPreference.logName = NewHomePageElement.DATA_AND_ACCESS_BUTTON
         dataAndAccessPreference.setOnPreferenceClickListener {
             findNavController().navigate(R.id.action_newHomeFragment_to_dataAndAccess)
             true
         }
 
+        recentAccessPreference.logName = NewHomePageElement.RECENT_ACCESS_BUTTON
         recentAccessPreference.setOnPreferenceClickListener {
             findNavController().navigate(R.id.action_newHomeFragment_to_recentAccess)
             true
@@ -91,6 +130,7 @@ class HomeFragment : Hilt_HomeFragment() {
 
         if (stepTrackingEnabled()) {
             devicesPreference.isVisible = true
+            devicesPreference.logName = NewHomePageElement.DEVICES_BUTTON
             devicesPreference.setOnPreferenceClickListener {
                 findNavController()
                     .navigate(R.id.action_newHomeFragment_to_connectedDevicesFragment)
@@ -100,35 +140,88 @@ class HomeFragment : Hilt_HomeFragment() {
             devicesPreference.isVisible = false
         }
 
+        manageDataPreference.logName = NewHomePageElement.MANAGE_DATA_BUTTON
         manageDataPreference.setOnPreferenceClickListener {
             findNavController().navigate(R.id.action_newHomeFragment_to_manageData)
             true
         }
 
+        healthConnectLogger.logImpression(NewHomePageElement.HOME_PAGE_FOOTER)
+        healthConnectLogger.logImpression(NewHomePageElement.HOME_PAGE_FOOTER_LINK)
         footer.setLearnMoreText(getString(R.string.home_screen_footer_link))
         footer.setLearnMoreAction {
-            // TODO add telemetry
-            healthConnectLogger.logInteraction(
-                CommonOnboardingPageElement.MORE_ABOUT_HEALTH_CONNECT_BUTTON
-            )
+            healthConnectLogger.logInteraction(NewHomePageElement.HOME_PAGE_FOOTER_LINK)
             deviceInfoUtils.openHCGetStartedLink(requireActivity())
         }
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        setupMenu(
+            R.menu.show_system_with_send_feedback_and_help,
+            viewLifecycleOwner,
+            healthConnectLogger,
+            onPrepareMenu = { menu ->
+                val showHideSystemMenuItem = menu.findItem(R.id.menu_show_hide_system)
+                showHideSystemMenuItem?.let {
+                    val isShowingSystem = homeViewModel.showSystemApps
+                    it.setTitle(
+                        if (isShowingSystem) {
+                            R.string.menu_hide_system
+                        } else {
+                            R.string.menu_show_system
+                        }
+                    )
+                }
+            },
+        ) { menuItem ->
+            if (menuItem.itemId == R.id.menu_show_hide_system) {
+                homeViewModel.setShouldShowSystemApps(!homeViewModel.showSystemApps)
+                requireActivity().invalidateMenu()
+                true
+            } else {
+                false
+            }
+        }
 
-        homeViewModel.homeFragmentState.observe(viewLifecycleOwner) { homeFragmentState ->
-            when (homeFragmentState) {
-                is HomeViewModel.HomeFragmentState.Loading -> setLoading(isLoading = true)
-                is HomeViewModel.HomeFragmentState.Error -> {
-                    setLoading(false)
-                    setError(true)
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                homeViewModel.homeFragmentState.collect { state ->
+                    when (state) {
+                        is HomeViewModel.HomeFragmentState.Loading -> setLoading(isLoading = true)
+                        is HomeViewModel.HomeFragmentState.Error -> {
+                            setLoading(false)
+                            setError(true)
+                        }
+                        is HomeViewModel.HomeFragmentState.WithData -> {
+                            setLoading(false)
+                            updateBanners(state.bannerState)
+                            updateScreen(state)
+                        }
+                    }
                 }
-                is HomeViewModel.HomeFragmentState.WithData -> {
-                    setLoading(false)
-                    updateScreen(homeFragmentState)
-                }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        homeViewModel.loadInitialData()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        bannerToDismissOnStop?.let {
+            homeViewModel.onDismissBanner(it)
+            bannerToDismissOnStop = null
+        }
+    }
+
+    private fun updateBanners(bannerState: HomeViewModel.HomeBannerState) {
+        bannerGroup.removeAll()
+        if (bannerState is HomeViewModel.HomeBannerState.ShowBanners) {
+            bannerState.banners.forEach { bannerData ->
+                bannerGroup.addPreference(bannerFactory.getBanner(bannerData))
             }
         }
     }
@@ -137,25 +230,29 @@ class HomeFragment : Hilt_HomeFragment() {
         yourHealthAppsCategory.removeAll()
         if (homeFragmentState.connectedApps.isEmpty()) {
             yourHealthAppsCategory.addPreference(getNoAppsPreference())
-            return
-        }
-
-        homeFragmentState.connectedApps.take(5).forEach { app ->
-            yourHealthAppsCategory.addPreference(
-                HealthAppPreference(context = requireContext(), appMetadata = app.appMetadata)
-                    .also {
-                        if (app.status == ConnectedAppStatus.DENIED) {
-                            it.summary = getString(R.string.app_not_connected_summary)
-                        }
-                        it.setOnPreferenceClickListener {
-                            navigateToAppInfoOrOnboarding(app)
-                            true
+        } else {
+            homeFragmentState.connectedApps.take(5).forEach { app ->
+                val appPreference =
+                    if (app.status == ConnectedAppStatus.DENIED) {
+                        NotConnectedAppPreference(requireContext(), appMetadata = app.appMetadata)
+                            .also {
+                                it.logName = NewHomePageElement.NOT_CONNECTED_APP_HOME_SCREEN_BUTTON
+                            }
+                    } else {
+                        HealthAppPreference(requireContext(), app.appMetadata).also {
+                            it.logName = NewHomePageElement.CONNECTED_APP_HOME_SCREEN_BUTTON
                         }
                     }
-            )
+                appPreference.setOnPreferenceClickListener {
+                    navigateToAppInfoOrOnboarding(app)
+                    true
+                }
+
+                yourHealthAppsCategory.addPreference(appPreference)
+            }
         }
 
-        if (homeFragmentState.connectedApps.size > 5) {
+        if (homeFragmentState.showSeeMoreHealthApps) {
             yourHealthAppsCategory.addPreference(getSeeAllPreference())
         }
     }
@@ -163,11 +260,17 @@ class HomeFragment : Hilt_HomeFragment() {
     private fun getNoAppsPreference(): NoAppsPreference {
         return NoAppsPreference(requireContext()).also {
             it.title = getString(R.string.empty_apps_section_title)
-            it.setLearnMoreText(getString(R.string.empty_apps_section_link))
-            it.setLearnMoreAction {
-                findNavController().navigate(R.id.action_newHomeFragment_to_playStoreActivity)
-                true
+            if (deviceInfoUtils.isPlayStoreAvailable(requireContext())) {
+                it.setLearnMoreText(getString(R.string.empty_apps_section_link))
+                it.setLearnMoreAction {
+                    findNavController().navigate(R.id.action_newHomeFragment_to_playStoreActivity)
+                    true
+                }
             }
+            it.setLogNames(
+                textLogName = NewHomePageElement.NO_APPS_AVAILABLE_HEADER,
+                linkLogName = NewHomePageElement.NO_APPS_AVAILABLE_LINK,
+            )
         }
     }
 
@@ -181,11 +284,13 @@ class HomeFragment : Hilt_HomeFragment() {
                         findNavController()
                             .navigate(R.id.action_newHomeFragment_to_connectedAppsFragment)
                     }
+                    it.logName = NewHomePageElement.SEE_ALL_CONNECTED_APPS_HOME_SCREEN_BUTTON
                 }
             } else {
                 HealthPreference(requireContext()).also {
                     it.setTitle(R.string.see_all_connected_apps_button)
                     it.setIcon(AttributeResolver.getResource(requireContext(), R.attr.seeAllIcon))
+                    it.logName = NewHomePageElement.SEE_ALL_CONNECTED_APPS_HOME_SCREEN_BUTTON
                     it.setOnPreferenceClickListener {
                         findNavController()
                             .navigate(R.id.action_newHomeFragment_to_connectedAppsFragment)

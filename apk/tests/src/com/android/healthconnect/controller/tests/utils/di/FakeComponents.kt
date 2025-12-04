@@ -59,9 +59,9 @@ import com.android.healthconnect.controller.exportimport.api.IQueryDocumentProvi
 import com.android.healthconnect.controller.exportimport.api.IUpdateExportSettingsUseCase
 import com.android.healthconnect.controller.exportimport.api.ImportUiState
 import com.android.healthconnect.controller.exportimport.api.ScheduledExportUiState
+import com.android.healthconnect.controller.migration.api.DEFAULT_MIGRATION_RESTORE_STATE
+import com.android.healthconnect.controller.migration.api.MigrationRestoreState
 import com.android.healthconnect.controller.onboarding.ConnectedFitnessAppMetadata
-import com.android.healthconnect.controller.onboarding.ILoadFitnessPermissionAppsUseCase
-import com.android.healthconnect.controller.onboarding.api.ILoadOnboardingStateUseCase
 import com.android.healthconnect.controller.onboarding.api.OnboardingState
 import com.android.healthconnect.controller.permissions.additionalaccess.ExerciseRouteState
 import com.android.healthconnect.controller.permissions.additionalaccess.ILoadExerciseRoutePermissionUseCase
@@ -83,6 +83,7 @@ import com.android.healthconnect.controller.shared.usecase.UseCaseResults
 import com.android.healthconnect.controller.utils.toInstant
 import java.time.Instant
 import java.time.LocalDate
+import kotlinx.coroutines.Dispatchers
 
 class FakeRecentAccessUseCase : ILoadRecentAccessUseCase {
     private var list: List<AccessLog> = emptyList()
@@ -145,11 +146,6 @@ class FakeHealthPermissionAppsUseCase : ILoadHealthPermissionApps {
         } else {
             UseCaseResults.Success(list)
         }
-    }
-
-    override suspend fun execute(input: Unit): List<ConnectedAppMetadata> {
-        numberOfInvocations += 1
-        return list
     }
 
     fun reset() {
@@ -252,17 +248,26 @@ class FakeSetTrackingEnabledUseCase : ISetTrackingEnabled {
 
 class FakeLoadDataEntriesUseCase : ILoadDataEntriesUseCase {
     private var formattedList = listOf<FormattedEntry>()
+    var wasInvoked = false
+        private set
 
     fun updateList(list: List<FormattedEntry>) {
         formattedList = list
     }
 
     override suspend fun invoke(input: LoadDataEntriesInput): UseCaseResults<List<FormattedEntry>> {
+        wasInvoked = true
         return UseCaseResults.Success(formattedList)
     }
 
     override suspend fun execute(input: LoadDataEntriesInput): List<FormattedEntry> {
+        wasInvoked = true
         return formattedList
+    }
+
+    fun reset() {
+        formattedList = emptyList()
+        wasInvoked = false
     }
 }
 
@@ -716,6 +721,7 @@ class FakeUpdateExportSettingsUseCase : IUpdateExportSettingsUseCase {
 }
 
 class FakeLoadScheduledExportStatusUseCase : ILoadScheduledExportStatusUseCase {
+    private var forceFail = false
     private var exportState: ScheduledExportUiState =
         ScheduledExportUiState(
             null,
@@ -723,6 +729,10 @@ class FakeLoadScheduledExportStatusUseCase : ILoadScheduledExportStatusUseCase {
             0,
             "0",
         )
+
+    fun setForceFail(forceFail: Boolean) {
+        this.forceFail = forceFail
+    }
 
     fun reset() {
         exportState =
@@ -732,6 +742,7 @@ class FakeLoadScheduledExportStatusUseCase : ILoadScheduledExportStatusUseCase {
                 0,
                 "0",
             )
+        forceFail = false
     }
 
     fun updateExportStatus(exportState: ScheduledExportUiState) {
@@ -739,6 +750,9 @@ class FakeLoadScheduledExportStatusUseCase : ILoadScheduledExportStatusUseCase {
     }
 
     override suspend fun invoke(input: Unit): UseCaseResults<ScheduledExportUiState> {
+        if (forceFail) {
+            return UseCaseResults.Failed(IllegalStateException("Failed to load export status"))
+        }
         return UseCaseResults.Success(exportState)
     }
 
@@ -809,67 +823,46 @@ class FakeLoadImportStatusUseCase : ILoadImportStatusUseCase {
     }
 }
 
-class FakeLoadFitnessPermissionAppsUseCase : ILoadFitnessPermissionAppsUseCase {
+class FakeLoadFitnessPermissionAppsUseCase :
+    FakeUseCase<Unit, List<ConnectedFitnessAppMetadata>>(dispatcher = Dispatchers.Unconfined) {
     private var connectedApps: List<ConnectedFitnessAppMetadata> = emptyList()
-    private var forceFail = false
-    var invocations = 0
 
-    fun reset() {
-        connectedApps = emptyList()
-        invocations = 0
-        forceFail = false
+    override suspend fun successValue(input: Unit): List<ConnectedFitnessAppMetadata> {
+        return this.connectedApps
     }
 
     fun setConnectedApps(connectedApps: List<ConnectedFitnessAppMetadata>) {
         this.connectedApps = connectedApps
     }
-
-    override suspend fun execute(unit: Unit): List<ConnectedFitnessAppMetadata> {
-        return connectedApps
-    }
-
-    override suspend fun invoke(unit: Unit): UseCaseResults<List<ConnectedFitnessAppMetadata>> {
-        invocations += 1
-        return if (forceFail) {
-            UseCaseResults.Failed(IllegalStateException("Force fail loadFitnessPermissionApps."))
-        } else {
-            return UseCaseResults.Success(connectedApps)
-        }
-    }
-
-    fun setForceFail(forceFail: Boolean) {
-        this.forceFail = forceFail
-    }
 }
 
-class FakeLoadOnboardingStateUseCase : ILoadOnboardingStateUseCase {
+class FakeLoadOnboardingStateUseCase :
+    FakeUseCase<Unit, OnboardingState>(dispatcher = Dispatchers.Unconfined) {
     private var onboardingState = OnboardingState.ONBOARDING_BANNER_STATE_HIDE
-    private var forceFail = false
-    var invocations = 0
-
-    fun reset() {
-        invocations = 0
-        forceFail = false
-    }
 
     fun setOnboardingBannerState(onboardingState: OnboardingState) {
         this.onboardingState = onboardingState
     }
 
-    override suspend fun execute(input: Unit): OnboardingState {
-        return onboardingState
+    override suspend fun successValue(input: Unit): OnboardingState {
+        return this.onboardingState
+    }
+}
+
+class FakeLoadMigrationStateUseCase :
+    FakeUseCase<Unit, MigrationRestoreState>(dispatcher = Dispatchers.Unconfined) {
+    private var migrationState = DEFAULT_MIGRATION_RESTORE_STATE
+
+    fun setMigrationState(migrationState: MigrationRestoreState) {
+        this.migrationState = migrationState
     }
 
-    override suspend fun invoke(input: Unit): UseCaseResults<OnboardingState> {
-        invocations += 1
-        return if (forceFail) {
-            UseCaseResults.Failed(IllegalStateException("Force fail onboarding state."))
-        } else {
-            UseCaseResults.Success(onboardingState)
-        }
+    override suspend fun successValue(input: Unit): MigrationRestoreState {
+        return migrationState
     }
 
-    fun setForceFail(forceFail: Boolean) {
-        this.forceFail = forceFail
+    override fun reset() {
+        super.reset()
+        migrationState = DEFAULT_MIGRATION_RESTORE_STATE
     }
 }

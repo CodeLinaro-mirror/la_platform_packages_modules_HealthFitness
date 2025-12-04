@@ -31,6 +31,8 @@ import android.database.Cursor;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.util.Pair;
 
+import androidx.annotation.VisibleForTesting;
+
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.device.DeviceDataSourceAdvertisement;
 import com.android.server.healthconnect.device.DeviceDataSourceState;
@@ -61,6 +63,8 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
     public static final String DATA_TYPE = "data_type";
     public static final String IS_AVAILABLE = "is_available";
     public static final String IS_USER_ENABLED = "is_user_enabled";
+    public static final String IS_VISIBLE_BY_DEFAULT_IN_MATCHMAKING =
+            "is_visible_by_default_in_matchmaking";
 
     // Only update the states isAvailable and isUserEnabled for each sourcePackageName, deviceInfoId
     // and dataType "key"
@@ -73,11 +77,16 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
     private final TransactionManager mTransactionManager;
     private final HealthConnectMappings mHealthConnectMappings;
 
-    private record DeviceDataProviderKey(
-            String sourcePackageName, int deviceInfoId, int dataType) {}
+    @VisibleForTesting
+    public record DeviceDataProviderKey(
+            String sourcePackageName, long deviceInfoId, int dataType) {}
 
-    private record DeviceDataProviderInfo(
-            DeviceDataProviderKey key, boolean isAvailable, boolean isUserEnabled) {}
+    @VisibleForTesting
+    public record DeviceDataProviderInfo(
+            DeviceDataProviderKey key,
+            boolean isAvailable,
+            boolean isUserEnabled,
+            boolean isVisibleByDefaultInMatchmaking) {}
 
     @Nullable
     private volatile ConcurrentHashMap<DeviceDataProviderKey, DeviceDataProviderInfo> mDdpCache;
@@ -117,7 +126,7 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
      */
     public synchronized void insertOrUpdateAdvertisement(
             String sourcePackageName,
-            int deviceInfoId,
+            long deviceInfoId,
             DeviceDataSourceAdvertisement deviceDataSourceAdvertisement) {
         deleteObsoleteAdvertisements(
                 sourcePackageName, deviceInfoId, deviceDataSourceAdvertisement);
@@ -128,7 +137,11 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
             DeviceDataProviderKey key =
                     new DeviceDataProviderKey(sourcePackageName, deviceInfoId, dataType);
             DeviceDataProviderInfo ddpInfo =
-                    new DeviceDataProviderInfo(key, state.isAvailable(), state.isUserEnabled());
+                    new DeviceDataProviderInfo(
+                            key,
+                            state.isAvailable(),
+                            state.isUserEnabled(),
+                            state.isVisibleByDefaultInMatchmaking());
 
             if (!getDdpMap().containsKey(key) || !getDdpMap().get(key).equals(ddpInfo)) {
                 insertOrUpdate(ddpInfo);
@@ -142,7 +155,7 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
      */
     private synchronized void deleteObsoleteAdvertisements(
             String sourcePackageName,
-            int deviceInfoId,
+            long deviceInfoId,
             DeviceDataSourceAdvertisement latestDeviceDataSourceAdvertisement) {
         List<DeviceDataProviderKey> existingAdvertisements =
                 getDdpMap().keySet().stream()
@@ -193,7 +206,12 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
         getDdpMap().put(ddpInfo.key, ddpInfo);
     }
 
-    private ConcurrentHashMap<DeviceDataProviderKey, DeviceDataProviderInfo> getDdpMap() {
+    /**
+     * Returns a map of DDP key sourcePackageName, deviceInfoId, dataType <> key, isAvailable,
+     * isUserEnabled, isVisibleByDefaultInMatchmaking.
+     */
+    @VisibleForTesting
+    public ConcurrentHashMap<DeviceDataProviderKey, DeviceDataProviderInfo> getDdpMap() {
         if (mDdpCache == null) {
             mDdpCache = generateDdpCache(mTransactionManager);
         }
@@ -206,16 +224,19 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
                 new ConcurrentHashMap<>();
         try (Cursor cursor = transactionManager.read(new ReadTableRequest(TABLE_NAME))) {
             while (cursor.moveToNext()) {
-                int deviceInfoId = getCursorInt(cursor, DEVICE_INFO_ID_COLUMN_NAME);
+                long deviceInfoId = getCursorInt(cursor, DEVICE_INFO_ID_COLUMN_NAME);
                 String sourcePackageName = getCursorString(cursor, SOURCE_PACKAGE_NAME);
                 int dataType = getCursorInt(cursor, DATA_TYPE);
                 boolean isAvailable = getIntegerAndConvertToBoolean(cursor, IS_AVAILABLE);
                 boolean isUserEnabled = getIntegerAndConvertToBoolean(cursor, IS_USER_ENABLED);
+                boolean isVisibleByDefaultInMatchmaking =
+                        getIntegerAndConvertToBoolean(cursor, IS_VISIBLE_BY_DEFAULT_IN_MATCHMAKING);
 
                 DeviceDataProviderKey key =
                         new DeviceDataProviderKey(sourcePackageName, deviceInfoId, dataType);
                 DeviceDataProviderInfo ddpInfo =
-                        new DeviceDataProviderInfo(key, isAvailable, isUserEnabled);
+                        new DeviceDataProviderInfo(
+                                key, isAvailable, isUserEnabled, isVisibleByDefaultInMatchmaking);
                 ddpInfoMap.put(key, ddpInfo);
             }
         }
@@ -231,6 +252,8 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
         contentValues.put(DATA_TYPE, ddpInfo.key.dataType);
         contentValues.put(IS_AVAILABLE, ddpInfo.isAvailable);
         contentValues.put(IS_USER_ENABLED, ddpInfo.isUserEnabled);
+        contentValues.put(
+                IS_VISIBLE_BY_DEFAULT_IN_MATCHMAKING, ddpInfo.isVisibleByDefaultInMatchmaking);
 
         return contentValues;
     }
@@ -251,6 +274,7 @@ public class DeviceDataProviderHelper extends DatabaseHelper {
         columnInfo.add(new Pair<>(DATA_TYPE, INTEGER_NOT_NULL));
         columnInfo.add(new Pair<>(IS_AVAILABLE, INTEGER_NOT_NULL));
         columnInfo.add(new Pair<>(IS_USER_ENABLED, INTEGER_NOT_NULL));
+        columnInfo.add(new Pair<>(IS_VISIBLE_BY_DEFAULT_IN_MATCHMAKING, INTEGER_NOT_NULL));
 
         return columnInfo;
     }

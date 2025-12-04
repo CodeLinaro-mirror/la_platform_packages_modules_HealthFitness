@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package com.android.healthconnect.controller.tests.newhome
+package com.android.healthconnect.controller.tests.newHome
 
 import android.app.Activity
 import android.app.Instrumentation
@@ -24,12 +24,13 @@ import android.os.Bundle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
-import androidx.lifecycle.MutableLiveData
+import androidx.lifecycle.Lifecycle
 import androidx.navigation.Navigation
 import androidx.navigation.testing.TestNavHostController
+import androidx.test.core.app.ActivityScenario
+import androidx.test.espresso.Espresso.onIdle
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
-import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.intent.Intents
@@ -43,10 +44,13 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.newHome.HomeFragment
 import com.android.healthconnect.controller.newHome.HomeViewModel
+import com.android.healthconnect.controller.newHome.HomeViewModel.BannerData
 import com.android.healthconnect.controller.shared.HealthPermissionReader
 import com.android.healthconnect.controller.shared.app.AppPermissionsType
 import com.android.healthconnect.controller.shared.app.ConnectedAppMetadata
 import com.android.healthconnect.controller.shared.app.ConnectedAppStatus
+import com.android.healthconnect.controller.tests.TestActivity
+import com.android.healthconnect.controller.tests.utils.NOW
 import com.android.healthconnect.controller.tests.utils.TEST_APP
 import com.android.healthconnect.controller.tests.utils.TEST_APP_2
 import com.android.healthconnect.controller.tests.utils.TEST_APP_3
@@ -55,12 +59,19 @@ import com.android.healthconnect.controller.tests.utils.TEST_APP_5
 import com.android.healthconnect.controller.tests.utils.TEST_APP_6
 import com.android.healthconnect.controller.tests.utils.TEST_APP_NAME
 import com.android.healthconnect.controller.tests.utils.TEST_APP_PACKAGE_NAME
+import com.android.healthconnect.controller.tests.utils.checkTextIsDisplayed
 import com.android.healthconnect.controller.tests.utils.di.FakeDeviceInfoUtils
 import com.android.healthconnect.controller.tests.utils.launchFragment
+import com.android.healthconnect.controller.tests.utils.scrollToTextAndClick
 import com.android.healthconnect.controller.tests.utils.setLocale
 import com.android.healthconnect.controller.utils.DeviceInfoUtils
 import com.android.healthconnect.controller.utils.DeviceInfoUtilsModule
+import com.android.healthconnect.controller.utils.logging.DataRestoreElement
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
+import com.android.healthconnect.controller.utils.logging.HomePageElement
+import com.android.healthconnect.controller.utils.logging.MigrationElement
+import com.android.healthconnect.controller.utils.logging.NewHomePageElement
+import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthfitness.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue
@@ -68,14 +79,19 @@ import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.UninstallModules
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.kotlin.any
+import org.mockito.kotlin.atLeast
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
 import org.mockito.kotlin.reset
+import org.mockito.kotlin.times
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
 @HiltAndroidTest
@@ -100,6 +116,9 @@ class HomeFragmentTest {
         context.setLocale(Locale.US)
         navHostController = TestNavHostController(context)
         Intents.init()
+        (deviceInfoUtils as FakeDeviceInfoUtils).setIntentHandlerAvailability(true)
+        deviceInfoUtils.setPlayStoreAvailability(true)
+        deviceInfoUtils.setSendFeedbackAvailability(true)
     }
 
     @After
@@ -111,126 +130,179 @@ class HomeFragmentTest {
     // region General display
     @Test
     fun whenLoading_showsLoading() {
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
                 HomeViewModel.HomeFragmentState.Loading
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle())
-
-        onView(withId(R.id.progress_indicator)).check(matches(isDisplayed()))
+        launchFragmentWithNavigation().use {
+            onView(withId(R.id.progress_indicator)).check(matches(isDisplayed()))
+        }
     }
 
     @Test
     fun whenError_showsError() {
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(HomeViewModel.HomeFragmentState.Error)
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(HomeViewModel.HomeFragmentState.Error)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle())
-
-        onView(withId(R.id.error_view)).check(matches(isDisplayed()))
+        launchFragment<HomeFragment>(Bundle()).use {
+            onView(withId(R.id.error_view)).check(matches(isDisplayed()))
+        }
     }
 
     @Test
     fun withData_showsAllSections() {
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
                 HomeViewModel.HomeFragmentState.WithData(
-                    listOf(ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.ALLOWED))
+                    connectedApps =
+                        listOf(ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.ALLOWED)),
+                    showSeeMoreHealthApps = true,
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(
+                                BannerData.LockScreenBanner(true, true),
+                                BannerData.MigrationBanner,
+                            )
+                        ),
                 )
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
-        launchFragment<HomeFragment>(Bundle())
-
-        onView(withText("Your health apps")).check(matches(isDisplayed()))
-        onView(withText("Health Connect test app")).check(matches(isDisplayed()))
-        onView(withText("Your health data")).check(matches(isDisplayed()))
-        onView(withText("Data and access")).check(matches(isDisplayed()))
-        onView(withText("Recent access")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText("Preferences")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText("Manage data")).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(
-                withText(
-                    "Health Connect lets you share your health and fitness data between " +
-                        "multiple apps. This helps you unlock insights and experiences while keeping " +
-                        "your data secure."
-                )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Set a screen lock")
+            // TODO re-enable when b/447652645 is fixed
+            //        checkTextIsDisplayed("More items (1)")
+            checkTextIsDisplayed("Your health apps")
+            checkTextIsDisplayed("Health Connect test app")
+            checkTextIsDisplayed("See more health apps")
+            checkTextIsDisplayed("Your health data")
+            checkTextIsDisplayed("Data and access")
+            checkTextIsDisplayed("Recent access")
+            checkTextIsDisplayed("Preferences")
+            checkTextIsDisplayed("Manage data")
+            checkTextIsDisplayed(
+                "Health Connect lets you share your health and fitness data between " +
+                    "multiple apps. This helps you unlock insights and experiences while keeping " +
+                    "your data secure."
             )
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
-        onView(withText("More about Health Connect"))
-            .perform(scrollTo())
-            .check(matches(isDisplayed()))
+            checkTextIsDisplayed("More about Health Connect")
+            verify(healthConnectLogger, atLeast(1)).setPageId(PageName.NEW_HOME_PAGE)
+            verify(healthConnectLogger).logPageImpression()
+            verify(healthConnectLogger)
+                .logImpression(NewHomePageElement.CONNECTED_APP_HOME_SCREEN_BUTTON)
+            verify(healthConnectLogger).logImpression(NewHomePageElement.DATA_AND_ACCESS_BUTTON)
+            verify(healthConnectLogger).logImpression(NewHomePageElement.RECENT_ACCESS_BUTTON)
+            verify(healthConnectLogger).logImpression(NewHomePageElement.MANAGE_DATA_BUTTON)
+            verify(healthConnectLogger).logImpression(NewHomePageElement.HOME_PAGE_FOOTER)
+        }
     }
 
     // endregion
 
     // region Your Health Apps
     @Test
-    fun whenNoApps_showsNoAppsPreference() {
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(emptyList())
+    fun whenNoApps_andPlayStoreAvailable_showsNoAppsPreferenceWithLink() {
+        (deviceInfoUtils as FakeDeviceInfoUtils).setPlayStoreAvailability(true)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = emptyList())
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle())
-
-        onView(withText("Install apps that work with Health Connect to " + "see them here"))
-            .check(matches(isDisplayed()))
-        onView(withText("See compatible apps")).check(matches(isDisplayed()))
+        launchFragment<HomeFragment>(Bundle()).use {
+            checkTextIsDisplayed("Install apps that work with Health Connect to " + "see them here")
+            checkTextIsDisplayed("See compatible apps")
+            verify(healthConnectLogger).logImpression(NewHomePageElement.NO_APPS_AVAILABLE_HEADER)
+            verify(healthConnectLogger).logImpression(NewHomePageElement.NO_APPS_AVAILABLE_LINK)
+        }
     }
 
     @Test
-    fun whenThreeApps_showsThreeApps_andNoSeeAllButton() {
+    fun whenNoApps_andPlayStoreNotAvailable_showsNoAppsPreferenceWithoutLink() {
+        (deviceInfoUtils as FakeDeviceInfoUtils).setPlayStoreAvailability(false)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(emptyList())
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+
+        launchFragment<HomeFragment>(Bundle()).use {
+            checkTextIsDisplayed("Install apps that work with Health Connect to " + "see them here")
+            onView(withText("See compatible apps")).check(doesNotExist())
+            verify(healthConnectLogger).logImpression(NewHomePageElement.NO_APPS_AVAILABLE_HEADER)
+            verify(healthConnectLogger, never())
+                .logImpression(NewHomePageElement.NO_APPS_AVAILABLE_LINK)
+        }
+    }
+
+    @Test
+    fun whenEmptyState_showsSeeMoreButton() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = listOf())
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragment<HomeFragment>(Bundle()).use { checkTextIsDisplayed("See more health apps") }
+    }
+
+    @Test
+    fun whenThreeApps_showsThreeApps_andSeeMoreButton() {
         val apps =
             listOf(
                 ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.ALLOWED),
                 ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED),
                 ConnectedAppMetadata(TEST_APP_3, ConnectedAppStatus.ALLOWED),
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle())
-
-        onView(withText(TEST_APP.appName)).check(matches(isDisplayed()))
-        onView(withText(TEST_APP_2.appName)).check(matches(isDisplayed()))
-        onView(withText(TEST_APP_3.appName)).check(matches(isDisplayed()))
-        onView(withText("See all")).check(doesNotExist())
+        launchFragment<HomeFragment>(Bundle()).use {
+            checkTextIsDisplayed(TEST_APP.appName)
+            checkTextIsDisplayed(TEST_APP_2.appName)
+            checkTextIsDisplayed(TEST_APP_3.appName)
+            checkTextIsDisplayed("See more health apps")
+            verify(healthConnectLogger, times(3))
+                .logImpression(NewHomePageElement.CONNECTED_APP_HOME_SCREEN_BUTTON)
+        }
     }
 
     @Test
-    fun whenSixApps_showsFiveApps_andSeeAllButton() {
+    fun whenSixApps_showsFiveApps_andSeeMoreButton() {
         val apps =
             listOf(
                 ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.ALLOWED),
                 ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED),
                 ConnectedAppMetadata(TEST_APP_3, ConnectedAppStatus.ALLOWED),
                 ConnectedAppMetadata(TEST_APP_4, ConnectedAppStatus.ALLOWED),
-                ConnectedAppMetadata(TEST_APP_5, ConnectedAppStatus.ALLOWED),
+                ConnectedAppMetadata(TEST_APP_5, ConnectedAppStatus.DENIED),
                 ConnectedAppMetadata(TEST_APP_6, ConnectedAppStatus.ALLOWED),
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle())
-
-        onView(withText(TEST_APP.appName)).check(matches(isDisplayed()))
-        onView(withText(TEST_APP_2.appName)).check(matches(isDisplayed()))
-        onView(withText(TEST_APP_3.appName)).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText(TEST_APP_4.appName)).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText(TEST_APP_5.appName)).perform(scrollTo()).check(matches(isDisplayed()))
-        onView(withText(TEST_APP_6.appName)).check(doesNotExist())
-        onView(withText("See all")).perform(scrollTo()).check(matches(isDisplayed()))
+        launchFragment<HomeFragment>(Bundle()).use {
+            checkTextIsDisplayed(TEST_APP.appName)
+            checkTextIsDisplayed(TEST_APP_2.appName)
+            checkTextIsDisplayed(TEST_APP_3.appName)
+            checkTextIsDisplayed(TEST_APP_4.appName)
+            checkTextIsDisplayed(TEST_APP_5.appName)
+            onView(withText(TEST_APP_6.appName)).check(doesNotExist())
+            checkTextIsDisplayed("See more health apps")
+            verify(healthConnectLogger, times(4))
+                .logImpression(NewHomePageElement.CONNECTED_APP_HOME_SCREEN_BUTTON)
+            verify(healthConnectLogger)
+                .logImpression(NewHomePageElement.NOT_CONNECTED_APP_HOME_SCREEN_BUTTON)
+            verify(healthConnectLogger)
+                .logImpression(NewHomePageElement.SEE_ALL_CONNECTED_APPS_HOME_SCREEN_BUTTON)
+        }
     }
 
     @Test
@@ -244,20 +316,18 @@ class HomeFragmentTest {
                 ),
                 ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED),
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick(TEST_APP_NAME)
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.fitnessAppFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.CONNECTED_APP_HOME_SCREEN_BUTTON)
         }
-
-        onView(withText(TEST_APP_NAME)).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.fitnessAppFragment)
     }
 
     @Test
@@ -271,20 +341,18 @@ class HomeFragmentTest {
                 ),
                 ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED),
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick(TEST_APP_NAME)
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.medicalAppFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.CONNECTED_APP_HOME_SCREEN_BUTTON)
         }
-
-        onView(withText(TEST_APP_NAME)).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.medicalAppFragment)
     }
 
     @Test
@@ -298,31 +366,29 @@ class HomeFragmentTest {
                 ),
                 ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED),
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick(TEST_APP_NAME)
+            assertThat(navHostController.currentDestination?.id)
+                .isEqualTo(R.id.combinedPermissionsFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.CONNECTED_APP_HOME_SCREEN_BUTTON)
         }
-
-        onView(withText(TEST_APP_NAME)).perform(click())
-        assertThat(navHostController.currentDestination?.id)
-            .isEqualTo(R.id.combinedPermissionsFragment)
     }
 
     @Test
     fun whenClickOnDisconnectedAppWithOnboarding_launchesOnboardingIntent() {
         val apps = listOf(ConnectedAppMetadata(TEST_APP, ConnectedAppStatus.DENIED))
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
         val testIntent = Intent(ACTION_SHOW_ONBOARDING)
         testIntent.setPackage(TEST_APP.packageName)
@@ -335,17 +401,15 @@ class HomeFragmentTest {
             )
             .thenReturn(testIntent)
 
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick(TEST_APP_NAME)
+            intended(hasAction(ACTION_SHOW_ONBOARDING))
+            intended(hasPackage(TEST_APP_PACKAGE_NAME))
+            // We should remain where we started.
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.newHomeFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.NOT_CONNECTED_APP_HOME_SCREEN_BUTTON)
         }
-
-        onView(withText(TEST_APP_NAME)).perform(click())
-        intended(hasAction(ACTION_SHOW_ONBOARDING))
-        intended(hasPackage(TEST_APP_PACKAGE_NAME))
-        // We should remain where we started.
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.newHomeFragment)
     }
 
     @Test
@@ -359,24 +423,21 @@ class HomeFragmentTest {
                 ),
                 ConnectedAppMetadata(TEST_APP_2, ConnectedAppStatus.ALLOWED),
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
-
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
-        }
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
         whenever(
                 healthPermissionReader.getOnboardingActivityIntent(any(), eq(TEST_APP.packageName))
             )
             .thenReturn(null)
-
-        onView(withText(TEST_APP_NAME)).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.fitnessAppFragment)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick(TEST_APP_NAME)
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.fitnessAppFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.NOT_CONNECTED_APP_HOME_SCREEN_BUTTON)
+        }
     }
 
     @Test
@@ -389,24 +450,22 @@ class HomeFragmentTest {
                     permissionsType = AppPermissionsType.MEDICAL_PERMISSIONS_ONLY,
                 )
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
-
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
-        }
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
         whenever(
                 healthPermissionReader.getOnboardingActivityIntent(any(), eq(TEST_APP.packageName))
             )
             .thenReturn(null)
 
-        onView(withText(TEST_APP_NAME)).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.medicalAppFragment)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick(TEST_APP_NAME)
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.medicalAppFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.NOT_CONNECTED_APP_HOME_SCREEN_BUTTON)
+        }
     }
 
     @Test
@@ -419,25 +478,22 @@ class HomeFragmentTest {
                     permissionsType = AppPermissionsType.COMBINED_PERMISSIONS,
                 )
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
-
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
-        }
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
         whenever(
                 healthPermissionReader.getOnboardingActivityIntent(any(), eq(TEST_APP.packageName))
             )
             .thenReturn(null)
-
-        onView(withText(TEST_APP_NAME)).perform(click())
-        assertThat(navHostController.currentDestination?.id)
-            .isEqualTo(R.id.combinedPermissionsFragment)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick(TEST_APP_NAME)
+            assertThat(navHostController.currentDestination?.id)
+                .isEqualTo(R.id.combinedPermissionsFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.NOT_CONNECTED_APP_HOME_SCREEN_BUTTON)
+        }
     }
 
     // endregion
@@ -445,47 +501,62 @@ class HomeFragmentTest {
     // Navigation
     @Test
     fun dataAndAccess_navigatesToDataAndAccess() {
-        setupFragmentForNavigation()
-        onView(withText("Data and access")).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.data_activity)
+        setupFragmentForNavigation().use {
+            scrollToTextAndClick("Data and access")
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.data_activity)
+            verify(healthConnectLogger).logInteraction(NewHomePageElement.DATA_AND_ACCESS_BUTTON)
+        }
     }
 
     @Test
     fun recentAccess_navigatesToRecentAccess() {
-        setupFragmentForNavigation()
-        onView(withText("Recent access")).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.recentAccessFragment)
+        setupFragmentForNavigation().use {
+            scrollToTextAndClick("Recent access")
+            assertThat(navHostController.currentDestination?.id)
+                .isEqualTo(R.id.recentAccessFragment)
+            verify(healthConnectLogger).logInteraction(NewHomePageElement.RECENT_ACCESS_BUTTON)
+        }
     }
 
     @Test
     @EnableFlags(Flags.FLAG_STEP_TRACKING_ENABLED)
     fun devices_navigatesToConnectedDevices() {
-        setupFragmentForNavigation()
-        onView(withText("Devices")).perform(click())
-        assertThat(navHostController.currentDestination?.id)
-            .isEqualTo(R.id.connectedDevicesFragment)
+        setupFragmentForNavigation().use {
+            scrollToTextAndClick("Devices")
+            assertThat(navHostController.currentDestination?.id)
+                .isEqualTo(R.id.connectedDevicesFragment)
+            verify(healthConnectLogger).logImpression(NewHomePageElement.DEVICES_BUTTON)
+            verify(healthConnectLogger).logInteraction(NewHomePageElement.DEVICES_BUTTON)
+        }
     }
 
     @Test
     @DisableFlags(Flags.FLAG_STEP_TRACKING_ENABLED)
     fun devices_whenFlagDisabled_isNotDisplayed() {
-        setupFragmentForNavigation()
-        onView(withText("Devices")).check(doesNotExist())
+        setupFragmentForNavigation().use {
+            onView(withText("Devices")).check(doesNotExist())
+            onIdle()
+            verify(healthConnectLogger, never()).logImpression(NewHomePageElement.DEVICES_BUTTON)
+        }
     }
 
     @Test
     fun manageData_navigatesToManageData() {
-        setupFragmentForNavigation()
-        onView(withText("Manage data")).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.manageDataFragment)
+        setupFragmentForNavigation().use {
+            scrollToTextAndClick("Manage data")
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.manageDataFragment)
+            verify(healthConnectLogger).logInteraction(NewHomePageElement.MANAGE_DATA_BUTTON)
+        }
     }
 
     @Test
     fun seeCompatibleApps_navigatesToPlayStore() {
-        setupFragmentForNavigation()
-
-        onView(withText("See compatible apps")).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.playstore_activity)
+        setupFragmentForNavigation().use {
+            onView(withText("See compatible apps")).perform(click())
+            onIdle()
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.playstore_activity)
+            verify(healthConnectLogger).logInteraction(NewHomePageElement.NO_APPS_AVAILABLE_LINK)
+        }
     }
 
     @Test
@@ -499,20 +570,19 @@ class HomeFragmentTest {
                 ConnectedAppMetadata(TEST_APP_5, ConnectedAppStatus.ALLOWED),
                 ConnectedAppMetadata(TEST_APP_6, ConnectedAppStatus.ALLOWED),
             )
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(apps)
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = apps)
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
-        launchFragment<HomeFragment>(Bundle()) {
-            navHostController.setGraph(R.navigation.nav_graph)
-            navHostController.setCurrentDestination(R.id.newHomeFragment)
-            Navigation.setViewNavController(this.requireView(), navHostController)
+        launchFragmentWithNavigation().use {
+            scrollToTextAndClick("See more health apps")
+            assertThat(navHostController.currentDestination?.id)
+                .isEqualTo(R.id.connectedAppsFragment)
+            verify(healthConnectLogger)
+                .logInteraction(NewHomePageElement.SEE_ALL_CONNECTED_APPS_HOME_SCREEN_BUTTON)
         }
-
-        onView(withText("See all")).perform(click())
-        assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.connectedAppsFragment)
     }
 
     @Test
@@ -523,20 +593,490 @@ class HomeFragmentTest {
     // endregion
 
     // region Banner tests
-    // TODO: Implement tests
+    @Test
+    fun exportBanner_displaysCorrectly_impressionsLogged() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.ExportErrorBanner(NOW))
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Couldn\'t export data")
+            checkTextIsDisplayed(
+                "There was a problem with the export for October 20, 2022. " +
+                    "Please set up a new scheduled export and try again."
+            )
+            checkTextIsDisplayed("Set up")
+            verify(healthConnectLogger).logImpression(HomePageElement.EXPORT_ERROR_BANNER)
+            verify(healthConnectLogger).logImpression(HomePageElement.EXPORT_ERROR_BANNER_BUTTON)
+        }
+    }
+
+    @Test
+    fun exportBanner_whenClickOnSetUp_navigatesToExportActivity() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.ExportErrorBanner(NOW))
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Couldn\'t export data")
+            checkTextIsDisplayed(
+                "There was a problem with the export for October 20, 2022. " +
+                    "Please set up a new scheduled export and try again."
+            )
+            onView(withText("Set up")).perform(click())
+            onIdle()
+            verify(healthConnectLogger).logInteraction(HomePageElement.EXPORT_ERROR_BANNER_BUTTON)
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.exportSetupActivity)
+        }
+    }
+
+    @Test
+    fun migrationBanner_displaysCorrectly_impressionsLogged() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.MigrationBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Resume integration")
+            checkTextIsDisplayed(
+                "Tap to continue integrating Health Connect with the Android system."
+            )
+            checkTextIsDisplayed("Continue")
+            verify(healthConnectLogger).logImpression(MigrationElement.MIGRATION_RESUME_BANNER)
+            verify(healthConnectLogger)
+                .logImpression(MigrationElement.MIGRATION_RESUME_BANNER_BUTTON)
+        }
+    }
+
+    @Test
+    fun migrationBanner_whenClickOnContinueButton_navigatesToMigrationActivity() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.MigrationBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Resume integration")
+            checkTextIsDisplayed(
+                "Tap to continue integrating Health Connect with the Android system."
+            )
+            onView(withText("Continue")).perform(click())
+            onIdle()
+            verify(healthConnectLogger)
+                .logInteraction(MigrationElement.MIGRATION_RESUME_BANNER_BUTTON)
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.migrationActivity)
+        }
+    }
+
+    @Test
+    fun dataRestoreBanner_displaysCorrectly_impressionsLogged() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.DataRestorePendingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Update needed")
+            checkTextIsDisplayed("Before continuing restoring your data, update your phone system.")
+            checkTextIsDisplayed("Update now")
+            verify(healthConnectLogger).logImpression(DataRestoreElement.RESTORE_PENDING_BANNER)
+            verify(healthConnectLogger)
+                .logImpression(DataRestoreElement.RESTORE_PENDING_BANNER_UPDATE_BUTTON)
+        }
+    }
+
+    @Test
+    fun dataRestoreBanner_whenClickOnUpdateNow_navigatesToSystemUpdateActivity() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.DataRestorePendingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Update needed")
+            checkTextIsDisplayed("Before continuing restoring your data, update your phone system.")
+            onView(withText("Update now")).perform(click())
+            onIdle()
+            verify(healthConnectLogger)
+                .logInteraction(DataRestoreElement.RESTORE_PENDING_BANNER_UPDATE_BUTTON)
+            assertThat(navHostController.currentDestination?.id)
+                .isEqualTo(R.id.systemUpdateActivity)
+        }
+    }
+
+    @Test
+    fun lockScreenBanner_displaysCorrectly_impressionsLogged() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.LockScreenBanner(true, true))
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Set a screen lock")
+            onView(
+                    withText(
+                        "For added security for your health data, set a PIN, pattern, or password for this device"
+                    )
+                )
+                .check(matches(isDisplayed()))
+            checkTextIsDisplayed("Set screen lock")
+            checkTextIsDisplayed("Not now")
+            verify(healthConnectLogger).logImpression(HomePageElement.LOCK_SCREEN_BANNER)
+            verify(healthConnectLogger).logImpression(HomePageElement.LOCK_SCREEN_BANNER_BUTTON)
+            verify(healthConnectLogger)
+                .logImpression(HomePageElement.LOCK_SCREEN_BANNER_DISMISS_BUTTON)
+        }
+    }
+
+    @Test
+    fun lockScreenBanner_whenClickOnSetScreenLock_navigatesToSecuritySettings() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.LockScreenBanner(true, true))
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use { scenario ->
+            checkTextIsDisplayed(
+                "For added security for your health data, set a PIN, pattern, or password for this device"
+            )
+            onView(withText("Set screen lock")).perform(click())
+            onIdle()
+            intended(hasAction("android.settings.SECURITY_SETTINGS"))
+            verify(healthConnectLogger).logInteraction(HomePageElement.LOCK_SCREEN_BANNER_BUTTON)
+            verify(homeViewModel, never())
+                .onDismissBanner(eq(BannerData.LockScreenBanner(true, true)))
+            scenario.moveToState(Lifecycle.State.DESTROYED)
+            onIdle()
+            verify(homeViewModel).onDismissBanner(eq(BannerData.LockScreenBanner(true, true)))
+        }
+    }
+
+    @Test
+    fun lockScreenBanner_whenClickOnNotNow_dismissesBanner_setsBannerSeen() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.LockScreenBanner(true, true))
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed(
+                "For added security for your health data, set a PIN, pattern, or password for this device"
+            )
+            onView(withText("Not now")).perform(click())
+            onIdle()
+            verify(homeViewModel).onDismissBanner(eq(BannerData.LockScreenBanner(true, true)))
+            verify(healthConnectLogger)
+                .logInteraction(HomePageElement.LOCK_SCREEN_BANNER_DISMISS_BUTTON)
+        }
+    }
+
+    @Test
+    fun nativeStepsBanner_displaysCorrectly_impressionsLogged() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.NativeStepsBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Steps tracked on your phone will appear in Health Connect")
+            checkTextIsDisplayed(
+                "Steps tracked by this device are now stored in Health Connect for connected apps to access"
+            )
+            checkTextIsDisplayed("Review")
+            checkTextIsDisplayed("Dismiss")
+            verify(healthConnectLogger).logImpression(HomePageElement.NATIVE_STEPS_BANNER)
+            verify(healthConnectLogger)
+                .logImpression(HomePageElement.NATIVE_STEPS_BANNER_REVIEW_BUTTON)
+            verify(healthConnectLogger)
+                .logImpression(HomePageElement.NATIVE_STEPS_BANNER_DISMISS_BUTTON)
+        }
+    }
+
+    @Test
+    fun nativeStepsBanner_whenClickOnReview_navigatesToConnectedDevices() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.NativeStepsBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed(
+                "Steps tracked by this device are now stored in Health Connect for connected apps to access"
+            )
+            onView(withText("Review")).perform(click())
+            onIdle()
+            assertThat(navHostController.currentDestination?.id)
+                .isEqualTo(R.id.connectedDevicesFragment)
+            verify(homeViewModel).onDismissBanner(eq(BannerData.NativeStepsBanner))
+            verify(healthConnectLogger)
+                .logInteraction(HomePageElement.NATIVE_STEPS_BANNER_REVIEW_BUTTON)
+        }
+    }
+
+    @Test
+    fun nativeStepsBanner_whenClickOnDismiss_dismissesBanner_setsBannerSeen() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.NativeStepsBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed(
+                "Steps tracked by this device are now stored in Health Connect for connected apps to access"
+            )
+            onView(withText("Dismiss")).perform(click())
+            onIdle()
+            verify(homeViewModel).onDismissBanner(eq(BannerData.NativeStepsBanner))
+            verify(healthConnectLogger)
+                .logInteraction(HomePageElement.NATIVE_STEPS_BANNER_DISMISS_BUTTON)
+        }
+    }
+
+    @Test
+    fun zeroAppsOnboardingBanner_displaysCorrectly_impressionsLogged() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.ZeroAppsOnboardingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("See your health data across apps")
+            checkTextIsDisplayed("Start sharing fitness and wellness data between your apps")
+            checkTextIsDisplayed("Not now")
+            checkTextIsDisplayed("Set up")
+            verify(healthConnectLogger).logImpression(HomePageElement.ZERO_APPS_CONNECTED_BANNER)
+            verify(healthConnectLogger)
+                .logImpression(HomePageElement.ZERO_APPS_CONNECTED_BANNER_SET_UP_BUTTON)
+            verify(healthConnectLogger)
+                .logImpression(HomePageElement.ZERO_APPS_CONNECTED_BANNER_DISMISS_BUTTON)
+        }
+    }
+
+    @Test
+    fun zeroAppsOnboardingBanner_whenClickOnSetUp_navigatesToOnboarding() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.ZeroAppsOnboardingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("See your health data across apps")
+            checkTextIsDisplayed("Start sharing fitness and wellness data between your apps")
+            onView(withText("Set up")).perform(click())
+            onIdle()
+            intended(hasAction("android.health.connect.action.SYNC_MORE_APPS"))
+            verify(healthConnectLogger)
+                .logInteraction(HomePageElement.ZERO_APPS_CONNECTED_BANNER_SET_UP_BUTTON)
+        }
+    }
+
+    @Test
+    fun zeroAppsOnboardingBanner_whenClickOnDismiss_dismissesBanner_setsBannerSeen() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.ZeroAppsOnboardingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("See your health data across apps")
+            checkTextIsDisplayed("Start sharing fitness and wellness data between your apps")
+            onView(withText("Not now")).perform(click())
+            onIdle()
+            verify(homeViewModel).onDismissBanner(BannerData.ZeroAppsOnboardingBanner)
+            verify(healthConnectLogger)
+                .logInteraction(HomePageElement.ZERO_APPS_CONNECTED_BANNER_DISMISS_BUTTON)
+        }
+    }
+
+    @Test
+    fun oneAppOnboardingBanner_displaysCorrectly_impressionsLogged() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.OneAppOnboardingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Connect a second app")
+            checkTextIsDisplayed(
+                "Set up another app so it can start sharing fitness and wellness data"
+            )
+            checkTextIsDisplayed("Not now")
+            checkTextIsDisplayed("Continue")
+            verify(healthConnectLogger).logImpression(HomePageElement.ONE_APP_CONNECTED_BANNER)
+            verify(healthConnectLogger)
+                .logImpression(HomePageElement.ONE_APP_CONNECTED_BANNER_SET_UP_BUTTON)
+            verify(healthConnectLogger)
+                .logImpression(HomePageElement.ONE_APP_CONNECTED_BANNER_DISMISS_BUTTON)
+        }
+    }
+
+    @Test
+    fun oneAppOnboardingBanner_whenClickOnContinue_navigatesToOnboarding() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.OneAppOnboardingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Connect a second app")
+            checkTextIsDisplayed(
+                "Set up another app so it can start sharing fitness and wellness data"
+            )
+            onView(withText("Continue")).perform(click())
+            onIdle()
+            intended(hasAction("android.health.connect.action.SYNC_MORE_APPS"))
+            verify(healthConnectLogger)
+                .logInteraction(HomePageElement.ONE_APP_CONNECTED_BANNER_SET_UP_BUTTON)
+        }
+    }
+
+    @Test
+    fun oneAppOnboardingBanner_whenClickOnDismiss_dismissesBanner_setsBannerSeen() {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(
+                    connectedApps = listOf(),
+                    bannerState =
+                        HomeViewModel.HomeBannerState.ShowBanners(
+                            listOf(BannerData.OneAppOnboardingBanner)
+                        ),
+                )
+            )
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
+        launchFragmentWithNavigation().use {
+            checkTextIsDisplayed("Connect a second app")
+            checkTextIsDisplayed(
+                "Set up another app so it can start sharing fitness and wellness data"
+            )
+            onView(withText("Not now")).perform(click())
+            onIdle()
+            verify(homeViewModel).onDismissBanner(BannerData.OneAppOnboardingBanner)
+            verify(healthConnectLogger)
+                .logInteraction(HomePageElement.ONE_APP_CONNECTED_BANNER_DISMISS_BUTTON)
+        }
+    }
+
     // endregion
 
-    private fun setupFragmentForNavigation() {
-        val liveData =
-            MutableLiveData<HomeViewModel.HomeFragmentState>(
-                HomeViewModel.HomeFragmentState.WithData(emptyList())
+    private fun setupFragmentForNavigation(): ActivityScenario<TestActivity> {
+        val stateFlow =
+            MutableStateFlow<HomeViewModel.HomeFragmentState>(
+                HomeViewModel.HomeFragmentState.WithData(connectedApps = emptyList())
             )
-        whenever(homeViewModel.homeFragmentState).thenReturn(liveData)
+        whenever(homeViewModel.homeFragmentState).thenReturn(stateFlow)
 
+        return launchFragmentWithNavigation()
+    }
+
+    private fun launchFragmentWithNavigation(): ActivityScenario<TestActivity> =
         launchFragment<HomeFragment>(Bundle()) {
             navHostController.setGraph(R.navigation.nav_graph)
             navHostController.setCurrentDestination(R.id.newHomeFragment)
             Navigation.setViewNavController(this.requireView(), navHostController)
         }
-    }
 }
