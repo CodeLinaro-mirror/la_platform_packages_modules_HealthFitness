@@ -82,7 +82,6 @@ import static com.android.healthfitness.flags.Flags.FLAG_MATCHMAKING;
 import static com.android.healthfitness.flags.Flags.FLAG_ONBOARDING;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_CHANGE_LOGS;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_FHIR_RESOURCE_VALIDATOR_USE_WEAK_REFERENCE;
-import static com.android.server.healthconnect.HealthConnectServiceImpl.EMPTY_DEVICE_DATA_SOURCE;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_DOWNLOAD_STATE_KEY;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.DATA_RESTORE_STATE_KEY;
 import static com.android.server.healthconnect.backuprestore.BackupRestore.INTERNAL_RESTORE_STATE_STAGING_DONE;
@@ -249,7 +248,9 @@ import com.android.server.healthconnect.common.metadata.SyntheticPackageNameCrea
 import com.android.server.healthconnect.common.metadata.SyntheticPackageNameResolver;
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
+import com.android.server.healthconnect.device.DeviceDataSourceHelper;
 import com.android.server.healthconnect.device.FakeSerialDeviceDataProviderManager;
+import com.android.server.healthconnect.device.FakeSerialDeviceDataSourceHelper;
 import com.android.server.healthconnect.device.tracker.TrackerManager;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
 import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
@@ -514,6 +515,7 @@ public class HealthConnectServiceImplTest {
         when(mPackageManager.getApplicationIcon(anyString()))
                 .thenThrow(new PackageManager.NameNotFoundException());
         when(mPackageManager.getDefaultActivityIcon()).thenReturn(mDrawable);
+        DeviceDataSourceHelper deviceDataSourceHelper = new FakeSerialDeviceDataSourceHelper();
 
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(mServiceContext)
@@ -538,6 +540,7 @@ public class HealthConnectServiceImplTest {
                         .setMatchingAppsManager(mMatchmakingManager)
                         .setDeviceDataProviderManager(mDeviceDataProviderManager)
                         .setSyntheticPackageNameResolver(mSyntheticPackageNameResolver)
+                        .setDeviceDataSourceHelper(deviceDataSourceHelper)
                         .build();
         mThreadScheduler = healthConnectInjector.getThreadScheduler();
         mBackupRestore = healthConnectInjector.getBackupRestore();
@@ -552,6 +555,7 @@ public class HealthConnectServiceImplTest {
                                     mServiceContext,
                                     healthConnectInjector.getDeviceInfoHelper(),
                                     healthConnectInjector.getAppInfoHelper(),
+                                    healthConnectInjector.getDeviceDataSourceHelper(),
                                     healthConnectInjector.getDeviceDataSourcesHelper(),
                                     healthConnectInjector.getDeviceDataProviderMetadataHelper(),
                                     healthConnectInjector.getFitnessRecordUpsertHelper(),
@@ -4296,7 +4300,6 @@ public class HealthConnectServiceImplTest {
     @DisableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void hasUserEnabledTrackingWithDisabledFlags_NullException_throwsUnsupportedError() {
         assertThrows(
@@ -4310,7 +4313,6 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void hasUserEnabledTrackingWithoutPermission_SecurityException_throwsSecurityError() {
         setDeviceDataProviderPermission(PackageManager.PERMISSION_DENIED);
@@ -4323,6 +4325,10 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+    })
     public void hasUserEnabledTracking_withPreferencesSet_returnsPreferences() {
         when(mPreferenceHelper.getPreference("TRACKING_PREF_1")).thenReturn("true");
         when(mPreferenceHelper.getPreference("TRACKING_PREF_2")).thenReturn("false");
@@ -4337,6 +4343,10 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+    })
     public void hasUserEnabledTracking_noPreferenceSet_defaultsToTrue() {
         when(mPreferenceHelper.getPreference("TRACKING_PREF_1")).thenReturn(null);
 
@@ -4959,7 +4969,6 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void getDeviceDataSourceInfos_withCurrentDeviceId_setsIsCurrentDevice()
             throws RemoteException {
@@ -5000,7 +5009,6 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void advertiseTwoDevices_withCurrentDeviceId_throws() throws RemoteException {
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
@@ -5049,7 +5057,6 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     // TODO(b/467694681): Check if we want to block this behaviour.
     public void advertiseCurrentDeviceId_watchDevice_isSupported() throws RemoteException {
@@ -5264,7 +5271,6 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void getCurrentDeviceDataSource_returnsCurrentDevice() throws Exception {
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
@@ -5300,10 +5306,13 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
-    public void getCurrentDeviceDataSource_currentDeviceNotAdvertised_returnsEmptyDeviceDataSource()
-            throws RemoteException {
+    public void
+            getCurrentDeviceDataSource_currentDeviceNotAdvertised_returnsEmptyDeviceDataTypeSource()
+                    throws RemoteException {
+        when(mHealthConnectPermissionHelper.getGrantedHealthPermissions(
+                        eq(mTestPackageName), any()))
+                .thenReturn(List.of(READ_STEPS));
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
 
         mHealthConnectService.getCurrentDeviceDataSource(
@@ -5313,14 +5322,22 @@ public class HealthConnectServiceImplTest {
         verify(mGetCurrentDeviceDataSourceCallback).onResult(captor.capture());
 
         DeviceDataSource result = captor.getValue();
-        assertThat(result).isEqualTo(EMPTY_DEVICE_DATA_SOURCE);
+        assertThat(result.getDeviceDataTypeSources()).isEmpty();
+        assertTrue(
+                SyntheticPackageNameMatcher.matchesMasked(
+                        result.getDeviceDataOrigin().getPackageName()));
+        assertThat(result.getDeviceDataOrigin().getPackageName())
+                .isEqualTo(mHealthConnectService.getCurrentDeviceId(mAttributionSource));
+        assertThat(result.getDevice().getType()).isEqualTo(Device.DEVICE_TYPE_PHONE);
+        assertThat(result.getDevice().getManufacturer()).isEqualTo(Build.MANUFACTURER);
+        assertThat(result.getDevice().getModel()).isEqualTo(Build.MODEL);
+        assertThat(result.getDevice().getDisplayName()).isNotNull();
     }
 
     @Test
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void getCurrentDeviceDataSource_noPermissions_throwsSecurityException()
             throws RemoteException {
@@ -5349,7 +5366,6 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void getCurrentDeviceDataSource_hasDifferentHealthPermission_returnsCurrentDevice()
             throws Exception {
@@ -5383,7 +5399,10 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+    })
     public void getCurrentDeviceDataSource_success_returnsOnlyCurrentDeviceDataSource()
             throws RemoteException {
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
@@ -5423,7 +5442,10 @@ public class HealthConnectServiceImplTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+    })
     public void getCurrentDeviceDataSource_masksDataOrigin() throws RemoteException {
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
         when(mHealthConnectPermissionHelper.getGrantedHealthPermissions(
@@ -5535,7 +5557,6 @@ public class HealthConnectServiceImplTest {
     @EnableFlags({
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-        Flags.FLAG_DEVELOPMENT_DATABASE_RW,
         Flags.FLAG_SYMPTOMS
     })
     public void getDeviceDataSources_handlesSymptomTypes_returnsCorrectSymptomTypes()

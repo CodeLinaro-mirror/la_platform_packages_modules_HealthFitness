@@ -35,6 +35,7 @@ import static android.health.connect.HealthPermissions.READ_HEALTH_DATA_IN_BACKG
 import static android.health.connect.HealthPermissions.WRITE_MEDICAL_DATA;
 import static android.health.connect.datatypes.MedicalDataSource.validateMedicalDataSourceIds;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_STEPS;
+import static android.health.connect.datatypes.RecordTypeSensitivity.INSENSITIVE;
 
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPhrChangeLogsEnabled;
@@ -163,7 +164,6 @@ import android.health.connect.changelog.ChangeLogsResponse.DeletedLog;
 import android.health.connect.changelog.ChangeLogsResponse.DeletedMedicalResource;
 import android.health.connect.datatypes.AppInfo;
 import android.health.connect.datatypes.DataOrigin;
-import android.health.connect.datatypes.Device;
 import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.datatypes.Record;
@@ -205,7 +205,6 @@ import android.util.Slog;
 
 import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.healthfitness.flags.Flags;
-import com.android.internal.annotations.VisibleForTesting;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.server.appop.AppOpsManagerLocal;
 import com.android.server.healthconnect.backuprestore.BackupRestore;
@@ -310,11 +309,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     // Allows an application to act as a backup inter-agent to send and receive HealthConnect data
     private static final String HEALTH_CONNECT_BACKUP_INTER_AGENT_PERMISSION =
             "android.permission.HEALTH_CONNECT_BACKUP_INTER_AGENT";
-
-    @VisibleForTesting
-    static final DeviceDataSource EMPTY_DEVICE_DATA_SOURCE =
-            new DeviceDataSource(
-                    new DataOrigin.Builder().build(), new Device.Builder().build(), Set.of());
 
     private final ImportManager mImportManager;
 
@@ -2163,34 +2157,38 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     tryAcquireApiCallQuota(
                             uid, QuotaCategory.QUOTA_CATEGORY_READ, isInForeground, logger);
 
-                    DeviceDataSourceInfo deviceDataSourceInfo = getCurrentDeviceDataSourceInfo();
-                    if (deviceDataSourceInfo == null) {
-                        callback.onResult(EMPTY_DEVICE_DATA_SOURCE);
-                        logger.setHealthDataServiceApiStatusSuccess();
-                        return;
-                    }
-
                     List<String> grantedPermissionsList =
                             mPermissionHelper.getGrantedHealthPermissions(
                                     callingPackageName, userHandle);
-                    if (grantedPermissionsList.isEmpty()) {
+                    boolean hasGrantedReadPermission = false;
+                    for (String grantedPermission : grantedPermissionsList) {
+                        if (mHealthConnectMappings.isReadPermission(grantedPermission)) {
+                            hasGrantedReadPermission = true;
+                            break;
+                        }
+                    }
+
+                    if (!hasGrantedReadPermission) {
                         throw new SecurityException(
                                 "Caller must hold at least one Health Connect permission");
                     }
 
-                    DeviceDataSource result =
-                            processDeviceDataSource(
-                                    deviceDataSourceInfo,
-                                    /* unused= */ Set.of(),
-                                    /* skipPermissionChecks= */ true);
-                    // Result will never be null here as we skip the permission checks in
-                    // #processDeviceDataSource
-                    if (result == null) {
-                        callback.onResult(EMPTY_DEVICE_DATA_SOURCE);
-                        logger.setHealthDataServiceApiStatusSuccess();
-                        return;
+                    DeviceDataSource result = null;
+                    DeviceDataSourceInfo deviceDataSourceInfo = getCurrentDeviceDataSourceInfo();
+                    if (deviceDataSourceInfo != null) {
+                        // result will never be null here as we skip the permission checks in
+                        // #processDeviceDataSource
+                        result =
+                                processDeviceDataSource(
+                                        deviceDataSourceInfo,
+                                        /* unused= */ Set.of(),
+                                        /* skipPermissionChecks= */ true);
                     }
-
+                    if (result == null) {
+                        result =
+                                requireNonNull(mDeviceDataProviderManager)
+                                        .getDefaultCurrentDeviceDataSource();
+                    }
                     Function<String, String> maskingFunction =
                             getMaskingFunction(callingPackageName);
                     DeviceDataSource maskedResult = result.toMasked(maskingFunction);
@@ -4654,7 +4652,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         return recordTypes.stream()
                 .filter(
                         recordType -> {
-                            if (!isRecordTypeSensitive(recordType.intValue())) {
+                            if (mHealthConnectMappings.getSensitivityForRecordType(
+                                            recordType.intValue())
+                                    == INSENSITIVE) {
                                 return true;
                             }
 
@@ -4676,10 +4676,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             return false;
                         })
                 .collect(toSet());
-    }
-
-    private boolean isRecordTypeSensitive(int recordType) {
-        return !NON_SENSITIVE_RECORD_TYPES.contains(recordType);
     }
 
     private static void tryAndThrowException(
