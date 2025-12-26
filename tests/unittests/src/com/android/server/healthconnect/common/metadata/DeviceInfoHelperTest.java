@@ -24,6 +24,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
@@ -70,6 +71,7 @@ public class DeviceInfoHelperTest {
 
     private DeviceInfoHelper mDeviceInfoHelper;
     private TransactionManager mTransactionManager;
+    private SyntheticPackageNameCreator mSyntheticPackageNameCreator;
 
     @Before
     public void setUp() {
@@ -93,6 +95,7 @@ public class DeviceInfoHelperTest {
                         .setEnvironmentDataDirectory(mEnvironmentDataDir.getRoot())
                         .build();
         mDeviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
+        mSyntheticPackageNameCreator = healthConnectInjector.getSyntheticPackageNameCreator();
     }
 
     @Test
@@ -208,6 +211,58 @@ public class DeviceInfoHelperTest {
         assertThat(deviceInfo).isNotEqualTo(differentDisplayName);
     }
 
+    @Test
+    @EnableFlags({Flags.FLAG_DEVELOPMENT_DATABASE, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    public void getDeviceInfo_deviceIdNotInCache_returnsNull() {
+        DeviceInfoHelper.DeviceInfo deviceInfo = mDeviceInfoHelper.getDeviceInfo("non_existent_id");
+        assertThat(deviceInfo).isNull();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_DEVELOPMENT_DATABASE, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    public void getDeviceInfoId_deviceInfoNotInCache_returnsNull() {
+        DeviceInfoHelper.DeviceInfo nonExistentDeviceInfo =
+                new DeviceInfoHelper.DeviceInfo(
+                        "NonExistent", "Device", DEVICE_TYPE_UNKNOWN, null, "Non Existent Device");
+
+        Long id = mDeviceInfoHelper.getDeviceInfoId(nonExistentDeviceInfo);
+
+        assertThat(id).isNull();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_DEVELOPMENT_DATABASE, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    public void getDeviceInfoId_deviceInfoInCache_returnsCorrectId() {
+        RecordInternal<?> recordInternal = getStepsRecordInternal();
+        mDeviceInfoHelper.populateDeviceInfoId(recordInternal);
+        DeviceInfoHelper.DeviceInfo existingDeviceInfo =
+                new DeviceInfoHelper.DeviceInfo(
+                        "Google", "Pixel", DEVICE_TYPE_PHONE, null, "Pixel Phone");
+
+        Long id = mDeviceInfoHelper.getDeviceInfoId(existingDeviceInfo);
+
+        assertThat(id).isEqualTo(1L);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_DEVELOPMENT_DATABASE, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    public void getDeviceInfo_deviceIdInCache_returnsCorrectDeviceInfo() {
+        DeviceInfoHelper.DeviceInfo deviceInfoWithId =
+                new DeviceInfoHelper.DeviceInfo(
+                        "Google", "Pixel", DEVICE_TYPE_PHONE, "pixel_id", "Pixel Phone");
+        mDeviceInfoHelper.insertIfNotPresent(deviceInfoWithId);
+
+        DeviceInfoHelper.DeviceInfo retrievedDeviceInfo =
+                mDeviceInfoHelper.getDeviceInfo("pixel_id");
+
+        assertThat(retrievedDeviceInfo).isNotNull();
+        assertThat(retrievedDeviceInfo.getManufacturer()).isEqualTo("Google");
+        assertThat(retrievedDeviceInfo.getModel()).isEqualTo("Pixel");
+        assertThat(retrievedDeviceInfo.getDeviceType()).isEqualTo(DEVICE_TYPE_PHONE);
+        assertThat(retrievedDeviceInfo.getDeviceId()).isEqualTo("pixel_id");
+        assertThat(retrievedDeviceInfo.getDisplayName()).isEqualTo("Pixel Phone");
+    }
+
     private RecordInternal<?> getStepsRecordInternal() {
         StepsRecordInternal recordInternal = new StepsRecordInternal();
         recordInternal.setManufacturer("Google");
@@ -215,5 +270,26 @@ public class DeviceInfoHelperTest {
         recordInternal.setDeviceType(DEVICE_TYPE_PHONE);
         recordInternal.setDisplayName("Pixel Phone");
         return recordInternal;
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVELOPMENT_DATABASE,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB
+    })
+    public void populateDeviceInfoId_syntheticPackageNameAndDeviceInfoIdPresent_returnsEarly() {
+        RecordInternal<?> recordInternal = getStepsRecordInternal();
+        recordInternal.setPackageName(
+                mSyntheticPackageNameCreator.createCanonical(DEVICE_TYPE_PHONE, "test_device_id"));
+        recordInternal.setDeviceInfoId(100L);
+        clearInvocations(mTransactionManager);
+
+        mDeviceInfoHelper.populateDeviceInfoId(recordInternal);
+
+        verify(mTransactionManager, times(0))
+                .insertOrThrowOnConflict(any(UpsertTableRequest.class));
+        verify(mTransactionManager, times(0)).read(any(ReadTableRequest.class));
+        assertThat(recordInternal.getDeviceInfoId()).isEqualTo(100L);
     }
 }

@@ -92,30 +92,15 @@ public class AconfigFlagHelperTest {
 
     @Test
     @EnableFlags({
-        Flags.FLAG_CLOUD_BACKUP_AND_RESTORE,
-        Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB,
+        Flags.FLAG_CLOUD_BACKUP_AND_RESTORE
     })
-    public void cloudBackupAndRestore_featureFlagTrueAndDbFlagTrue_expectTrue() {
+    public void cloudBackupAndRestore_featureFlagTrue_expectTrue() {
         assertThat(isCloudBackupRestoreEnabled()).isTrue();
     }
 
     @Test
-    @DisableFlags({Flags.FLAG_CLOUD_BACKUP_AND_RESTORE, Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB})
-    public void cloudBackupAndRestore_featureFlagFalseAndDbFlagFalse_expectFalse() {
-        assertThat(isCloudBackupRestoreEnabled()).isFalse();
-    }
-
-    @Test
-    @DisableFlags(Flags.FLAG_CLOUD_BACKUP_AND_RESTORE)
-    @EnableFlags(Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB)
-    public void cloudBackupAndRestore_featureFlagFalseAndDbTrue_expectFalse() {
-        assertThat(isCloudBackupRestoreEnabled()).isFalse();
-    }
-
-    @Test
-    @EnableFlags(Flags.FLAG_CLOUD_BACKUP_AND_RESTORE)
-    @DisableFlags(Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB)
-    public void cloudBackupAndRestore_featureFlagTrueAndDbFalse_expectFalse() {
+    @DisableFlags({Flags.FLAG_CLOUD_BACKUP_AND_RESTORE})
+    public void cloudBackupAndRestore_featureFlagFalse_expectFalse() {
         assertThat(isCloudBackupRestoreEnabled()).isFalse();
     }
 
@@ -177,14 +162,38 @@ public class AconfigFlagHelperTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_CYCLE_PHASES)
-    public void isCyclePhaseEnabled_featureFlagTrue_expectTrue() {
+    @EnableFlags({
+        Flags.FLAG_CYCLE_PHASES_FLAG,
+        Flags.FLAG_CYCLE_PHASES_DB,
+        Flags.FLAG_SMOKING_DB,
+        Flags.FLAG_SYMPTOMS_DB,
+        Flags.FLAG_ALCOHOL_CONSUMPTION_DB
+    })
+    public void isCyclePhaseEnabled_bothFlagsTrue_expectTrue() {
         assertThat(isCyclePhasesEnabled()).isTrue();
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_CYCLE_PHASES)
-    public void isCyclePhaseEnabled_featureFlagFalse_expectTrue() {
+    @EnableFlags({
+        Flags.FLAG_CYCLE_PHASES_DB,
+        Flags.FLAG_SMOKING_DB,
+        Flags.FLAG_SYMPTOMS_DB,
+        Flags.FLAG_ALCOHOL_CONSUMPTION_DB
+    })
+    @DisableFlags(Flags.FLAG_CYCLE_PHASES_FLAG)
+    public void isCyclePhaseEnabled_featureFlagFalseDbFlagTrue_expectFalse() {
+        assertThat(isCyclePhasesEnabled()).isFalse();
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_CYCLE_PHASES_FLAG,
+        Flags.FLAG_SMOKING_DB,
+        Flags.FLAG_SYMPTOMS_DB,
+        Flags.FLAG_ALCOHOL_CONSUMPTION_DB
+    })
+    @DisableFlags(Flags.FLAG_CYCLE_PHASES_DB)
+    public void isCyclePhaseEnabled_featureFlagTrueDbFlagFalse_expectFalse() {
         assertThat(isCyclePhasesEnabled()).isFalse();
     }
 }

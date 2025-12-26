@@ -63,7 +63,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 open class LoadEntriesHelper
 @Inject
 constructor(
-    @ApplicationContext private val context: Context,
+    @param:ApplicationContext private val context: Context,
     private val healthDataEntryFormatter: HealthDataEntryFormatter,
     private val menstruationPeriodFormatter: MenstruationPeriodFormatter,
     private val healthConnectManager: HealthConnectManager,
@@ -354,7 +354,7 @@ constructor(
         return try {
             healthDataEntryFormatter.format(record, showDataOrigin)
         } catch (ex: Exception) {
-            Log.i(TAG, "Failed to format record!")
+            Log.i(TAG, "Failed to format record!", ex)
             null
         }
     }

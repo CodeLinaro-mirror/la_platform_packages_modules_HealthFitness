@@ -48,6 +48,7 @@ public final class DatabaseVersions {
     public static final int DB_VERSION_NICOTINE_INTAKE = 21;
     public static final int DB_VERSION_SYMPTOMS = 22;
     public static final int DB_VERSION_ALCOHOL_CONSUMPTION = 23;
+    public static final int DB_VERSION_CYCLE_PHASES = 24;
 
     // For historical reasons, we do not support versions below this
     // See go/hc-mainline-dev/trunk_stable/db-and-aconfig#a-bit-of-history
@@ -55,7 +56,7 @@ public final class DatabaseVersions {
 
     // DB version of the last feature that has been fully rolled out to public.
     // See go/hc-mainline-dev/trunk_stable/db-and-aconfig#last-rolled-out-db-version
-    public static final int LAST_ROLLED_OUT_DB_VERSION = DB_VERSION_PERSONAL_HEALTH_RECORD;
+    public static final int LAST_ROLLED_OUT_DB_VERSION = DB_VERSION_PHR_CHANGE_LOGS;
 
     private DatabaseVersions() {}
 }

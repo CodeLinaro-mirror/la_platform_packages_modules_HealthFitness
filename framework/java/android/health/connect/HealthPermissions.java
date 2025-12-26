@@ -21,6 +21,7 @@ import static android.health.connect.Constants.DEFAULT_INT;
 import static com.android.healthfitness.flags.Flags.FLAG_ACTIVITY_INTENSITY;
 import static com.android.healthfitness.flags.Flags.FLAG_ALCOHOL_CONSUMPTION;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API;
+import static com.android.healthfitness.flags.Flags.FLAG_CYCLE_PHASES_FLAG;
 import static com.android.healthfitness.flags.Flags.FLAG_LAUNCH_ONBOARDING_ACTIVITY;
 import static com.android.healthfitness.flags.Flags.FLAG_MINDFULNESS;
 import static com.android.healthfitness.flags.Flags.FLAG_PERSONAL_HEALTH_RECORD;
@@ -321,7 +322,10 @@ public final class HealthPermissions {
      *
      * @hide
      */
-    @FlaggedApi("com.android.healthconnect.flags.cycle_phases")
+    // TODO(b/452289293): Unhide this when API implementation is done
+    // TODO(b/450576343): Update HealthPermissionsTest and related tests after the permission
+    // added to the manifest
+    @FlaggedApi(FLAG_CYCLE_PHASES_FLAG)
     public static final String READ_CYCLE_PHASES = "android.permission.health.READ_CYCLE_PHASES";
 
     /**
@@ -1184,7 +1188,10 @@ public final class HealthPermissions {
      *
      * @hide
      */
-    @FlaggedApi("com.android.healthconnect.flags.cycle_phases")
+    // TODO(b/452289293): Unhide this when API implementation is done
+    // TODO(b/450576343): Update HealthPermissionsTest and related tests after the permission
+    // added to the manifest
+    @FlaggedApi(FLAG_CYCLE_PHASES_FLAG)
     public static final String WRITE_CYCLE_PHASES = "android.permission.health.WRITE_CYCLE_PHASES";
 
     /**
@@ -2178,7 +2185,6 @@ public final class HealthPermissions {
             case READ_ACTIVITY_INTENSITY, WRITE_ACTIVITY_INTENSITY -> Flags.activityIntensity();
             case READ_ALCOHOL_CONSUMPTION, WRITE_ALCOHOL_CONSUMPTION -> Flags.alcoholConsumption();
             case READ_NICOTINE_INTAKE, WRITE_NICOTINE_INTAKE -> Flags.smoking();
-            case READ_CYCLE_PHASES, WRITE_CYCLE_PHASES -> Flags.cyclePhases();
             case READ_SYMPTOM_ABDOMINAL_PAIN,
                     READ_SYMPTOM_ACNE,
                     READ_SYMPTOM_BACK_PAIN,
@@ -2299,6 +2305,7 @@ public final class HealthPermissions {
                     WRITE_SYMPTOM_WHEEZING ->
                     Flags.symptoms();
             case READ_MEDICAL_DATA_DEVICES -> Flags.deviceResource();
+            case READ_CYCLE_PHASES, WRITE_CYCLE_PHASES -> AconfigFlagHelper.isCyclePhasesEnabled();
             default -> true;
         };
     }

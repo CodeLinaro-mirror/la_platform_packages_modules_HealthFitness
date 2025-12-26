@@ -5,7 +5,7 @@ import android.health.connect.CreateMedicalDataSourceRequest;
 import android.health.connect.DeleteMedicalResourcesRequest;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.MedicalResourceId;
-import android.health.connect.GetMatchingAppsRequest;
+import android.health.connect.MatchmakingRequest;
 import android.health.connect.UpsertMedicalResourceRequest;
 import android.health.connect.aidl.ActivityDatesRequestParcel;
 import android.health.connect.aidl.AggregateDataRequestParcel;
@@ -37,7 +37,7 @@ import android.health.connect.aidl.IMigrationCallback;
 import android.health.connect.aidl.IReadMedicalResourcesResponseCallback;
 import android.health.connect.aidl.IReadRecordsResponseCallback;
 import android.health.connect.aidl.IRecordTypeInfoResponseCallback;
-import android.health.connect.aidl.ICanConnectMatchingAppsCallback;
+import android.health.connect.aidl.IIsMatchmakingPossibleCallback;
 import android.health.connect.aidl.IGetMatchingAppsCallback;
 import android.health.connect.aidl.ReadRecordsRequestParcel;
 import android.health.connect.aidl.RecordsParcel;
@@ -64,6 +64,7 @@ import android.health.connect.backuprestore.UpdateBackupAndRestoreSettingsReques
 import android.health.connect.backuprestore.RestoreChange;
 import android.net.Uri;
 import android.os.UserHandle;
+import android.health.connect.device.DeviceDataAdvertisement;
 
 import java.util.List;
 import java.util.Map;
@@ -605,10 +606,10 @@ interface IHealthConnectService {
      * @param request request containing the {@link Record} types to check for.
      * @param callback Callback to receive result of performing this operation.
      */
-    void canConnectMatchingApps(
+    void isMatchmakingPossible(
             in AttributionSource attributionSource,
-            in GetMatchingAppsRequest request,
-            in ICanConnectMatchingAppsCallback callback);
+            in MatchmakingRequest request,
+            in IIsMatchmakingPossibleCallback callback);
 
     /**
      * Returns all other applications available on the user's device that could
@@ -620,7 +621,7 @@ interface IHealthConnectService {
      */
     void getMatchingApps(
             in AttributionSource attributionSource,
-            in GetMatchingAppsRequest request,
+            in MatchmakingRequest request,
             in IGetMatchingAppsCallback callback);
 
     /**
@@ -656,4 +657,73 @@ interface IHealthConnectService {
      * @hide
      */
     Map isTrackingEnabled(in List<String> dataTypePrefKeys);
+
+    // TODO(b/455837940): Update javadoc with links to API that deviceId is being used for when
+    // available.
+    /**
+     * Retrieve a unique identifier of the device that Health Connect is currently running on. The
+     * identifier is scoped by user and will change on either switching the current user or
+     * rebooting the device. The identifier can then be used for advertising and writing data that
+     * originates from the device itself, e.g., phone pedometer, by populating the {@code deviceId}
+     * field.
+     *
+     * @param attributionSource attribution source for the data.
+     *
+     * @hide
+     */
+    String getCurrentDeviceId(in AttributionSource attributionSource);
+
+    /**
+     * Notify Health Connect of devices that can provide data and the data types each of them can
+     * provide.
+     *
+     * <p>A device data source refers to a specific device that can provide data for any data types.
+     * A device data type source refers to a specific device + data type combination.
+     *
+     * <p>A {@link DeviceDataAdvertisement} should be provided for each device data source. Each
+     * {@link DeviceDataAdvertisement} should contain a set of {@link DeviceDataTypeAdvertisement}s
+     * representing each data type supported by the device and to be used as a device data type
+     * source.
+     *
+     * <p>This method must be called before data can be written for the advertised device data type
+     * source. This should be called as frequently as needed to accurately describe the current
+     * devices and statuses of supported data types. Every advertisement must represent the latest
+     * state of <b>all</b> device data sources and device data type sources. Every subsequent
+     * advertisement will override the previous device data sources and device data type sources. If
+     * a device data source or device data type source is omitted from a subsequent advertisement,
+     * it will be deleted.
+     *
+     * @hide
+     */
+    void advertiseDeviceDataSources(
+        in AttributionSource attributionSource,
+        in List<DeviceDataAdvertisement> deviceDataAdvertisements,
+        in IEmptyResponseCallback callback);
+
+    /**
+     * Inserts {@code records} from a device data source into the Health Connect database.
+     *
+     * <p>Upon successful completion, {@link OutcomeReceiver#onResult} will be invoked for the
+     * {@code callback}. The records returned in {@link InsertRecordsResponse} contain the unique
+     * IDs of the input records. The values are in same order as {@code records}. In case of an
+     * error or a permission failure in the Health Connect service, {@link OutcomeReceiver#onError}
+     * will be invoked with a {@link HealthConnectException}.
+     *
+     * <p>The {@code deviceId} must match the one used in {@link DeviceDataAdvertisement} in the
+     * latest call to {@link #advertiseDeviceDataSources}. A {@link Device} does not need to be
+     * populated in the {@link Metadata} for a {@link Record} as it will automatically be populated
+     * based on the {@link DeviceDataAdvertisement}.
+     *
+     * @param deviceId the identifier for the device that is the source of this data.
+     * @param records list of records to be inserted.
+     * @param executor executor on which to invoke the callback.
+     * @param callback callback to receive the result of performing this operation.
+     * @throws RuntimeException for internal errors
+     * @hide
+     */
+    void insertDeviceRecords(
+        in AttributionSource attributionSource,
+        in String deviceId,
+        in RecordsParcel recordsParcel,
+        in IInsertRecordsResponseCallback callback);
 }

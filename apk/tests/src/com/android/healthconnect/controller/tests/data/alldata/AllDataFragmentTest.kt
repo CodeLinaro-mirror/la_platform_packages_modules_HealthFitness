@@ -25,13 +25,13 @@ import android.health.connect.RecordTypeInfoResponse
 import android.health.connect.datatypes.MedicalDataSource
 import android.health.connect.datatypes.Record
 import android.health.connect.datatypes.SymptomRecord
+import android.os.Bundle
 import android.os.OutcomeReceiver
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
 import android.platform.test.flag.junit.SetFlagsRule
-import androidx.core.os.bundleOf
 import androidx.navigation.Navigation
 import androidx.navigation.testing.TestNavHostController
 import androidx.preference.PreferenceCategory
@@ -201,8 +201,8 @@ class AllDataFragmentTest {
             checkTextIsDisplayed("Heart rate")
             checkTextIsDisplayed("Hydration")
             checkTextIsDisplayed(
-                "This includes all the health records synced to and added " +
-                    "to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                "This includes all the medical records synced to and added " +
+                    "to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
             )
             checkTextIsDisplayed("Allergies")
             checkTextIsDisplayed("Vaccines")
@@ -232,10 +232,10 @@ class AllDataFragmentTest {
         mockData(listOf(VACCINES, ALLERGIES_INTOLERANCES), setOf(TEST_MEDICAL_DATA_SOURCE))
 
         launchFragment<AllDataFragment>().use {
-            checkTextIsDisplayed("Health records")
+            checkTextIsDisplayed("Medical records")
             checkTextIsDisplayed(
-                "This includes all the health records synced to and added " +
-                    "to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                "This includes all the medical records synced to and added " +
+                    "to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
             )
             checkTextIsDisplayed("Allergies")
             checkTextIsDisplayed("Vaccines")
@@ -273,7 +273,7 @@ class AllDataFragmentTest {
                 .check(matches(isDisplayed()))
             onView(
                     withText(
-                        "This includes all the health records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                        "This includes all the medical records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
                     )
                 )
                 .check(doesNotExist())
@@ -287,7 +287,7 @@ class AllDataFragmentTest {
         launchFragment<AllDataFragment>().use {
             onView(
                     withText(
-                        "This includes all the health records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                        "This includes all the medical records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
                     )
                 )
                 .check(doesNotExist())
@@ -300,11 +300,11 @@ class AllDataFragmentTest {
         mockData(listOf(VACCINES, ALLERGIES_INTOLERANCES), setOf(TEST_MEDICAL_DATA_SOURCE))
 
         launchMedicalAllDataFragment().use {
-            onView(withText("Health records")).check(doesNotExist())
+            onView(withText("Medical records")).check(doesNotExist())
             checkTextIsDisplayed(
-                "This includes all the health records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                "This includes all the medical records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
             )
-            checkTextIsDisplayed("About health records")
+            checkTextIsDisplayed("About medical records")
         }
     }
 
@@ -314,13 +314,13 @@ class AllDataFragmentTest {
         mockData(listOf(VACCINES, ALLERGIES_INTOLERANCES), setOf(TEST_MEDICAL_DATA_SOURCE))
 
         launchFragment<AllDataFragment>().use {
-            checkTextIsDisplayed("Health records")
+            checkTextIsDisplayed("Medical records")
             checkTextIsDisplayed(
-                "This includes all the health records synced to and added to Health\u00A0Connect. " +
+                "This includes all the medical records synced to and added to Health\u00A0Connect. " +
                     "This might not be your full medical record and does not include a medical " +
-                    "description of your health records."
+                    "description of your medical records."
             )
-            checkTextIsDisplayed("About health records")
+            checkTextIsDisplayed("About medical records")
         }
     }
 
@@ -347,7 +347,9 @@ class AllDataFragmentTest {
     fun whenMedicalShown_navigatesToMedicalAllEntries() {
         mockData(listOf(VACCINES), setOf(TEST_MEDICAL_DATA_SOURCE))
 
-        launchFragment<AllDataFragment>(bundleOf(IS_BROWSE_MEDICAL_DATA_SCREEN to true)) {
+        launchFragment<AllDataFragment>(
+                Bundle().apply { putBoolean(IS_BROWSE_MEDICAL_DATA_SCREEN, true) }
+            ) {
                 navHostController.setGraph(R.navigation.medical_data_nav_graph)
                 Navigation.setViewNavController(this.requireView(), navHostController)
             }
@@ -624,7 +626,7 @@ class AllDataFragmentTest {
             assertCheckboxShown("Select all")
             onView(
                     withText(
-                        "This includes all the health records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                        "This includes all the medical records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
                     )
                 )
                 .check(doesNotExist())
@@ -1116,7 +1118,7 @@ class AllDataFragmentTest {
             assertCheckboxShown("Heart rate")
             onView(
                     withText(
-                        "This includes all the health records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                        "This includes all the medical records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
                     )
                 )
                 .check(doesNotExist())
@@ -1163,7 +1165,7 @@ class AllDataFragmentTest {
             assertCheckboxShown("Vaccines")
             onView(
                     withText(
-                        "This includes all the health records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your health records."
+                        "This includes all the medical records synced to and added to Health\u00A0Connect. This might not be your full medical record and does not include a medical description of your medical records."
                     )
                 )
                 .check(doesNotExist())
@@ -1336,7 +1338,9 @@ class AllDataFragmentTest {
     }
 
     private fun launchMedicalAllDataFragment(): ActivityScenario<TestActivity> =
-        launchFragment<AllDataFragment>(bundleOf(IS_BROWSE_MEDICAL_DATA_SCREEN to true))
+        launchFragment<AllDataFragment>(
+            Bundle().apply { putBoolean(IS_BROWSE_MEDICAL_DATA_SCREEN, true) }
+        )
 
     @Test
     @RequiresFlagsEnabled(Flags.FLAG_SYMPTOMS, Flags.FLAG_SYMPTOMS_DB)

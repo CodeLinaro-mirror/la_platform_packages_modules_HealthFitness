@@ -130,6 +130,7 @@ message InstantRecord {
     BodyWaterMass body_water_mass = 106;
     BoneMass bone_mass = 107;
     CervicalMucus cervical_mucus = 108;
+    CyclePhases cycle_phases = 121;
     HeartRateVariabilityRmssd heart_rate_variability_rmssd = 109;
     Height height = 110;
     IntermenstrualBleeding intermenstrual_bleeding = 111;
@@ -155,12 +156,10 @@ message ActivityIntensity {
 
 message AlcoholConsumption {
   optional int32 temporal_type = 1;
-  int32 serving_count = 2;
-  int32 beverage_type = 3;
-  optional int32 serving_size = 4;
-  optional double serving_volume = 5;
-  optional double alcohol_by_volume = 6;
-  optional string note = 7;
+  int32 beverage_type = 2;
+  optional double serving_volume = 3;
+  optional double alcohol_by_volume = 4;
+  optional string notes = 5;
 }
 
 message BasalBodyTemperature {
@@ -206,6 +205,11 @@ message BoneMass {
 message CervicalMucus {
   int32 sensation = 1;
   int32 appearance = 2;
+}
+
+message CyclePhases {
+  int32 phase = 1;
+  optional int32 day_of_cycle = 2;
 }
 
 message CyclingPedalingCadence {

@@ -16,6 +16,8 @@
 
 package com.android.server.healthconnect;
 
+import static java.util.Objects.requireNonNull;
+
 import android.annotation.Nullable;
 import android.content.Context;
 import android.health.connect.ratelimiter.RateLimiter;
@@ -24,6 +26,7 @@ import android.os.UserHandle;
 import android.os.UserManager;
 import android.util.Slog;
 
+import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.healthfitness.flags.Flags;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.SystemService;
@@ -37,8 +40,6 @@ import com.android.server.healthconnect.onboarding.OnboardingNotificationJob;
 import com.android.server.healthconnect.permission.HealthConnectPermissionsChangedListener;
 import com.android.server.healthconnect.storage.HealthConnectContext;
 import com.android.server.healthconnect.telemetry.TelemetryJobService;
-
-import java.util.Objects;
 
 /**
  * HealthConnect system service scaffold.
@@ -116,7 +117,8 @@ public class HealthConnectManagerService extends SystemService {
                         mHealthConnectInjector.getCloudBackupManager(),
                         mHealthConnectInjector.getCloudRestoreManager(),
                         mHealthConnectInjector.getMatchingAppsManager(),
-                        mHealthConnectInjector.getSyntheticPackageNameResolver());
+                        mHealthConnectInjector.getSyntheticPackageNameResolver(),
+                        mHealthConnectInjector.getDeviceDataProviderManager());
         mHealthConnectPermissionsChangedListener =
                 new HealthConnectPermissionsChangedListener(
                         mContext, healthConnectInjector.getFirstGrantTimeManager());
@@ -180,7 +182,7 @@ public class HealthConnectManagerService extends SystemService {
     // triggered then.
     @Override
     public void onUserUnlocked(TargetUser user) {
-        Objects.requireNonNull(user);
+        requireNonNull(user);
         if (!user.getUserHandle().equals(mCurrentForegroundUser)) {
             // Ignore unlocking requests for non-foreground users
             return;
@@ -193,7 +195,7 @@ public class HealthConnectManagerService extends SystemService {
     public boolean isUserSupported(TargetUser user) {
         UserManager userManager =
                 getUserContext(mContext, user.getUserHandle()).getSystemService(UserManager.class);
-        return !(Objects.requireNonNull(userManager).isProfile());
+        return !(requireNonNull(userManager).isProfile());
     }
 
     private void setupForCurrentForegroundUser() {
@@ -322,6 +324,34 @@ public class HealthConnectManagerService extends SystemService {
                                     mContext, mCurrentForegroundUser);
                         } catch (Exception e) {
                             Slog.e(TAG, "Failed to schedule onboarding notification job.", e);
+                        }
+                    });
+        }
+
+        if (Flags.deviceDataProvidersApi()) {
+            threadScheduler.scheduleInternalTask(
+                    () -> {
+                        try {
+                            requireNonNull(mHealthConnectInjector.getSyntheticPackageNameCreator());
+                            mHealthConnectInjector
+                                    .getSyntheticPackageNameCreator()
+                                    .initializeOrGetSalt();
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Failed to initialize salt for synthetic package names", e);
+                        }
+                    });
+        }
+
+        if (Flags.deviceDataProvidersApi() && AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            threadScheduler.scheduleInternalTask(
+                    () -> {
+                        try {
+                            requireNonNull(mHealthConnectInjector.getDeviceDataProviderManager());
+                            mHealthConnectInjector
+                                    .getDeviceDataProviderManager()
+                                    .initializeOrRefreshCurrentDeviceIds();
+                        } catch (Exception e) {
+                            Slog.e(TAG, "Failed to initialize current device id.", e);
                         }
                     });
         }

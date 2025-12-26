@@ -14,17 +14,24 @@
  * limitations under the License.
  */
 
-package android.health.connect.aidl;
+package com.android.healthconnect.controller.autodelete.api
 
-import android.health.connect.aidl.HealthConnectExceptionParcel;
+import com.android.healthconnect.controller.shared.usecase.BaseUseCase
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.components.SingletonComponent
 
-/**
- * Callback for {@link IHealthConnectService#canConnectMatchingApps}
- *
- * @hide
- */
-interface ICanConnectMatchingAppsCallback {
-    oneway void onResult(in boolean hasMatchingApps);
+@Module
+@InstallIn(SingletonComponent::class)
+class AutoDeleteUseCaseModule {
+    @Provides
+    fun provideLoadAutoDeleteUseCase(useCase: LoadAutoDeleteUseCase): BaseUseCase<Unit, Int> {
+        return useCase
+    }
 
-    oneway void onError(in HealthConnectExceptionParcel exception);
+    @Provides
+    fun provideUpdateAutoDeleteUseCase(useCase: UpdateAutoDeleteUseCase): BaseUseCase<Int, Unit> {
+        return useCase
+    }
 }

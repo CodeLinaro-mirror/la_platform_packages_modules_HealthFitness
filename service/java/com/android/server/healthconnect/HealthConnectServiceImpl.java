@@ -23,7 +23,6 @@ import static android.Manifest.permission.RESTORE_HEALTH_CONNECT_DATA_AND_SETTIN
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.health.connect.Constants.DEFAULT_LONG;
 import static android.health.connect.Constants.MAXIMUM_PAGE_SIZE;
-import static android.health.connect.Constants.READ;
 import static android.health.connect.HealthConnectException.ERROR_INTERNAL;
 import static android.health.connect.HealthConnectException.ERROR_INVALID_ARGUMENT;
 import static android.health.connect.HealthConnectException.ERROR_IO;
@@ -57,7 +56,6 @@ import static com.android.server.healthconnect.common.logging.HealthConnectServi
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.UPDATE_DATA;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.UPSERT_MEDICAL_RESOURCES;
 
-import static java.util.Collections.singletonList;
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toList;
 import static java.util.stream.Collectors.toSet;
@@ -77,7 +75,6 @@ import android.health.connect.Constants;
 import android.health.connect.CreateMedicalDataSourceRequest;
 import android.health.connect.DeleteMedicalResourcesRequest;
 import android.health.connect.FetchDataOriginsPriorityOrderResponse;
-import android.health.connect.GetMatchingAppsRequest;
 import android.health.connect.GetMatchingAppsResponse;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.HealthConnectDataState;
@@ -86,6 +83,8 @@ import android.health.connect.HealthConnectManager;
 import android.health.connect.HealthConnectManager.DataDownloadState;
 import android.health.connect.HealthConnectOnboardingState;
 import android.health.connect.HealthDataCategory;
+import android.health.connect.MatchmakingRequest;
+import android.health.connect.MatchmakingResponse;
 import android.health.connect.MedicalResourceId;
 import android.health.connect.MedicalResourceTypeInfo;
 import android.health.connect.PageTokenWrapper;
@@ -96,6 +95,7 @@ import android.health.connect.accesslog.AccessLogsResponseParcel;
 import android.health.connect.aidl.ActivityDatesRequestParcel;
 import android.health.connect.aidl.ActivityDatesResponseParcel;
 import android.health.connect.aidl.AggregateDataRequestParcel;
+import android.health.connect.aidl.AggregateDataResponseParcel;
 import android.health.connect.aidl.ApplicationInfoResponseParcel;
 import android.health.connect.aidl.DeleteUsingFiltersRequestParcel;
 import android.health.connect.aidl.GetPriorityResponseParcel;
@@ -104,7 +104,6 @@ import android.health.connect.aidl.IAccessLogsResponseCallback;
 import android.health.connect.aidl.IActivityDatesResponseCallback;
 import android.health.connect.aidl.IAggregateRecordsResponseCallback;
 import android.health.connect.aidl.IApplicationInfoResponseCallback;
-import android.health.connect.aidl.ICanConnectMatchingAppsCallback;
 import android.health.connect.aidl.ICanRestoreResponseCallback;
 import android.health.connect.aidl.IChangeLogsResponseCallback;
 import android.health.connect.aidl.IDataStagingFinishedCallback;
@@ -119,6 +118,7 @@ import android.health.connect.aidl.IGetMatchingAppsCallback;
 import android.health.connect.aidl.IGetPriorityResponseCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IInsertRecordsResponseCallback;
+import android.health.connect.aidl.IIsMatchmakingPossibleCallback;
 import android.health.connect.aidl.IMedicalDataSourceResponseCallback;
 import android.health.connect.aidl.IMedicalDataSourcesResponseCallback;
 import android.health.connect.aidl.IMedicalResourceListParcelResponseCallback;
@@ -152,6 +152,7 @@ import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.datatypes.Record;
+import android.health.connect.device.DeviceDataAdvertisement;
 import android.health.connect.exportimport.ExportImportDocumentProvider;
 import android.health.connect.exportimport.IImportStatusCallback;
 import android.health.connect.exportimport.IQueryDocumentProvidersCallback;
@@ -185,6 +186,7 @@ import android.util.ArrayMap;
 import android.util.Pair;
 import android.util.Slog;
 
+import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.healthfitness.flags.Flags;
 import com.android.modules.utils.build.SdkLevel;
 import com.android.server.appop.AppOpsManagerLocal;
@@ -202,6 +204,7 @@ import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.common.metadata.SyntheticPackageNameResolver;
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
+import com.android.server.healthconnect.device.DeviceDataProviderManager;
 import com.android.server.healthconnect.device.tracker.TrackerManager;
 import com.android.server.healthconnect.exportimport.DocumentProvidersManager;
 import com.android.server.healthconnect.exportimport.ExportImportJobs;
@@ -258,6 +261,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -338,8 +342,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private final HealthConnectThreadScheduler mThreadScheduler;
     private final HealthFitnessStatsLog mStatsLog;
     @Nullable private final MatchmakingManager mMatchmakingManager;
-
     @Nullable private final SyntheticPackageNameResolver mSyntheticPackageNameResolver;
+    @Nullable private final DeviceDataProviderManager mDeviceDataProviderManager;
 
     private volatile UserHandle mCurrentForegroundUser;
 
@@ -388,7 +392,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             @Nullable CloudBackupManager cloudBackupManager,
             @Nullable CloudRestoreManager cloudRestoreManager,
             @Nullable MatchmakingManager matchmakingManager,
-            @Nullable SyntheticPackageNameResolver syntheticPackageNameResolver) {
+            @Nullable SyntheticPackageNameResolver syntheticPackageNameResolver,
+            @Nullable DeviceDataProviderManager deviceDataProviderManager) {
         mContext = context;
         mCurrentForegroundUser = context.getUser();
         mTimeSource = timeSource;
@@ -463,6 +468,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mStatsLog = statsLog;
         mMatchmakingManager = matchmakingManager;
         mSyntheticPackageNameResolver = syntheticPackageNameResolver;
+        mDeviceDataProviderManager = deviceDataProviderManager;
     }
 
     public void setupForUser(UserHandle currentForegroundUser) {
@@ -543,7 +549,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
      * @param recordsParcel parcel for list of records to be inserted.
      * @param callback Callback to receive result of performing this operation. The keys returned in
      *     {@link InsertRecordsResponseParcel} are the unique IDs of the input records. The values
-     *     are in same order as {@code record}. In case of an error or a permission failure the
+     *     are in same order as {@code record}. In case of an error or a permission failure in the
      *     HealthConnect service, {@link IInsertRecordsResponseCallback#onError} will be invoked
      *     with a {@link HealthConnectExceptionParcel}.
      */
@@ -552,7 +558,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             AttributionSource attributionSource,
             RecordsParcel recordsParcel,
             IInsertRecordsResponseCallback callback) {
-        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, recordsParcel, callback);
 
         final int uid = Binder.getCallingUid();
@@ -565,9 +570,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
         ErrorCallback errorCallback = callback::onError;
 
-        final RecordsParcel unmaskedRecordsParcel =
-                recordsParcel.toUnmasked(getUnmaskingFunction(attributionSource.getPackageName()));
-
         scheduleLoggingHealthDataApiErrors(
                 () -> {
                     enforceIsForegroundUser(userHandle);
@@ -578,10 +580,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                         + " not allowed to insert records");
                     }
                     enforceMemoryRateLimit(
-                            unmaskedRecordsParcel.getRecordsSize(),
-                            unmaskedRecordsParcel.getRecordsChunkSize());
-                    final List<RecordInternal<?>> recordInternals =
-                            unmaskedRecordsParcel.getRecords();
+                            recordsParcel.getRecordsSize(), recordsParcel.getRecordsChunkSize());
+                    final List<RecordInternal<?>> recordInternals = recordsParcel.getRecords();
                     logger.setNumberOfRecords(recordInternals.size());
                     throwExceptionIfDataSyncInProgress();
                     boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
@@ -590,7 +590,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             QuotaCategory.QUOTA_CATEGORY_WRITE,
                             isInForeground,
                             logger,
-                            unmaskedRecordsParcel.getRecordsChunkSize());
+                            recordsParcel.getRecordsChunkSize());
                     mDataPermissionEnforcer.enforceRecordsWritePermissions(
                             recordInternals, attributionSource);
                     List<String> uuids =
@@ -622,6 +622,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             AttributionSource attributionSource,
             AggregateDataRequestParcel request,
             IAggregateRecordsResponseCallback callback) {
+        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, request, callback);
 
         final int uid = Binder.getCallingUid();
@@ -633,23 +634,25 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 holdsDataManagementPermission, READ_AGGREGATED_DATA)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionSource.getPackageName());
+        final AggregateDataRequestParcel unmaskedRequest =
+                request.toUnmasked(getUnmaskingFunction(attributionSource.getPackageName()));
 
         ErrorCallback errorCallback = callback::onError;
         scheduleLoggingHealthDataApiErrors(
                 () -> {
                     enforceIsForegroundUser(userHandle);
                     verifyPackageNameFromUid(uid, attributionSource);
-                    logger.setNumberOfRecords(request.getAggregateIds().length);
+                    logger.setNumberOfRecords(unmaskedRequest.getAggregateIds().length);
                     throwExceptionIfDataSyncInProgress();
                     List<Integer> recordTypesToTest = new ArrayList<>();
-                    for (int aggregateId : request.getAggregateIds()) {
+                    for (int aggregateId : unmaskedRequest.getAggregateIds()) {
                         recordTypesToTest.add(
                                 mAggregationTypeIdMapper
                                         .getAggregationTypeFor(aggregateId)
                                         .getApplicableRecordTypeId());
                     }
 
-                    long startDateAccess = request.getStartTime();
+                    long startDateAccess = unmaskedRequest.getStartTime();
                     // TODO(b/309776578): Consider making background reads possible for
                     // aggregations when only using own data
                     if (!holdsDataManagementPermission) {
@@ -685,23 +688,27 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                             .toEpochMilli();
                         }
                         maybeEnforceOnlyCallingPackageDataRequested(
-                                request.getPackageFilters(),
+                                unmaskedRequest.getPackageFilters(),
                                 attributionSource.getPackageName(),
                                 enforceSelfRead,
                                 "aggregationTypes: "
-                                        + Arrays.stream(request.getAggregateIds())
+                                        + Arrays.stream(unmaskedRequest.getAggregateIds())
                                                 .mapToObj(
                                                         mAggregationTypeIdMapper
                                                                 ::getAggregationTypeFor)
                                                 .collect(Collectors.toList()));
                     }
                     boolean shouldRecordAccessLog = !holdsDataManagementPermission;
-                    callback.onResult(
-                            mFitnessRecordAggregateHelper.aggregateRecords(
-                                    attributionSource.getPackageName(),
-                                    request,
-                                    startDateAccess,
-                                    shouldRecordAccessLog));
+                    AggregateDataResponseParcel maskedResponse =
+                            mFitnessRecordAggregateHelper
+                                    .aggregateRecords(
+                                            attributionSource.getPackageName(),
+                                            unmaskedRequest,
+                                            startDateAccess,
+                                            shouldRecordAccessLog)
+                                    .toMasked(
+                                            getMaskingFunction(attributionSource.getPackageName()));
+                    callback.onResult(maskedResponse);
                     logger.setDataTypesFromRecordTypes(recordTypesToTest)
                             .setHealthDataServiceApiStatusSuccess();
                 },
@@ -854,18 +861,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             Slog.d(TAG, "pageToken: " + pageToken);
                         }
 
-                        if (!Flags.addMissingAccessLogs()) {
-                            // Calls from controller APK should not be recorded in access logs
-                            // If an app is reading only its own data then it is not recorded in
-                            // access logs.
-                            if (!holdsDataManagementPermission && !enforceSelfRead) {
-                                final List<Integer> recordTypes =
-                                        singletonList(unmaskedRequest.getRecordType());
-                                mAccessLogsHelper.addAccessLog(
-                                        callingPackageName, recordTypes, READ);
-                            }
-                        }
-
                         final ReadRecordsResponseParcel maskedResponseParcel =
                                 new ReadRecordsResponseParcel(new RecordsParcel(records), pageToken)
                                         .toMasked(getMaskingFunction(callingPackageName));
@@ -927,7 +922,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             AttributionSource attributionSource,
             RecordsParcel recordsParcel,
             IEmptyResponseCallback callback) {
-        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, recordsParcel, callback);
         ErrorCallback errorCallback = callback::onError;
 
@@ -939,9 +933,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionSource.getPackageName());
 
-        final RecordsParcel unmaskedRecordsParcel =
-                recordsParcel.toUnmasked(getUnmaskingFunction(attributionSource.getPackageName()));
-
         scheduleLoggingHealthDataApiErrors(
                 () -> {
                     enforceIsForegroundUser(userHandle);
@@ -952,10 +943,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                         + " not allowed to insert records");
                     }
                     enforceMemoryRateLimit(
-                            unmaskedRecordsParcel.getRecordsSize(),
-                            unmaskedRecordsParcel.getRecordsChunkSize());
-                    final List<RecordInternal<?>> recordInternals =
-                            unmaskedRecordsParcel.getRecords();
+                            recordsParcel.getRecordsSize(), recordsParcel.getRecordsChunkSize());
+                    final List<RecordInternal<?>> recordInternals = recordsParcel.getRecords();
                     logger.setNumberOfRecords(recordInternals.size());
                     throwExceptionIfDataSyncInProgress();
                     boolean isInForeground = mAppOpsManagerLocal.isUidInForeground(uid);
@@ -964,7 +953,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             QuotaCategory.QUOTA_CATEGORY_WRITE,
                             isInForeground,
                             logger,
-                            unmaskedRecordsParcel.getRecordsChunkSize());
+                            recordsParcel.getRecordsChunkSize());
                     mDataPermissionEnforcer.enforceRecordsWritePermissions(
                             recordInternals, attributionSource);
                     mFitnessRecordUpsertHelper.updateRecords(
@@ -991,6 +980,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             AttributionSource attributionSource,
             ChangeLogTokenRequest request,
             IGetChangeLogTokenCallback callback) {
+        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, request, callback);
 
         ErrorCallback errorCallback = callback::onError;
@@ -1001,6 +991,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 new HealthConnectServiceLogger.Builder(false, GET_CHANGES_TOKEN)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionSource.getPackageName());
+        final ChangeLogTokenRequest unmaskedRequest =
+                request.toUnmasked(getUnmaskingFunction(attributionSource.getPackageName()));
+
         scheduleLoggingHealthDataApiErrors(
                 () -> {
                     enforceIsForegroundUser(userHandle);
@@ -1012,9 +1005,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             logger);
                     throwExceptionIfDataSyncInProgress();
                     if (isPhrChangeLogsEnabled()) {
-                        boolean hasRecordTypes = !request.getRecordTypeIds().isEmpty();
+                        boolean hasRecordTypes = !unmaskedRequest.getRecordTypeIds().isEmpty();
                         boolean hasMedicalResourceTypes =
-                                !request.getMedicalResourceTypes().isEmpty();
+                                !unmaskedRequest.getMedicalResourceTypes().isEmpty();
                         if (!hasRecordTypes && !hasMedicalResourceTypes) {
                             throw new IllegalArgumentException(
                                     "At least one Record type or Medical Resource type must be"
@@ -1024,17 +1017,17 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     "Record types and Medical Resource types can't both be set");
                         }
                     } else {
-                        if (request.getRecordTypeIds().isEmpty()) {
+                        if (unmaskedRequest.getRecordTypeIds().isEmpty()) {
                             throw new IllegalArgumentException(
                                     "Requested record types must not be empty.");
                         }
                     }
 
                     mDataPermissionEnforcer.enforceRecordIdsReadPermissions(
-                            request.getRecordTypeIds(), attributionSource);
+                            unmaskedRequest.getRecordTypeIds(), attributionSource);
                     if (isPhrChangeLogsEnabled()) {
                         mMedicalDataPermissionEnforcer.enforceMedicalResourceTypesReadPermissions(
-                                request.getMedicalResourceTypes(), attributionSource);
+                                unmaskedRequest.getMedicalResourceTypes(), attributionSource);
                     }
 
                     callback.onResult(
@@ -1042,12 +1035,12 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     mChangeLogsRequestHelper.getToken(
                                             mChangeLogsHelper.getLatestRowId(),
                                             attributionSource.getPackageName(),
-                                            request)));
+                                            unmaskedRequest)));
                     logger.setHealthDataServiceApiStatusSuccess()
                             .setDataTypesFromRecordTypes(
-                                    request.getRecordTypeIds().stream().toList());
+                                    unmaskedRequest.getRecordTypeIds().stream().toList());
                     if (isPhrChangeLogsEnabled()) {
-                        logger.setMedicalResourceTypes(request.getMedicalResourceTypes());
+                        logger.setMedicalResourceTypes(unmaskedRequest.getMedicalResourceTypes());
                     }
                 },
                 logger,
@@ -1065,6 +1058,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             AttributionSource attributionSource,
             ChangeLogsRequest request,
             IChangeLogsResponseCallback callback) {
+        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, request, callback);
 
         ErrorCallback errorCallback = callback::onError;
@@ -1200,12 +1194,22 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                     ? changeLogsResponse.getDeletedMedicalResources()
                                     : List.of();
 
-                    // Return the result.
+                    // Masking the ChangeLogsResponse itself would necessitate two redundant
+                    // deep-copy operations(to convert to RecordInternal, mask, and convert
+                    // back), which is avoided by masking the record list preemptively,
+                    // improving efficiency.
+                    List<Record> maskedRecords =
+                            recordInternals.stream()
+                                    .map(
+                                            recordInternal ->
+                                                    recordInternal.toMasked(
+                                                            getMaskingFunction(callerPackageName)))
+                                    .map(RecordInternal::toExternalRecord)
+                                    .collect(toList());
+
                     callback.onResult(
                             new ChangeLogsResponse(
-                                    recordInternals.stream()
-                                            .map(RecordInternal::toExternalRecord)
-                                            .collect(toList()),
+                                    maskedRecords,
                                     deletedLogs,
                                     upsertedMedicalResources,
                                     deletedMedicalResources,
@@ -1775,6 +1779,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             String[] packageNames = mContext.getPackageManager().getPackagesForUid(uid);
             for (String packageName : packageNames) {
                 mFirstGrantTimeManager.setFirstGrantTime(packageName, Instant.now(), userHandle);
+            }
+            if (mDeviceDataProviderManager != null) {
+                mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
             }
         } finally {
             Binder.restoreCallingIdentity(token);
@@ -3085,21 +3092,28 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     /**
-     * @see HealthConnectManager#canConnectMatchingApps(Set, Executor, OutcomeReceiver)
+     * @see HealthConnectManager#isMatchmakingPossible(MatchmakingRequest, Executor,
+     *     OutcomeReceiver)
      */
     @Override
-    public void canConnectMatchingApps(
+    public void isMatchmakingPossible(
             AttributionSource attributionSource,
-            GetMatchingAppsRequest request,
-            ICanConnectMatchingAppsCallback callback) {
+            MatchmakingRequest request,
+            IIsMatchmakingPossibleCallback callback) {
+        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, request, callback);
+        final MatchmakingRequest unmaskedRequest =
+                request.toUnmasked(getUnmaskingFunction(attributionSource.getPackageName()));
+
         getMatchingApps(
                 attributionSource,
-                request,
+                unmaskedRequest,
                 new IGetMatchingAppsCallback.Stub() {
                     @Override
                     public void onResult(GetMatchingAppsResponse response) throws RemoteException {
-                        callback.onResult(response.hasMatchingApps());
+                        callback.onResult(
+                                new MatchmakingResponse.Builder(response.hasMatchingApps())
+                                        .build());
                     }
 
                     @Override
@@ -3116,8 +3130,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     @Override
     public void getMatchingApps(
             AttributionSource attributionSource,
-            GetMatchingAppsRequest request,
+            MatchmakingRequest request,
             IGetMatchingAppsCallback callback) {
+        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, request, callback);
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
@@ -3131,6 +3146,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionPackageName);
         ErrorCallback errorCallback = callback::onError;
+        final MatchmakingRequest unmaskedRequest =
+                request.toUnmasked(getUnmaskingFunction(attributionPackageName));
 
         scheduleLoggingHealthDataApiErrors(
                 () -> {
@@ -3139,7 +3156,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     }
                     enforceIsForegroundUser(userHandle);
                     throwExceptionIfDataSyncInProgress();
-                    String requestPackageName = request.getPackageName();
+                    String requestPackageName = unmaskedRequest.getCallingPackageName();
                     if (holdsDataManagementPermission) {
                         checkArgument(requestPackageName != null, "package name must be provided");
                     } else {
@@ -3156,10 +3173,13 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             holdsDataManagementPermission
                                     ? requestPackageName
                                     : attributionPackageName;
-                    Set<Class<? extends Record>> recordTypes = request.getRecordTypes();
+                    Set<Class<? extends Record>> recordTypes = unmaskedRequest.getRecordTypes();
                     Map<String, Set<String>> matchingApps =
                             mMatchmakingManager.fetchMatchingApps(recordTypes, packageName);
-                    callback.onResult(new GetMatchingAppsResponse(matchingApps));
+                    GetMatchingAppsResponse maskedResponse =
+                            new GetMatchingAppsResponse(matchingApps)
+                                    .toMasked(getMaskingFunction(attributionPackageName));
+                    callback.onResult(maskedResponse);
                     // TODO(b/425634323): Add logging.
                 },
                 logger,
@@ -3177,11 +3197,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             String callingPackageName,
             Map<String, List<String>> matchingApps,
             IEmptyResponseCallback callback) {
+        // TODO(b/451988490): Test SPN masking E2E once device data can be inserted
         checkParamsNonNull(attributionSource, callingPackageName, callback);
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final ErrorCallback errorCallback = callback::onError;
+        final String unmaskedCallingPackageName =
+                getUnmaskingFunction(attributionSource.getPackageName()).apply(callingPackageName);
 
         scheduleControllerTaskWithExceptionHandling(
                 () -> {
@@ -3192,14 +3215,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     enforceIsForegroundUser(userHandle);
                     verifyPackageNameFromUid(uid, attributionSource);
                     mContext.enforcePermission(MANAGE_HEALTH_DATA_PERMISSION, pid, uid, null);
-                    if (callingPackageName.isEmpty()) {
+                    if (unmaskedCallingPackageName.isEmpty()) {
                         throw new HealthConnectException(
                                 ERROR_INVALID_ARGUMENT, "Calling package name can't be empty.");
                     }
                     throwExceptionIfDataSyncInProgress();
                     if (mMatchmakingManager != null) {
                         mMatchmakingManager.recordMatchmakingDenial(
-                                callingPackageName, matchingApps);
+                                unmaskedCallingPackageName, matchingApps);
                     }
                     callback.onResult();
                 },
@@ -3257,6 +3280,128 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     /**
+     * @see HealthConnectManager#advertiseDeviceDataSources
+     */
+    @Override
+    public void advertiseDeviceDataSources(
+            AttributionSource attributionSource,
+            List<DeviceDataAdvertisement> advertisements,
+            IEmptyResponseCallback callback) {
+        checkParamsNonNull(attributionSource, advertisements, callback);
+        ErrorCallback errorCallback = callback::onError;
+        int uid = Binder.getCallingUid();
+        int pid = Binder.getCallingPid();
+        UserHandle userHandle = Binder.getCallingUserHandle();
+        String packageName = attributionSource.getPackageName();
+        // TODO(b/455514553): Use specific API method for logging and additional telemetry.
+        HealthConnectServiceLogger.Builder logger =
+                new HealthConnectServiceLogger.Builder(
+                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                        .setHealthFitnessStatsLog(mStatsLog)
+                        .setPackageName(packageName);
+
+        scheduleLoggingHealthDataApiErrors(
+                () -> {
+                    if (mDeviceDataProviderManager == null) {
+                        throw new UnsupportedOperationException(
+                                "advertiseDeviceDataSources is not supported");
+                    }
+                    enforceIsForegroundUser(userHandle);
+                    verifyPackageNameFromUid(uid, attributionSource);
+                    if (!mDeviceDataProviderManager.isPermittedToProvideDeviceData(
+                            requireNonNull(packageName), uid, pid)) {
+                        throw new SecurityException(
+                                "Caller is not permitted to provide device data");
+                    }
+                    mDeviceDataProviderManager.handleAdvertisement(
+                            new HashSet<>(advertisements), packageName);
+
+                    tryAndReturnResult(callback, logger);
+                },
+                logger,
+                errorCallback,
+                uid,
+                /* isController= */ false);
+    }
+
+    /**
+     * Inserts {@code recordsParcel} from a device data type source into the HealthConnect database.
+     *
+     * <p>Before this method is called, {@link #advertiseDeviceDataSources} must have been called.
+     *
+     * @param deviceId The identifier for the device that is the source of this data. This must
+     *     match the {@code deviceId} used in {@link DeviceDataAdvertisement} in the latest call to
+     *     {@link #advertiseDeviceDataSources}.
+     * @param recordsParcel Parcel for list of records to be inserted.
+     * @param callback Callback to receive result of performing this operation. The keys returned in
+     *     {@link InsertRecordsResponseParcel} are the unique IDs of the input records. The values
+     *     are in same order as {@code record}. In case of an error or a permission failure in the
+     *     HealthConnect service, {@link IInsertRecordsResponseCallback#onError} will be invoked
+     *     with a {@link HealthConnectExceptionParcel}.
+     */
+    @Override
+    public void insertDeviceRecords(
+            AttributionSource attributionSource,
+            String deviceId,
+            RecordsParcel recordsParcel,
+            IInsertRecordsResponseCallback callback) {
+        checkParamsNonNull(attributionSource, recordsParcel, callback);
+
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        String packageName = attributionSource.getPackageName();
+        // TODO(b/455514553): Use specific API method for logging.
+        final HealthConnectServiceLogger.Builder logger =
+                new HealthConnectServiceLogger.Builder(
+                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                        .setHealthFitnessStatsLog(mStatsLog)
+                        .setPackageName(packageName);
+        ErrorCallback errorCallback = callback::onError;
+
+        scheduleLoggingHealthDataApiErrors(
+                () -> {
+                    enforceIsForegroundUser(userHandle);
+                    verifyPackageNameFromUid(uid, attributionSource);
+                    enforceMemoryRateLimit(
+                            recordsParcel.getRecordsSize(), recordsParcel.getRecordsChunkSize());
+                    final List<RecordInternal<?>> recordInternals = recordsParcel.getRecords();
+                    logger.setNumberOfRecords(recordInternals.size());
+                    throwExceptionIfDataSyncInProgress();
+                    tryAcquireApiCallQuota(
+                            uid,
+                            QuotaCategory.QUOTA_CATEGORY_WRITE,
+                            mAppOpsManagerLocal.isUidInForeground(uid),
+                            logger,
+                            recordsParcel.getRecordsChunkSize());
+
+                    if (!Flags.deviceDataProvidersApi()
+                            || !AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+                        throw new UnsupportedOperationException(
+                                "insertDeviceRecords is not supported");
+                    }
+
+                    DeviceDataProviderManager deviceDataProviderManager =
+                            requireNonNull(mDeviceDataProviderManager);
+                    if (!deviceDataProviderManager.isPermittedToProvideDeviceData(
+                            requireNonNull(packageName), uid, pid)) {
+                        throw new SecurityException(
+                                "Caller is not permitted to provide device data");
+                    }
+
+                    List<String> uuids =
+                            deviceDataProviderManager.insertDeviceRecords(
+                                    packageName, deviceId, recordInternals);
+                    tryAndReturnResult(callback, uuids, logger);
+                    // TODO(b/455514553): Add RecordType specific upsert metrics
+                },
+                logger,
+                errorCallback,
+                uid,
+                /* isController= */ false);
+    }
+
+    /**
      * "dumpsys" infrastructure. This should get included in bug reports.
      *
      * <p>Note: To print, run "adb shell dumpsys healthconnect".
@@ -3287,6 +3432,44 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         pw.printf(
                 "Data Restore State : %d, Data Restore Error : %d \n\n",
                 mBackupRestore.getDataRestoreState(), mBackupRestore.getDataRestoreError());
+    }
+
+    /**
+     * @see HealthConnectManager#getCurrentDeviceId
+     */
+    @Override
+    public String getCurrentDeviceId(AttributionSource attributionSource) {
+        checkParamsNonNull(attributionSource);
+        final UserHandle userHandle = Binder.getCallingUserHandle();
+        final int uid = Binder.getCallingUid();
+        final int pid = Binder.getCallingPid();
+
+        enforceIsForegroundUser(userHandle);
+        try {
+            if (mDeviceDataProviderManager == null || !Flags.deviceDataProvidersApi()) {
+                throw new UnsupportedOperationException(
+                        "getCurrentDeviceId is not supported."
+                                + "Make sure to turn on the respective DDP flags.");
+            }
+
+            if (!mDeviceDataProviderManager.isPermittedToProvideDeviceData(
+                    attributionSource.getPackageName(), uid, pid)) {
+                throw new SecurityException(
+                        "Caller does not have permission to call getCurrentDeviceId.");
+            }
+
+            return getMaskingFunction(attributionSource.getPackageName())
+                    .apply(mDeviceDataProviderManager.getCurrentDeviceId());
+        } catch (Exception e) {
+            Slog.e(TAG, "Unable to get current device id for " + userHandle);
+            if (e instanceof SQLiteException
+                    || e instanceof UnsupportedOperationException
+                    || e instanceof SecurityException) {
+                throw e;
+            }
+        }
+
+        throw new RuntimeException();
     }
 
     // Cancel BR timeouts - this might be needed when a user is going into background.
