@@ -21,7 +21,6 @@ import android.view.View
 import android.view.View.GONE
 import android.view.View.VISIBLE
 import android.view.ViewGroup
-import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.commitNow
 import androidx.fragment.app.viewModels
@@ -62,6 +61,14 @@ class EntriesAndAccessFragment : Hilt_EntriesAndAccessFragment() {
     private lateinit var tabLayoutDisabled: TabLayout
     private val entriesViewModel: EntriesViewModel by viewModels()
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val permissionTypeName =
+            arguments?.getString(PERMISSION_TYPE_NAME_KEY)
+                ?: throw IllegalArgumentException("PERMISSION_TYPE_NAME_KEY must be provided")
+        permissionType = fromPermissionTypeName(permissionTypeName)
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -71,13 +78,7 @@ class EntriesAndAccessFragment : Hilt_EntriesAndAccessFragment() {
             START_DELETION_ENTRIES_AND_ACCESS_KEY,
             this,
         ) { _, _ ->
-            childFragmentManager.setFragmentResult(START_DELETION_KEY, bundleOf())
-        }
-        if (requireArguments().containsKey(PERMISSION_TYPE_NAME_KEY)) {
-            val permissionTypeName =
-                arguments?.getString(PERMISSION_TYPE_NAME_KEY)
-                    ?: throw IllegalArgumentException("PERMISSION_TYPE_NAME_KEY can't be null!")
-            permissionType = fromPermissionTypeName(permissionTypeName)
+            childFragmentManager.setFragmentResult(START_DELETION_KEY, Bundle())
         }
         return inflater.inflate(R.layout.fragment_entries_access, container, false)
     }
@@ -111,9 +112,6 @@ class EntriesAndAccessFragment : Hilt_EntriesAndAccessFragment() {
                     tabLayout.visibility = VISIBLE
                     tabLayoutDisabled.visibility = GONE
                     viewPager.isUserInputEnabled = true
-                }
-                else -> {
-                    // do nothing
                 }
             }
         }
@@ -153,7 +151,8 @@ class EntriesAndAccessFragment : Hilt_EntriesAndAccessFragment() {
 
         override fun createFragment(position: Int): Fragment {
             val fragment: Fragment = if (position == 0) AllEntriesFragment() else AccessFragment()
-            fragment.arguments = bundleOf(PERMISSION_TYPE_NAME_KEY to permissionType.name)
+            fragment.arguments =
+                Bundle().apply { putString(PERMISSION_TYPE_NAME_KEY, permissionType.name) }
             return fragment
         }
     }

@@ -21,9 +21,11 @@ import android.content.Context;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.common.metadata.SyntheticPackageNameCreator;
+import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
+import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
-import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
+import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
 
 /**
  * A {@link DeviceDataProviderManager} that overrides the serial number of the device to a fake
@@ -40,17 +42,21 @@ public class FakeSerialDeviceDataProviderManager extends DeviceDataProviderManag
             @NonNull Context context,
             @NonNull DeviceInfoHelper deviceInfoHelper,
             @NonNull AppInfoHelper appInfoHelper,
-            @NonNull DeviceDataProviderHelper deviceDataProviderHelper,
+            @NonNull DeviceDataSourcesHelper deviceDataSourcesHelper,
             @NonNull DeviceDataProviderMetadataHelper deviceDataProviderMetadataHelper,
             @NonNull FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
+            @NonNull FitnessRecordReadHelper fitnessRecordReadHelper,
+            @NonNull FitnessRecordDeleteHelper fitnessRecordDeleteHelper,
             @NonNull SyntheticPackageNameCreator syntheticPackageNameCreator) {
         super(
                 context,
                 deviceInfoHelper,
                 appInfoHelper,
-                deviceDataProviderHelper,
+                deviceDataSourcesHelper,
                 deviceDataProviderMetadataHelper,
                 fitnessRecordUpsertHelper,
+                fitnessRecordReadHelper,
+                fitnessRecordDeleteHelper,
                 syntheticPackageNameCreator);
     }
 

@@ -15,6 +15,8 @@
  */
 package android.healthconnect.testing.shared.recordfactory;
 
+import static java.time.Instant.now;
+
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.SymptomRecord;
 import android.os.Bundle;
@@ -46,18 +48,28 @@ public final class SymptomRecordFactory extends RecordFactory<SymptomRecord> {
     @Override
     public SymptomRecord anotherFullRecord(Metadata metadata, Instant startTime, Instant endTime) {
         return new SymptomRecord.Builder(
-                        SymptomRecord.SYMPTOM_TYPE_HEADACHE, startTime, endTime, metadata)
+                        SymptomRecord.SYMPTOM_TYPE_COUGH, startTime, endTime, metadata)
                 .setStartZoneOffset(ZoneOffset.ofHours(-2))
                 .setEndZoneOffset(ZoneOffset.ofHours(-1))
-                .setNotes("Migraine")
+                .setNotes("Persistent cough updated note")
                 .setSeverity(SymptomRecord.SEVERITY_SEVERE)
                 .setCount(1)
                 .build();
     }
 
-    /** Creates a new SymptomRecord with an instant temporal type. */
-    public SymptomRecord newInstantRecord(Metadata metadata, Instant time) {
-        return new SymptomRecord.Builder(SymptomRecord.SYMPTOM_TYPE_DIZZINESS, time, metadata)
+    /** Creates a new SymptomRecord with an instant temporal type and given symptom. */
+    public static SymptomRecord newInstantRecord(int symptomType) {
+        return newInstantRecord(newEmptyMetadata(), symptomType);
+    }
+
+    /** Creates a new SymptomRecord with an instant temporal type, given metadata and symptom. */
+    public static SymptomRecord newInstantRecord(Metadata metadata, int symptomType) {
+        return newInstantRecord(metadata, /* time= */ now(), symptomType);
+    }
+
+    /** Creates a new SymptomRecord with an instant temporal type, given time and symptom. */
+    public static SymptomRecord newInstantRecord(Metadata metadata, Instant time, int symptomType) {
+        return new SymptomRecord.Builder(symptomType, time, metadata)
                 .setNotes("Sudden dizziness")
                 .setSeverity(SymptomRecord.SEVERITY_MILD)
                 .build();
@@ -80,7 +92,7 @@ public final class SymptomRecordFactory extends RecordFactory<SymptomRecord> {
     }
 
     @Override
-    protected SymptomRecord recordWithMetadata(SymptomRecord record, Metadata metadata) {
+    public SymptomRecord recordWithMetadata(SymptomRecord record, Metadata metadata) {
         SymptomRecord.Builder builder;
         switch (record.getTemporalType()) {
             case SymptomRecord.RECORD_TEMPORAL_TYPE_INSTANT:
@@ -92,6 +104,7 @@ public final class SymptomRecordFactory extends RecordFactory<SymptomRecord> {
                 builder =
                         new SymptomRecord.Builder(
                                 record.getSymptomType(), record.getDate(), metadata);
+                builder.setCount(record.getCount());
                 break;
             case SymptomRecord.RECORD_TEMPORAL_TYPE_INTERVAL:
             default:
@@ -103,12 +116,10 @@ public final class SymptomRecordFactory extends RecordFactory<SymptomRecord> {
                                 metadata);
                 builder.setStartZoneOffset(record.getStartZoneOffset());
                 builder.setEndZoneOffset(record.getEndZoneOffset());
+                builder.setCount(record.getCount());
                 break;
         }
-        return builder.setNotes(record.getNotes())
-                .setSeverity(record.getSeverity())
-                .setCount(record.getCount())
-                .build();
+        return builder.setNotes(record.getNotes()).setSeverity(record.getSeverity()).build();
     }
 
     @Override
@@ -144,18 +155,20 @@ public final class SymptomRecordFactory extends RecordFactory<SymptomRecord> {
             case SymptomRecord.RECORD_TEMPORAL_TYPE_LOCAL_DATE:
                 builder =
                         new SymptomRecord.Builder(
-                                symptomType,
-                                startTime.atZone(startZoneOffset).toLocalDate(),
-                                metadata);
+                                        symptomType,
+                                        startTime.atZone(startZoneOffset).toLocalDate(),
+                                        metadata)
+                                .setCount(count);
                 break;
             case SymptomRecord.RECORD_TEMPORAL_TYPE_INTERVAL:
             default:
                 builder = new SymptomRecord.Builder(symptomType, startTime, endTime, metadata);
                 builder.setStartZoneOffset(startZoneOffset);
                 builder.setEndZoneOffset(endZoneOffset);
+                builder.setCount(count);
                 break;
         }
-        return builder.setNotes(notes).setSeverity(severity).setCount(count).build();
+        return builder.setNotes(notes).setSeverity(severity).build();
     }
 
     @Override

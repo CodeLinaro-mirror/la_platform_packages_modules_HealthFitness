@@ -2,18 +2,20 @@
 package: "com.android.healthfitness.flags"
 container: "com.android.healthfitness"
 
+# b/461867444 - This flag is replacing development_database flag, since we need
+# to use read write flags to be able to override them in tests.
 flag {
     # This flag should NEVER be turned on in prod / release for real users.
     # This flag turns on development only features in the database schema.
     # It is used to guard database schema changes that are not finalized enough
     # to add upgrade/downgrade code for, and so should only be used on development
     # devices. If this flag is enabled then the device could have data loss.
-    name: "development_database"
+
+    name: "development_database_rw"
     namespace: "health_fitness_aconfig"
     description: "Flag for using currently being developed database tables."
     bug: "354913565"
-    is_fixed_read_only: true
-    is_exported: true
+    is_fixed_read_only: false
 }
 
 flag {
@@ -119,15 +121,6 @@ flag {
 }
 
 flag {
-    name: "new_information_architecture"
-    namespace: "health_fitness_aconfig"
-    description: "Enables new information architecture."
-    bug: "291249677"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
     name: "health_connect_mappings"
     namespace: "health_fitness_aconfig"
     description: "Uses new mappings for convenient data type maintenance."
@@ -155,23 +148,12 @@ flag {
 }
 
 flag {
-   name: "clear_caches_after_switching_user"
-   namespace: "health_fitness_aconfig"
-   description: "Enables clearing database caches after switching users."
-   bug: "355426144"
-   is_fixed_read_only: true
-   metadata {
-       purpose: PURPOSE_BUGFIX
-   }
-}
-
-flag {
     name: "cycle_phases_flag"
     namespace: "health_fitness_aconfig"
     description: "A new flag for cycle phases, enables menstrual cycle phases data type."
     bug: "296855479"
     is_fixed_read_only: false
-    is_exported: false
+    is_exported: true
 }
 
 flag {
@@ -181,18 +163,6 @@ flag {
     bug: "296855479"
     is_fixed_read_only: false
     is_exported: false
-}
-
-flag {
-   name: "add_missing_access_logs"
-   namespace: "health_fitness_aconfig"
-   description: "Adds missing access logs"
-   bug: "359582925"
-   is_fixed_read_only: true
-   is_exported: true
-   metadata {
-       purpose: PURPOSE_BUGFIX
-   }
 }
 
 flag {
@@ -214,15 +184,6 @@ flag {
 }
 
 flag {
-    name: "cloud_backup_and_restore_db"
-    namespace: "health_fitness_aconfig"
-    description: "Enables DB modification for cloud B&R."
-    bug: "369798725"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
     name: "cloud_backup_and_restore_hc_ui"
     namespace: "health_fitness_aconfig"
     description: "Enables the UI for cloud B&R in Health Connect settings."
@@ -234,14 +195,6 @@ flag {
     name: "cloud_backup_and_restore_intent_api"
     namespace: "health_fitness_aconfig"
     description: "Enables the UI for cloud B&R in Health Connect settings."
-    bug: "400640806"
-    is_fixed_read_only: true
-}
-
-flag {
-    name: "cloud_backup_and_restore_count_api"
-    namespace: "health_fitness_aconfig"
-    description: "Enables the API for counting cloud B&R changes in Health Connect."
     bug: "400640806"
     is_fixed_read_only: true
 }
@@ -265,15 +218,6 @@ flag {
 }
 
 flag {
-    name: "activity_intensity_db"
-    namespace: "health_fitness_aconfig"
-    description: "Enables DB changes to support the activity intensity data type."
-    bug: "373585917"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
     name: "export_import_nice_to_have"
     namespace: "health_fitness_aconfig"
     description: "Enables export/import feature updates after fast follow stage."
@@ -283,34 +227,8 @@ flag {
 }
 
 flag {
-    name: "expressive_theming_enabled"
+    name: "deprecate_exercise_session_type_guided_breathing"
     namespace: "health_fitness_aconfig"
-    description: "Enables expressive theming for the UI."
-    bug: "376085738"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
-    name: "architecture_improvement"
-    namespace: "health_fitness_aconfig"
-    description: "Enables architecture and testing improvement for HC."
-    bug: "376085738"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
-    name: "replace_body_sensor_permission_enabled"
-    is_fixed_read_only: true
-    namespace: "android_health_services"
-    description: "This fixed read-only flag is used to enable replacing permission BODY_SENSORS (and BODY_SENSORS_BACKGROUND) with granular health permission READ_HEART_RATE (and READ_HEALTH_DATA_IN_BACKGROUND)"
-    bug: "364638912"
-}
-
-flag {
-    name: "deprecate_exercise_session_type_breathing"
-    namespace: "android_health_services"
     description: "Deprecates ExerciseSessionType#EXERCISE_SESSION_TYPE_GUIDED_BREATHING"
     bug: "373629817"
     is_exported: true
@@ -332,22 +250,6 @@ flag {
     bug: "383298243"
     is_fixed_read_only: true
     is_exported: true
-}
-
-flag {
-    name: "single_user_permission_intent_tracker"
-    namespace: "health_fitness_aconfig"
-    description: "Make changes to the HealthPermissionIntentAppsTracker to make it per user instead of handling all users in one class."
-    bug: "389614387"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
-    name: "entries_pagination"
-    namespace: "health_fitness_aconfig"
-    description: "Enables pagination for data entries screens."
-    bug: "384028690"
 }
 
 flag {
@@ -405,15 +307,6 @@ flag {
 }
 
 flag {
-    name: "exercise_segment_improvements_db"
-    namespace: "health_fitness_aconfig"
-    description: "Enables database changes to add new optional fields, weight, set index and to exercise segments APIs"
-    bug: "396405077"
-    is_fixed_read_only: true
-    is_exported: false
-}
-
-flag {
     name: "step_tracking_enabled"
     namespace: "health_fitness_aconfig"
     description: "Enables native step tracking within Health Connect"
@@ -433,15 +326,6 @@ flag {
 
 flag {
     name: "phr_change_logs"
-    namespace: "health_fitness_aconfig"
-    description: "Enables PHR support in change logs API"
-    bug: "362968743"
-    is_fixed_read_only: true
-    is_exported: true
-}
-
-flag {
-    name: "phr_change_logs_db"
     namespace: "health_fitness_aconfig"
     description: "Enables PHR support in change logs API"
     bug: "362968743"
@@ -483,15 +367,6 @@ flag {
     namespace: "health_fitness_aconfig"
     description: "Support the Device FHIR Resource type in PHR."
     bug: "399727839"
-    is_fixed_read_only: true
-    is_exported: false
-}
-
-flag {
-    name: "remove_old_onboarding"
-    namespace: "health_fitness_aconfig"
-    description: "Removes old onboarding flow."
-    bug: "418779070"
     is_fixed_read_only: true
     is_exported: false
 }
@@ -572,15 +447,6 @@ flag {
 }
 
 flag {
-    name: "health_app_cache"
-    namespace: "health_fitness_aconfig"
-    description: "Flag to enable caching of HealthApps data in the UI."
-    bug: "427960369"
-    is_fixed_read_only: true
-    is_exported: false
-}
-
-flag {
     name: "mindfulness_aggregation"
     namespace: "health_fitness_aconfig"
     description: "adds mindfulness aggregation"
@@ -608,15 +474,6 @@ flag {
 }
 
 flag {
-    name: "data_completeness"
-    namespace: "health_fitness_aconfig"
-    description: "Collecting and logging completeness metric for data quality telemetry"
-    bug: "432241024"
-    is_fixed_read_only: true
-    is_exported: false
-}
-
-flag {
     name: "fix_change_log_when_insert_with_same_timestamps"
     namespace: "health_fitness_aconfig"
     description: "Both the issue and the fix are quite subtle, for more context, see b/430891167. This flag is only for fixing the major part of the issue, but not fixing it completely."
@@ -633,15 +490,6 @@ flag {
     namespace: "health_fitness_aconfig"
     description: "Enables the new home screen UI."
     bug: "434918574"
-    is_fixed_read_only: true
-    is_exported: false
-}
-
-flag {
-    name: "active_data_granularity"
-    namespace: "health_fitness_aconfig"
-    description: "Collecting and logging granularity data for active data."
-    bug: "435361004"
     is_fixed_read_only: true
     is_exported: false
 }
@@ -719,4 +567,22 @@ flag {
     bug: "454020026"
     is_fixed_read_only: false
     is_exported: false
+}
+
+flag {
+    # This flag should NEVER be turned on in prod / release for real users.
+    # This flag turns on development only features to dump database content for debugging.
+    name: "ddp_debug_util"
+    namespace: "health_fitness_aconfig"
+    description: "Flag for adding device data provider debugging information in device dumps."
+    bug: "452314599"
+    is_fixed_read_only: false
+    is_exported: false
+}
+
+flag {
+    name: "device_data_providers_ui_matchmaking_screen"
+    namespace: "health_fitness_aconfig"
+    description: "Flag to show the updated matchmaking screen to show matched devices and apps"
+    bug: "466326887"
 }

@@ -17,7 +17,7 @@
 package com.android.healthfitness.flags;
 
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_ALCOHOL_CONSUMPTION;
-import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_CYCLE_PHASES;
+import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_MENSTRUAL_CYCLE_PHASE;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_NICOTINE_INTAKE;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_SYMPTOMS;
 import static com.android.healthfitness.flags.DatabaseVersions.LAST_ROLLED_OUT_DB_VERSION;
@@ -39,6 +39,8 @@ public final class AconfigFlagHelper {
 
     private static final DatabaseVersionSupplier sDatabaseVersionSupplier =
             new DatabaseVersionSupplier(LAST_ROLLED_OUT_DB_VERSION, getDbVersionToDbFlagMap());
+
+    private AconfigFlagHelper() {}
 
     /**
      * Returns the DB version based on DB flag values, this DB version is used to initialize {@link
@@ -83,8 +85,6 @@ public final class AconfigFlagHelper {
         return getDbVersion() >= dbVersion;
     }
 
-    private AconfigFlagHelper() {}
-
     // =============================================================================================
     // Only things in below this comment should be updated when we move DB schema changes of a
     // feature from "under development" to "finalized". "finalized" here means the DB schema changes
@@ -108,7 +108,7 @@ public final class AconfigFlagHelper {
         map.put(DB_VERSION_NICOTINE_INTAKE, Flags::smokingDb);
         map.put(DB_VERSION_SYMPTOMS, Flags::symptomsDb);
         map.put(DB_VERSION_ALCOHOL_CONSUMPTION, Flags::alcoholConsumptionDb);
-        map.put(DB_VERSION_CYCLE_PHASES, Flags::cyclePhasesDb);
+        map.put(DB_VERSION_MENSTRUAL_CYCLE_PHASE, Flags::cyclePhasesDb);
 
         return map;
     }
@@ -140,13 +140,14 @@ public final class AconfigFlagHelper {
 
     /** Returns a boolean indicating whether Alcohol Consumption data type is enabled. */
     public static boolean isAlcoholConsumptionEnabled() {
-        // TODO(b/397369117): Use isDbFlagEnabled once the database changes are finalized.
-        return Flags.alcoholConsumption() && Flags.alcoholConsumptionDb();
+        return Flags.alcoholConsumption() && isDbFlagEnabled(DB_VERSION_ALCOHOL_CONSUMPTION);
     }
 
-    /** Returns a boolean indicating whether device data providers database changes are enabled. */
+    /** Returns a boolean indicating whether device data providers feature is enabled. */
     public static boolean isDeviceDataProvidersEnabled() {
-        return Flags.deviceDataProvidersDb() && Flags.developmentDatabase();
+        return Flags.deviceDataProvidersApi()
+                && Flags.deviceDataProvidersDb()
+                && Flags.developmentDatabaseRw();
     }
 
     /** Returns a boolean indicating whether Symptoms data type is enabled. */
@@ -156,6 +157,6 @@ public final class AconfigFlagHelper {
 
     /** Returns a boolean indicating whether Cycle Phases data type is enabled. */
     public static boolean isCyclePhasesEnabled() {
-        return Flags.cyclePhasesFlag() && isDbFlagEnabled(DB_VERSION_CYCLE_PHASES);
+        return Flags.cyclePhasesFlag() && isDbFlagEnabled(DB_VERSION_MENSTRUAL_CYCLE_PHASE);
     }
 }

@@ -57,6 +57,7 @@ import android.util.Slog;
 
 import androidx.annotation.Nullable;
 
+import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
@@ -65,9 +66,11 @@ import com.android.server.healthconnect.fitness.RecordReadTableRequest;
 import com.android.server.healthconnect.fitness.aggregation.AggregateParams;
 import com.android.server.healthconnect.fitness.aggregation.AggregateRecordRequest;
 import com.android.server.healthconnect.fitness.aggregation.TimeSplits;
+import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
 import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 import com.android.server.healthconnect.storage.TransactionManager;
+import com.android.server.healthconnect.storage.request.AlterTableRequest;
 import com.android.server.healthconnect.storage.request.CreateTableRequest;
 import com.android.server.healthconnect.storage.request.DeleteTableRequest;
 import com.android.server.healthconnect.storage.request.ReadTableRequest;
@@ -110,6 +113,13 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                     new Pair<>(UUID_COLUMN_NAME, UpsertTableRequest.TYPE_BLOB));
     @RecordTypeIdentifier.RecordType private final int mRecordIdentifier;
 
+    /**
+     * Public because it is used in {@link
+     * com.android.server.healthconnect.storage.DevelopmentDatabaseHelper} to check if the DDP
+     * upgrade has already been applied.
+     */
+    public static final String DDP_ID_COLUMN_NAME = "device_data_provider_id";
+
     RecordHelper(@RecordTypeIdentifier.RecordType int recordIdentifier) {
         mRecordIdentifier = recordIdentifier;
     }
@@ -132,6 +142,14 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         return Collections.emptySet();
     }
 
+    /**
+     * Returns a set of granular write permissions that apply to this record type. The default
+     * implementation returns an empty set.
+     */
+    public Set<String> getAllGranularWritePermissionsForHelper() {
+        return Collections.emptySet();
+    }
+
     /** Database migration. Introduces automatic local time generation. */
     public abstract void applyGeneratedLocalTimeUpgrade(SQLiteDatabase db);
 
@@ -139,6 +157,10 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
     public int getRecordIdentifier() {
         return mRecordIdentifier;
     }
+
+    /** Function to enforce any checks before the records are upserted. */
+    public void enforcePreUpsertChecks(
+            List<RecordInternal<?>> records, TransactionManager transactionManager) {}
 
     /**
      * @return {@link AggregateRecordRequest} corresponding to {@code aggregationType}
@@ -302,17 +324,28 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
      * helper
      */
     public final CreateTableRequest getCreateTableRequest() {
-        return new CreateTableRequest(getMainTableName(), getColumnInfo())
-                .addForeignKey(
-                        DeviceInfoHelper.TABLE_NAME,
-                        Collections.singletonList(DEVICE_INFO_ID_COLUMN_NAME),
-                        Collections.singletonList(PRIMARY_COLUMN_NAME))
-                .addForeignKey(
-                        AppInfoHelper.TABLE_NAME,
-                        Collections.singletonList(APP_INFO_ID_COLUMN_NAME),
-                        Collections.singletonList(PRIMARY_COLUMN_NAME))
-                .setChildTableRequests(getChildTableCreateRequests())
+        CreateTableRequest request =
+                new CreateTableRequest(getMainTableName(), getColumnInfo())
+                        .addForeignKey(
+                                DeviceInfoHelper.TABLE_NAME,
+                                Collections.singletonList(DEVICE_INFO_ID_COLUMN_NAME),
+                                Collections.singletonList(PRIMARY_COLUMN_NAME))
+                        .addForeignKey(
+                                AppInfoHelper.TABLE_NAME,
+                                Collections.singletonList(APP_INFO_ID_COLUMN_NAME),
+                                Collections.singletonList(PRIMARY_COLUMN_NAME));
+
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            request.addForeignKey(
+                    DeviceDataProviderMetadataHelper.TABLE_NAME,
+                    Collections.singletonList(DDP_ID_COLUMN_NAME),
+                    Collections.singletonList(PRIMARY_COLUMN_NAME));
+        }
+
+        request.setChildTableRequests(getChildTableCreateRequests())
                 .setGeneratedColumnInfo(getGeneratedColumnInfo());
+
+        return request;
     }
 
     /** Gets {@link UpsertTableRequest} from {@code recordInternal}. */
@@ -438,7 +471,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                         enforceSelfRead,
                         startDateAccessMillis,
                         appInfoHelper);
-        addCustomReadTableWhereClauses(whereClause, grantedGranularPermissions);
+        addCustomReadTableWhereClauses(whereClause, grantedGranularPermissions, enforceSelfRead);
         ReadTableRequest readTableRequest =
                 new ReadTableRequest(getMainTableName())
                         .setJoinClause(getJoinForReadRequest())
@@ -513,7 +546,8 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                         .addWhereInClauseWithoutQuotes(
                                 UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(uuids))
                         .addWhereLaterThanTimeClause(getStartTimeColumnName(), startDateAccess);
-        addCustomReadTableWhereClauses(whereClause, grantedGranularPermissions);
+        addCustomReadTableWhereClauses(
+                whereClause, grantedGranularPermissions, /* enforceSelfRead= */ false);
         ReadTableRequest readTableRequest =
                 new ReadTableRequest(getMainTableName())
                         .setJoinClause(getJoinForReadRequest())
@@ -538,7 +572,9 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
      *     operation.
      */
     protected void addCustomReadTableWhereClauses(
-            WhereClauses whereClauses, Set<String> grantedGranularPermissions) {
+            WhereClauses whereClauses,
+            Set<String> grantedGranularPermissions,
+            boolean enforceSelfRead) {
         // Default is a no-op
     }
 
@@ -723,6 +759,12 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
             throw new IllegalArgumentException(exception);
         }
         record.setAppInfoId(appInfoId);
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            // TODO(b/459827738): Remove manual fixing when ddp caches have been properly set
+            long ddpId = getCursorLong(cursor, DDP_ID_COLUMN_NAME);
+            ddpId = (ddpId < 1L) ? DEFAULT_LONG : ddpId;
+            record.setDeviceDataProviderId(ddpId);
+        }
 
         return record;
     }
@@ -739,6 +781,8 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
             long startTime,
             long endTime,
             boolean usesLocalTimeFilter,
+            long deviceDataProviderId,
+            Set<String> grantedGranularWritePermissions,
             AppInfoHelper appInfoHelper) {
         final String timeColumnName =
                 usesLocalTimeFilter ? getLocalStartTimeColumnName() : getStartTimeColumnName();
@@ -752,14 +796,33 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
             deleteTableRequest.setPackageFilter(
                     APP_INFO_ID_COLUMN_NAME, appInfoHelper.getAppInfoIds(packageFilters));
         }
+        if (AconfigFlagHelper.isSymptomsEnabled()) {
+            addAdditionalDeletionFilters(deleteTableRequest, grantedGranularWritePermissions);
+        }
+
+        // SQLite starts ids at 1 (see https://sqlite.org/autoinc.html), any other value means the
+        // ddp ID has not been set and should be ignored
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled() && deviceDataProviderId > 0) {
+            WhereClauses ddpIdWhereClause =
+                    new WhereClauses(AND)
+                            .addWhereEqualsClause(
+                                    RecordHelper.DDP_ID_COLUMN_NAME,
+                                    String.valueOf(deviceDataProviderId));
+            deleteTableRequest.addExtraWhereClauses(ddpIdWhereClause);
+        }
+
         return new RecordDeleteTableRequest(deleteTableRequest, getRecordIdentifier());
     }
 
-    public RecordDeleteTableRequest getDeleteTableRequest(List<UUID> ids) {
+    public RecordDeleteTableRequest getDeleteTableRequest(
+            List<UUID> ids, Set<String> grantedGranularWritePermissions) {
         DeleteTableRequest deleteTableRequest =
                 new DeleteTableRequest(getMainTableName())
                         .setPackageColumnName(APP_INFO_ID_COLUMN_NAME)
                         .setIds(UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(ids));
+        if (AconfigFlagHelper.isSymptomsEnabled()) {
+            addAdditionalDeletionFilters(deleteTableRequest, grantedGranularWritePermissions);
+        }
         return new RecordDeleteTableRequest(deleteTableRequest, getRecordIdentifier());
     }
 
@@ -777,6 +840,12 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                         .setIdColumnName(UUID_COLUMN_NAME);
         return new RecordDeleteTableRequest(deleteTableRequest, getRecordIdentifier());
     }
+
+    /**
+     * Adds any extra filters for deletion request. Default implementation adds no extra filters.
+     */
+    void addAdditionalDeletionFilters(
+            DeleteTableRequest deleteTableRequest, Set<String> grantedPermissions) {}
 
     public abstract String getPeriodGroupByColumnName();
 
@@ -856,7 +925,8 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         return Collections.emptyList();
     }
 
-    @SuppressWarnings("NullAway") // TODO(b/317029272): fix this suppression
+    @SuppressWarnings("NullAway")
+    // TODO(b/317029272): fix this suppression
     SqlJoin getJoinForReadRequest() {
         return null;
     }
@@ -1009,6 +1079,11 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         recordContentValues.put(DEVICE_INFO_ID_COLUMN_NAME, recordInternal.getDeviceInfoId());
         recordContentValues.put(APP_INFO_ID_COLUMN_NAME, recordInternal.getAppInfoId());
         recordContentValues.put(DEDUPE_HASH_COLUMN_NAME, getDedupeByteBuffer(recordInternal));
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()
+                && recordInternal.getDeviceDataProviderId() > 0) {
+            // TODO(b/459827738): Remove manual extra check when ddp caches have been properly set
+            recordContentValues.put(DDP_ID_COLUMN_NAME, recordInternal.getDeviceDataProviderId());
+        }
 
         populateContentValues(recordContentValues, recordInternal);
 
@@ -1035,9 +1110,23 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         columnInfo.add(new Pair<>(RECORDING_METHOD_COLUMN_NAME, INTEGER));
         columnInfo.add(new Pair<>(DEDUPE_HASH_COLUMN_NAME, BLOB_UNIQUE_NULL));
 
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            columnInfo.add(new Pair<>(DDP_ID_COLUMN_NAME, INTEGER));
+        }
+
         columnInfo.addAll(getSpecificColumnInfo());
 
         return columnInfo;
+    }
+
+    /** Adds the required column to reference device data provider information */
+    public AlterTableRequest getAlterTableRequestForDdpName() {
+        var columns = List.of(new Pair<>(DDP_ID_COLUMN_NAME, INTEGER));
+        return new AlterTableRequest(getMainTableName(), columns)
+                .addForeignKeyConstraint(
+                        DDP_ID_COLUMN_NAME,
+                        DeviceDataProviderMetadataHelper.TABLE_NAME,
+                        PRIMARY_COLUMN_NAME);
     }
 
     /** Returns permissions required to read extra record data. */

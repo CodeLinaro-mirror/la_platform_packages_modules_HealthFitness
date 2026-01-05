@@ -18,6 +18,7 @@ package com.android.server.healthconnect.storage.utils;
 
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_ALCOHOL_CONSUMPTION;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_HYDRATION;
+import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_MENSTRUAL_CYCLE_PHASE;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_NUTRITION;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_SYMPTOM;
 import static android.text.TextUtils.isEmpty;
@@ -37,6 +38,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.health.connect.RecordIdFilter;
 import android.health.connect.internal.datatypes.InstantRecordInternal;
 import android.health.connect.internal.datatypes.IntervalRecordInternal;
+import android.health.connect.internal.datatypes.MenstrualCyclePhaseRecordInternal;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.util.Slog;
@@ -291,7 +293,8 @@ public final class StorageUtils {
     /** Encodes record properties participating in deduplication into a byte array. */
     @Nullable
     public static byte[] getDedupeByteBuffer(RecordInternal<?> record) {
-        if (!isEmpty(record.getClientRecordId())) {
+        if (!isEmpty(record.getClientRecordId())
+                && !(record instanceof MenstrualCyclePhaseRecordInternal)) {
             return null; // If dedupe by clientRecordId then don't dedupe by hash
         }
 
@@ -319,6 +322,12 @@ public final class StorageUtils {
         final int type = record.getRecordType();
 
         switch (type) {
+            case RECORD_TYPE_MENSTRUAL_CYCLE_PHASE -> {
+                return ByteBuffer.allocate(Long.BYTES * 2)
+                        .putLong(record.getAppInfoId())
+                        .putLong(record.getLocalDate().toEpochDay())
+                        .array();
+            }
             case RECORD_TYPE_HYDRATION,
                     RECORD_TYPE_NUTRITION,
                     RECORD_TYPE_SYMPTOM,

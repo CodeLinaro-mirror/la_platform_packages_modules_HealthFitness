@@ -24,7 +24,6 @@ import static android.healthconnect.testing.unittest.RecordInternalFactory.build
 import static android.healthconnect.testing.unittest.RecordInternalFactory.buildStepsRecord;
 
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
-import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_DB;
 import static com.android.server.healthconnect.backuprestore.RecordProtoConverter.PROTO_VERSION;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -79,6 +78,7 @@ import org.mockito.junit.MockitoRule;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -86,7 +86,6 @@ import java.util.UUID;
 @RunWith(AndroidJUnit4.class)
 @EnableFlags({
     FLAG_CLOUD_BACKUP_AND_RESTORE,
-    FLAG_CLOUD_BACKUP_AND_RESTORE_DB,
 })
 public class CloudBackupDatabaseHelperTest {
 
@@ -485,6 +484,7 @@ public class CloudBackupDatabaseHelperTest {
         mFitnessRecordDeleteHelper.deleteRecords(
                 TEST_PACKAGE_NAME,
                 new DeleteUsingFiltersRequestParcel(deleteRequest),
+                /* grantedGranularWritePermissions= */ Collections.emptySet(),
                 /* holdsDataManagementPermission= */ false,
                 /* shouldRecordAccessLog= */ false);
 
@@ -569,6 +569,7 @@ public class CloudBackupDatabaseHelperTest {
         mFitnessRecordDeleteHelper.deleteRecords(
                 TEST_PACKAGE_NAME,
                 new DeleteUsingFiltersRequestParcel(deleteRequest),
+                /* grantedGranularWritePermissions= */ Collections.emptySet(),
                 /* holdsDataManagementPermission= */ false,
                 /* shouldRecordAccessLog= */ false);
         // Insert the record again with the same uuid.
@@ -610,6 +611,7 @@ public class CloudBackupDatabaseHelperTest {
         mFitnessRecordDeleteHelper.deleteRecords(
                 TEST_PACKAGE_NAME,
                 new DeleteUsingFiltersRequestParcel(deleteRequest),
+                /* grantedGranularWritePermissions= */ Collections.emptySet(),
                 /* holdsDataManagementPermission= */ false,
                 /* shouldRecordAccessLog= */ false);
 

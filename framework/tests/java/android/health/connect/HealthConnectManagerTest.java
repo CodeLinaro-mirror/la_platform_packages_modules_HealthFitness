@@ -29,19 +29,23 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import android.content.Context;
 import android.health.connect.aidl.HealthConnectExceptionParcel;
+import android.health.connect.aidl.IDeviceDataSourceCapabilitiesCallback;
 import android.health.connect.aidl.IEmptyResponseCallback;
-import android.health.connect.aidl.IGetMatchingAppsCallback;
+import android.health.connect.aidl.IGetMatchingDataSourcesCallback;
 import android.health.connect.aidl.IHealthConnectService;
 import android.health.connect.aidl.IIsMatchmakingPossibleCallback;
 import android.health.connect.aidl.IMedicalDataSourcesResponseCallback;
 import android.health.connect.datatypes.DistanceRecord;
+import android.health.connect.datatypes.HeartRateRecord;
 import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.Record;
+import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.datatypes.SleepSessionRecord;
 import android.health.connect.datatypes.StepsRecord;
 import android.healthconnect.testing.shared.phr.PhrDataFactory;
@@ -87,6 +91,15 @@ public class HealthConnectManagerTest {
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
     @Mock IHealthConnectService mService;
+
+    @Test
+    public void testDeviceDataSourceCapabilitiesSets() {
+        Set<Class<? extends Record>> sensitiveCapabilities =
+                HealthConnectManager.getPermissionSensitiveDeviceDataSourceCapabilities();
+
+        assertThat(sensitiveCapabilities).doesNotContain(StepsRecord.class);
+        assertThat(sensitiveCapabilities).contains(HeartRateRecord.class);
+    }
 
     @Test
     public void testHealthConnectManager_getNoGrantedHealthPermissions_succeeds() throws Exception {
@@ -451,14 +464,15 @@ public class HealthConnectManagerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_MATCHMAKING)
-    public void testGetMatchingApps_usesExceptionFromService() throws Exception {
+    public void testGetMatchingDataSources_usesExceptionFromService() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
         TestOutcomeReceiver<Map<String, Set<String>>> receiver = new TestOutcomeReceiver<>();
         doAnswer(
                         (Answer<Void>)
                                 invocation -> {
-                                    IGetMatchingAppsCallback callback = invocation.getArgument(2);
+                                    IGetMatchingDataSourcesCallback callback =
+                                            invocation.getArgument(2);
                                     callback.onError(
                                             new HealthConnectExceptionParcel(
                                                     new HealthConnectException(
@@ -467,9 +481,9 @@ public class HealthConnectManagerTest {
                                     return null;
                                 })
                 .when(mService)
-                .getMatchingApps(any(), any(), any());
+                .getMatchingDataSources(any(), any(), any());
 
-        healthConnectManager.getMatchingApps(
+        healthConnectManager.getMatchingDataSources(
                 getMatchmakingRequest(ImmutableSet.of(), PACKAGE_TO_MATCH),
                 Executors.newSingleThreadExecutor(),
                 receiver);
@@ -480,21 +494,22 @@ public class HealthConnectManagerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_MATCHMAKING)
-    public void testGetMatchingApps_noMatchingApps_emptyMap() throws Exception {
+    public void testGetMatchingDataSources_noMatchingDataSources_emptyMap() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
         TestOutcomeReceiver<Map<String, Set<String>>> receiver = new TestOutcomeReceiver<>();
         doAnswer(
                         (Answer<Void>)
                                 invocation -> {
-                                    IGetMatchingAppsCallback callback = invocation.getArgument(2);
+                                    IGetMatchingDataSourcesCallback callback =
+                                            invocation.getArgument(2);
                                     callback.onResult(emptyResponse());
                                     return null;
                                 })
                 .when(mService)
-                .getMatchingApps(any(), any(), any());
+                .getMatchingDataSources(any(), any(), any());
 
-        healthConnectManager.getMatchingApps(
+        healthConnectManager.getMatchingDataSources(
                 getMatchmakingRequest(
                         ImmutableSet.of(StepsRecord.class, SleepSessionRecord.class),
                         PACKAGE_TO_MATCH),
@@ -506,21 +521,23 @@ public class HealthConnectManagerTest {
 
     @Test
     @EnableFlags(Flags.FLAG_MATCHMAKING)
-    public void testGetMatchingApps_matchingApps_usesResultFromService() throws Exception {
+    public void testGetMatchingDataSources_matchingDataSources_usesResultFromService()
+            throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
         TestOutcomeReceiver<Map<String, Set<String>>> receiver = new TestOutcomeReceiver<>();
         doAnswer(
                         (Answer<Void>)
                                 invocation -> {
-                                    IGetMatchingAppsCallback callback = invocation.getArgument(2);
-                                    callback.onResult(getMatchingAppsResponse());
+                                    IGetMatchingDataSourcesCallback callback =
+                                            invocation.getArgument(2);
+                                    callback.onResult(getMatchingDataSourcesResponse());
                                     return null;
                                 })
                 .when(mService)
-                .getMatchingApps(any(), any(), any());
+                .getMatchingDataSources(any(), any(), any());
 
-        healthConnectManager.getMatchingApps(
+        healthConnectManager.getMatchingDataSources(
                 getMatchmakingRequest(
                         ImmutableSet.of(StepsRecord.class, SleepSessionRecord.class),
                         PACKAGE_TO_MATCH),
@@ -528,7 +545,7 @@ public class HealthConnectManagerTest {
                 receiver);
 
         assertThat(receiver.getResponse())
-                .containsExactlyEntriesIn(getMatchingAppsResponse().getMatchingApps());
+                .containsExactlyEntriesIn(getMatchingDataSourcesResponse().getMatchingApps());
     }
 
     @Test
@@ -632,6 +649,88 @@ public class HealthConnectManagerTest {
     }
 
     @Test
+    public void testGetDeviceDataSourceCapabilities_usesResultFromService() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
+        TestOutcomeReceiver<DeviceDataSourceCapabilities> receiver = new TestOutcomeReceiver<>();
+        ArgumentCaptor<IDeviceDataSourceCapabilitiesCallback> callbackCaptor =
+                ArgumentCaptor.forClass(IDeviceDataSourceCapabilitiesCallback.class);
+        doNothing().when(mService).getDeviceDataSourceCapabilities(any(), callbackCaptor.capture());
+        int stepsRecordType = RecordTypeIdentifier.RECORD_TYPE_STEPS;
+        int distanceRecordType = RecordTypeIdentifier.RECORD_TYPE_DISTANCE;
+
+        healthConnectManager.getDeviceDataSourceCapabilities(
+                Executors.newSingleThreadExecutor(), receiver);
+        android.health.connect.aidl.DeviceDataSourceCapabilities result =
+                new android.health.connect.aidl.DeviceDataSourceCapabilities();
+        result.recordTypeIds = new int[] {stepsRecordType, distanceRecordType};
+        callbackCaptor.getValue().onResult(result);
+
+        assertThat(receiver.getResponse().getRecordTypes())
+                .containsExactly(StepsRecord.class, DistanceRecord.class);
+    }
+
+    @Test
+    public void testGetDeviceDataSourceCapabilities_emptyCapabilities_returnsEmptySet()
+            throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
+        TestOutcomeReceiver<DeviceDataSourceCapabilities> receiver = new TestOutcomeReceiver<>();
+        ArgumentCaptor<IDeviceDataSourceCapabilitiesCallback> callbackCaptor =
+                ArgumentCaptor.forClass(IDeviceDataSourceCapabilitiesCallback.class);
+        doNothing().when(mService).getDeviceDataSourceCapabilities(any(), callbackCaptor.capture());
+
+        healthConnectManager.getDeviceDataSourceCapabilities(
+                Executors.newSingleThreadExecutor(), receiver);
+        android.health.connect.aidl.DeviceDataSourceCapabilities result =
+                new android.health.connect.aidl.DeviceDataSourceCapabilities();
+        result.recordTypeIds = new int[0];
+        callbackCaptor.getValue().onResult(result);
+
+        assertThat(receiver.getResponse().getRecordTypes()).isEmpty();
+    }
+
+    @Test
+    public void testGetDeviceDataSourceCapabilities_invalidRecordType_omitsValue()
+            throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
+        TestOutcomeReceiver<DeviceDataSourceCapabilities> receiver = new TestOutcomeReceiver<>();
+        ArgumentCaptor<IDeviceDataSourceCapabilitiesCallback> callbackCaptor =
+                ArgumentCaptor.forClass(IDeviceDataSourceCapabilitiesCallback.class);
+        doNothing().when(mService).getDeviceDataSourceCapabilities(any(), callbackCaptor.capture());
+        int recordType = RecordTypeIdentifier.RECORD_TYPE_STEPS;
+
+        healthConnectManager.getDeviceDataSourceCapabilities(
+                Executors.newSingleThreadExecutor(), receiver);
+        android.health.connect.aidl.DeviceDataSourceCapabilities result =
+                new android.health.connect.aidl.DeviceDataSourceCapabilities();
+        result.recordTypeIds = new int[] {recordType, -1};
+        callbackCaptor.getValue().onResult(result);
+
+        assertThat(receiver.getResponse().getRecordTypes()).containsExactly(StepsRecord.class);
+    }
+
+    @Test
+    public void testGetDeviceDataSourceCapabilities_usesExceptionFromService() throws Exception {
+        Context context = ApplicationProvider.getApplicationContext();
+        HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
+        TestOutcomeReceiver<DeviceDataSourceCapabilities> receiver = new TestOutcomeReceiver<>();
+        ArgumentCaptor<IDeviceDataSourceCapabilitiesCallback> callbackCaptor =
+                ArgumentCaptor.forClass(IDeviceDataSourceCapabilitiesCallback.class);
+        doNothing().when(mService).getDeviceDataSourceCapabilities(any(), callbackCaptor.capture());
+        HealthConnectException exception =
+                new HealthConnectException(HealthConnectException.ERROR_UNSUPPORTED_OPERATION);
+
+        healthConnectManager.getDeviceDataSourceCapabilities(
+                Executors.newSingleThreadExecutor(), receiver);
+        callbackCaptor.getValue().onError(new HealthConnectExceptionParcel(exception));
+
+        assertThat(receiver.assertAndGetException().getErrorCode())
+                .isEqualTo(exception.getErrorCode());
+    }
+
+    @Test
     public void setTrackingEnabledFails_usesExceptionFromService() throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
         HealthConnectManager healthConnectManager = newHealthConnectManager(context, mService);
@@ -730,6 +829,20 @@ public class HealthConnectManagerTest {
                         DistanceRecord.class, false);
     }
 
+    @Test
+    @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    public void testDeviceDataProvidersIntentActionsAndExtrasExist() {
+        assertThat(HealthConnectManager.ACTION_SHOW_DEVICE_ONBOARDING)
+                .isEqualTo("android.health.connect.action.SHOW_DEVICE_ONBOARDING");
+        assertThat(HealthConnectManager.ACTION_SHOW_DEVICE_MANAGEMENT)
+                .isEqualTo("android.health.connect.action.SHOW_DEVICE_MANAGEMENT");
+
+        assertThat(HealthConnectManager.EXTRA_DEVICE_ID)
+                .isEqualTo("android.health.connect.extra.DEVICE_ID");
+        assertThat(HealthConnectManager.EXTRA_DEVICE_RECORD_TYPES)
+                .isEqualTo("android.health.connect.extra.DEVICE_RECORD_TYPES");
+    }
+
     /**
      * Constructs a {@link HealthConnectManager} using reflection to access the constructor.
      *
@@ -750,13 +863,13 @@ public class HealthConnectManagerTest {
                 .newInstance(context, service);
     }
 
-    private GetMatchingAppsResponse getMatchingAppsResponse() {
-        return new GetMatchingAppsResponse(
+    private GetMatchingDataSourcesResponse getMatchingDataSourcesResponse() {
+        return new GetMatchingDataSourcesResponse(
                 Map.of("package.name", Set.of(WRITE_STEPS, WRITE_SLEEP)));
     }
 
-    private GetMatchingAppsResponse emptyResponse() {
-        return new GetMatchingAppsResponse(Map.of());
+    private GetMatchingDataSourcesResponse emptyResponse() {
+        return new GetMatchingDataSourcesResponse(Map.of());
     }
 
     private MatchmakingRequest getMatchmakingRequest(

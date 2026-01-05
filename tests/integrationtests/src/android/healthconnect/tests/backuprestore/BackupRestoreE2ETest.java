@@ -17,6 +17,7 @@
 package android.healthconnect.tests.backuprestore;
 
 import static android.health.connect.HealthPermissions.MANAGE_HEALTH_PERMISSIONS;
+import static android.health.connect.datatypes.AlcoholConsumptionRecord.ALCOHOL_CONSUMPTION_BEVERAGE_TYPE_BEER;
 import static android.health.connect.datatypes.ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING;
 import static android.healthconnect.testing.cts.PermissionUtils.grantHealthPermission;
 import static android.healthconnect.testing.cts.PermissionUtils.revokeAllHealthPermissions;
@@ -48,6 +49,7 @@ import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.HealthConnectManager;
 import android.health.connect.ReadRecordsRequestUsingIds;
 import android.health.connect.datatypes.ActiveCaloriesBurnedRecord;
+import android.health.connect.datatypes.AlcoholConsumptionRecord;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.Device;
 import android.health.connect.datatypes.ExerciseRoute;
@@ -57,16 +59,20 @@ import android.health.connect.datatypes.ExerciseSessionType;
 import android.health.connect.datatypes.InstantRecord;
 import android.health.connect.datatypes.IntervalRecord;
 import android.health.connect.datatypes.MedicalResource;
+import android.health.connect.datatypes.MenstrualCyclePhaseRecord;
 import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.PlannedExerciseSessionRecord;
 import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.units.Energy;
+import android.health.connect.datatypes.units.Percentage;
+import android.health.connect.datatypes.units.Volume;
 import android.healthconnect.testing.cts.PhrCtsTestUtils;
 import android.healthconnect.testing.shared.DataFactory;
 import android.healthconnect.testing.shared.DeviceSupportUtils;
 import android.os.ParcelFileDescriptor;
 import android.os.UserHandle;
 import android.platform.test.annotations.AppModeFull;
+import android.platform.test.annotations.RequiresFlagsEnabled;
 import android.platform.test.flag.junit.CheckFlagsRule;
 import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 import android.provider.Settings;
@@ -75,6 +81,7 @@ import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.runner.AndroidJUnit4;
 
 import com.android.compatibility.common.util.BackupUtils;
+import com.android.healthfitness.flags.Flags;
 
 import org.junit.Before;
 import org.junit.Rule;
@@ -84,6 +91,8 @@ import org.junit.runner.RunWith;
 import java.io.InputStream;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
@@ -334,6 +343,88 @@ public class BackupRestoreE2ETest {
                         assertThat(countAllRecords(ExerciseSessionRecord.class))
                                 .isEqualTo(numberOfSessions),
                 ASSERT_TIMEOUT_MILLIS);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_SMOKING_DB,
+        Flags.FLAG_SYMPTOMS_DB,
+        Flags.FLAG_ALCOHOL_CONSUMPTION_DB,
+        Flags.FLAG_ALCOHOL_CONSUMPTION
+    })
+    public void testBackupThenRestore_alcoholConsumptionRecords_expectDataIsRestoredCorrectly()
+            throws Exception {
+        assumeTrue(DeviceSupportUtils.isHealthConnectFullySupported());
+
+        int numOfRecords = 90;
+        List<Record> insertedRecords =
+                insertRecordsWithChunking(
+                        (i) -> {
+                            LocalDate date = LocalDate.now(ZoneId.systemDefault()).minusDays(i);
+                            return new AlcoholConsumptionRecord.Builder(
+                                            new Metadata.Builder().build(),
+                                            date,
+                                            ALCOHOL_CONSUMPTION_BEVERAGE_TYPE_BEER)
+                                    .setAlcoholByVolume(Percentage.fromValue(5.2))
+                                    .setServingVolume(Volume.fromLiters(0.122))
+                                    .setNotes("Drinking Notes")
+                                    .build();
+                        },
+                        numOfRecords);
+        assertThat(insertedRecords).hasSize(numOfRecords);
+
+        mBackupUtils.backupNowAndAssertSuccessForUser(
+                mBackupRestoreApkPackageName, UserHandle.myUserId());
+
+        verifyDeleteRecords(new DeleteUsingFiltersRequest.Builder().build());
+        readAndAssertRecordsNotExistUsingIds(insertedRecords);
+
+        mBackupUtils.restoreAndAssertSuccessForUser(
+                LOCAL_TRANSPORT_TOKEN, mBackupRestoreApkPackageName, UserHandle.myUserId());
+
+        eventually(() -> readAndAssertRecordsExistUsingIds(insertedRecords), ASSERT_TIMEOUT_MILLIS);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_CYCLE_PHASES_FLAG,
+        Flags.FLAG_CYCLE_PHASES_DB,
+        Flags.FLAG_SMOKING_DB,
+        Flags.FLAG_SYMPTOMS_DB,
+        Flags.FLAG_ALCOHOL_CONSUMPTION_DB
+    })
+    public void testBackupThenRestore_menstrualCyclePhaseRecords_expectDataIsRestoredCorrectly()
+            throws Exception {
+        assumeTrue(DeviceSupportUtils.isHealthConnectFullySupported());
+
+        int numOfRecords = 90;
+        List<Record> insertedRecords =
+                insertRecordsWithChunking(
+                        (i) -> {
+                            LocalDate date = LocalDate.now(ZoneId.systemDefault()).minusDays(i);
+                            int phase =
+                                    ((i / 14) % 2 == 0)
+                                            ? MenstrualCyclePhaseRecord.PHASE_FOLLICULAR
+                                            : MenstrualCyclePhaseRecord.PHASE_LUTEAL;
+                            int dayOfCycle = (i % 14) + 1;
+                            return new MenstrualCyclePhaseRecord.Builder(
+                                            new Metadata.Builder().build(), date, phase)
+                                    .setDayOfCycle(dayOfCycle)
+                                    .build();
+                        },
+                        numOfRecords);
+        assertThat(insertedRecords).hasSize(numOfRecords);
+
+        mBackupUtils.backupNowAndAssertSuccessForUser(
+                mBackupRestoreApkPackageName, UserHandle.myUserId());
+
+        verifyDeleteRecords(new DeleteUsingFiltersRequest.Builder().build());
+        readAndAssertRecordsNotExistUsingIds(insertedRecords);
+
+        mBackupUtils.restoreAndAssertSuccessForUser(
+                LOCAL_TRANSPORT_TOKEN, mBackupRestoreApkPackageName, UserHandle.myUserId());
+
+        eventually(() -> readAndAssertRecordsExistUsingIds(insertedRecords), ASSERT_TIMEOUT_MILLIS);
     }
 
     @Test

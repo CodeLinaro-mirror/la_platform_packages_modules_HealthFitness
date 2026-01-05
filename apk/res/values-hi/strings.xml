@@ -254,14 +254,14 @@
     <string name="cervical_mucus_lowercase_label" msgid="7460634889750669420">"सर्विकल म्यूकस का डेटा"</string>
     <string name="cervical_mucus_read_content_description" msgid="7163132301693064124">"सर्विकल म्यूकस का डेटा देखने की अनुमति दें"</string>
     <string name="cervical_mucus_write_content_description" msgid="175802615365382752">"सर्विकल म्यूकस का डेटा सेव करने की अनुमति दें"</string>
-    <string name="cycle_phases_uppercase_label" msgid="1693612101973701017">"साइकल के फ़ेज़"</string>
-    <string name="cycle_phases_lowercase_label" msgid="6513009148778082622">"साइकल के फ़ेज़"</string>
-    <string name="cycle_phases_read_content_description" msgid="1974818937933604194">"साइकल के फ़ेज़ का डेटा देखने की अनुमति दें"</string>
-    <string name="cycle_phases_write_content_description" msgid="8779256196190212513">"साइकल के फ़ेज़ के डेटा में बदलाव करने की अनुमति दें"</string>
     <string name="intermenstrual_bleeding_uppercase_label" msgid="1681956139742028987">"माहवारी के साइकल के दौरान होने वाला रक्त स्राव"</string>
     <string name="intermenstrual_bleeding_lowercase_label" msgid="5284781275147619132">"माहवारी के साइकल के दौरान होने वाला रक्त स्राव"</string>
     <string name="intermenstrual_bleeding_read_content_description" msgid="5970939335115119015">"माहवारी के साइकल के दौरान होने वाले रक्त स्राव का डेटा देखें"</string>
     <string name="intermenstrual_bleeding_write_content_description" msgid="1377719923165234099">"माहवारी के साइकल के दौरान होने वाले रक्त स्राव के डेटा में बदलाव करें"</string>
+    <string name="menstrual_cycle_phase_uppercase_label" msgid="5030753898761492690">"पीरियड्स के साइकल का फ़ेज़"</string>
+    <string name="menstrual_cycle_phase_lowercase_label" msgid="4400175522136299478">"पीरियड्स के साइकल का फ़ेज़"</string>
+    <string name="menstrual_cycle_phase_read_content_description" msgid="579636561137547897">"पीरियड्स के साइकल वाले फ़ेज़ का डेटा देखने की अनुमति दें"</string>
+    <string name="menstrual_cycle_phase_write_content_description" msgid="5631263314813590544">"पीरियड्स के साइकल वाले फ़ेज़ के डेटा में बदलाव करने की अनुमति दें"</string>
     <string name="menstruation_uppercase_label" msgid="9119506748428874832">"पीरियड्स का डेटा"</string>
     <string name="menstruation_lowercase_label" msgid="8098816978006207242">"माहवारी का डेटा"</string>
     <string name="menstruation_read_content_description" msgid="7710047469771882021">"माहवारी का डेटा पढ़ने की अनुमति दें"</string>
@@ -403,7 +403,7 @@
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"चुनें कि इस ऐप्लिकेशन को, Health Connect में कौनसा डेटा देखने की अनुमति देनी है"</string>
     <string name="matchmaking_screen_title" msgid="7839701301617377279">"ऐप्लिकेशन के बीच डेटा शेयर करें"</string>
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> से डेटा"</string>
-    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"<xliff:g id="APP_NAME">%1$s</xliff:g> ऐप्लिकेशन को Health Connect का इस्तेमाल करके, इस डिवाइस पर मौजूद अन्य ऐप्लिकेशन का डेटा ऐक्सेस करने की अनुमति दें"</string>
+    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> ऐप्लिकेशन को Health Connect का इस्तेमाल करके, इस डिवाइस पर मौजूद अन्य ऐप्लिकेशन का डेटा देखने की अनुमति दें. इस डेटा को वे ऐप्लिकेशन भी देख सकते है जिन्हें आपने अनुमति दी है."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"इस डेटा को सिंक करने वाले ऐप्लिकेशन"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"जानें कि <xliff:g id="APP_NAME">%1$s</xliff:g>, अपनी "<a href="%2$s">"निजता नीति"</a>" के तहत आपके डेटा का इस्तेमाल कैसे करता है."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect की मदद से, अपनी सेहत और फ़िटनेस का डेटा कई ऐप्लिकेशन के बीच शेयर किया जा सकता है. इससे आपको अहम जानकारी और अनुभव पाने में मदद मिलती है. साथ ही, आपका डेटा सुरक्षित रहता है."</string>
@@ -852,7 +852,8 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} की जानकारी नहीं है"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <string name="alcohol_consumption_beverage_type_other" msgid="8951149340640427255">"अन्य"</string>
+    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
+    <skip />
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"बीयर"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"वाइन"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"वोडका"</string>
@@ -875,6 +876,10 @@
     <string name="alcohol_by_volume_title" msgid="6942673552238435422">"अल्कोहल की मात्रा"</string>
     <string name="notes_title" msgid="4596764711916248492">"नोट"</string>
     <string name="details_title" msgid="8411891773854413790">"जानकारी"</string>
+    <string name="menstrual_cycle_phase_follicular" msgid="4515498093841723331">"फ़ॉलिक्युलर फ़ेज़"</string>
+    <string name="menstrual_cycle_phase_luteal" msgid="2369477800443212440">"लुटील फ़ेज़"</string>
+    <string name="menstrual_cycle_phase_unknown" msgid="1126074973862101221">"फ़ेज़ की जानकारी नहीं है"</string>
+    <string name="menstrual_cycle_phase_day_of_cycle" msgid="5910349012626523530">"<xliff:g id="DAY">%1$d</xliff:g> दिन"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> मिनट"</string>
     <string name="hour_minute_duration_short" msgid="1754616782635510999">"<xliff:g id="HOUR">%1$s</xliff:g> घंटे <xliff:g id="MIN">%2$s</xliff:g> मिनट"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> घंटा"</string>
@@ -1270,7 +1275,8 @@
     <string name="write_access" msgid="571547306854732263">"बदलाव करने का ऐक्सेस"</string>
     <string name="read_access" msgid="3317759826769372785">"देखने का ऐक्सेस"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
-    <string name="health_data_category_expandable_preference_title" msgid="7942303192917497010">"<xliff:g id="DATA_CATEGORY_TITLE">%1$s</xliff:g> <xliff:g id="NUMBER_OF_PERMISSIONS_REQUESTED_FOR_CATEGORY">(%2$s)</xliff:g>"</string>
+    <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
+    <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="OTHER_NUMBER">%2$d</xliff:g> में से <xliff:g id="NUMBER_0">%1$d</xliff:g> ऐप्लिकेशन को अनुमति है"</string>
     <string name="no_apps_requesting" msgid="8088684445910698363">"किसी भी ऐप्लिकेशन ने अनुमति देने का अनुरोध नहीं किया है"</string>
     <string name="allowed" msgid="4158456017482263737">"अनुमति है"</string>
@@ -1341,6 +1347,10 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"कनेक्ट नहीं है"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"इस ऐप्लिकेशन को Health Connect से कनेक्ट करने के लिए क्लिक करें"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"अभी नहीं"</string>
+    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
+    <skip />
+    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
+    <skip />
     <string name="acne_read_content_description" msgid="1176708404029936065">"मुंहासे से जुड़ा डेटा देखने की अनुमति दें"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"मुंहासे से जुड़े डेटा में बदलाव करने की अनुमति दें"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"नाखून कमज़ोर होने से जुड़ा डेटा देखने की अनुमति दें"</string>
@@ -1577,4 +1587,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"शरीर में पानी इकट्ठा होना"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"सांस लेने पर घरघराहट की आवाज़ आना"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"सांस लेने पर घरघराहट की आवाज़ आना"</string>
+    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g> में से <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g>"</string>
 </resources>

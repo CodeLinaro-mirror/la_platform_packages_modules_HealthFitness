@@ -41,7 +41,7 @@ import static android.healthconnect.testing.cts.TestUtils.startMigrationWithShel
 
 import static com.android.compatibility.common.util.SystemUtil.eventually;
 import static com.android.compatibility.common.util.SystemUtil.runWithShellPermissionIdentity;
-import static com.android.healthfitness.flags.Flags.FLAG_DEVELOPMENT_DATABASE;
+import static com.android.healthfitness.flags.Flags.FLAG_DEVELOPMENT_DATABASE_RW;
 import static com.android.healthfitness.flags.Flags.FLAG_DEVICE_DATA_PROVIDERS_API;
 import static com.android.healthfitness.flags.Flags.FLAG_DEVICE_DATA_PROVIDERS_DB;
 
@@ -64,6 +64,7 @@ import android.content.Context;
 import android.health.connect.AggregateRecordsGroupedByDurationResponse;
 import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
+import android.health.connect.DeviceDataSourceCapabilities;
 import android.health.connect.HealthConnectDataState;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
@@ -109,6 +110,8 @@ import androidx.annotation.Nullable;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
+
+import com.android.healthfitness.flags.Flags;
 
 import org.junit.After;
 import org.junit.Assert;
@@ -1078,6 +1081,11 @@ public class HealthConnectManagerTest {
     }
 
     @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE_RW
+    })
     public void testDataApis_migrationInProgress_apisBlocked() throws InterruptedException {
         UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
         startMigrationWithShellPermissionIdentity();
@@ -1227,6 +1235,48 @@ public class HealthConnectManagerTest {
                             .addAggregationType(STEPS_COUNT_TOTAL)
                             .build(),
                     Period.ofDays(1));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.readDeviceRecords(
+                    new ReadRecordsRequestUsingIds.Builder<>(StepsRecord.class)
+                            .addId(testRecord.getMetadata().getId())
+                            .build());
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.insertDeviceRecords("deviceId", Collections.singletonList(testRecord));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.updateDeviceRecords("deviceId", Collections.singletonList(testRecord));
+            Assert.fail();
+        } catch (HealthConnectException exception) {
+            assertThat(exception).isNotNull();
+            assertThat(exception.getErrorCode())
+                    .isEqualTo(HealthConnectException.ERROR_DATA_SYNC_IN_PROGRESS);
+        }
+
+        try {
+            TestUtils.deleteDeviceRecords(
+                    "deviceId",
+                    StepsRecord.class,
+                    new TimeInstantRangeFilter.Builder().setStartTime(Instant.EPOCH).build());
             Assert.fail();
         } catch (HealthConnectException exception) {
             assertThat(exception).isNotNull();
@@ -1424,7 +1474,7 @@ public class HealthConnectManagerTest {
     @RequiresFlagsEnabled({
         FLAG_DEVICE_DATA_PROVIDERS_API,
         FLAG_DEVICE_DATA_PROVIDERS_DB,
-        FLAG_DEVELOPMENT_DATABASE
+        FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void testGetCurrentDeviceId_calledOnce_returnsMaskedSpn() throws InterruptedException {
         String deviceId = TestUtils.getCurrentDeviceId();
@@ -1436,7 +1486,7 @@ public class HealthConnectManagerTest {
     @RequiresFlagsEnabled({
         FLAG_DEVICE_DATA_PROVIDERS_API,
         FLAG_DEVICE_DATA_PROVIDERS_DB,
-        FLAG_DEVELOPMENT_DATABASE
+        FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void testGetCurrentDeviceId_calledMultipleTimes_returnsSameId()
             throws InterruptedException {
@@ -1449,7 +1499,7 @@ public class HealthConnectManagerTest {
     @RequiresFlagsEnabled({
         FLAG_DEVICE_DATA_PROVIDERS_API,
         FLAG_DEVICE_DATA_PROVIDERS_DB,
-        FLAG_DEVELOPMENT_DATABASE
+        FLAG_DEVELOPMENT_DATABASE_RW
     })
     public void testGetCurrentDeviceId_resetBetweenCalls_returnsDifferentIds()
             throws InterruptedException {
@@ -1460,6 +1510,24 @@ public class HealthConnectManagerTest {
         String deviceIdTwo = TestUtils.getCurrentDeviceId();
 
         assertNotEquals(deviceIdOne, deviceIdTwo);
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+        Flags.FLAG_DEVELOPMENT_DATABASE_RW
+    })
+    public void testGetDeviceDataSourceCapabilities_returnsOnlySteps() throws InterruptedException {
+        TestOutcomeReceiver<DeviceDataSourceCapabilities, HealthConnectException> receiver =
+                new TestOutcomeReceiver<>();
+
+        mManager.getDeviceDataSourceCapabilities(Executors.newSingleThreadExecutor(), receiver);
+
+        DeviceDataSourceCapabilities deviceDataSourceCapabilities = receiver.getResponse();
+        assertThat(deviceDataSourceCapabilities).isNotNull();
+        assertThat(deviceDataSourceCapabilities.getRecordTypes())
+                .containsExactly(StepsRecord.class);
     }
 
     private boolean isEmptyContributingPackagesForAll(

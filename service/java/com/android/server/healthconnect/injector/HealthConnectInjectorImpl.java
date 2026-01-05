@@ -16,8 +16,6 @@
 
 package com.android.server.healthconnect.injector;
 
-import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
-
 import android.app.AppOpsManager;
 import android.content.Context;
 import android.health.HealthFitnessStatsLog;
@@ -30,8 +28,6 @@ import android.os.UserManager;
 
 import androidx.annotation.Nullable;
 
-import com.android.healthfitness.flags.AconfigFlagHelper;
-import com.android.healthfitness.flags.Flags;
 import com.android.server.LocalManagerRegistry;
 import com.android.server.appop.AppOpsManagerLocal;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
@@ -54,7 +50,7 @@ import com.android.server.healthconnect.common.metadata.SyntheticPackageNameReso
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
 import com.android.server.healthconnect.device.DeviceDataProviderManager;
-import com.android.server.healthconnect.device.DeviceDataSourcesHelper;
+import com.android.server.healthconnect.device.DeviceDataSourceHelper;
 import com.android.server.healthconnect.device.DeviceRecordHelper;
 import com.android.server.healthconnect.device.notification.NativeStepsNotificationSender;
 import com.android.server.healthconnect.device.notification.NativeStepsNotificationStateManager;
@@ -69,8 +65,8 @@ import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.fitness.aggregation.FitnessRecordAggregateHelper;
-import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
+import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
 import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.fitness.helpers.RecordDateHelper;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
@@ -173,7 +169,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final UserManager mUserManager;
     private final AppOpsManagerLocal mAppOpsManagerLocal;
     private final HealthConnectThreadScheduler mThreadScheduler;
-    private final DeviceDataSourcesHelper mDeviceDataSourcesHelper;
+    private final DeviceDataSourceHelper mDeviceDataSourceHelper;
     private final File mEnvironmentDataDirectory;
     private final HealthFitnessStatsLog mHealthFitnesssStatsLog;
     private final ExportImportLogger mExportImportLogger;
@@ -183,21 +179,21 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     private final BackupRestoreLogger mBackupRestoreLogger;
     private final FirstGrantTimeDatastore mFirstGrantTimeDatastore;
     private final DeviceRecordHelper mDeviceRecordHelper;
-    @Nullable private final CloudBackupManager mCloudBackupManager;
-    @Nullable private final CloudRestoreManager mCloudRestoreManager;
+    private final CloudBackupManager mCloudBackupManager;
+    private final CloudRestoreManager mCloudRestoreManager;
     private final LatencyMetricsCollector mLatencyMetricsCollector;
     private final LatencyMetricsLogger mLatencyMetricsLogger;
     private final CompletenessStatsLogger mCompletenessStatsLogger;
     private final DataGranularityStatsCollector mDataGranularityStatsCollector;
     private final DataGranularityStatsLogger mDataGranularityStatsLogger;
-    @Nullable private final MatchmakingManager mMatchmakingManager;
-    @Nullable private final MatchmakingDenialStateManager mMatchmakingDenialStateManager;
+    private final MatchmakingManager mMatchmakingManager;
+    private final MatchmakingDenialStateManager mMatchmakingDenialStateManager;
     private final Clock mClock;
-    @Nullable private final SyntheticPackageNameResolver mSyntheticPackageNameResolver;
-    @Nullable private final DeviceDataProviderHelper mDeviceDataProviderHelper;
-    @Nullable private final DeviceDataProviderManager mDeviceDataProviderManager;
-    @Nullable private final SyntheticPackageNameCreator mSyntheticPackageNameCreator;
-    @Nullable private final DeviceDataProviderMetadataHelper mDeviceDataProviderMetadataHelper;
+    private final SyntheticPackageNameResolver mSyntheticPackageNameResolver;
+    private final DeviceDataSourcesHelper mDeviceDataSourcesHelper;
+    private final DeviceDataProviderManager mDeviceDataProviderManager;
+    private final SyntheticPackageNameCreator mSyntheticPackageNameCreator;
+    private final DeviceDataProviderMetadataHelper mDeviceDataProviderMetadataHelper;
 
     public HealthConnectInjectorImpl(Context context) {
         this(new Builder(context));
@@ -248,10 +244,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                 builder.mThreadScheduler == null
                         ? new HealthConnectThreadScheduler()
                         : builder.mThreadScheduler;
-        mDeviceDataSourcesHelper =
-                builder.mDeviceDataSourcesHelper == null
-                        ? new DeviceDataSourcesHelper()
-                        : builder.mDeviceDataSourcesHelper;
+        mDeviceDataSourceHelper =
+                builder.mDeviceDataSourceHelper == null
+                        ? new DeviceDataSourceHelper()
+                        : builder.mDeviceDataSourceHelper;
         mMigrationEntityHelper =
                 builder.mMigrationEntityHelper == null
                         ? new MigrationEntityHelper(mDatabaseHelpers)
@@ -271,7 +267,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 hcContext,
                                 mTransactionManager,
                                 mInternalHealthConnectMappings,
-                                mDeviceDataSourcesHelper,
+                                mDeviceDataSourceHelper,
                                 mDatabaseHelpers)
                         : builder.mAppInfoHelper;
         mPackageInfoUtils =
@@ -540,7 +536,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 context,
                                 mThreadScheduler,
                                 mDeviceRecordHelper,
-                                mDeviceDataSourcesHelper,
+                                mDeviceDataSourceHelper,
                                 mHealthDataCategoryPriorityHelper,
                                 mUserManager,
                                 mPreferenceHelper,
@@ -560,7 +556,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mThreadScheduler)
                         : builder.mPermissionPackageChangesOrchestrator;
         mCloudBackupManager =
-                builder.mCloudBackupManager == null && isCloudBackupRestoreEnabled()
+                builder.mCloudBackupManager == null
                         ? new CloudBackupManager(
                                 mTransactionManager,
                                 mFitnessRecordReadHelper,
@@ -573,10 +569,10 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mPreferenceHelper,
                                 Clock.systemUTC(),
                                 mBackupRestoreLogger)
-                        : null;
+                        : builder.mCloudBackupManager;
 
         mCloudRestoreManager =
-                builder.mCloudRestoreManager == null && isCloudBackupRestoreEnabled()
+                builder.mCloudRestoreManager == null
                         ? new CloudRestoreManager(
                                 mTransactionManager,
                                 mFitnessRecordUpsertHelper,
@@ -586,7 +582,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mPreferenceHelper,
                                 Clock.systemUTC(),
                                 mBackupRestoreLogger)
-                        : null;
+                        : builder.mCloudRestoreManager;
 
         mLatencyMetricsCollector =
                 builder.mLatencyMetricsCollector == null
@@ -611,12 +607,12 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                         : builder.mDataGranularityStatsLogger;
 
         mMatchmakingDenialStateManager =
-                builder.mMatchmakingDenialStateManager == null && Flags.matchmaking()
+                builder.mMatchmakingDenialStateManager == null
                         ? new MatchmakingDenialStateManager(hcContext, mPreferenceHelper)
                         : builder.mMatchmakingDenialStateManager;
 
         mMatchmakingManager =
-                builder.mMatchmakingManager == null && Flags.matchmaking()
+                builder.mMatchmakingManager == null
                         ? new MatchmakingManager(
                                 hcContext,
                                 mHealthConnectPermissionHelper,
@@ -624,44 +620,35 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
                                 mHealthConnectMappings,
                                 Objects.requireNonNull(mMatchmakingDenialStateManager))
                         : builder.mMatchmakingManager;
-        mDeviceDataProviderHelper =
-                builder.mDeviceDataProviderHelper == null
-                                && Flags.deviceDataProvidersApi()
-                                && AconfigFlagHelper.isDeviceDataProvidersEnabled()
-                        ? new DeviceDataProviderHelper(
+        mDeviceDataSourcesHelper =
+                builder.mDeviceDataSourcesHelper == null
+                        ? new DeviceDataSourcesHelper(
                                 mDatabaseHelpers, mTransactionManager, mHealthConnectMappings)
-                        : builder.mDeviceDataProviderHelper;
+                        : builder.mDeviceDataSourcesHelper;
         mSyntheticPackageNameCreator =
-                builder.mSyntheticPackageNameCreator == null && Flags.deviceDataProvidersApi()
+                builder.mSyntheticPackageNameCreator == null
                         ? new SyntheticPackageNameCreator(mPreferenceHelper)
                         : builder.mSyntheticPackageNameCreator;
         mDeviceDataProviderMetadataHelper =
                 builder.mDeviceDataProviderMetadataHelper == null
-                                && Flags.deviceDataProvidersApi()
-                                && AconfigFlagHelper.isDeviceDataProvidersEnabled()
                         ? new DeviceDataProviderMetadataHelper(
                                 mDatabaseHelpers, mTransactionManager)
                         : builder.mDeviceDataProviderMetadataHelper;
         mDeviceDataProviderManager =
                 builder.mDeviceDataProviderManager == null
-                                && Flags.deviceDataProvidersApi()
-                                && AconfigFlagHelper.isDeviceDataProvidersEnabled()
-                                && mDeviceDataProviderHelper != null
-                                && mDeviceDataProviderMetadataHelper != null
-                                && mSyntheticPackageNameCreator != null
                         ? new DeviceDataProviderManager(
                                 hcContext,
                                 mDeviceInfoHelper,
                                 mAppInfoHelper,
-                                mDeviceDataProviderHelper,
+                                mDeviceDataSourcesHelper,
                                 mDeviceDataProviderMetadataHelper,
                                 mFitnessRecordUpsertHelper,
+                                mFitnessRecordReadHelper,
+                                mFitnessRecordDeleteHelper,
                                 mSyntheticPackageNameCreator)
                         : builder.mDeviceDataProviderManager;
         mSyntheticPackageNameResolver =
                 builder.mSyntheticPackageNameResolver == null
-                                && mDeviceDataProviderManager != null
-                                && Flags.deviceDataProvidersApi()
                         ? new SyntheticPackageNameResolver(
                                 mAppInfoHelper, mDeviceDataProviderManager)
                         : builder.mSyntheticPackageNameResolver;
@@ -941,8 +928,8 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
     }
 
     @Override
-    public DeviceDataSourcesHelper getDeviceDataSourcesHelper() {
-        return mDeviceDataSourcesHelper;
+    public DeviceDataSourceHelper getDeviceDataSourceHelper() {
+        return mDeviceDataSourceHelper;
     }
 
     @Override
@@ -994,25 +981,21 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         return mExportImportNotificationFactory;
     }
 
-    @Nullable
     @Override
     public CloudBackupManager getCloudBackupManager() {
         return mCloudBackupManager;
     }
 
-    @Nullable
     @Override
     public CloudRestoreManager getCloudRestoreManager() {
         return mCloudRestoreManager;
     }
 
-    @Nullable
     @Override
     public MatchmakingManager getMatchingAppsManager() {
         return mMatchmakingManager;
     }
 
-    @Nullable
     @Override
     public MatchmakingDenialStateManager getMatchmakingDenialStateManager() {
         return mMatchmakingDenialStateManager;
@@ -1033,31 +1016,26 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         return new CompletenessStatsCollector(mTransactionManager, mAppInfoHelper, mClock);
     }
 
-    @Nullable
     @Override
     public SyntheticPackageNameResolver getSyntheticPackageNameResolver() {
         return mSyntheticPackageNameResolver;
     }
 
-    @Nullable
     @Override
-    public DeviceDataProviderHelper getDeviceDataProviderHelper() {
-        return mDeviceDataProviderHelper;
+    public DeviceDataSourcesHelper getDeviceDataSourcesHelper() {
+        return mDeviceDataSourcesHelper;
     }
 
-    @Nullable
     @Override
     public DeviceDataProviderManager getDeviceDataProviderManager() {
         return mDeviceDataProviderManager;
     }
 
-    @Nullable
     @Override
     public SyntheticPackageNameCreator getSyntheticPackageNameCreator() {
         return mSyntheticPackageNameCreator;
     }
 
-    @Nullable
     @Override
     public DeviceDataProviderMetadataHelper getDeviceDataProviderMetadataHelper() {
         return mDeviceDataProviderMetadataHelper;
@@ -1131,7 +1109,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private File mEnvironmentDataDirectory;
         @Nullable private AppOpsManagerLocal mAppOpsManagerLocal;
         @Nullable private HealthConnectThreadScheduler mThreadScheduler;
-        @Nullable private DeviceDataSourcesHelper mDeviceDataSourcesHelper;
+        @Nullable private DeviceDataSourceHelper mDeviceDataSourceHelper;
         @Nullable private HealthFitnessStatsLog mStatsLog;
         @Nullable private TrackerManager mTrackerManager;
         @Nullable private MigrationUtils mMigrationUtils;
@@ -1147,7 +1125,7 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
         @Nullable private MatchmakingDenialStateManager mMatchmakingDenialStateManager;
         @Nullable private Clock mClock;
         @Nullable private SyntheticPackageNameResolver mSyntheticPackageNameResolver;
-        @Nullable private DeviceDataProviderHelper mDeviceDataProviderHelper;
+        @Nullable private DeviceDataSourcesHelper mDeviceDataSourcesHelper;
         @Nullable private DeviceDataProviderManager mDeviceDataProviderManager;
         @Nullable private SyntheticPackageNameCreator mSyntheticPackageNameCreator;
         @Nullable private DeviceDataProviderMetadataHelper mDeviceDataProviderMetadataHelper;
@@ -1483,9 +1461,9 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
             return this;
         }
 
-        /** Set fake or custom {@link DeviceDataSourcesHelper}. */
-        public Builder setDeviceDataSourcesHelper(DeviceDataSourcesHelper deviceDataSourcesHelper) {
-            mDeviceDataSourcesHelper = Objects.requireNonNull(deviceDataSourcesHelper);
+        /** Set fake or custom {@link DeviceDataSourceHelper}. */
+        public Builder setDeviceDataSourceHelper(DeviceDataSourceHelper deviceDataSourceHelper) {
+            mDeviceDataSourceHelper = Objects.requireNonNull(deviceDataSourceHelper);
             return this;
         }
 
@@ -1572,10 +1550,9 @@ public class HealthConnectInjectorImpl extends HealthConnectInjector {
             return this;
         }
 
-        /** Set fake or custom {@link DeviceDataProviderHelper}. */
-        public Builder setDeviceDataProviderHelper(
-                DeviceDataProviderHelper deviceDataProviderHelper) {
-            mDeviceDataProviderHelper = deviceDataProviderHelper;
+        /** Set fake or custom {@link DeviceDataSourcesHelper}. */
+        public Builder setDeviceDataSourcesHelper(DeviceDataSourcesHelper deviceDataSourcesHelper) {
+            mDeviceDataSourcesHelper = deviceDataSourcesHelper;
             return this;
         }
 

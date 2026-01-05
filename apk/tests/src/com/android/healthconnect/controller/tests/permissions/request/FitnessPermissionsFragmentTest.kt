@@ -17,19 +17,21 @@ package com.android.healthconnect.controller.tests.permissions.request
 
 import android.health.connect.HealthDataCategory
 import android.health.connect.HealthPermissions.READ_DISTANCE
+import android.health.connect.HealthPermissions.READ_MINDFULNESS
 import android.health.connect.HealthPermissions.READ_SLEEP
 import android.health.connect.HealthPermissions.READ_STEPS
 import android.health.connect.HealthPermissions.WRITE_HEART_RATE
 import android.health.connect.HealthPermissions.WRITE_HYDRATION
 import android.os.Build
+import android.os.Bundle
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
-import androidx.core.os.bundleOf
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.espresso.Espresso
+import androidx.test.espresso.Espresso.onIdle
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
@@ -65,6 +67,8 @@ import com.android.healthconnect.controller.tests.utils.clickOnRecyclerViewItemW
 import com.android.healthconnect.controller.tests.utils.clickSwitchOnRecyclerViewItemWithText
 import com.android.healthconnect.controller.tests.utils.di.FakeDeviceInfoUtils
 import com.android.healthconnect.controller.tests.utils.launchFragment
+import com.android.healthconnect.controller.tests.utils.scrollToText
+import com.android.healthconnect.controller.tests.utils.scrollToTextAndClick
 import com.android.healthconnect.controller.tests.utils.setLocale
 import com.android.healthconnect.controller.utils.DeviceInfoUtils
 import com.android.healthconnect.controller.utils.DeviceInfoUtilsModule
@@ -168,7 +172,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow $TEST_APP_NAME to access Health Connect?"))
                 .check(matches(isDisplayed()))
             onView(withText("Choose data you want this app to read or write to Health Connect"))
@@ -227,7 +231,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow $TEST_APP_NAME to access your fitness and wellness data?"))
                 .check(matches(isDisplayed()))
             onView(
@@ -291,7 +295,7 @@ class FitnessPermissionsFragmentTest {
     //             )
     //         )
     //     }
-    //     launchFragment<FitnessPermissionsFragment>(bundleOf())
+    //     launchFragment<FitnessPermissionsFragment>(android.os.Bundle())
     //
     //     onView(withId(R.id.data_access_type)).check(matches(isClickable()))
     //     onView(withId(R.id.data_access_type)).perform(click())
@@ -311,7 +315,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow $TEST_APP_NAME to access fitness and wellness data?"))
                 .check(matches(isDisplayed()))
             onView(withText("Allow $TEST_APP_NAME to access Health Connect?")).check(doesNotExist())
@@ -331,7 +335,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow $TEST_APP_NAME to access your fitness and wellness data?"))
                 .check(doesNotExist())
             onView(withText("Allow $TEST_APP_NAME to access Health Connect?"))
@@ -352,7 +356,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow $TEST_APP_NAME to access your fitness and wellness data?"))
                 .check(matches(isDisplayed()))
             onView(withText("Allow $TEST_APP_NAME to access Health Connect?")).check(doesNotExist())
@@ -371,7 +375,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("If you give read access, the app can read new and past data"))
                 .check(matches(isDisplayed()))
             onView(
@@ -395,7 +399,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("If you give read access, the app can read new and past data"))
                 .check(doesNotExist())
             onView(
@@ -420,7 +424,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Choose data you want this app to read from Health Connect"))
                 .check(matches(isDisplayed()))
             onView(
@@ -445,7 +449,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(
                     withText(
                         "Choose which fitness and wellness data this app can access. This includes data tracked and stored on this device, learn more"
@@ -473,7 +477,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Choose data you want this app to write to Health Connect"))
                 .check(matches(isDisplayed()))
             onView(withText("If you give read access, the app can read new and past data"))
@@ -499,7 +503,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(
                     withText(
                         "Choose which fitness and wellness data this app can access. This includes data tracked and stored on this device, learn more"
@@ -530,7 +534,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow $TEST_APP_NAME to access Health Connect?"))
                 .check(matches(isDisplayed()))
             onView(withText("Choose data you want this app to read or write to Health Connect"))
@@ -563,7 +567,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow $TEST_APP_NAME to access your fitness and wellness data?"))
                 .check(matches(isDisplayed()))
             onView(
@@ -600,7 +604,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -633,7 +637,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -668,7 +672,7 @@ class FitnessPermissionsFragmentTest {
             )
         }
 
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -707,7 +711,7 @@ class FitnessPermissionsFragmentTest {
             )
         }
 
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -742,7 +746,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -770,7 +774,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use { activityScenario ->
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use { activityScenario ->
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -808,7 +812,7 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use { activityScenario ->
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use { activityScenario ->
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -850,7 +854,7 @@ class FitnessPermissionsFragmentTest {
             MutableLiveData(emptySet<FitnessPermission>())
         }
 
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow")).check(matches(ViewMatchers.isNotEnabled()))
         }
     }
@@ -871,7 +875,7 @@ class FitnessPermissionsFragmentTest {
             MutableLiveData(setOf(HealthPermission.fromPermissionString(READ_STEPS)))
         }
 
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
             onView(withText("Allow")).check(matches(ViewMatchers.isEnabled()))
         }
     }
@@ -885,13 +889,20 @@ class FitnessPermissionsFragmentTest {
                     historyGranted = false,
                     hasMedical = false,
                     appMetadata = appMetadata,
-                    fitnessPermissions = fitnessReadWritePermissions,
+                    fitnessPermissions =
+                        listOf(
+                            fromPermissionString(READ_STEPS),
+                            fromPermissionString(READ_MINDFULNESS),
+                            fromPermissionString(WRITE_HEART_RATE),
+                            fromPermissionString(WRITE_HYDRATION),
+                        ),
                 )
             )
         }
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use { scenario ->
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use { scenario ->
+            onIdle()
             // Sorted order is Activity, Sleep for read.
-            // So Activity (1) should be expanded.
+            // So Activity should be expanded.
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(
                     RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
@@ -913,34 +924,19 @@ class FitnessPermissionsFragmentTest {
             }
             assertThat(expandablePreference.mIsExpanded).isTrue()
 
-            // Now expand Sleep category
-            clickOnRecyclerViewItemWithText("Sleep (1)")
-            onView(withId(androidx.preference.R.id.recycler_view))
-                .perform(
-                    RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
-                        hasDescendant(withText("Sleep"))
-                    )
-                )
-            onView(withText("Sleep")).check(matches(isDisplayed()))
+            // Now expand Wellness category
+            scrollToTextAndClick("Wellness")
+            scrollToText("Mindfulness")
+            onView(withText("Mindfulness")).check(matches(isDisplayed()))
 
             // Now expand Vitals category (write permissions)
-            clickOnRecyclerViewItemWithText("Vitals (1)")
-            onView(withId(androidx.preference.R.id.recycler_view))
-                .perform(
-                    RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
-                        hasDescendant(withText("Heart rate"))
-                    )
-                )
+            scrollToTextAndClick("Vitals")
+            scrollToText("Heart rate")
             onView(withText("Heart rate")).check(matches(isDisplayed()))
 
             // Now expand Nutrition category
-            clickOnRecyclerViewItemWithText("Nutrition (1)")
-            onView(withId(androidx.preference.R.id.recycler_view))
-                .perform(
-                    RecyclerViewActions.scrollTo<RecyclerView.ViewHolder>(
-                        hasDescendant(withText("Hydration"))
-                    )
-                )
+            scrollToTextAndClick("Nutrition")
+            scrollToText("Hydration")
             onView(withText("Hydration")).check(matches(isDisplayed()))
         }
     }
@@ -948,7 +944,7 @@ class FitnessPermissionsFragmentTest {
     @Test
     @EnableFlags(Flags.FLAG_PERMISSIONS_GROUPING_UI)
     fun togglePermissionInCategory_updatesViewModel_whenFlagEnabled() {
-        val sleepPermission = fromPermissionString(READ_SLEEP)
+        val stepsPermission = fromPermissionString(READ_STEPS)
         whenever(viewModel.fitnessScreenState).then {
             MutableLiveData(
                 FitnessScreenState.ShowFitnessReadWrite(
@@ -959,20 +955,124 @@ class FitnessPermissionsFragmentTest {
                 )
             )
         }
-        // Expand Sleep category to see "Sleep" permission
+        // Expand Activity category to see "Steps" permission
         whenever(viewModel.expandedDataCategoryPreferenceKeys).then {
             MutableLiveData(
                 setOf(
-                    PermissionGroupKey(PermissionsAccessType.READ, HealthDataCategory.SLEEP)
+                    PermissionGroupKey(PermissionsAccessType.READ, HealthDataCategory.ACTIVITY)
                         .toString()
                 )
             )
         }
 
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
-            clickOnRecyclerViewItemWithText("Sleep")
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
+            onIdle()
+            scrollToTextAndClick("Steps")
 
-            verify(viewModel).updateHealthPermission(sleepPermission, true)
+            verify(viewModel).updateHealthPermission(stepsPermission, true)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PERMISSIONS_GROUPING_UI)
+    fun permissionGrouping_correctlyDisplaysGrantedPermissionCount_partialPermissionsGranted() {
+        val stepsPermission = fromPermissionString(READ_STEPS)
+        val distancePermission = fromPermissionString(READ_DISTANCE)
+        whenever(viewModel.fitnessScreenState).then {
+            MutableLiveData(
+                FitnessScreenState.ShowFitnessReadWrite(
+                    historyGranted = false,
+                    hasMedical = false,
+                    appMetadata = appMetadata,
+                    fitnessPermissions = listOf(stepsPermission, distancePermission),
+                )
+            )
+        }
+
+        whenever(viewModel.expandedDataCategoryPreferenceKeys).then {
+            MutableLiveData(
+                setOf(
+                    PermissionGroupKey(PermissionsAccessType.READ, HealthDataCategory.ACTIVITY)
+                        .toString()
+                )
+            )
+        }
+
+        whenever(viewModel.grantedFitnessPermissions).then {
+            MutableLiveData(setOf(stepsPermission))
+        }
+
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
+            scrollToText("1 of 2 selected")
+            onView(withText("1 of 2 selected")).check(matches(isDisplayed()))
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PERMISSIONS_GROUPING_UI)
+    fun permissionGrouping_correctlyDisplaysGrantedPermissionCount_allPermissionsGranted() {
+        val stepsPermission = fromPermissionString(READ_STEPS)
+        val distancePermission = fromPermissionString(READ_DISTANCE)
+        whenever(viewModel.fitnessScreenState).then {
+            MutableLiveData(
+                FitnessScreenState.ShowFitnessReadWrite(
+                    historyGranted = false,
+                    hasMedical = false,
+                    appMetadata = appMetadata,
+                    fitnessPermissions = listOf(stepsPermission, distancePermission),
+                )
+            )
+        }
+
+        whenever(viewModel.expandedDataCategoryPreferenceKeys).then {
+            MutableLiveData(
+                setOf(
+                    PermissionGroupKey(PermissionsAccessType.READ, HealthDataCategory.ACTIVITY)
+                        .toString()
+                )
+            )
+        }
+
+        whenever(viewModel.grantedFitnessPermissions).then {
+            MutableLiveData(setOf(stepsPermission, distancePermission))
+        }
+
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
+            scrollToText("2 of 2 selected")
+            onView(withText("2 of 2 selected")).check(matches(isDisplayed()))
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_PERMISSIONS_GROUPING_UI)
+    fun permissionGrouping_correctlyDisplaysGrantedPermissionCount_zeroPermissionsGranted() {
+        val stepsPermission = fromPermissionString(READ_STEPS)
+        val distancePermission = fromPermissionString(READ_DISTANCE)
+        whenever(viewModel.fitnessScreenState).then {
+            MutableLiveData(
+                FitnessScreenState.ShowFitnessReadWrite(
+                    historyGranted = false,
+                    hasMedical = false,
+                    appMetadata = appMetadata,
+                    fitnessPermissions = listOf(stepsPermission, distancePermission),
+                )
+            )
+        }
+
+        whenever(viewModel.expandedDataCategoryPreferenceKeys).then {
+            MutableLiveData(
+                setOf(
+                    PermissionGroupKey(PermissionsAccessType.READ, HealthDataCategory.ACTIVITY)
+                        .toString()
+                )
+            )
+        }
+
+        whenever(viewModel.grantedFitnessPermissions).then { MutableLiveData<Set<String>>() }
+
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
+            scrollToText("0 of 2 selected")
+            onView(withText("0 of 2 selected")).check(matches(isDisplayed()))
         }
     }
 
@@ -991,8 +1091,10 @@ class FitnessPermissionsFragmentTest {
             )
         }
 
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use {
-            clickSwitchOnRecyclerViewItemWithText("Activity (1)")
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use {
+            onIdle()
+            scrollToText("Activity")
+            clickSwitchOnRecyclerViewItemWithText("Activity")
 
             verify(viewModel).updateHealthPermissions(activityPermissions, true)
         }
@@ -1015,7 +1117,8 @@ class FitnessPermissionsFragmentTest {
             )
         }
 
-        launchFragment<FitnessPermissionsFragment>(bundleOf()).use { scenario ->
+        launchFragment<FitnessPermissionsFragment>(Bundle()).use { scenario ->
+            onIdle()
             lateinit var expandablePreference: HealthToggleExpandablePreference
             scenario.onActivity { activity ->
                 val fragment =
@@ -1030,11 +1133,11 @@ class FitnessPermissionsFragmentTest {
             assertThat(expandablePreference.isChecked).isFalse()
 
             // 1. Click "Steps" to turn it on
-            clickOnRecyclerViewItemWithText("Steps")
+            scrollToTextAndClick("Steps")
             assertThat(expandablePreference.isChecked).isFalse()
 
             // 2. Click "Distance" to turn it on
-            clickOnRecyclerViewItemWithText("Distance")
+            scrollToTextAndClick("Distance")
             assertThat(expandablePreference.mIsExpanded).isTrue()
 
             // 3. Click "Steps" to turn it off again

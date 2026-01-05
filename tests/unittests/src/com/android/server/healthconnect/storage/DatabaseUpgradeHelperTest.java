@@ -23,8 +23,8 @@ import static android.healthconnect.testing.unittest.StorageUtils.clearDatabase;
 import static android.healthconnect.testing.unittest.StorageUtils.createEmptyDatabase;
 
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_ALCOHOL_CONSUMPTION;
-import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_CYCLE_PHASES;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_EXERCISE_SEGMENT_IMPROVEMENTS;
+import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_MENSTRUAL_CYCLE_PHASE;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_MINDFULNESS_SESSION;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_NICOTINE_INTAKE;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_PHR_CHANGE_LOGS;
@@ -32,9 +32,7 @@ import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_SYMPTO
 import static com.android.healthfitness.flags.DatabaseVersions.MIN_SUPPORTED_DB_VERSION;
 import static com.android.healthfitness.flags.Flags.FLAG_ALCOHOL_CONSUMPTION_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_CYCLE_PHASES_DB;
-import static com.android.healthfitness.flags.Flags.FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_PHR_CHANGE_LOGS;
-import static com.android.healthfitness.flags.Flags.FLAG_PHR_CHANGE_LOGS_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_SMOKING;
 import static com.android.healthfitness.flags.Flags.FLAG_SMOKING_DB;
 import static com.android.healthfitness.flags.Flags.FLAG_SYMPTOMS_DB;
@@ -52,9 +50,9 @@ import com.android.server.healthconnect.common.accesslog.ReadAccessLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsHelper;
 import com.android.server.healthconnect.common.changelog.ChangeLogsRequestHelper;
 import com.android.server.healthconnect.fitness.recordhelpers.AlcoholConsumptionRecordHelper;
-import com.android.server.healthconnect.fitness.recordhelpers.CyclePhasesRecordHelper;
 import com.android.server.healthconnect.fitness.recordhelpers.ExerciseSegmentRecordHelper;
 import com.android.server.healthconnect.fitness.recordhelpers.ExerciseSessionRecordHelper;
+import com.android.server.healthconnect.fitness.recordhelpers.MenstrualCyclePhaseRecordHelper;
 import com.android.server.healthconnect.fitness.recordhelpers.NicotineIntakeRecordHelper;
 import com.android.server.healthconnect.fitness.recordhelpers.SymptomRecordHelper;
 import com.android.server.healthconnect.phr.storage.MedicalDataSourceHelper;
@@ -77,9 +75,9 @@ public class DatabaseUpgradeHelperTest {
     private static final int NUM_OF_TABLES_AT_NICOTINE_INTAKE_VERSION = 71;
     private static final int NUM_OF_TABLES_AT_SYMPTOMS_VERSION = 72;
     private static final int NUM_OF_TABLES_AT_ALCOHOL_CONSUMPTION_VERSION = 73;
-    private static final int NUM_OF_TABLES_AT_CYCLE_PHASES = 74;
-    private static final int NUM_OF_TABLES_IN_STAGING = NUM_OF_TABLES_AT_CYCLE_PHASES;
-    private static final int LATEST_DB_VERSION_IN_STAGING = DB_VERSION_CYCLE_PHASES;
+    private static final int NUM_OF_TABLES_AT_MENSTRUAL_CYCLE_PHASE = 74;
+    private static final int NUM_OF_TABLES_IN_STAGING = NUM_OF_TABLES_AT_MENSTRUAL_CYCLE_PHASE;
+    private static final int LATEST_DB_VERSION_IN_STAGING = DB_VERSION_MENSTRUAL_CYCLE_PHASE;
 
     @Rule public final SetFlagsRule mSetFlagsRule = new SetFlagsRule();
 
@@ -132,9 +130,6 @@ public class DatabaseUpgradeHelperTest {
     }
 
     @Test
-    @EnableFlags({
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
-    })
     public void onUpgrade_addingNewColumn_calledMultipleTimes() {
         onUpgrade(mSQLiteDatabase, 0, DB_VERSION_EXERCISE_SEGMENT_IMPROVEMENTS);
         assertColumnsExist(
@@ -168,8 +163,6 @@ public class DatabaseUpgradeHelperTest {
     @Test
     @EnableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void onUpgrade_phrChangeLogs_schemaUpToDate() {
         try (var db = createEmptyDatabase()) {
@@ -193,8 +186,6 @@ public class DatabaseUpgradeHelperTest {
     @Test
     @EnableFlags({
         FLAG_PHR_CHANGE_LOGS,
-        FLAG_PHR_CHANGE_LOGS_DB,
-        FLAG_EXERCISE_SEGMENT_IMPROVEMENTS_DB,
     })
     public void onUpgrade_phrChangeLogs_idempotent() {
         try (var db = createEmptyDatabase()) {
@@ -280,15 +271,15 @@ public class DatabaseUpgradeHelperTest {
     @EnableFlags(FLAG_CYCLE_PHASES_DB)
     public void onUpgrade_cycle_phases_schemaUpToDate() {
         try (var db = createEmptyDatabase()) {
-            onUpgrade(db, 0, DB_VERSION_CYCLE_PHASES);
+            onUpgrade(db, 0, DB_VERSION_MENSTRUAL_CYCLE_PHASE);
 
-            assertNumberOfTables(db, NUM_OF_TABLES_AT_CYCLE_PHASES);
+            assertNumberOfTables(db, NUM_OF_TABLES_AT_MENSTRUAL_CYCLE_PHASE);
             assertColumnsExist(
                     db,
-                    CyclePhasesRecordHelper.TABLE_NAME,
+                    MenstrualCyclePhaseRecordHelper.TABLE_NAME,
                     List.of(
-                            CyclePhasesRecordHelper.PHASE_COLUMN_NAME,
-                            CyclePhasesRecordHelper.DAY_OF_CYCLE_COLUMN_NAME));
+                            MenstrualCyclePhaseRecordHelper.PHASE_COLUMN_NAME,
+                            MenstrualCyclePhaseRecordHelper.DAY_OF_CYCLE_COLUMN_NAME));
         }
     }
 

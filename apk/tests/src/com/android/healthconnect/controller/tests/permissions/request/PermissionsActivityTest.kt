@@ -34,6 +34,7 @@ import android.content.pm.PackageManager.FLAG_PERMISSION_USER_FIXED
 import android.content.pm.PackageManager.FLAG_PERMISSION_USER_SET
 import android.content.pm.PackageManager.PERMISSION_DENIED
 import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.health.connect.HealthPermissions.READ_ACTIVE_CALORIES_BURNED
 import android.health.connect.HealthPermissions.READ_EXERCISE
 import android.health.connect.HealthPermissions.READ_HEALTH_DATA_HISTORY
 import android.health.connect.HealthPermissions.READ_HEALTH_DATA_IN_BACKGROUND
@@ -118,15 +119,6 @@ class PermissionsActivityTest {
     companion object {
         private val fitnessPermissions =
             arrayOf(READ_EXERCISE, READ_SLEEP, WRITE_SKIN_TEMPERATURE, WRITE_ACTIVE_CALORIES_BURNED)
-        private val fitnessAndMedicalPermissions =
-            arrayOf(READ_EXERCISE, READ_MEDICAL_DATA_VACCINES)
-        private val fitnessAndAdditionalPermissions =
-            arrayOf(WRITE_SLEEP, READ_HEALTH_DATA_IN_BACKGROUND)
-        private val medicalPermissions = arrayOf(READ_MEDICAL_DATA_VACCINES, WRITE_MEDICAL_DATA)
-        private val medicalAndAdditionalPermissions =
-            arrayOf(READ_MEDICAL_DATA_VACCINES, READ_HEALTH_DATA_IN_BACKGROUND)
-        private val allThreeCombined =
-            arrayOf(READ_HEALTH_DATA_IN_BACKGROUND, READ_SLEEP, READ_MEDICAL_DATA_VACCINES)
     }
 
     @get:Rule val hiltRule = HiltAndroidRule(this)
@@ -648,7 +640,7 @@ class PermissionsActivityTest {
     }
 
     @Test
-    @DisableFlags(Flags.FLAG_PERMISSION_REQUEST_BOTTOM_SHEET)
+    @DisableFlags(Flags.FLAG_PERMISSION_REQUEST_BOTTOM_SHEET, Flags.FLAG_PERMISSIONS_GROUPING_UI)
     fun requestMedicalAndFitness_clickOnAllow_grantsMedical_showsFitness() {
         val permissions =
             arrayOf(
@@ -674,6 +666,7 @@ class PermissionsActivityTest {
 
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
+            // TODO(b/463347405) update with appropriate checks for permissions grouping UI
             onView(withText("Sleep")).check(matches(isDisplayed()))
 
             assertThat(permissionManager.revokeHealthPermissionInvocations).isEqualTo(1)
@@ -692,7 +685,7 @@ class PermissionsActivityTest {
             arrayOf(
                 READ_MEDICAL_DATA_CONDITIONS,
                 READ_MEDICAL_DATA_VACCINES,
-                READ_SLEEP,
+                READ_ACTIVE_CALORIES_BURNED,
                 WRITE_EXERCISE,
                 WRITE_MEDICAL_DATA,
             )
@@ -715,7 +708,9 @@ class PermissionsActivityTest {
             onView(withId(androidx.preference.R.id.recycler_view))
                 .inRoot(isDialog())
                 .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
-            onView(withText("Sleep")).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withText("Active calories burned"))
+                .inRoot(isDialog())
+                .check(matches(isDisplayed()))
 
             assertThat(permissionManager.revokeHealthPermissionInvocations).isEqualTo(1)
             assertThat(permissionManager.grantHealthPermissionInvocations).isEqualTo(2)
@@ -733,7 +728,7 @@ class PermissionsActivityTest {
             arrayOf(
                 READ_MEDICAL_DATA_CONDITIONS,
                 READ_MEDICAL_DATA_VACCINES,
-                READ_SLEEP,
+                READ_ACTIVE_CALORIES_BURNED,
                 WRITE_EXERCISE,
                 WRITE_MEDICAL_DATA,
             )
@@ -753,7 +748,7 @@ class PermissionsActivityTest {
             onIdle()
             onView(withId(androidx.preference.R.id.recycler_view))
                 .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
-            onView(withText("Sleep")).check(matches(isDisplayed()))
+            onView(withText("Active calories burned")).check(matches(isDisplayed()))
 
             assertThat(permissionManager.revokeHealthPermissionInvocations).isEqualTo(2)
             assertThat(permissionManager.grantHealthPermissionInvocations).isEqualTo(1)
@@ -769,7 +764,7 @@ class PermissionsActivityTest {
             arrayOf(
                 READ_MEDICAL_DATA_CONDITIONS,
                 READ_MEDICAL_DATA_VACCINES,
-                READ_SLEEP,
+                READ_ACTIVE_CALORIES_BURNED,
                 WRITE_EXERCISE,
                 WRITE_MEDICAL_DATA,
             )
@@ -792,7 +787,9 @@ class PermissionsActivityTest {
             onView(withId(androidx.preference.R.id.recycler_view))
                 .inRoot(isDialog())
                 .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
-            onView(withText("Sleep")).inRoot(isDialog()).check(matches(isDisplayed()))
+            onView(withText("Active calories burned"))
+                .inRoot(isDialog())
+                .check(matches(isDisplayed()))
 
             assertThat(permissionManager.revokeHealthPermissionInvocations).isEqualTo(2)
             assertThat(permissionManager.grantHealthPermissionInvocations).isEqualTo(1)
@@ -972,11 +969,13 @@ class PermissionsActivityTest {
         )
 
         val scenario = launchActivityForResult<PermissionsActivity>(startActivityIntent)
+        registerBottomSheetIdlingResource(scenario)
         onView(withId(androidx.preference.R.id.recycler_view))
+            .inRoot(isDialog())
             .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
-        onView(withText("Heart rate")).perform(click())
+        onView(withText("Heart rate")).inRoot(isDialog()).perform(click())
         onIdle()
-        onView(withText("Allow")).perform(click())
+        onView(withText("Allow")).inRoot(isDialog()).perform(click())
 
         assertThat(scenario.result.resultCode).isEqualTo(Activity.RESULT_OK)
         val returnedIntent = scenario.result.resultData
@@ -1006,15 +1005,19 @@ class PermissionsActivityTest {
         )
 
         launchActivityForResult<PermissionsActivity>(startActivityIntent).use { scenario ->
+            registerBottomSheetIdlingResource(scenario)
             onView(withId(androidx.preference.R.id.recycler_view))
+                .inRoot(isDialog())
                 .perform(scrollToLastPosition<RecyclerView.ViewHolder>())
-            onView(withText("Heart rate")).perform(click())
-            onView(withText("Allow")).perform(click())
+            onView(withText("Heart rate")).inRoot(isDialog()).perform(click())
+            onIdle()
+            onView(withText("Allow")).inRoot(isDialog()).perform(click())
             onIdle()
 
             onView(withText("Allow $BODY_SENSORS_TEST_APP_NAME to access data in the background?"))
+                .inRoot(isDialog())
                 .check(matches(isDisplayed()))
-            onView(withText("Allow")).perform(click())
+            onView(withText("Allow")).inRoot(isDialog()).perform(click())
             onIdle()
 
             assertThat(scenario.result.resultCode).isEqualTo(Activity.RESULT_OK)

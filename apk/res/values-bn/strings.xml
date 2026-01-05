@@ -254,14 +254,14 @@
     <string name="cervical_mucus_lowercase_label" msgid="7460634889750669420">"সার্ভিকাল মিউকাস সংক্রান্ত ডেটা"</string>
     <string name="cervical_mucus_read_content_description" msgid="7163132301693064124">"সার্ভিকাল মিউকাস সংক্রান্ত ডেটা দেখুন"</string>
     <string name="cervical_mucus_write_content_description" msgid="175802615365382752">"সার্ভিকাল মিউকাস সংক্রান্ত ডেটা এডিট করুন"</string>
-    <string name="cycle_phases_uppercase_label" msgid="1693612101973701017">"সাইকেল ফেজ"</string>
-    <string name="cycle_phases_lowercase_label" msgid="6513009148778082622">"সাইকেল ফেজ"</string>
-    <string name="cycle_phases_read_content_description" msgid="1974818937933604194">"সাইকেল ফেজ সংক্রান্ত ডেটা দেখুন"</string>
-    <string name="cycle_phases_write_content_description" msgid="8779256196190212513">"সাইকেল ফেজ লিখুন"</string>
     <string name="intermenstrual_bleeding_uppercase_label" msgid="1681956139742028987">"ঋতুস্রাব চক্রের মধ্যবর্তী সময়ে হওয়া রক্তক্ষরণ"</string>
     <string name="intermenstrual_bleeding_lowercase_label" msgid="5284781275147619132">"ঋতুস্রাব চক্রের মধ্যবর্তী সময়ে হওয়া রক্তক্ষরণ"</string>
     <string name="intermenstrual_bleeding_read_content_description" msgid="5970939335115119015">"ঋতুস্রাব চক্রের মধ্যবর্তী সময়ে হওয়া রক্তক্ষরণ সম্পর্কিত ডেটা পড়ুন"</string>
     <string name="intermenstrual_bleeding_write_content_description" msgid="1377719923165234099">"ঋতুস্রাব চক্রের মধ্যবর্তী সময়ে হওয়া রক্তক্ষরণ সম্পর্কিত ডেটা লিখুন"</string>
+    <string name="menstrual_cycle_phase_uppercase_label" msgid="5030753898761492690">"ঋতুচক্রের পর্যায়"</string>
+    <string name="menstrual_cycle_phase_lowercase_label" msgid="4400175522136299478">"ঋতুচক্রের পর্যায়"</string>
+    <string name="menstrual_cycle_phase_read_content_description" msgid="579636561137547897">"ঋতুচক্রের পর্যায় দেখুন"</string>
+    <string name="menstrual_cycle_phase_write_content_description" msgid="5631263314813590544">"ঋতুচক্রের পর্যায় সম্পর্কে লিখুন"</string>
     <string name="menstruation_uppercase_label" msgid="9119506748428874832">"পিরিয়ড সংক্রান্ত ডেটা"</string>
     <string name="menstruation_lowercase_label" msgid="8098816978006207242">"পিরিয়ড সংক্রান্ত ডেটা"</string>
     <string name="menstruation_read_content_description" msgid="7710047469771882021">"পিরিয়ড সংক্রান্ত ডেটা দেখুন"</string>
@@ -403,7 +403,7 @@
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Health Connect থেকে কোন কোন ডেটা এই অ্যাপকে রিড করতে দিতে চান তা বেছে নিন"</string>
     <string name="matchmaking_screen_title" msgid="7839701301617377279">"বিভিন্ন অ্যাপের মধ্যে ডেটা শেয়ার করুন"</string>
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> থেকে পাওয়া ডেটা"</string>
-    <string name="matchmaking_screen_summary" msgid="1721713270456993279">"<xliff:g id="APP_NAME">%1$s</xliff:g> অ্যাপকে Health Connect ব্যবহার করে এই ডিভাইসের অন্যান্য অ্যাপ থেকে ডেটা পড়ার অনুমতি দিন"</string>
+    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> অ্যাপকে, Health Connect ব্যবহার করে এই ডিভাইসে অন্যান্য অ্যাপ থেকে ডেটা পড়ার অনুমতি দিন। এছাড়াও, আপনি অ্যাক্সেস দিয়েছেন এমন অন্যান্য অ্যাপ এই ডেটা পড়তে পারবে।"</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"যেসব অ্যাপ এই ডেটা সিঙ্ক করতে পারে"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> কীভাবে আপনার ডেটা ব্যবহার করে সেই সম্পর্কে এটির "<a href="%2$s">"গোপনীয়তা নীতি"</a>" থেকে জানুন।"</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect আপনাকে বিভিন্ন অ্যাপের মধ্যে নিজের স্বাস্থ্য ও ফিটনেস ডেটা শেয়ার করতে দেয়। এটি আপনার ডেটা সুরক্ষিত রাখার পাশাপাশি আপনাকে ইনসাইট ও অভিজ্ঞতা পেতে সাহায্য করে।"</string>
@@ -852,7 +852,8 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} অজানা"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <string name="alcohol_consumption_beverage_type_other" msgid="8951149340640427255">"অন্যান্য"</string>
+    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
+    <skip />
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"বিয়ার"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"ওয়াইন"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"ভদকা"</string>
@@ -875,6 +876,10 @@
     <string name="alcohol_by_volume_title" msgid="6942673552238435422">"অ্যালকোহলের পরিমাণ"</string>
     <string name="notes_title" msgid="4596764711916248492">"নোট"</string>
     <string name="details_title" msgid="8411891773854413790">"বিবরণ"</string>
+    <string name="menstrual_cycle_phase_follicular" msgid="4515498093841723331">"ফলিকুলার"</string>
+    <string name="menstrual_cycle_phase_luteal" msgid="2369477800443212440">"লিউটেল"</string>
+    <string name="menstrual_cycle_phase_unknown" msgid="1126074973862101221">"অজানা পর্যায়"</string>
+    <string name="menstrual_cycle_phase_day_of_cycle" msgid="5910349012626523530">"<xliff:g id="DAY">%1$d</xliff:g>তম দিন"</string>
     <string name="minute_duration" msgid="9035288227090160206">"<xliff:g id="MINUTE">%1$s</xliff:g> মিনিট"</string>
     <string name="hour_minute_duration_short" msgid="1754616782635510999">"<xliff:g id="HOUR">%1$s</xliff:g>ঘঃ <xliff:g id="MIN">%2$s</xliff:g>মিঃ"</string>
     <string name="hour_duration" msgid="3472489613837138711">"<xliff:g id="HOUR">%1$s</xliff:g> ঘণ্টা"</string>
@@ -1270,7 +1275,8 @@
     <string name="write_access" msgid="571547306854732263">"লেখার অ্যাক্সেস"</string>
     <string name="read_access" msgid="3317759826769372785">"পড়ার অ্যাক্সেস"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>। <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>। <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
-    <string name="health_data_category_expandable_preference_title" msgid="7942303192917497010">"<xliff:g id="DATA_CATEGORY_TITLE">%1$s</xliff:g> <xliff:g id="NUMBER_OF_PERMISSIONS_REQUESTED_FOR_CATEGORY">(%2$s)</xliff:g>⁠"</string>
+    <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
+    <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="OTHER_NUMBER">%2$d</xliff:g>টি অ্যাপের মধ্যে <xliff:g id="NUMBER_0">%1$d</xliff:g>টি অনুমোদিত"</string>
     <string name="no_apps_requesting" msgid="8088684445910698363">"কোনও অ্যাপ অনুমতি দেওয়ার অনুরোধ করেনি"</string>
     <string name="allowed" msgid="4158456017482263737">"অনুমোদিত"</string>
@@ -1341,6 +1347,10 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"কানেক্ট করা নেই"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Health Connect-এর সাথে এই অ্যাপ কানেক্ট করতে ক্লিক করুন"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"এখন নয়"</string>
+    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
+    <skip />
+    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
+    <skip />
     <string name="acne_read_content_description" msgid="1176708404029936065">"ব্রণ সংক্রান্ত ডেটা পড়ে"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"ব্রণ সংক্রান্ত ডেটা লেখে"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"ভঙ্গুর নখ সংক্রান্ত ডেটা পড়ে"</string>
@@ -1577,4 +1587,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"শরীরে জল জমা"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"বুকে সাঁই সাঁই শব্দ"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"বুকে সাঁই সাঁই শব্দ"</string>
+    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>-এর <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g>"</string>
 </resources>
