@@ -19,11 +19,13 @@ package com.android.server.healthconnect.permission;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.health.connect.HealthPermissions.READ_HEART_RATE;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toSet;
 
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.health.connect.datatypes.Record;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.os.UserHandle;
@@ -36,7 +38,6 @@ import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMa
 import com.android.server.healthconnect.fitness.recordhelpers.RecordHelper;
 
 import java.util.Collection;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -63,46 +64,57 @@ public class DataPermissionEnforcer {
     }
 
     /** Enforces default write permissions for given recordTypeIds */
-    public void enforceRecordIdsWritePermissions(
+    public void enforceWritePermissions(
             Collection<Integer> recordTypeIds, AttributionSource attributionSource) {
-        enforceRecordIdWritePermissionInternal(recordTypeIds, attributionSource);
+        for (Integer recordTypeId : recordTypeIds) {
+            enforceWritePermission(recordTypeId, attributionSource);
+        }
     }
 
     /** Enforces default read permissions for given recordTypeIds */
-    public void enforceRecordIdsReadPermissions(
+    public void enforceReadPermissions(
             Collection<Integer> recordTypeIds, AttributionSource attributionSource) {
-        recordTypeLoop:
         for (Integer recordTypeId : recordTypeIds) {
-            Set<Integer> permissionCategories =
-                    mHealthConnectMappings.getHealthPermissionCategoriesForRecordType(recordTypeId);
-            if (permissionCategories.isEmpty()) {
-                throw new SecurityException(
-                        "No permissions defined for record type " + recordTypeId);
-            }
-
-            // A record type can have multiple read permissions, at least one of which is required
-            // to be granted. We can't use enforceAnyOfPermissions because we want to check each
-            // permission individually and ignore SecurityException for denied ones.
-            for (int category : permissionCategories) {
-                String permissionName = mHealthConnectMappings.getHealthReadPermission(category);
-                try {
-                    enforceRecordPermission(
-                            permissionName,
-                            attributionSource,
-                            recordTypeId,
-                            /* isReadPermission= */ true);
-                    // As soon as we find a permission that is granted, continue to the next
-                    // recordTypeId.
-                    continue recordTypeLoop;
-                } catch (SecurityException e) {
-                    // Ignore and check the next permission
-                }
-            }
-
-            // If no permission was granted for this record type, throw an exception.
-            throw new SecurityException(
-                    "Caller requires one of the permissions for record type " + recordTypeId);
+            enforceReadPermission(recordTypeId, attributionSource);
         }
+    }
+
+    private void enforceReadPermission(int recordTypeId, AttributionSource attributionSource) {
+        Set<Integer> permissionCategories =
+                mHealthConnectMappings.getHealthPermissionCategoriesForRecordType(recordTypeId);
+        if (permissionCategories.isEmpty()) {
+            throw new SecurityException("No permissions defined for record type " + recordTypeId);
+        }
+
+        List<String> permissionNames =
+                permissionCategories.stream()
+                        .map(mHealthConnectMappings::getHealthReadPermission)
+                        .toList();
+
+        // Shortcut general case of a single permission.
+        if (permissionNames.size() == 1) {
+            enforceReadPermission(permissionNames.get(0), attributionSource, recordTypeId);
+            return;
+        }
+
+        // For a record type with multiple read permissions, at least one is required to be granted.
+        // We can't use enforceAnyOfPermissions because we want to check each permission
+        // individually and ignore SecurityException for denied ones.
+        for (String permissionName : permissionNames) {
+            try {
+                enforceReadPermission(permissionName, attributionSource, recordTypeId);
+                return;
+            } catch (SecurityException e) {
+                // Ignore and check the next permission
+            }
+        }
+
+        // If no permission was granted for this record type, throw an exception.
+        throw new SecurityException(
+                "Caller requires one of "
+                        + permissionNames
+                        + " to read record type "
+                        + getExternalRecordClass(recordTypeId));
     }
 
     /**
@@ -113,12 +125,10 @@ public class DataPermissionEnforcer {
             int recordTypeId, AttributionSource attributionSource) {
         boolean enforceSelfRead = false;
         try {
-            enforceRecordIdsReadPermissions(
-                    Collections.singletonList(recordTypeId), attributionSource);
+            enforceReadPermission(recordTypeId, attributionSource);
         } catch (SecurityException readSecurityException) {
             try {
-                enforceRecordIdsWritePermissions(
-                        Collections.singletonList(recordTypeId), attributionSource);
+                enforceWritePermission(recordTypeId, attributionSource);
                 // Apps are always allowed to read self data if they have insert
                 // permission.
                 enforceSelfRead = true;
@@ -164,7 +174,7 @@ public class DataPermissionEnforcer {
 
             // Enforce granular permissions
             for (String permission : recordHelper.getGranularWritePermissions(recordInternal)) {
-                enforcePermission(permission, attributionSource);
+                enforceWritePermission(permission, attributionSource, recordTypeId);
             }
 
             if (!recordTypeIdToExtraPerms.containsKey(recordTypeId)) {
@@ -176,18 +186,13 @@ public class DataPermissionEnforcer {
                     .addAll(recordHelper.getRequiredExtraWritePermissions(recordInternal));
         }
 
-        // Check main write permissions for given recordIds
-        enforceRecordIdWritePermissionInternal(
-                recordTypeIdToExtraPerms.keySet().stream().toList(), attributionSource);
+        // Check main write permissions for given recordTypeIds
+        enforceWritePermissions(recordTypeIdToExtraPerms.keySet(), attributionSource);
 
         // Check extra write permissions for given records
         for (Integer recordTypeId : recordTypeIdToExtraPerms.keySet()) {
             for (String permissionName : recordTypeIdToExtraPerms.get(recordTypeId)) {
-                enforceRecordPermission(
-                        permissionName,
-                        attributionSource,
-                        recordTypeId,
-                        /* isReadPermission= */ false);
+                enforceWritePermission(permissionName, attributionSource, recordTypeId);
             }
         }
     }
@@ -202,13 +207,6 @@ public class DataPermissionEnforcer {
         throw new SecurityException(
                 "Caller requires one of the following permissions: "
                         + String.join(", ", permissions));
-    }
-
-    /** Enforces that caller has the given permission. */
-    public void enforcePermission(String permissionName, AttributionSource attributionSource) {
-        if (!isPermissionGranted(permissionName, attributionSource)) {
-            throw new SecurityException("Caller doesn't have " + permissionName);
-        }
     }
 
     /**
@@ -241,62 +239,67 @@ public class DataPermissionEnforcer {
         return mapping;
     }
 
-    private void enforceRecordIdWritePermissionInternal(
-            Collection<Integer> recordTypeIds, AttributionSource attributionSource) {
-        recordTypeLoop:
-        for (Integer recordTypeId : recordTypeIds) {
-            Set<Integer> permissionCategories =
-                    mHealthConnectMappings.getHealthPermissionCategoriesForRecordType(recordTypeId);
-            if (permissionCategories.isEmpty()) {
-                throw new SecurityException(
-                        "No permissions defined for record type " + recordTypeId);
-            }
+    private void enforceWritePermission(int recordTypeId, AttributionSource attributionSource) {
+        Set<Integer> permissionCategories =
+                mHealthConnectMappings.getHealthPermissionCategoriesForRecordType(recordTypeId);
+        if (permissionCategories.isEmpty()) {
+            throw new SecurityException("No permissions defined for record type " + recordTypeId);
+        }
 
-            // A record type can have multiple write permissions, at least one of which is required
-            // to be granted. We can't use enforceAnyOfPermissions because we want to check each
-            // permission individually and ignore SecurityException for denied ones.
-            for (int category : permissionCategories) {
-                String permissionName = mHealthConnectMappings.getHealthWritePermission(category);
-                try {
-                    enforceRecordPermission(
-                            permissionName,
-                            attributionSource,
-                            recordTypeId,
-                            /* isReadPermission= */ false);
-                    // As soon as we find a permission that is granted, continue to the next
-                    // recordTypeId.
-                    continue recordTypeLoop;
-                } catch (SecurityException e) {
-                    // Ignore and check the next permission.
-                }
-            }
+        List<String> permissionNames =
+                permissionCategories.stream()
+                        .map(mHealthConnectMappings::getHealthWritePermission)
+                        .toList();
 
-            // If no permission was granted for this record type, throw an exception.
+        // Shortcut general case of a single permission.
+        if (permissionNames.size() == 1) {
+            enforceWritePermission(permissionNames.get(0), attributionSource, recordTypeId);
+            return;
+        }
+
+        // For a record type with multiple write permissions, at least one is required to be
+        // granted. We can't use enforceAnyOfPermissions because we want to check each permission
+        // individually and ignore SecurityException for denied ones.
+        for (String permissionName : permissionNames) {
+            try {
+                enforceWritePermission(permissionName, attributionSource, recordTypeId);
+                return;
+            } catch (SecurityException e) {
+                // Ignore and check the next permission.
+            }
+        }
+
+        // If no permission was granted for this record type, throw an exception.
+        throw new SecurityException(
+                "Caller requires one of "
+                        + permissionNames
+                        + " to write record type "
+                        + getExternalRecordClass(recordTypeId));
+    }
+
+    private void enforceWritePermission(
+            String permissionName, AttributionSource attributionSource, int recordTypeId) {
+        if (!isPermissionGranted(permissionName, attributionSource)) {
             throw new SecurityException(
-                    "Caller requires one of the permissions for record type " + recordTypeId);
+                    "Caller requires "
+                            + permissionName
+                            + " to write record type "
+                            + getExternalRecordClass(recordTypeId));
         }
     }
 
-    private void enforceRecordPermission(
-            String permissionName,
-            AttributionSource attributionSource,
-            int recordTypeId,
-            boolean isReadPermission) {
+    private void enforceReadPermission(
+            String permissionName, AttributionSource attributionSource, int recordTypeId) {
         if (!isPermissionGranted(permissionName, attributionSource)) {
-            String prohibitedAction =
-                    isReadPermission ? " to read to record type" : " to write to record type ";
             throw new SecurityException(
-                    "Caller doesn't have "
+                    "Caller requires "
                             + permissionName
-                            + prohibitedAction
-                            + mHealthConnectMappings
-                                    .getRecordIdToExternalRecordClassMap()
-                                    .get(recordTypeId));
+                            + " to read record type "
+                            + getExternalRecordClass(recordTypeId));
         }
 
         // Deny access to HealthConnect API if READ_HEART_RATE is a split permission.
-        if (SdkLevel.isAtLeastB()
-                && permissionName.equals(READ_HEART_RATE)) {
+        if (SdkLevel.isAtLeastB() && permissionName.equals(READ_HEART_RATE)) {
             String packageName = attributionSource.getPackageName();
             if (packageName == null) {
                 throw new SecurityException("Caller packageName is null");
@@ -326,11 +329,14 @@ public class DataPermissionEnforcer {
                         "Caller is requesting HealthConnect API access from "
                                 + "an implicitly granted split permission: "
                                 + permissionName
-                                + mHealthConnectMappings
-                                        .getRecordIdToExternalRecordClassMap()
-                                        .get(recordTypeId));
+                                + getExternalRecordClass(recordTypeId));
             }
         }
+    }
+
+    private Class<? extends Record> getExternalRecordClass(int recordTypeId) {
+        return requireNonNull(
+                mHealthConnectMappings.getRecordIdToExternalRecordClassMap().get(recordTypeId));
     }
 
     /** Checks if the given permission is granted for the given {@link AttributionSource}. */

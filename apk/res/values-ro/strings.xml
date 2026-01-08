@@ -80,7 +80,7 @@
     <string name="cycle_tracking_category_lowercase" msgid="5245446435975317209">"urmărirea ciclului menstrual"</string>
     <string name="nutrition_category_uppercase" msgid="6665096097987741036">"Nutriție"</string>
     <string name="nutrition_category_lowercase" msgid="7804134941649488990">"nutriție"</string>
-    <string name="wellness_category_uppercase" msgid="5900304317921557780">"Bunăstare"</string>
+    <string name="wellness_category_uppercase" msgid="5900304317921557780">"Wellness"</string>
     <string name="wellness_category_lowercase" msgid="1327642415424743588">"bunăstare"</string>
     <string name="symptoms_category_uppercase" msgid="1357167834284360975">"Simptome"</string>
     <string name="symptoms_category_lowercase" msgid="2298815597177353672">"simptome"</string>
@@ -378,7 +378,7 @@
     <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"consum de nicotină"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"Să citească date despre consumul de nicotină"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"Să scrie date despre consumul de nicotină"</string>
-    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Consumul de alcool"</string>
+    <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"Consum de alcool"</string>
     <string name="alcohol_consumption_lowercase_label" msgid="3956015726333214503">"consumul de alcool"</string>
     <string name="alcohol_consumption_read_content_description" msgid="2130228931470781094">"Să citească date despre consumul de alcool"</string>
     <string name="alcohol_consumption_write_content_description" msgid="766171743899162838">"Să scrie date despre consumul de alcool"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Află cum îți folosește <xliff:g id="APP_NAME">%1$s</xliff:g> datele, în "<a href="%2$s">"politica de confidențialitate"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Cu Health Connect, poți să trimiți date despre sănătate și fitness între mai multe aplicații. Astfel, poți să descoperi statistici și experiențe, păstrându-ți datele în siguranță."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Mai multe despre Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"extinde"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"restrânge"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Dacă acorzi acces pentru citire, aplicația poate să citească date noi și date din ultimele 30 de zile"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Dacă acorzi acces pentru citire, aplicația poate să citească date noi și anterioare"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Permiți accesul <xliff:g id="APP_NAME">%1$s</xliff:g> la Health Connect?"</string>
