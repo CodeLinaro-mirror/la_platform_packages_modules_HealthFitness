@@ -65,7 +65,7 @@ public final class SymptomRecordHelper extends IntervalRecordHelper<SymptomRecor
     }
 
     @Override
-    public Set<String> getGranularWritePermissions(RecordInternal<?> record) {
+    public Set<String> getPerRecordWritePermissions(RecordInternal<?> record) {
         SymptomRecordInternal symptomsRecord = (SymptomRecordInternal) record;
         String requiredPermission =
                 SymptomTypePermissionMapper.getWritePermission(symptomsRecord.getSymptomType());
@@ -80,7 +80,7 @@ public final class SymptomRecordHelper extends IntervalRecordHelper<SymptomRecor
     }
 
     @Override
-    public Set<String> getAllGranularWritePermissionsForHelper() {
+    public Set<String> getAllPerRecordWritePermissions() {
         return SymptomTypePermissionMapper.getSymptomTypes().stream()
                 .map(SymptomTypePermissionMapper::getWritePermission)
                 .collect(Collectors.toSet());
