@@ -39,7 +39,7 @@
     <string name="entry_details_title" msgid="590184849040247850">"Invoerdetails"</string>
     <string name="browse_data_title" msgid="5232691805953326097">"Door gegevens browsen"</string>
     <string name="browse_data_subtitle" msgid="7025164374898103993">"Bekijk gegevens en welke apps er toegang toe hebben"</string>
-    <string name="manage_data_summary" msgid="8537870912521944449">"Verwijder gegevens automatisch, gegevensbronnen, back-up en herstel"</string>
+    <string name="manage_data_summary" msgid="8537870912521944449">"Gegevensbronnen, back-up en herstel en automatisch gegevens verwijderen"</string>
     <string name="banner_group_more_items" msgid="1071243933488973950">"Meer items"</string>
     <string name="banner_group_fewer_items" msgid="3792478123282046349">"Minder items"</string>
     <string name="settings_manage_permission" msgid="3805037674102124581">"Health Connect"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Meer informatie over hoe <xliff:g id="APP_NAME">%1$s</xliff:g> je gegevens gebruikt, vind je in hun "<a href="%2$s">"privacybeleid"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Met Health Connect kun je je gezondheids- en fitnessgegevens delen tussen meerdere apps. Zo kun je inzichten en ervaringen mogelijk maken terwijl je gegevens beveiligd blijven."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Meer informatie over Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"uitvouwen"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"samenvouwen"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Als je leestoegang geeft, kan de app nieuwe gegevens en gegevens van de afgelopen 30 dagen lezen"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Als je leestoegang geeft, kan de app nieuwe en eerdere gegevens lezen"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> toegang geven tot Health Connect?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} onbekend"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Onbekende drank"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Bier"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Wijn"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Wodka"</string>
@@ -1295,7 +1296,7 @@
     <string name="accessed" msgid="4424701457530587176">"Geopend: <xliff:g id="RECENT_ACCESS_TIME">%1$s</xliff:g>"</string>
     <string name="connect_first_two_apps_title" msgid="1454255533865066646">"Je eerste app koppelen"</string>
     <string name="connect_first_two_apps_description" msgid="6756143365112887865">"Koppel deze apps om gezondheids- en fitnessgegevens tussen de apps te delen"</string>
-    <string name="connect_second_app_title" msgid="6609568573884272692">"Een 2e app koppelen"</string>
+    <string name="connect_second_app_title" msgid="6609568573884272692">"Een tweede app koppelen"</string>
     <string name="connect_second_app_description" msgid="159030733462822101">"Stel nog één app in om gezondheids- en fitnessgegevens te delen met <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="set_up_later" msgid="223888663943501921">"Later instellen"</string>
     <string name="available_apps_to_connect" msgid="8425012138408583646">"Beschikbare apps om te koppelen"</string>
@@ -1308,14 +1309,14 @@
     <string name="almost_done_connected_apps" msgid="7278779868120518202">"Gekoppelde apps"</string>
     <string name="almost_done_available_to_connect" msgid="8127248100268494160">"Beschikbare apps om te koppelen"</string>
     <string name="zero_apps_onboarding_banner_title" msgid="280885921481737546">"Je gezondheidsgegevens bekijken in verschillende apps"</string>
-    <string name="zero_apps_onboarding_banner_summary" msgid="5058666025564192436">"Begin met fitness- en welzijnsgegevens delen tussen je apps"</string>
+    <string name="zero_apps_onboarding_banner_summary" msgid="5058666025564192436">"Begin met het delen van fitness- en welzijnsgegevens tussen je apps"</string>
     <string name="zero_apps_onboarding_banner_button" msgid="126646934243245089">"Instellen"</string>
-    <string name="one_app_onboarding_banner_title" msgid="8807871827449709985">"Een 2e app koppelen"</string>
+    <string name="one_app_onboarding_banner_title" msgid="8807871827449709985">"Een tweede app koppelen"</string>
     <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"Stel een andere app in zodat deze fitness- en welzijnsgegevens kan delen"</string>
     <string name="one_app_onboarding_banner_button" msgid="460055569609324756">"Doorgaan"</string>
     <string name="zero_apps_onboarding_notification_title" msgid="91273455219085200">"Je gezondheidsgegevens bekijken in verschillende apps"</string>
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Met Health Connect kun je fitness- en welzijnsgegevens delen tussen je apps. Bekijk welke apps je nu kunt koppelen."</string>
-    <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Een 2e app koppelen"</string>
+    <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Een tweede app koppelen"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Stel een andere app in met Health Connect zodat deze fitness- en welzijnsgegevens kan delen"</string>
     <string name="devices_current_device" msgid="6388308185566619743">"Huidig apparaat"</string>
     <string name="devices_unknown_device" msgid="8830092952740474454">"Onbekend apparaat"</string>
@@ -1340,17 +1341,15 @@
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Meer informatie over Health Connect"</string>
     <string name="data_and_access_summary" msgid="1435478623777637347">"Je gegevens en welke apps er toegang toe hebben"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"Apps die je gegevens recent hebben gebruikt"</string>
-    <string name="home_devices_summary" msgid="6056984338393523399">"Apparaten checken die toegang hebben tot gezondheidsgegevens"</string>
+    <string name="home_devices_summary" msgid="6056984338393523399">"Check welke apparaten toegang hebben tot gezondheidsgegevens"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Installeer apps die werken met Health Connect om ze hier te zien"</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"Compatibele apps bekijken"</string>
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Meer gezondheids-apps bekijken"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Niet verbonden"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Klik om deze app te koppelen aan Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Niet nu"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Alle symptomen"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"symptomen"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Gegevens over acne lezen"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Gegevens over acne schrijven"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Gegevens over broze nagels lezen"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"vochtretentie"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Piepende ademhaling"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"piepende ademhaling"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> van <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> van <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> geselecteerd"</string>
 </resources>

@@ -210,10 +210,10 @@
     <string name="wheelchair_pushes_lowercase_label" msgid="8919337990806379687">"fjöldi skipta sem hjólastól er ýtt"</string>
     <string name="wheelchair_pushes_read_content_description" msgid="157304610943976471">"Lesa fjölda skipta sem hjólastól er ýtt"</string>
     <string name="wheelchair_pushes_write_content_description" msgid="2745600707106818641">"Skrifa fjölda skipta sem hjólastól er ýtt"</string>
-    <string name="activity_intensity_uppercase_label" msgid="8718366426053335611">"Ákefð virkni"</string>
-    <string name="activity_intensity_lowercase_label" msgid="4260366013498161858">"ákefð virkni"</string>
-    <string name="activity_intensity_read_content_description" msgid="5503681098610026279">"Lesa ákefð virkni"</string>
-    <string name="activity_intensity_write_content_description" msgid="4843212785611055496">"Skrifa ákefð virkni"</string>
+    <string name="activity_intensity_uppercase_label" msgid="8718366426053335611">"Ákefð hreyfingar"</string>
+    <string name="activity_intensity_lowercase_label" msgid="4260366013498161858">"ákefð hreyfingar"</string>
+    <string name="activity_intensity_read_content_description" msgid="5503681098610026279">"Lesa ákefð hreyfingar"</string>
+    <string name="activity_intensity_write_content_description" msgid="4843212785611055496">"Skrifa ákefð hreyfingar"</string>
     <string name="basal_metabolic_rate_uppercase_label" msgid="4802351493928086473">"Grunnefnaskiptahraði"</string>
     <string name="basal_metabolic_rate_lowercase_label" msgid="7195596626083893231">"grunnefnaskiptahraði"</string>
     <string name="basal_metabolic_rate_read_content_description" msgid="5583222212705234907">"Lesa grunnefnaskiptahraða"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Kynntu þér hvernig <xliff:g id="APP_NAME">%1$s</xliff:g> notar gögnin þín í "<a href="%2$s">"persónuverndarstefnu"</a>" forritsins."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Með Heilsutengingu geturðu deilt heilsu- og hreystigögnunum þínum á milli margra forrita. Þannig öðlastu aukna innsýn og bætir upplifun þína en heldur gögnunum áfram öruggum."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Nánar um Heilsutengingu"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"stækka"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"draga saman"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Ef þú leyfir lesaðgang getur forritið lesið ný gögn og gögn síðustu 30 daga"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Ef þú leyfir lesaðgang getur þetta forrit lesið ný og eldri gögn"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Veita <xliff:g id="APP_NAME">%1$s</xliff:g> aðgang að Heilsutengingu?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} óþekkt"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Óþekktur drykkur"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Bjór"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Vín"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Vodka"</string>
@@ -1179,7 +1180,7 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Endurheimt Heilsutengingar í gangi"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Ég skil"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Uppfærslu er krafist"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Uppfærðu kerfi símans áður en þú heldur áfram að endurheimta gögn"</string>
+    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Uppfærðu kerfi símans áður en þú heldur áfram að endurheimta gögn."</string>
     <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Uppfæra núna"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Gagnasamtölur"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Gagnauppsprettur"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Ekki tengt"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Smelltu til að tengja forritið við Heilsutengingu"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Ekki núna"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Öll einkenni"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"einkenni"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Lesa þrymlabólur"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Skrifa þrymlabólur"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Lesa brothættar neglur"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"vökvasöfnun"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Más"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"más"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> af <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> af <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> valin"</string>
 </resources>

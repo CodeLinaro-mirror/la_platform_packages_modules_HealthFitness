@@ -361,8 +361,8 @@
     <string name="procedures_uppercase_label" msgid="9176087520132593261">"Procédures"</string>
     <string name="procedures_lowercase_label" msgid="5320804313946273234">"procédures"</string>
     <string name="procedures_content_description" msgid="1086900373141440005">"Lecture des procédures"</string>
-    <string name="social_history_uppercase_label" msgid="4119611299449533999">"Habitudes"</string>
-    <string name="social_history_lowercase_label" msgid="9027541979445736412">"histoire sociale"</string>
+    <string name="social_history_uppercase_label" msgid="4119611299449533999">"Antécédents sociaux"</string>
+    <string name="social_history_lowercase_label" msgid="9027541979445736412">"antécédents sociaux"</string>
     <string name="social_history_content_description" msgid="7187059309389849831">"Lecture de l\'histoire sociale"</string>
     <string name="visits_uppercase_label" msgid="8532619758336375886">"Visites"</string>
     <string name="visits_lowercase_label" msgid="2545887061364564151">"visites"</string>
@@ -408,14 +408,16 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Découvrez comment <xliff:g id="APP_NAME">%1$s</xliff:g> utilise vos données dans sa "<a href="%2$s">"politique de confidentialité"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Connexion santé vous permet de partager vos données de santé et d\'activité physique entre plusieurs applis. Cela vous aide à débloquer des statistiques et des expériences tout en assurant la sécurité de vos données."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"En savoir plus sur Connexion santé"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"Développer"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"Réduire"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Lorsque vous accordez l\'accès à la lecture des données, l\'appli peut lire les nouvelles données et celles des 30 derniers jours"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Lorsque vous accordez l\'accès à la lecture des données, l\'appli peut lire les nouvelles données et les données antérieures"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Autoriser <xliff:g id="APP_NAME">%1$s</xliff:g> à accéder à Connexion santé?"</string>
-    <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"Autoriser <xliff:g id="APP_NAME">%1$s</xliff:g> à accéder aux données antérieures d\'activité physique et de bien-être?"</string>
+    <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"Autoriser <xliff:g id="APP_NAME">%1$s</xliff:g> à accéder aux données d\'activité physique et de bien-être?"</string>
     <string name="request_permissions_rationale" msgid="2642076968583316986">"Vous pouvez découvrir comment <xliff:g id="APP_NAME">%1$s</xliff:g> traite vos données en consultant sa <xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g>"</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"politique de confidentialité"</string>
     <string name="medical_request_header" msgid="5701693055388739014">"Autoriser <xliff:g id="APP_NAME">%1$s</xliff:g> à accéder à vos dossiers médicaux?"</string>
-    <string name="medical_request_header_access_info_read_write" msgid="221400464566148357">"Si vous donnez l\'accès, l\'appli pourra consulter et modifier des données telles que celles concernant les allergies, les résultats de laboratoire, les vaccins et plus\n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
+    <string name="medical_request_header_access_info_read_write" msgid="221400464566148357">"Si vous donnez l\'accès, l\'appli pourra lire et écrire des données telles que celles concernant les allergies, les résultats de laboratoire, les vaccins et plus\n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
     <string name="medical_request_header_access_info_read" msgid="7817630833626125558">"Si vous donnez l\'accès, l\'appli pourra lire des données telles que celles concernant les allergies, les résultats de laboratoire, les vaccins et plus\n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
     <string name="medical_request_about_health_records" msgid="4569605370685007268">"À propos des dossiers médicaux"</string>
     <string name="medical_request_data_to_share" msgid="6778034304921873317">"Les données à partager comprennent"</string>
@@ -478,7 +480,7 @@
     <string name="inactive_apps_section_message" msgid="2610789262055974739">"Ces applis n\'ont plus accès à Connexion santé, mais leurs données y sont toujours stockées"</string>
     <string name="manage_permissions_time_frame" msgid="1299483940842401923">"<xliff:g id="APP_NAME">%1$s</xliff:g> peut lire les données ajoutées après le <xliff:g id="DATA_ACCESS_DATE">%2$s</xliff:g>"</string>
     <string name="other_android_permissions" msgid="8051485761573324702">"Pour gérer les autres autorisations Android qui peuvent être accordées à cette appli, accédez à Paramètres &gt; Applis"</string>
-    <string name="manage_permissions_rationale" msgid="2780008055185441703">"Vous pouvez vous renseigner sur la façon dont <xliff:g id="APP_NAME">%1$s</xliff:g> traite vos données en consultant la politique de confidentialité du développeur"</string>
+    <string name="manage_permissions_rationale" msgid="2780008055185441703">"Vous pouvez découvrir comment <xliff:g id="APP_NAME">%1$s</xliff:g> traite vos données en consultant la politique de confidentialité du développeur"</string>
     <string name="other_android_permissions_content_description" msgid="2261431010048933820">"Pour gérer les autres autorisations Android qui peuvent être accordées à cette appli, accédez à Paramètres, puis touchez Applis"</string>
     <string name="manage_permissions_learn_more" msgid="2503189875093300767">"Lire la politique de confidentialité"</string>
     <string name="app_perms_content_provider_24h" msgid="5977152673988158889">"Dernier accès : au cours des dernières 24 heures"</string>
@@ -504,7 +506,7 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"OK"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"Configurer"</string>
     <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"Impossible d\'exporter les données"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Un problème est survenu lors de l\'exportation pour le <xliff:g id="DATE">%1$s</xliff:g>. Veuillez configurer une nouvelle exportation programmée et réessayez."</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Un problème est survenu lors de l\'exportation pour le <xliff:g id="DATE">%1$s</xliff:g>. Veuillez configurer une nouvelle exportation programmée et réessayer."</string>
     <string name="next_export_time" msgid="3138247220014510213">"Prochaine exportation : <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"La prochaine exportation commence bientôt"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"Sauvegarde"</string>
@@ -565,7 +567,7 @@
     <string name="scheduled_export_on_toast_text" msgid="945186472588537310">"L\'exportation programmée est activée"</string>
     <string name="export_notification_error_generic_error_title" msgid="7940091379629095465">"Connexion santé n\'a pas pu exporter les données"</string>
     <string name="export_notification_error_more_space_needed_title" msgid="5089783781556500431">"Espace insuffisant"</string>
-    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"Un problème est survenu lors de l\'exportation du <xliff:g id="DATE">%1$s</xliff:g>. Veuillez configurer une nouvelle exportation programmée et réessayez."</string>
+    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"Un problème est survenu lors de l\'exportation pour le <xliff:g id="DATE">%1$s</xliff:g>. Veuillez configurer une nouvelle exportation programmée et réessayer."</string>
     <string name="export_notification_error_more_space_needed_body_text" msgid="5519192430780383427">"Connexion santé a besoin de <xliff:g id="SPACE_NEEDED">%1$s</xliff:g> d\'espace de stockage sur votre téléphone pour continuer l\'exportation programmée."</string>
     <string name="export_notification_set_up_intent_button" msgid="1484836974815713693">"Configurer"</string>
     <string name="export_notification_free_up_space_intent_button" msgid="2902823222861202203">"Libérer de l\'espace"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Inconnu ({quantity, number})"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Boisson inconnue"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Bière"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Vin"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Vodka"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Non associée"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Cliquez ici pour connecter cette appli à Connexion santé"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Pas maintenant"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Tous les symptômes"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"symptômes"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Lecture des données relatives à l\'acné"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Écriture des données relatives à l\'acné"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Lecture des données relatives aux ongles cassants"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"rétention d\'eau"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Respiration sifflante"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"respiration sifflante"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> de <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> autorisation(s) sélectionnée(s) sur <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

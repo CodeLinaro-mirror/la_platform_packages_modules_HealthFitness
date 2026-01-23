@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"O tym, jak aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> wykorzystuje Twoje dane, dowiesz się z jej "<a href="%2$s">"polityki prywatności"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect pozwala udostępniać dane o zdrowiu i aktywności fizycznej między wieloma aplikacjami. Dzięki temu możesz przeglądać statystyki i odkrywać nowe funkcje, zachowując bezpieczeństwo danych."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Więcej informacji o Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"rozwiń"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"zwiń"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Jeśli przyznasz uprawnienia do odczytu, aplikacja będzie mogła odczytywać nowe dane i dane z ostatnich 30 dni"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Jeśli przyznasz uprawnienia do odczytu, aplikacja będzie mogła odczytywać nowe i wcześniejsze dane"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Zezwolić aplikacji <xliff:g id="APP_NAME">%1$s</xliff:g> na dostęp do Health Connect?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Nieznana {ilość, liczba}"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Nieznany napój"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Piwo"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Wino"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Wódka"</string>
@@ -1255,7 +1256,7 @@
     <string name="on" msgid="8266542510798355807">"Włączony"</string>
     <string name="off" msgid="6996623844428550649">"Wyłączony"</string>
     <string name="wear_app_perms_24h_access" msgid="2997184871873750357">"Ostatni dostęp: <xliff:g id="TIME_DATE">%1$s</xliff:g>"</string>
-    <string name="wear_app_perms_24h_access_yest" msgid="325061728619254928">"Ostatni dostęp wczoraj, <xliff:g id="TIME_DATE">%1$s</xliff:g>"</string>
+    <string name="wear_app_perms_24h_access_yest" msgid="325061728619254928">"Ostatni dostęp wczoraj o <xliff:g id="TIME_DATE">%1$s</xliff:g>"</string>
     <string name="wear_app_perms_7d_access" msgid="5694169440873563459">"Ostatni dostęp <xliff:g id="TIME_DATE_0">%1$s</xliff:g>, <xliff:g id="TIME_DATE_1">%2$s</xliff:g>"</string>
     <string name="request_permissions_allow_all_the_time" msgid="559097424823775606">"Przez cały czas"</string>
     <string name="request_permissions_allow_selected" msgid="218527615680495438">"Zezwól na wybrane"</string>
@@ -1327,12 +1328,12 @@
     <string name="device_data_screen_title" msgid="2443821236974714385">"Dane na urządzeniu"</string>
     <string name="device_data_label" msgid="2056618513138892435">"Zarządzaj urządzeniem"</string>
     <string name="device_data_button" msgid="8002406105399136401">"Zobacz dane na urządzeniu"</string>
-    <string name="native_steps_banner_title" msgid="8990874387340782536">"Dane o krokach śledzonych przez telefon będą widoczne w Health Connect"</string>
-    <string name="native_steps_banner_summary" msgid="8255767487167444809">"Dane o krokach śledzonych przez to urządzenie są teraz przechowywane w Health Connect, gdzie mają do nich dostęp połączone aplikacje"</string>
+    <string name="native_steps_banner_title" msgid="8990874387340782536">"Dane o krokach zliczanych przez telefon będą widoczne w Health Connect"</string>
+    <string name="native_steps_banner_summary" msgid="8255767487167444809">"Dane o krokach zliczanych przez to urządzenie są teraz przechowywane w Health Connect, gdzie mają do nich dostęp połączone aplikacje"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"Zamknij"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Sprawdź"</string>
     <string name="native_steps_notification_title" msgid="4059138095111818516">"Kroki są teraz w Health Connect"</string>
-    <string name="native_steps_notification_content" msgid="6606582041727891093">"Dane o krokach śledzonych przez to urządzenie są teraz przechowywane w Health Connect, gdzie mają do nich dostęp połączone aplikacje"</string>
+    <string name="native_steps_notification_content" msgid="6606582041727891093">"Dane o krokach zliczanych przez to urządzenie są teraz przechowywane w Health Connect, gdzie mają do nich dostęp połączone aplikacje"</string>
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"Aplikacje związane ze zdrowiem"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"Dane dotyczące zdrowia"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"Ustawienia"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Brak połączenia"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Kliknij, aby połączyć tę aplikację z Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Nie teraz"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Wszystkie objawy"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"objawy"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Odczytuj dane o trądziku"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Zapisuj dane o trądziku"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Odczytuj dane o łamliwych paznokciach"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"zatrzymywanie wody"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Świszczący oddech"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"świszczący oddech"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> z <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Wybrano <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> z <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

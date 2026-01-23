@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Få flere oplysninger om, hvordan <xliff:g id="APP_NAME">%1$s</xliff:g> bruger dine data, i "<a href="%2$s">"privatlivspolitikken"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect giver dig mulighed for at dele dine sundheds- og træningsdata mellem flere apps. Det hjælper dig med at få indsigt og oplevelser, samtidig med at dine data beskyttes."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Mere om Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"udvid"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"skjul"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Hvis du giver læseadgang, kan appen læse nye data og data fra de seneste 30 dage"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Hvis du giver læseadgang, kan appen læse nye og gamle data"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Vil du give <xliff:g id="APP_NAME">%1$s</xliff:g> adgang til Health Connect?"</string>
@@ -504,7 +506,7 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"OK"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"Konfigurer"</string>
     <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"Dataene kunne ikke eksporteres"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Der opstod et problem med eksporten til <xliff:g id="DATE">%1$s</xliff:g>. Konfigurer en ny planlagt eksport, og prøv igen."</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Der opstod et problem med eksporten for <xliff:g id="DATE">%1$s</xliff:g>. Konfigurer en ny planlagt eksport, og prøv igen."</string>
     <string name="next_export_time" msgid="3138247220014510213">"Næste eksport: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"Næste eksport starter snart"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"Sikkerheds­kopiér"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} ukendt"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Ukendt drikkevare"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Øl"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Vin"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Vodka"</string>
@@ -1307,13 +1308,13 @@
     <string name="almost_done_description_more_to_connect" msgid="3646816278951171117">"Åbn disse apps nu for at fuldføre konfigurationen og starte datadelingen, eller fortsæt med at tilknytte tilgængelige apps"</string>
     <string name="almost_done_connected_apps" msgid="7278779868120518202">"Tilknyttede apps"</string>
     <string name="almost_done_available_to_connect" msgid="8127248100268494160">"Apps, der kan tilknyttes"</string>
-    <string name="zero_apps_onboarding_banner_title" msgid="280885921481737546">"Se dine sundhedsdata i alle apps"</string>
+    <string name="zero_apps_onboarding_banner_title" msgid="280885921481737546">"Se dine sundhedsdata i forskellige apps"</string>
     <string name="zero_apps_onboarding_banner_summary" msgid="5058666025564192436">"Begynd at dele trænings- og velværedata mellem dine apps"</string>
     <string name="zero_apps_onboarding_banner_button" msgid="126646934243245089">"Konfigurer"</string>
     <string name="one_app_onboarding_banner_title" msgid="8807871827449709985">"Tilknyt en anden app"</string>
     <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"Konfigurer en anden app, så den kan begynde at dele trænings- og velværedata"</string>
     <string name="one_app_onboarding_banner_button" msgid="460055569609324756">"Fortsæt"</string>
-    <string name="zero_apps_onboarding_notification_title" msgid="91273455219085200">"Se dine sundhedsdata i alle apps"</string>
+    <string name="zero_apps_onboarding_notification_title" msgid="91273455219085200">"Se dine sundhedsdata i forskellige apps"</string>
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Med Health Connect kan du dele trænings- og velværedata mellem dine apps. Se, hvilke apps du kan tilknytte nu."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"Tilknyt en anden app"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"Knyt en anden app til Health Connect, så den kan begynde at dele trænings- og velværedata"</string>
@@ -1323,7 +1324,7 @@
     <string name="device_management_screen_footer" msgid="1787611015335737167">"De data, der indsamles af denne enhed, gemmes i Health Connect, hvor tilknyttede apps kan tilgå dem"</string>
     <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"Denne enhed understøtter ikke skridttælling, men har stadig data, der er gemt i Health Connect"</string>
     <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"Denne enhed registrerer ikke skridt"</string>
-    <string name="device_settings_label" msgid="9053791237491247819">"Har tilladelse til at redigere"</string>
+    <string name="device_settings_label" msgid="9053791237491247819">"Har tilladelse til at skrive"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"Enhedsdata"</string>
     <string name="device_data_label" msgid="2056618513138892435">"Administrer enhed"</string>
     <string name="device_data_button" msgid="8002406105399136401">"Se enhedsdata"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Ikke tilknyttet"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Klik for at knytte denne app til Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Ikke nu"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Alle symptomer"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"symptomer"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Læs akne"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Skriv akne"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Læs skøre negle"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"væskeophobning"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Hvæsen"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"hvæsen"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> af <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> ud af <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> er valgt"</string>
 </resources>

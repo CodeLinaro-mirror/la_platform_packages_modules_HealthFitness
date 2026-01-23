@@ -358,7 +358,7 @@
     <string name="pregnancy_uppercase_label" msgid="5979925175194337864">"ကိုယ်ဝန်ဆောင်ခြင်း"</string>
     <string name="pregnancy_lowercase_label" msgid="810439290131044517">"ကိုယ်ဝန်ဆောင်ခြင်း"</string>
     <string name="pregnancy_content_description" msgid="3436773729243586287">"ကိုယ်ဝန်ဆောင်ခြင်းကို ဖတ်ရန်"</string>
-    <string name="procedures_uppercase_label" msgid="9176087520132593261">"လုပ်ငန်းစဉ်များ"</string>
+    <string name="procedures_uppercase_label" msgid="9176087520132593261">"ခွဲစိတ်ကုသမှုများ"</string>
     <string name="procedures_lowercase_label" msgid="5320804313946273234">"ခွဲစိတ်ကုသမှုများ"</string>
     <string name="procedures_content_description" msgid="1086900373141440005">"လုပ်ငန်းစဉ်များကို ဖတ်ရန်"</string>
     <string name="social_history_uppercase_label" msgid="4119611299449533999">"လူမှုမှတ်တမ်း"</string>
@@ -408,10 +408,12 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> က သင့်ဒေတာ အသုံးပြုပုံကို ၎င်း၏ "<a href="%2$s">"ကိုယ်ရေးအချက်အလက်လုံခြုံမှုဆိုင်ရာ မူဝါဒ"</a>" တွင် လေ့လာနိုင်သည်။"</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect က သင့်ကျန်းမာရေးနှင့် ကြံ့ခိုင်ရေးဒေတာကို အက်ပ်များအကြား မျှဝေခွင့်ပြုသည်။ ၎င်းက သင့်ဒေတာကို လုံခြုံအောင်ထားပေးသည့်အပြင် သိကောင်းစရာနှင့် အသုံးပြုနိုင်သည်များကို ရရှိစေသည်။"</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect အကြောင်း ပိုလေ့လာရန်"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"ချဲ့ရန်"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"ချုံ့ရန်"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"ဖတ်ခွင့်ပေးပါက အက်ပ်သည် ဒေတာအသစ်နှင့် ပြီးခဲ့သော ရက် ၃၀ မှ ဒေတာများကို ဖတ်နိုင်သည်"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"ဖတ်ခွင့်ပေးပါက အက်ပ်သည် ဒေတာအသစ်နှင့် ယခင်ဒေတာများကို ဖတ်နိုင်သည်"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို Health Connect သုံးခွင့်ပေးမလား။"</string>
-    <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"<xliff:g id="APP_NAME">%1$s</xliff:g> အား ကျန်းမာကြံ့ခိုင်ရေးဒေတာကို သုံးခွင့်ပြုမလား။"</string>
+    <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို ကျန်းမာကြံ့ခိုင်ရေးဒေတာ သုံးခွင့်ပြုမလား"</string>
     <string name="request_permissions_rationale" msgid="2642076968583316986">"<xliff:g id="APP_NAME">%1$s</xliff:g> က သင့်ဒေတာအား စီမံဆောင်ရွက်ပုံကို ၎င်း၏ <xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g> တွင် လေ့လာနိုင်သည်"</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"ကိုယ်ရေးအချက်အလက်လုံခြုံမှုဆိုင်ရာ မူဝါဒ"</string>
     <string name="medical_request_header" msgid="5701693055388739014">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို သင့်ကျန်းမာရေးမှတ်တမ်းများ သုံးခွင့်ပြုမလား"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} မသိ"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"အမည်မသိ အဖျော်ယမကာ"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"ဘီယာ"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"ဝိုင်"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"ဗော့ဒ်ကာ"</string>
@@ -1155,8 +1156,8 @@
     <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"Health Connect ကို Android စနစ်နှင့် ဆက်လက်ပေါင်းစည်းရန် တို့ပါ။"</string>
     <string name="resume_migration_banner_button" msgid="2112318760107756469">"ရှေ့ဆက်ရန်"</string>
     <string name="app_update_needed_banner_title" msgid="4724335956851853802">"အက်ပ်အပ်ဒိတ် လိုသည်"</string>
-    <string name="app_update_needed_banner_description_single" msgid="8220676317438592573">"Health Connect နှင့် စင့်ခ်ဆက်လုပ်ရန် <xliff:g id="APP_NAME">%1$s</xliff:g> ကို အပ်ဒိတ်လုပ်ရပါမည်။ အပ်ဒိတ်များကို အက်ပ်အားလုံးအတွက် မရနိုင်ပါ။"</string>
-    <string name="app_update_needed_banner_description_multiple" msgid="6021498912770754575">"Health Connect နှင့် စင့်ခ်ဆက်လုပ်ရန် အက်ပ်အချို့ကို အပ်ဒိတ်လုပ်ရပါမည်။ အပ်ဒိတ်များကို အက်ပ်အားလုံးအတွက် မရနိုင်ပါ။"</string>
+    <string name="app_update_needed_banner_description_single" msgid="8220676317438592573">"Health Connect နှင့် စင့်ခ်ဆက်လုပ်ရန် <xliff:g id="APP_NAME">%1$s</xliff:g> ကို အပ်ဒိတ်လုပ်ရပါမည်။ အပ်ဒိတ်များကို အချို့အက်ပ်များအတွက် မရနိုင်ပါ။"</string>
+    <string name="app_update_needed_banner_description_multiple" msgid="6021498912770754575">"Health Connect နှင့် စင့်ခ်ဆက်လုပ်ရန် အက်ပ်အချို့ကို အပ်ဒိတ်လုပ်ရပါမည်။ အပ်ဒိတ်များကို အချို့အက်ပ်များအတွက် မရနိုင်ပါ။"</string>
     <string name="app_update_needed_banner_button" msgid="8223115764065649627">"အပ်ဒိတ်များ ရှာရန်"</string>
     <string name="app_update_needed_banner_learn_more_button" msgid="7269232067819258160">"ပိုလေ့လာရန်"</string>
     <string name="migration_pending_permissions_dialog_title" msgid="6019552841791757048">"Health Connect ပေါင်းစည်းမှု"</string>
@@ -1261,7 +1262,7 @@
     <string name="request_permissions_allow_selected" msgid="218527615680495438">"ရွေးထားသမျှ ခွင့်ပြုရန်"</string>
     <string name="request_permissions_while_using_the_app" msgid="5155929974398889727">"အက်ပ်ကို သုံးနေစဉ်"</string>
     <string name="request_permissions_deny_all" msgid="4123735770293545320">"အားလုံး ငြင်းပယ်ရန်"</string>
-    <string name="wear_allow_app_access_fitness_and_wellness_data" msgid="7914569541993476826">"<xliff:g id="APP_NAME">%1$s</xliff:g> အား ကျန်းမာကြံ့ခိုင်ရေးဒေတာကို သုံးခွင့်ပြုမလား။"</string>
+    <string name="wear_allow_app_access_fitness_and_wellness_data" msgid="7914569541993476826">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို ကျန်းမာကြံ့ခိုင်ရေးဒေတာ သုံးခွင့်ပြုမလား"</string>
     <string name="wear_request_multiple_data_type_permissions" msgid="5348997693739610876">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် <xliff:g id="DATA_TYPES">%2$s</xliff:g> သုံးခွင့် တောင်းဆိုနေသည်။\n\nအားလုံးခွင့်ပြုရန် (သို့) တစ်ခုချင်းစီ ထိန်းချုပ်ရန် ရွေးပါ။"</string>
     <string name="wear_request_single_data_type_permission" msgid="4479262151480683518">"<xliff:g id="APP_NAME">%1$s</xliff:g> ကို <xliff:g id="DATA_TYPE">%2$s</xliff:g> သုံးခွင့် ပြုမလား။"</string>
     <string name="fitness_and_wellness" msgid="2002316898861559748">"ကျန်းမာကြံ့ခိုင်ရေး"</string>
@@ -1340,17 +1341,15 @@
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Health Connect အကြောင်း ပိုမိုသိရှိရန်"</string>
     <string name="data_and_access_summary" msgid="1435478623777637347">"သင့်ဒေတာနှင့် ၎င်းအားသုံးနိုင်သည့် အက်ပ်များ"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"သင့်ဒေတာကို လတ်တလောသုံးထားသည့် အက်ပ်များ"</string>
-    <string name="home_devices_summary" msgid="6056984338393523399">"ကျန်းမာရေးဒေတာသုံးနိုင်သော စက်များကို ကြည့်ပါ"</string>
+    <string name="home_devices_summary" msgid="6056984338393523399">"ကျန်းမာရေးဒေတာသုံးနိုင်သော စက်များကို ကြည့်ရန်"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Health Connect နှင့် တွဲသုံးနိုင်သော အက်ပ်များကို ဤနေရာတွင် မြင်ရရန် ထည့်သွင်းပါ"</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"တွဲသုံးနိုင်သော အက်ပ်များကို ကြည့်ရန်"</string>
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"နောက်ထပ် ကျန်းမာရေးအက်ပ်များ ကြည့်ရန်"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"ချိတ်ဆက်မထားပါ"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"ဤအက်ပ်ကို Health Connect နှင့် ချိတ်ဆက်ရန် နှိပ်ပါ"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"ယခုမလုပ်ပါ"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"လက္ခဏာအားလုံး"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"လက္ခဏာ"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"ဝက်ခြံဒေတာ ဖတ်ရန်"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"ဝက်ခြံဒေတာ ရေးရန်"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"လက်သည်းကျိုးလွယ်ခြင်းဒေတာ ဖတ်ရန်"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"ဖောခြင်း"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"အသက်ရှူစဉ် လေချွန်သံထွက်ခြင်း"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"အသက်ရှူစဉ် လေချွန်သံထွက်ခြင်း"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g> အနက် <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> ခုအနက် <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> ခုကို ရွေးထားသည်"</string>
 </resources>

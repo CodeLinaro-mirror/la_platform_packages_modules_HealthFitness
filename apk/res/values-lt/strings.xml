@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Sužinokite, kaip „<xliff:g id="APP_NAME">%1$s</xliff:g>“ naudoja jūsų duomenis, jos "<a href="%2$s">"privatumo politikoje"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Naudodami „Health Connect“ galite bendrinti sveikatos ir kūno rengybos duomenis tarp kelių programų. Tai padeda gauti įžvalgų ir funkcijų, o jūsų duomenys lieka saugūs."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Daugiau apie „Health Connect“"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"išskleisti"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"sutraukti"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Suteikus skaitymo prieigą, programa galės skaityti naujus ir pastarųjų trisdešimt dienų duomenis"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Suteikus skaitymo prieigą, programa galės skaityti naujus ir ankstesnius duomenis"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Leisti programai „<xliff:g id="APP_NAME">%1$s</xliff:g>“ pasiekti „Health Connect“?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Nežinoma: {quantity, number}"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Nežinomas gėrimas"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Alus"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Vynas"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Degtinė"</string>
@@ -1585,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"skysčių kaupimasis"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Švokštimas"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"švokštimas"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> iš <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Pasirinkta: <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> iš <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

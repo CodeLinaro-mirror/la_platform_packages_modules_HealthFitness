@@ -361,8 +361,8 @@
     <string name="procedures_uppercase_label" msgid="9176087520132593261">"醫療程序"</string>
     <string name="procedures_lowercase_label" msgid="5320804313946273234">"醫療程序"</string>
     <string name="procedures_content_description" msgid="1086900373141440005">"閱讀程序資料"</string>
-    <string name="social_history_uppercase_label" msgid="4119611299449533999">"生活型態"</string>
-    <string name="social_history_lowercase_label" msgid="9027541979445736412">"社交活動記錄"</string>
+    <string name="social_history_uppercase_label" msgid="4119611299449533999">"個人史"</string>
+    <string name="social_history_lowercase_label" msgid="9027541979445736412">"個人史"</string>
     <string name="social_history_content_description" msgid="7187059309389849831">"讀取生活型態資料"</string>
     <string name="visits_uppercase_label" msgid="8532619758336375886">"就醫記錄"</string>
     <string name="visits_lowercase_label" msgid="2545887061364564151">"就醫記錄"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"如要瞭解「<xliff:g id="APP_NAME">%1$s</xliff:g>」如何使用你的資料，請參閱對方的"<a href="%2$s">"隱私權政策"</a>"。"</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"你可以透過「健康資料同步」在多個應用程式間共用健康與健身資料。這有助於發掘洞察資料及提供優質體驗，同時確保資料安全無虞。"</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"進一步瞭解「健康資料同步」"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"展開"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"收合"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"如果授予讀取權限，這個應用程式將可讀取新資料和過去 30 天內的資料"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"如果授予讀取權限，這個應用程式將可讀取新資料和過往資料"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"要允許「<xliff:g id="APP_NAME">%1$s</xliff:g>」存取「健康資料同步」嗎？"</string>
@@ -504,7 +506,7 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"我知道了"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"設定"</string>
     <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"無法匯出資料"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"匯出 <xliff:g id="DATE">%1$s</xliff:g>的資料時發生問題，請設定新的資料匯出時間，然後再試一次。"</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"匯出<xliff:g id="DATE">%1$s</xliff:g>的資料時發生問題，請設定新的資料匯出時間，然後再試一次。"</string>
     <string name="next_export_time" msgid="3138247220014510213">"下次匯出時間：<xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"下一次的匯出作業即將開始"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"備份"</string>
@@ -565,7 +567,7 @@
     <string name="scheduled_export_on_toast_text" msgid="945186472588537310">"匯出排程已開啟"</string>
     <string name="export_notification_error_generic_error_title" msgid="7940091379629095465">"「健康資料同步」無法匯出資料"</string>
     <string name="export_notification_error_more_space_needed_title" msgid="5089783781556500431">"需要更多空間"</string>
-    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"匯出 <xliff:g id="DATE">%1$s</xliff:g>的資料時發生問題，請設定新的資料匯出時間，然後再試一次。"</string>
+    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"匯出<xliff:g id="DATE">%1$s</xliff:g>的資料時發生問題，請設定新的資料匯出時間，然後再試一次。"</string>
     <string name="export_notification_error_more_space_needed_body_text" msgid="5519192430780383427">"「健康資料同步」需要 <xliff:g id="SPACE_NEEDED">%1$s</xliff:g> 的手機儲存空間，才能繼續安排好的匯出作業。"</string>
     <string name="export_notification_set_up_intent_button" msgid="1484836974815713693">"設定"</string>
     <string name="export_notification_free_up_space_intent_button" msgid="2902823222861202203">"釋出空間"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} 個不明來源"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"不明飲料"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"啤酒"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"葡萄酒"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"伏特加"</string>
@@ -1327,7 +1328,7 @@
     <string name="device_data_screen_title" msgid="2443821236974714385">"裝置資料"</string>
     <string name="device_data_label" msgid="2056618513138892435">"管理裝置"</string>
     <string name="device_data_button" msgid="8002406105399136401">"查看裝置資料"</string>
-    <string name="native_steps_banner_title" msgid="8990874387340782536">"手機記錄的步數會顯示在「健康資料同步」"</string>
+    <string name="native_steps_banner_title" msgid="8990874387340782536">"手機記錄的步數會顯示在​「健康資料同步」"</string>
     <string name="native_steps_banner_summary" msgid="8255767487167444809">"這部裝置記錄的步數現在會儲存在「健康資料同步」，供連結的應用程式存取"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"關閉"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"查看"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"未連結"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"點選即可將這個應用程式連結至「健康資料同步」"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"暫時不要"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"所有症狀"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"症狀"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"讀取「青春痘」資料"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"寫入「青春痘」資料"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"讀取「指甲易斷」資料"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"水腫"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"喘鳴"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"喘鳴"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g>/<xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"已選取 <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> 個，共 <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> 個"</string>
 </resources>

@@ -36,6 +36,8 @@ import static android.healthconnect.testing.cts.TestUtils.updatePriorityWithMana
 import static android.healthconnect.testing.cts.TestUtils.verifyDeleteRecords;
 import static android.healthconnect.testing.shared.DataFactory.getStepsRecord;
 
+import static com.android.compatibility.common.util.SystemUtil.getEventually;
+
 import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
@@ -63,6 +65,7 @@ import android.health.connect.changelog.ChangeLogsResponse;
 import android.health.connect.datatypes.AppInfo;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.Metadata;
+import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.StepsRecord;
 import android.healthconnect.testing.cts.TestUtils;
 import android.healthconnect.testing.shared.AssumptionCheckerRule;
@@ -92,11 +95,7 @@ import java.util.List;
 import java.util.Map;
 
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled({
-    Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
-    Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-    Flags.FLAG_DEVELOPMENT_DATABASE_RW
-})
+@RequiresFlagsEnabled({Flags.FLAG_DEVICE_DATA_PROVIDERS_API, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
 public class MaskingTest {
 
     @Rule
@@ -172,14 +171,21 @@ public class MaskingTest {
     }
 
     @Test
-    public void queryAllRecordTypesInfo_masks() throws InterruptedException {
-        Map<Class<? extends android.health.connect.datatypes.Record>, RecordTypeInfoResponse>
-                response = queryAllRecordTypesInfo();
+    public void queryAllRecordTypesInfo_masks() throws Exception {
+        Map<Class<? extends Record>, RecordTypeInfoResponse> eventualResponse =
+                getEventually(
+                        () -> {
+                            Map<Class<? extends Record>, RecordTypeInfoResponse> response =
+                                    queryAllRecordTypesInfo();
+                            assertThat(response.get(StepsRecord.class).getContributingPackages())
+                                    .hasSize(1);
+                            return response;
+                        });
 
         // response contains exactly one info and it's masked
         DataOrigin maskedOrigin =
                 new DataOrigin.Builder().setPackageName(mMaskedDeviceName).build();
-        assertThat(response.get(StepsRecord.class).getContributingPackages())
+        assertThat(eventualResponse.get(StepsRecord.class).getContributingPackages())
                 .containsExactly(maskedOrigin);
     }
 
@@ -187,11 +193,13 @@ public class MaskingTest {
     public void getDeviceDataSourceInfos_masks() throws InterruptedException {
         List<DeviceDataSourceInfo> response = getDeviceDataSourceInfos();
 
-        // response contains exactly one info and it's masked
-        assertThat(response).hasSize(1);
+        // response contains only masked names (current device, our test device)
+        assertThat(response).hasSize(2);
+        assertThat(response.get(0).getDeviceDataOrigin().getPackageName())
+                .isEqualTo(getCurrentDeviceId());
         assertThat(
                         isMaskedSyntheticPackageName(
-                                response.get(0).getDeviceDataOrigin().getPackageName()))
+                                response.get(1).getDeviceDataOrigin().getPackageName()))
                 .isTrue();
     }
 
@@ -316,8 +324,10 @@ public class MaskingTest {
                 .isEqualTo(maskedOrigin);
     }
 
+    // Reason: Only the deleteDeviceRecords API is allowed to delete device data
     @Test
-    public void deleteUsingFilters_masks() throws InterruptedException {
+    public void deleteRecords_usingPackageNameFilters_doesNotUnmask_doesNotDelete()
+            throws InterruptedException {
         DataOrigin maskedOrigin =
                 new DataOrigin.Builder().setPackageName(mMaskedDeviceName).build();
 
@@ -328,12 +338,12 @@ public class MaskingTest {
 
         verifyDeleteRecords(request);
 
-        assertThat(readAllRecords(StepsRecord.class)).isEmpty();
+        assertThat(readAllRecords(StepsRecord.class)).hasSize(1);
     }
 
-    // TODO(b/464192041): Delete using ids should also delete device records
+    // Reason: Only the deleteDeviceRecords API is allowed to delete device data
     @Test
-    public void deleteRecords_usingIds_throws() throws InterruptedException {
+    public void deleteRecords_usingDeviceIds_throws() throws InterruptedException {
         List<RecordIdFilter> recordIds =
                 Collections.singletonList(
                         RecordIdFilter.fromId(StepsRecord.class, mInsertedRecordId));
@@ -343,7 +353,7 @@ public class MaskingTest {
         assertThrows(HealthConnectException.class, () -> verifyDeleteRecords(recordIds));
     }
 
-    // TODO(b/464192041): Delete using filters should also delete device records
+    // Reason: Only the deleteDeviceRecords API is allowed to delete device data
     @Test
     public void deleteRecords_usingTypeFilter_doesNotDelete() throws InterruptedException {
         assertThat(readAllRecords(StepsRecord.class)).hasSize(1);
@@ -440,6 +450,21 @@ public class MaskingTest {
         assertThat(isMaskedSyntheticPackageName(deviceId)).isTrue();
     }
 
+    @Test
+    public void getDeviceDataSources_masks() throws InterruptedException {
+        String currentDeviceId = getCurrentDeviceId();
+
+        TestUtils.verifyGetDeviceDataSourcesWithPermission(
+                android.health.connect.HealthPermissions.READ_STEPS,
+                dataSources -> {
+                    assertThat(dataSources).hasSize(2);
+                    assertThat(dataSources.get(0).getDeviceDataOrigin().getPackageName())
+                            .isEqualTo(currentDeviceId);
+                    assertThat(dataSources.get(1).getDeviceDataOrigin().getPackageName())
+                            .isEqualTo(mMaskedDeviceName);
+                });
+    }
+
     private void insertDeviceDataAndInitializeIdentifiers() throws InterruptedException {
         advertiseDevice(mDeviceId, StepsRecord.class);
         Instant start = Instant.now().minus(1, ChronoUnit.DAYS);
@@ -447,6 +472,10 @@ public class MaskingTest {
         List<StepsRecord> records = List.of(getStepsRecord(1000, start, end));
         mInsertedRecordId = insertDeviceRecords(mDeviceId, records).get(0).getMetadata().getId();
         mMaskedDeviceName =
-                getDeviceDataSourceInfos().get(0).getDeviceDataOrigin().getPackageName();
+                readAllRecords(StepsRecord.class)
+                        .get(0)
+                        .getMetadata()
+                        .getDataOrigin()
+                        .getPackageName();
     }
 }

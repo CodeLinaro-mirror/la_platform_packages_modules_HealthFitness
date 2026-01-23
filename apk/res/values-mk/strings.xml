@@ -74,8 +74,8 @@
     <string name="body_measurements_category_lowercase" msgid="2259696274629666992">"телесни мерења"</string>
     <string name="sleep_category_uppercase" msgid="3422452674899706786">"Спиење"</string>
     <string name="sleep_category_lowercase" msgid="842609634386839011">"спиење"</string>
-    <string name="vitals_category_uppercase" msgid="8982333138032938623">"Витални функции"</string>
-    <string name="vitals_category_lowercase" msgid="4664457787866407963">"витални функции"</string>
+    <string name="vitals_category_uppercase" msgid="8982333138032938623">"Витални параметри"</string>
+    <string name="vitals_category_lowercase" msgid="4664457787866407963">"витални параметри"</string>
     <string name="cycle_tracking_category_uppercase" msgid="4723200714782660489">"Следење циклус"</string>
     <string name="cycle_tracking_category_lowercase" msgid="5245446435975317209">"следење циклус"</string>
     <string name="nutrition_category_uppercase" msgid="6665096097987741036">"Исхрана"</string>
@@ -178,8 +178,8 @@
     <string name="distance_lowercase_label" msgid="2287154001209381379">"растојание"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"Читање растојание"</string>
     <string name="distance_write_content_description" msgid="494549494589487562">"Запишување растојание"</string>
-    <string name="elevation_gained_uppercase_label" msgid="7708101940695442377">"Достигната височина"</string>
-    <string name="elevation_gained_lowercase_label" msgid="7532517182346738562">"достигната височина"</string>
+    <string name="elevation_gained_uppercase_label" msgid="7708101940695442377">"Искачена височина"</string>
+    <string name="elevation_gained_lowercase_label" msgid="7532517182346738562">"искачена височина"</string>
     <string name="elevation_gained_read_content_description" msgid="6018756385903843355">"Читање достигната надморска висина"</string>
     <string name="elevation_gained_write_content_description" msgid="6790199544670231367">"Запишување достигната надморска висина"</string>
     <string name="floors_climbed_uppercase_label" msgid="3754372357767832441">"Искачени катови"</string>
@@ -361,8 +361,8 @@
     <string name="procedures_uppercase_label" msgid="9176087520132593261">"Постапки"</string>
     <string name="procedures_lowercase_label" msgid="5320804313946273234">"постапки"</string>
     <string name="procedures_content_description" msgid="1086900373141440005">"Читање на постапките"</string>
-    <string name="social_history_uppercase_label" msgid="4119611299449533999">"Општествени одредници за здравје"</string>
-    <string name="social_history_lowercase_label" msgid="9027541979445736412">"општествени одредници за здравје"</string>
+    <string name="social_history_uppercase_label" msgid="4119611299449533999">"Социјална анамнеза"</string>
+    <string name="social_history_lowercase_label" msgid="9027541979445736412">"социјална анамнеза"</string>
     <string name="social_history_content_description" msgid="7187059309389849831">"Читање на историјата на друштвените мрежи"</string>
     <string name="visits_uppercase_label" msgid="8532619758336375886">"Посети"</string>
     <string name="visits_lowercase_label" msgid="2545887061364564151">"посети"</string>
@@ -392,7 +392,7 @@
     <string name="symptom_severity_severe" msgid="4675732713898596705">"Сериозно"</string>
     <string name="symptom_entry_title" msgid="3927744074055963604">"<xliff:g id="SEVERITY">%1$s</xliff:g> <xliff:g id="TYPE">%2$s</xliff:g>⁠"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Дозволете „<xliff:g id="APP_NAME">%1$s</xliff:g>“ да чита"</string>
-    <string name="write_permission_category" msgid="1529702804865008111">"Дозволете „<xliff:g id="APP_NAME">%1$s</xliff:g>“ да пишува"</string>
+    <string name="write_permission_category" msgid="1529702804865008111">"Дозволете „<xliff:g id="APP_NAME">%1$s</xliff:g>“ да запишува"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Дозволи"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Дозволи ги сите"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Не дозволувај"</string>
@@ -408,11 +408,13 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Погледнете ја "<a href="%2$s">"политиката за приватност"</a>" на <xliff:g id="APP_NAME">%1$s</xliff:g> за да дознаете како ги користи вашите податоци."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ви овозможува да ги споделувате вашите здравствени и податоци за фитнес меѓу повеќе апликации. Ова ви помага да отклучите согледувања и доживувања, а и да ги заштитите вашите податоци."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Повеќе за Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"прошири"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"собери"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Ако ѝ дадете пристап за читање, апликацијата ќе може да ги чита новите податоци и податоците од минатите 30 дена"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Ако ѝ дадете пристап за читање, апликацијата ќе може да ги чита новите и минатите податоци"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Да се дозволи <xliff:g id="APP_NAME">%1$s</xliff:g> да пристапува до Health Connect?"</string>
     <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"Да се дозволи „<xliff:g id="APP_NAME">%1$s</xliff:g>“ да пристапува до податоците за фитнес и благосостојба?"</string>
-    <string name="request_permissions_rationale" msgid="2642076968583316986">"Може да дознаете како <xliff:g id="APP_NAME">%1$s</xliff:g> постапува со вашите податоци во <xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g>"</string>
+    <string name="request_permissions_rationale" msgid="2642076968583316986">"Може да дознаете како „<xliff:g id="APP_NAME">%1$s</xliff:g>“ постапува со вашите податоци во нивната <xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g>"</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"политика за приватност"</string>
     <string name="medical_request_header" msgid="5701693055388739014">"Да ѝ се дозволи на <xliff:g id="APP_NAME">%1$s</xliff:g> да пристапува до вашите медицински досиеја?"</string>
     <string name="medical_request_header_access_info_read_write" msgid="221400464566148357">"Ако доделите пристап, апликацијата ќе може да чита и запишува податоци како што се алергии, лабораториски резултати, вакцини и друго \n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
@@ -504,7 +506,7 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Сфатив"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"Поставете"</string>
     <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"Не можеше да се извезат податоците"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Се јави проблем при извезувањето за <xliff:g id="DATE">%1$s</xliff:g>. Поставете ново закажано извезување и обидете се повторно."</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Се јави проблем со извезувањето на <xliff:g id="DATE">%1$s</xliff:g> – поставете ново закажано извезување и обидете се повторно."</string>
     <string name="next_export_time" msgid="3138247220014510213">"Следно извезување: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"Следниот извоз започнува наскоро"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"Бекап"</string>
@@ -565,7 +567,7 @@
     <string name="scheduled_export_on_toast_text" msgid="945186472588537310">"Закажаното извезување е вклучено"</string>
     <string name="export_notification_error_generic_error_title" msgid="7940091379629095465">"Health Connect не може да изв. податоци"</string>
     <string name="export_notification_error_more_space_needed_title" msgid="5089783781556500431">"Треба повеќе простор"</string>
-    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"Се јави проблем при извезувањето за <xliff:g id="DATE">%1$s</xliff:g>. Поставете ново закажано извезување и обидете се повторно."</string>
+    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"Се јави проблем со извезувањето на <xliff:g id="DATE">%1$s</xliff:g> – поставете ново закажано извезување и обидете се повторно."</string>
     <string name="export_notification_error_more_space_needed_body_text" msgid="5519192430780383427">"Health Connect бара простор за складирање од <xliff:g id="SPACE_NEEDED">%1$s</xliff:g> на вашиот телефон за да продолжи со закажаниот извоз."</string>
     <string name="export_notification_set_up_intent_button" msgid="1484836974815713693">"Поставете"</string>
     <string name="export_notification_free_up_space_intent_button" msgid="2902823222861202203">"Ослободете простор"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Непознато: {quantity, number}"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Непознат пијалак"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Пиво"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Вино"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Вотка"</string>
@@ -1122,7 +1123,7 @@
     <string name="route_permissions_always_allow" msgid="1383816362804293137">"Секогаш дозволувај"</string>
     <string name="route_permissions_label" msgid="6293377940884373190">"Пристап до маршрутите за вежбање"</string>
     <string name="route_permissions_summary" msgid="704859311037374130">"Дозволете <xliff:g id="APP_NAME">%1$s</xliff:g> да пристапува до маршрутите"</string>
-    <string name="route_permissions_ask" msgid="3927020960754781917">"Секогаш прашувај"</string>
+    <string name="route_permissions_ask" msgid="3927020960754781917">"Прашувај секогаш"</string>
     <string name="route_permissions_deny" msgid="4955644777239169593">"Не дозволувај"</string>
     <string name="exercise_permission_dialog_enable_title" msgid="4310997044811843391">"Да се овозможат двата типа податоци?"</string>
     <string name="exercise_permission_dialog_disable_title" msgid="1011777519918396883">"Да се оневозможат двата типа податоци?"</string>
@@ -1150,9 +1151,9 @@
     <string name="resume_button" msgid="2255148549862208047">"Продолжи"</string>
     <string name="migration_paused_notification_title" msgid="4368414714202113077">"Интеграцијата е паузирана"</string>
     <string name="migration_paused_notification_content" msgid="1950511270109811771">"Health Connect се интегрира во системот Android. Допрете за да продолжите"</string>
-    <string name="resume_migration_banner_title" msgid="4443957114824045317">"Продолжи со интеграција"</string>
-    <string name="resume_migration_banner_description" msgid="6236230413670826036">"Допрете за да продолжите со интегрирање на Health Connect со системот со Android. За да ги зачувате вашите податоци, завршете го ова за <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
-    <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"Допрете за да продолжите со интегрирање на Health Connect со системот со Android."</string>
+    <string name="resume_migration_banner_title" msgid="4443957114824045317">"Продолжете со интегрирањето"</string>
+    <string name="resume_migration_banner_description" msgid="6236230413670826036">"Допрете за да продолжите со интегрирањето на Health Connect со системот со Android. За да ги задржите вашите податоци, завршете го ова за <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
+    <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"Допрете за да продолжите со интегрирањето на Health Connect со системот со Android."</string>
     <string name="resume_migration_banner_button" msgid="2112318760107756469">"Продолжи"</string>
     <string name="app_update_needed_banner_title" msgid="4724335956851853802">"Потребно е ажурирање на апликацијата"</string>
     <string name="app_update_needed_banner_description_single" msgid="8220676317438592573">"Апликацијата <xliff:g id="APP_NAME">%1$s</xliff:g> треба да се ажурира за да продолжи да се синхронизира со Health Connect. Ажурирањата може да не се достапни за сите апликации."</string>
@@ -1330,7 +1331,7 @@
     <string name="native_steps_banner_title" msgid="8990874387340782536">"Чекорите што ги следи телефонот ќе се прикажуваат во Health Connect"</string>
     <string name="native_steps_banner_summary" msgid="8255767487167444809">"Чекорите што ги следи уредов отсега се зачувуваат во Health Connect за да може да им пристапуваат поврзаните апликации"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"Отфрли"</string>
-    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Преглед"</string>
+    <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Прегледајте"</string>
     <string name="native_steps_notification_title" msgid="4059138095111818516">"Чекорите сега се во Health Connect"</string>
     <string name="native_steps_notification_content" msgid="6606582041727891093">"Чекорите што ги следи уредов сега се зачувуваат во Health Connect за да може да им пристапуваат поврзаните апликации"</string>
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"Вашите здравствени апликации"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Не е поврзано"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Кликнете за да ја поврзете апликацијава со Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Не сега"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Сите симптоми"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"симптоми"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Читање на акните"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Запишување на акните"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Читање на кршливите нокти"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"задржување на водата"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Отежнато дишење"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"отежнато дишење"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> од <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Избравте <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> од <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

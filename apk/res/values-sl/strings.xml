@@ -80,8 +80,8 @@
     <string name="cycle_tracking_category_lowercase" msgid="5245446435975317209">"spremljanje cikla"</string>
     <string name="nutrition_category_uppercase" msgid="6665096097987741036">"Prehrana"</string>
     <string name="nutrition_category_lowercase" msgid="7804134941649488990">"prehrana"</string>
-    <string name="wellness_category_uppercase" msgid="5900304317921557780">"Dobrobit"</string>
-    <string name="wellness_category_lowercase" msgid="1327642415424743588">"dobrobit"</string>
+    <string name="wellness_category_uppercase" msgid="5900304317921557780">"Počutje"</string>
+    <string name="wellness_category_lowercase" msgid="1327642415424743588">"počutje"</string>
     <string name="symptoms_category_uppercase" msgid="1357167834284360975">"Simptomi"</string>
     <string name="symptoms_category_lowercase" msgid="2298815597177353672">"simptomi"</string>
     <string name="browse_data_category" msgid="4813955610391357638">"Brskanje po podatkih"</string>
@@ -361,7 +361,7 @@
     <string name="procedures_uppercase_label" msgid="9176087520132593261">"Posegi"</string>
     <string name="procedures_lowercase_label" msgid="5320804313946273234">"posegi"</string>
     <string name="procedures_content_description" msgid="1086900373141440005">"Branje podatkov o posegih"</string>
-    <string name="social_history_uppercase_label" msgid="4119611299449533999">"Zgodovina o družabnem življenju"</string>
+    <string name="social_history_uppercase_label" msgid="4119611299449533999">"Socialna anamneza"</string>
     <string name="social_history_lowercase_label" msgid="9027541979445736412">"zgodovina družabnih stikov"</string>
     <string name="social_history_content_description" msgid="7187059309389849831">"Branje zgodovine družabnih stikov"</string>
     <string name="visits_uppercase_label" msgid="8532619758336375886">"Obiski"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"V "<a href="%2$s">"pravilniku o zasebnosti"</a>" preberite, kako <xliff:g id="APP_NAME">%1$s</xliff:g> uporablja vaše podatke."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect vam omogoča deljenje podatkov o zdravju in telesni pripravljenosti med več aplikacijami. S tem imate dostop do vpogledov in izkušenj ter hkrati poskrbite za varnost podatkov."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Več o storitvi Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"razširitev"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"strnitev"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Če odobrite dostop za branje, lahko aplikacija bere nove podatke in podatke za zadnjih 30 dni"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Če odobrite dostop za branje, lahko aplikacija bere nove in pretekle podatke"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Želite aplikaciji <xliff:g id="APP_NAME">%1$s</xliff:g> dovoliti, da dostopa do storitve Health Connect?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} neznano"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Neznana pijača"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Pivo"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Vino"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Vodka"</string>
@@ -1152,7 +1153,7 @@
     <string name="migration_paused_notification_content" msgid="1950511270109811771">"Aplikacijo Health Connect bomo integrirali s sistemom Android. Dotaknite se, če želite nadaljevati."</string>
     <string name="resume_migration_banner_title" msgid="4443957114824045317">"Nadaljujte integracijo"</string>
     <string name="resume_migration_banner_description" msgid="6236230413670826036">"Dotaknite se za nadaljevanje integracije aplikacije Health Connect s sistemom Android. Če želite obdržati podatke, to dokončajte v tem času: <xliff:g id="TIME_NEEDED">%1$s</xliff:g>."</string>
-    <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"Dotaknite se za nadaljevanje integracije aplikacije Health Connect s sistemom Android."</string>
+    <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"Dotaknite se za nadaljevanje integracije storitve Health Connect s sistemom Android."</string>
     <string name="resume_migration_banner_button" msgid="2112318760107756469">"Nadaljuj"</string>
     <string name="app_update_needed_banner_title" msgid="4724335956851853802">"Posodobiti morate aplikacijo"</string>
     <string name="app_update_needed_banner_description_single" msgid="8220676317438592573">"Aplikacijo <xliff:g id="APP_NAME">%1$s</xliff:g> je treba posodobiti, da se bo še naprej sinhronizirala s storitvijo Health Connect. Posodobitve morda niso na voljo za vse aplikacije."</string>
@@ -1309,9 +1310,9 @@
     <string name="almost_done_available_to_connect" msgid="8127248100268494160">"Razpoložljive aplikacije za povezavo"</string>
     <string name="zero_apps_onboarding_banner_title" msgid="280885921481737546">"Oglejte si podatke o zdravju v različnih aplikacijah"</string>
     <string name="zero_apps_onboarding_banner_summary" msgid="5058666025564192436">"Začnite deliti podatke o telesni pripravljenosti in počutju med aplikacijami"</string>
-    <string name="zero_apps_onboarding_banner_button" msgid="126646934243245089">"Nastavi"</string>
+    <string name="zero_apps_onboarding_banner_button" msgid="126646934243245089">"Nastavitev"</string>
     <string name="one_app_onboarding_banner_title" msgid="8807871827449709985">"Povezava druge aplikacije"</string>
-    <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"Nastavite drugo aplikacijo, da bo lahko začela deliti podatke o telesni pripravljenosti in počutju"</string>
+    <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"Nastavite še eno aplikacijo, da bo lahko začela deliti podatke o telesni pripravljenosti in počutju"</string>
     <string name="one_app_onboarding_banner_button" msgid="460055569609324756">"Naprej"</string>
     <string name="zero_apps_onboarding_notification_title" msgid="91273455219085200">"Oglejte si podatke o zdravju v različnih aplikacijah"</string>
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect vam omogoča deljenje podatkov o telesni pripravljenosti in počutju med aplikacijami. Oglejte si, katere aplikacije lahko povežete v tem trenutku."</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Ni povezana"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Kliknite, če želite to aplikacijo povezati s storitvijo Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Ne zdaj"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Vsi simptomi"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"simptomi"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Branje podatkov o aknah"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Zapisovanje podatkov o aknah"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Branje podatkov o krhkih nohtih"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"zadrževanje vode"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Sopenje"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"sopenje"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> od <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Izbrano: <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> od <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

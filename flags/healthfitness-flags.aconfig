@@ -197,6 +197,7 @@ flag {
     description: "Enables the UI for cloud B&R in Health Connect settings."
     bug: "400640806"
     is_fixed_read_only: true
+    is_exported: true
 }
 
 flag {
@@ -303,7 +304,7 @@ flag {
     description: "Enables changes to add new optional fields, weight, set index and RPE to exercise segments APIs"
     bug: "396405077"
     is_fixed_read_only: true
-    is_exported: false
+    is_exported: true
 }
 
 flag {
@@ -407,7 +408,7 @@ flag {
     description: "Guards matchmaking APIs"
     bug: "424125125"
     is_fixed_read_only: true
-    is_exported: false
+    is_exported: true
 }
 
 flag {
@@ -461,7 +462,7 @@ flag {
     description: "Enables the alcohol consumption data type."
     bug: "397369117"
     is_fixed_read_only: true
-    is_exported: false
+    is_exported: true
 }
 
 flag {
@@ -585,4 +586,19 @@ flag {
     namespace: "health_fitness_aconfig"
     description: "Flag to show the updated matchmaking screen to show matched devices and apps"
     bug: "466326887"
+}
+
+flag {
+    name: "granular_health_permissions_phase_two_enabled"
+    namespace: "android_health_services"
+    description: "This flag enables adding heart rate variability, respiratory rate, VO2 max and blood pressure permissions."
+    bug: "449221459"
+    is_fixed_read_only: true
+}
+
+flag {
+    name: "temporal_field_api"
+    namespace: "health_fitness_aconfig"
+    description: "Flag for moving temporal field from individual records to base Record Helper."
+    bug: "463324870"
 }

@@ -178,8 +178,8 @@
     <string name="distance_lowercase_label" msgid="2287154001209381379">"απόσταση"</string>
     <string name="distance_read_content_description" msgid="8787235642020285789">"Ανάγνωση δεδομένων απόστασης"</string>
     <string name="distance_write_content_description" msgid="494549494589487562">"Εγγραφή δεδομένων απόστασης"</string>
-    <string name="elevation_gained_uppercase_label" msgid="7708101940695442377">"Κέρδος ανύψωσης"</string>
-    <string name="elevation_gained_lowercase_label" msgid="7532517182346738562">"κέρδος ανύψωσης"</string>
+    <string name="elevation_gained_uppercase_label" msgid="7708101940695442377">"Υψομετρική αύξηση"</string>
+    <string name="elevation_gained_lowercase_label" msgid="7532517182346738562">"υψομετρική αύξηση"</string>
     <string name="elevation_gained_read_content_description" msgid="6018756385903843355">"Ανάγνωση δεδομένων κέρδους ανύψωσης"</string>
     <string name="elevation_gained_write_content_description" msgid="6790199544670231367">"Εγγραφή δεδομένων κέρδους ανύψωσης"</string>
     <string name="floors_climbed_uppercase_label" msgid="3754372357767832441">"Όροφοι που ανεβήκατε"</string>
@@ -198,10 +198,10 @@
     <string name="steps_lowercase_label" msgid="706153549312838582">"βήματα"</string>
     <string name="steps_read_content_description" msgid="7839297670092769964">"Ανάγνωση δεδομένων βημάτων"</string>
     <string name="steps_write_content_description" msgid="6360223825799711659">"Εγγραφή δεδομένων βημάτων"</string>
-    <string name="total_calories_burned_uppercase_label" msgid="2749855864302679314">"Συνολική κατανάλωση θερμίδων"</string>
-    <string name="total_calories_burned_lowercase_label" msgid="3185370725975873922">"συνολική κατανάλωση θερμίδων"</string>
-    <string name="total_calories_burned_read_content_description" msgid="1569722345910293531">"Ανάγνωση δεδομένων συνολικής κατανάλωσης θερμίδων"</string>
-    <string name="total_calories_burned_write_content_description" msgid="2727752180681851608">"Εγγραφή δεδομένων συνολικής κατανάλωσης θερμίδων"</string>
+    <string name="total_calories_burned_uppercase_label" msgid="2749855864302679314">"Συνολικές θερμίδες που κάψατε"</string>
+    <string name="total_calories_burned_lowercase_label" msgid="3185370725975873922">"συνολικές θερμίδες που κάψατε"</string>
+    <string name="total_calories_burned_read_content_description" msgid="1569722345910293531">"Ανάγνωση δεδομένων συνολικών θερμίδων που κάψατε"</string>
+    <string name="total_calories_burned_write_content_description" msgid="2727752180681851608">"Εγγραφή δεδομένων συνολικών θερμίδων που κάψατε"</string>
     <string name="vo2_max_uppercase_label" msgid="6614391499711390476">"Μέγ. VO2"</string>
     <string name="vo2_max_lowercase_label" msgid="824972630000900033">"Μέγ. VO2"</string>
     <string name="vo2_max_read_content_description" msgid="8132626885797169882">"Ανάγνωση δεδομένων μέγ. VO2"</string>
@@ -391,8 +391,8 @@
     <string name="symptom_severity_moderate" msgid="8388787027751900668">"Μέτριας έντασης"</string>
     <string name="symptom_severity_severe" msgid="4675732713898596705">"Σοβαρής έντασης"</string>
     <string name="symptom_entry_title" msgid="3927744074055963604">"<xliff:g id="SEVERITY">%1$s</xliff:g> <xliff:g id="TYPE">%2$s</xliff:g>"</string>
-    <string name="read_permission_category" msgid="6002099618259628632">"Παροχή στην εφαρμογή “<xliff:g id="APP_NAME">%1$s</xliff:g>” του δικαιώματος ανάγνωσης"</string>
-    <string name="write_permission_category" msgid="1529702804865008111">"Να επιτρέπεται στην εφαρμογή “<xliff:g id="APP_NAME">%1$s</xliff:g>” να γράφει"</string>
+    <string name="read_permission_category" msgid="6002099618259628632">"Να επιτρέπεται η ανάγνωση στην εφαρμογή “<xliff:g id="APP_NAME">%1$s</xliff:g>”"</string>
+    <string name="write_permission_category" msgid="1529702804865008111">"Να επιτρέπεται η εγγραφή στην εφαρμογή “<xliff:g id="APP_NAME">%1$s</xliff:g>”"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Αποδοχή"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Αποδοχή όλων"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Να μην επιτρέπεται"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Μάθετε πώς η εφαρμογή <xliff:g id="APP_NAME">%1$s</xliff:g> χρησιμοποιεί τα δεδομένα σας στην "<a href="%2$s">"πολιτική απορρήτου"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Το Health Connect σας επιτρέπει να μοιράζεστε τα δεδομένα υγείας και φυσικής κατάστασης μεταξύ πολλών εφαρμογών. Με αυτόν τον τρόπο, μπορείτε να αποκτήσετε πρόσβαση σε insight και εμπειρίες, διατηρώντας τα δεδομένα σας ασφαλή."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Περισσότερα σχετικά με το Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"ανάπτυξη"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"σύμπτυξη"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Αν παραχωρήσετε πρόσβαση ανάγνωσης, η εφαρμογή θα έχει δυνατότητα ανάγνωσης νέων δεδομένων και δεδομένων από τις τελευταίες 30 ημέρες."</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Αν παραχωρήσετε πρόσβαση ανάγνωσης, αυτή η εφαρμογή θα έχει δυνατότητα ανάγνωσης νέων και παλαιότερων δεδομένων."</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Να επιτρέπεται στο <xliff:g id="APP_NAME">%1$s</xliff:g> να αποκτήσει πρόσβαση στο Health Connect;"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"άγνωστο {quantity, number}"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Άγνωστο ποτό"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Μπίρα"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Κρασί"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Βότκα"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Δεν είναι συνδεδεμένη"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Κάντε κλικ, για να συνδέσετε αυτή την εφαρμογή στο Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Όχι τώρα"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Όλα τα συμπτώματα"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"συμπτώματα"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Ανάγνωση δεδομένων για ακμή"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Εγγραφή δεδομένων για ακμή"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Ανάγνωση δεδομένων για εύθραυστα νύχια"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"κατακράτηση υγρών"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Συριγμός"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"συριγμός"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> από <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Επιλέχθηκαν <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> από <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

@@ -38,6 +38,7 @@ import android.health.connect.aidl.DeleteUsingFiltersRequestParcel;
 import android.health.connect.aidl.ReadRecordsRequestParcel;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.Device;
+import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.device.DeviceDataAdvertisement;
 import android.health.connect.device.DeviceDataTypeAdvertisement;
 import android.health.connect.internal.datatypes.AppInfoInternal;
@@ -84,6 +85,7 @@ public class DeviceDataProviderManager {
     private final Context mContext;
     private final DeviceInfoHelper mDeviceInfoHelper;
     private final AppInfoHelper mAppInfoHelper;
+    private final DeviceDataSourceHelper mDeviceDataSourceHelper;
     private final DeviceDataSourcesHelper mDeviceDataSourcesHelper;
     private final DeviceDataProviderMetadataHelper mDeviceDataProviderMetadataHelper;
     private final FitnessRecordUpsertHelper mFitnessRecordUpsertHelper;
@@ -100,6 +102,7 @@ public class DeviceDataProviderManager {
             @NonNull Context context,
             @NonNull DeviceInfoHelper deviceInfoHelper,
             @NonNull AppInfoHelper appInfoHelper,
+            @NonNull DeviceDataSourceHelper deviceDataSourceHelper,
             @NonNull DeviceDataSourcesHelper deviceDataSourcesHelper,
             @NonNull DeviceDataProviderMetadataHelper deviceDataProviderMetadataHelper,
             @NonNull FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
@@ -109,6 +112,7 @@ public class DeviceDataProviderManager {
         mContext = requireNonNull(context);
         mDeviceInfoHelper = requireNonNull(deviceInfoHelper);
         mAppInfoHelper = requireNonNull(appInfoHelper);
+        mDeviceDataSourceHelper = requireNonNull(deviceDataSourceHelper);
         mDeviceDataSourcesHelper = requireNonNull(deviceDataSourcesHelper);
         mDeviceDataProviderMetadataHelper = requireNonNull(deviceDataProviderMetadataHelper);
         mFitnessRecordUpsertHelper = requireNonNull(fitnessRecordUpsertHelper);
@@ -127,8 +131,6 @@ public class DeviceDataProviderManager {
      *     device type.
      */
     // TODO(b/440066697): Check if we want to handle advertisements that are no longer present.
-    // TODO(b/459404842): Update API documentation with IllegalArgumentException information when
-    //  a deviceId is already being used by a different device type and add a CTS test.
     public void handleAdvertisement(
             @NonNull Set<DeviceDataAdvertisement> advertisements,
             @NonNull String callingDdpPackageName) {
@@ -164,7 +166,6 @@ public class DeviceDataProviderManager {
     public void initializeOrRefreshCurrentDeviceIds() {
         mStableCurrentDeviceId =
                 mSyntheticPackageNameCreator.createCanonical(Device.DEVICE_TYPE_PHONE, getSerial());
-        mAppInfoHelper.addAppInfoIfNoAppInfoEntryExists(mStableCurrentDeviceId, null);
 
         String runtimeIdentifierSeed = String.valueOf(new SecureRandom().nextInt());
         mRuntimeCurrentDeviceId =
@@ -224,6 +225,14 @@ public class DeviceDataProviderManager {
         Device device = advertisement.getDevice();
         String deviceId = advertisement.getDeviceId();
         int deviceType = device.getType();
+
+        String spn = mSyntheticPackageNameCreator.createCanonical(device.getType(), deviceId);
+        // Native device advertisements are saved by the stable device id so that we can later
+        // identify them as the current device without having to re-mask
+        if (Objects.equals(deviceId, getStableCurrentDeviceId())) {
+            spn = getStableCurrentDeviceId();
+        }
+
         throwIfDeviceIdUsedByDifferentDeviceType(deviceId, deviceType);
 
         DeviceInfo deviceInfo =
@@ -235,7 +244,7 @@ public class DeviceDataProviderManager {
                         device.getDisplayName());
         // TODO(b/440066697): Check how we want to handle display name updates.
         long deviceInfoId = mDeviceInfoHelper.insertIfNotPresent(deviceInfo);
-        String spn = mSyntheticPackageNameCreator.createCanonical(device.getType(), deviceId);
+
         // Synthetic package name for device + device info
         long appInfoId = mAppInfoHelper.insertOrUpdateDeviceDataSource(spn, deviceInfoId);
 
@@ -376,8 +385,8 @@ public class DeviceDataProviderManager {
     /**
      * Deletes records associated with a specific device.
      *
-     * <p>The given delete request may not contain package name or id filters, as this method is
-     * intended to delete records associated with {@code deviceId} only.
+     * <p>The given delete request may not contain package name filters, as this method is intended
+     * to delete records associated with {@code deviceId} only.
      *
      * <p>Note: The device data source must be advertised first through {@link
      * #handleAdvertisement}.
@@ -457,7 +466,8 @@ public class DeviceDataProviderManager {
         Integer existingDeviceType = mDeviceInfoHelper.getDeviceType(deviceId);
         if (existingDeviceType != null && existingDeviceType != deviceType) {
             String message =
-                    censoredDeviceMessage(deviceId)
+                    "The device with id "
+                            + deviceId
                             + " has already been used for a different device type.";
             Slog.e(TAG, message);
             throw new IllegalArgumentException(message);
@@ -512,7 +522,8 @@ public class DeviceDataProviderManager {
         }
 
         String message =
-                censoredDeviceMessage(deviceId)
+                "The device with id "
+                        + deviceId
                         + " was not found, ensure the device data source has been advertised";
         Slog.e(TAG, message);
         throw new IllegalArgumentException(message);
@@ -561,19 +572,30 @@ public class DeviceDataProviderManager {
         if (!advertisedDataTypes.contains(recordType)) {
             // TODO(b/459388902): Use the data type string in the exception.
             throw new IllegalArgumentException(
-                    censoredDeviceMessage(deviceId)
+                    "The device with id "
+                            + deviceId
                             + " was not advertised for data type "
                             + recordType);
         }
     }
 
-    private String censoredDeviceMessage(String deviceId) {
-        // TODO(b/459541943): Handle censoring of canonical SPN on a higher level
-        if (SyntheticPackageNameCreator.isCanonicalSpn(deviceId)) {
-            return "The current device";
-        } else {
-            return "The device with id " + deviceId;
-        }
+    /**
+     * Creates a DeviceDataSource for the current device with the currentDeviceId, populated Device
+     * metadata and empty set of supported data types.
+     */
+    public android.health.connect.DeviceDataSource getDefaultCurrentDeviceDataSource() {
+        DeviceDataSource currentDeviceSource = mDeviceDataSourceHelper.getCurrentDevice(mContext);
+        Device currentDevice =
+                new Device.Builder()
+                        .setManufacturer(currentDeviceSource.getManufacturer())
+                        .setModel(currentDeviceSource.getModel())
+                        .setType(currentDeviceSource.getDeviceType())
+                        .setDisplayName(currentDeviceSource.getDisplayName())
+                        .build();
+        return new android.health.connect.DeviceDataSource(
+                new DataOrigin.Builder().setPackageName(getCurrentDeviceId()).build(),
+                currentDevice,
+                /* dataTypes= */ Set.of());
     }
 
     /** Retrieves the list of all device data sources and their provider info. */
@@ -614,15 +636,10 @@ public class DeviceDataProviderManager {
                             "DDP device encountered with unexpected null device ID");
                 }
 
-                // Remap stable ID for current device to runtime version.
-                if (deviceId.equals(getStableCurrentDeviceId())) {
-                    deviceId = getCurrentDeviceId();
-                }
+                boolean isCurrentDevice = deviceId.equals(getStableCurrentDeviceId());
 
                 List<DeviceDataProviderInfo> providerInfos =
                         getDeviceDataProviderInfos(ddpPackageToAdvertisements, deviceId);
-
-                boolean isCurrentDevice = getStableCurrentDeviceId().equals(syntheticPackageName);
 
                 result.add(
                         new DeviceDataSourceInfo(
@@ -637,6 +654,38 @@ public class DeviceDataProviderManager {
             }
         }
         return result;
+    }
+
+    /**
+     * Advertises all native tracking capabilities of this device on behalf of the system.
+     *
+     * <p>This method should be called at device startup only.
+     */
+    public void advertiseCurrentDeviceNativeCapabilities() {
+        DeviceDataSource currentDeviceSource = mDeviceDataSourceHelper.getCurrentDevice(mContext);
+
+        Device currentDevice =
+                new Device.Builder()
+                        .setManufacturer(currentDeviceSource.getManufacturer())
+                        .setModel(currentDeviceSource.getModel())
+                        .setType(currentDeviceSource.getDeviceType())
+                        .setDisplayName(currentDeviceSource.getDisplayName())
+                        .build();
+
+        // TODO(b/468339751): Have one shared source for all native capability types
+        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                // TODO(b/468250208): Set to preference
+                                .setUserEnabled(true)
+                                // TODO(b/469717403): Decide Matchmaking behavior
+                                .build());
+        DeviceDataAdvertisement advertisement =
+                new DeviceDataAdvertisement(
+                        currentDevice, getStableCurrentDeviceId(), deviceDataTypeAdvertisements);
+
+        handleAdvertisement(Set.of(advertisement), "android");
     }
 
     private List<DeviceDataProviderInfo> getDeviceDataProviderInfos(
@@ -711,9 +760,9 @@ public class DeviceDataProviderManager {
     }
 
     private void verifyDeleteRequestOrThrow(DeleteUsingFiltersRequestParcel request) {
-        if (!request.getPackageNameFilters().isEmpty() || request.usesIdFilters()) {
+        if (!request.getPackageNameFilters().isEmpty()) {
             throw new IllegalArgumentException(
-                    "Package name and ID filters must be empty for device delete requests.");
+                    "Package name filter must be empty for device delete requests.");
         }
     }
 }

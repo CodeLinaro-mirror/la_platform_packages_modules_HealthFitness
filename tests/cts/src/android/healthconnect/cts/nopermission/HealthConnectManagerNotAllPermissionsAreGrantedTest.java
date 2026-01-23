@@ -17,6 +17,7 @@
 package android.healthconnect.cts.nopermission;
 
 import static android.health.connect.HealthPermissions.READ_DISTANCE;
+import static android.health.connect.HealthPermissions.READ_STEPS;
 import static android.healthconnect.testing.cts.TestUtils.deleteRecords;
 import static android.healthconnect.testing.cts.TestUtils.getChangeLogToken;
 import static android.healthconnect.testing.cts.TestUtils.insertRecords;
@@ -28,11 +29,16 @@ import static android.healthconnect.testing.shared.DataFactory.getHeartRateRecor
 import static android.healthconnect.testing.shared.DataFactory.getStepsRecord;
 import static android.healthconnect.testing.shared.DataFactory.getTotalCaloriesBurnedRecord;
 
+import static com.android.healthfitness.flags.Flags.FLAG_DEVICE_DATA_PROVIDERS_API;
+import static com.android.healthfitness.flags.Flags.FLAG_DEVICE_DATA_PROVIDERS_DB;
+
 import static com.google.common.truth.Truth.assertThat;
 
+import android.health.connect.DeviceDataTypeSource;
 import android.health.connect.HealthConnectException;
 import android.health.connect.changelog.ChangeLogTokenRequest;
 import android.health.connect.changelog.ChangeLogsRequest;
+import android.health.connect.datatypes.Device;
 import android.health.connect.datatypes.DistanceRecord;
 import android.health.connect.datatypes.ExerciseSessionRecord;
 import android.health.connect.datatypes.HeartRateRecord;
@@ -40,11 +46,15 @@ import android.health.connect.datatypes.Record;
 import android.health.connect.datatypes.SleepSessionRecord;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.datatypes.TotalCaloriesBurnedRecord;
+import android.healthconnect.testing.cts.TestUtils;
 import android.healthconnect.testing.cts.testapphelpers.TestAppProxy;
 import android.healthconnect.testing.cts.testapphelpers.TestAppRule;
 import android.healthconnect.testing.shared.AssumptionCheckerRule;
 import android.healthconnect.testing.shared.DeviceSupportUtils;
 import android.platform.test.annotations.AppModeFull;
+import android.platform.test.annotations.RequiresFlagsEnabled;
+import android.platform.test.flag.junit.CheckFlagsRule;
+import android.platform.test.flag.junit.DeviceFlagsValueProvider;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
@@ -72,6 +82,9 @@ public class HealthConnectManagerNotAllPermissionsAreGrantedTest {
             new TestAppRule.Builder("android.healthconnect.cts.testapp.readWritePerms.A").build();
 
     private final TestAppProxy mTestApp = mTestAppRule.getProxy();
+
+    @Rule
+    public final CheckFlagsRule mCheckFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule();
 
     @Test
     public void testInsert_somePermissionsAreNotGranted_expectError() throws InterruptedException {
@@ -155,6 +168,32 @@ public class HealthConnectManagerNotAllPermissionsAreGrantedTest {
             assertThat(healthConnectException.getErrorCode())
                     .isEqualTo(HealthConnectException.ERROR_SECURITY);
         }
+    }
+
+    @Test
+    @RequiresFlagsEnabled({
+        FLAG_DEVICE_DATA_PROVIDERS_API,
+        FLAG_DEVICE_DATA_PROVIDERS_DB,
+    })
+    public void getCurrentDeviceDataSource_withAnyHealthPermission_returnsDevice()
+            throws InterruptedException {
+        TestUtils.verifyGetCurrentDeviceDataSourceWithPermission(
+                dataSource -> {
+                    assertThat(dataSource.getDevice().getModel()).isNotNull();
+                    assertThat(dataSource.getDevice().getManufacturer()).isNotNull();
+                    assertThat(dataSource.getDevice().getType())
+                            .isEqualTo(Device.DEVICE_TYPE_PHONE);
+                    assertThat(dataSource.getDevice().getDisplayName()).isNotNull();
+
+                    assertThat(dataSource.getDeviceDataTypeSources()).hasSize(1);
+
+                    DeviceDataTypeSource typeSource =
+                            dataSource.getDeviceDataTypeSources().iterator().next();
+                    assertThat(typeSource.getDataType()).isEqualTo(StepsRecord.class);
+                    assertThat(typeSource.isAvailable()).isTrue();
+                    assertThat(typeSource.isUserEnabled()).isTrue();
+                },
+                READ_STEPS);
     }
 
     private static List<Record> getTestRecords() {

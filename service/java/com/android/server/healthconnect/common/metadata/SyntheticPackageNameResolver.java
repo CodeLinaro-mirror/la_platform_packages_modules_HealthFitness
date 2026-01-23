@@ -18,6 +18,7 @@ package com.android.server.healthconnect.common.metadata;
 import android.annotation.NonNull;
 import android.annotation.Nullable;
 import android.health.connect.HealthConnectManager;
+import android.health.connect.device.SyntheticPackageNameMatcher;
 
 import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.server.healthconnect.device.DeviceDataProviderManager;
@@ -70,6 +71,16 @@ public class SyntheticPackageNameResolver {
             return packageName;
         }
 
+        // The given SPN might be the current device id - mask the runtime one instead of the stable
+        // one, as clients are exposed to the runtime one
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            Objects.requireNonNull(mDeviceDataProviderManager);
+            if (packageName.equals(mDeviceDataProviderManager.getStableCurrentDeviceId())) {
+                return SyntheticPackageNameCreator.createMasked(
+                        mDeviceDataProviderManager.getCurrentDeviceId(), callingPackageName);
+            }
+        }
+
         return SyntheticPackageNameCreator.createMasked(packageName, callingPackageName);
     }
 
@@ -93,7 +104,7 @@ public class SyntheticPackageNameResolver {
 
         Optional<String> canonicalName =
                 getAllPackageNames().stream()
-                        .filter(SyntheticPackageNameCreator::isCanonicalSpn)
+                        .filter(SyntheticPackageNameMatcher::matchesCanonical)
                         .filter(
                                 canonicalSpn ->
                                         Objects.equals(
@@ -104,14 +115,16 @@ public class SyntheticPackageNameResolver {
 
         // The given SPN might be the current device id - try to match the masked name with the
         // runtime id which is not in persisted storage but in cache
-        if (canonicalName.isEmpty()
-                && mDeviceDataProviderManager != null
-                && Objects.equals(
-                        SyntheticPackageNameCreator.createMasked(
-                                mDeviceDataProviderManager.getCurrentDeviceId(),
-                                callingPackageName),
-                        packageName)) {
-            canonicalName = Optional.of(mDeviceDataProviderManager.getStableCurrentDeviceId());
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            Objects.requireNonNull(mDeviceDataProviderManager);
+            if (canonicalName.isEmpty()
+                    && Objects.equals(
+                            SyntheticPackageNameCreator.createMasked(
+                                    mDeviceDataProviderManager.getCurrentDeviceId(),
+                                    callingPackageName),
+                            packageName)) {
+                canonicalName = Optional.of(mDeviceDataProviderManager.getStableCurrentDeviceId());
+            }
         }
 
         return canonicalName.orElse(packageName);
@@ -123,11 +136,11 @@ public class SyntheticPackageNameResolver {
 
     private static boolean requiresUnmasking(@NonNull String packageName) {
         return AconfigFlagHelper.isDeviceDataProvidersEnabled()
-                && SyntheticPackageNameCreator.isMaskedSpn(packageName);
+                && SyntheticPackageNameMatcher.matchesMasked(packageName);
     }
 
     private static boolean requiresMasking(@NonNull String packageName) {
         return AconfigFlagHelper.isDeviceDataProvidersEnabled()
-                && SyntheticPackageNameCreator.isCanonicalSpn(packageName);
+                && SyntheticPackageNameMatcher.matchesCanonical(packageName);
     }
 }

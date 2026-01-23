@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Learn how <xliff:g id="APP_NAME">%1$s</xliff:g> uses your data in their "<a href="%2$s">"privacy policy"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect lets you share your health and fitness data between multiple apps. This helps you unlock insights and experiences while keeping your data secure."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"More about Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"expand"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"collapse"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"If you give read access, the app can read new data and data from the past 30 days"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"If you give read access, the app can read new and past data"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Allow <xliff:g id="APP_NAME">%1$s</xliff:g> to access Health Connect?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} unknown"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Unknown beverage"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Beer"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Wine"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Vodka"</string>
@@ -1585,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"water retention"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Wheezing"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"wheezing"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> of <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> of <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> selected"</string>
 </resources>

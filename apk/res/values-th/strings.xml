@@ -408,11 +408,13 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"ดูวิธีที่ <xliff:g id="APP_NAME">%1$s</xliff:g> ใช้ข้อมูลของคุณใน"<a href="%2$s">"นโยบายความเป็นส่วนตัว"</a></string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ให้คุณแชร์ข้อมูลสุขภาพและการออกกำลังกายระหว่างแอปต่างๆ ได้ ซึ่งจะช่วยให้คุณปลดล็อกข้อมูลเชิงลึกและประสบการณ์การใช้งานต่างๆ พร้อมกับรักษาข้อมูลให้ปลอดภัย"</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"ข้อมูลเพิ่มเติมเกี่ยวกับ Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"ขยาย"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"ยุบ"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"หากคุณให้สิทธิ์อ่าน แอปนี้จะอ่านข้อมูลใหม่และข้อมูลในช่วง 30 วันที่ผ่านมาได้"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"หากคุณให้สิทธิ์อ่าน แอปนี้จะอ่านข้อมูลใหม่และข้อมูลในอดีตได้"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"อนุญาตให้ <xliff:g id="APP_NAME">%1$s</xliff:g> เข้าถึง Health Connect ไหม"</string>
     <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"อนุญาตให้ <xliff:g id="APP_NAME">%1$s</xliff:g> เข้าถึงข้อมูลการออกกำลังกายและสุขภาวะไหม"</string>
-    <string name="request_permissions_rationale" msgid="2642076968583316986">"ดูวิธีที่ <xliff:g id="APP_NAME">%1$s</xliff:g> จัดการข้อมูลของคุณใน<xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g>"</string>
+    <string name="request_permissions_rationale" msgid="2642076968583316986">"ดูวิธีที่ <xliff:g id="APP_NAME">%1$s</xliff:g> จัดการข้อมูลของคุณใน<xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g>ของแอปดังกล่าว"</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"นโยบายความเป็นส่วนตัว"</string>
     <string name="medical_request_header" msgid="5701693055388739014">"อนุญาตให้ <xliff:g id="APP_NAME">%1$s</xliff:g> เข้าถึงเวชระเบียนหรือไม่"</string>
     <string name="medical_request_header_access_info_read_write" msgid="221400464566148357">"หากคุณให้สิทธิ์เข้าถึง แอปนี้จะสามารถอ่านและเขียนข้อมูล เช่น อาการแพ้ ผลตรวจ วัคซีน และอื่นๆ\n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"ไม่ทราบ {quantity, number}"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"ไม่รู้จักเครื่องดื่ม"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"เบียร์"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"ไวน์"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"วอดก้า"</string>
@@ -1279,8 +1280,8 @@
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"อนุญาตแล้ว <xliff:g id="NUMBER_0">%1$d</xliff:g> จาก <xliff:g id="OTHER_NUMBER">%2$d</xliff:g> แอป"</string>
     <string name="no_apps_requesting" msgid="8088684445910698363">"ไม่มีแอปที่ขอ"</string>
-    <string name="allowed" msgid="4158456017482263737">"อนุญาต"</string>
-    <string name="not_allowed" msgid="6092523505093372147">"ไม่อนุญาต"</string>
+    <string name="allowed" msgid="4158456017482263737">"มีสิทธิ์"</string>
+    <string name="not_allowed" msgid="6092523505093372147">"ไม่มีสิทธิ์"</string>
     <string name="access_sensor_note" msgid="7949933977197789634">"แอปที่มีสิทธิ์นี้จะเข้าถึงข้อมูล<xliff:g id="DATA_TYPE">%s</xliff:g>จากเซ็นเซอร์ของอุปกรณ์ได้"</string>
     <string name="remove_one_permission_for_all" msgid="6732728480265044938">"นําสิทธิ์เข้าถึง<xliff:g id="DATA_TYPE">%s</xliff:g>ออกจากแอปทั้งหมดในนาฬิกาไหม"</string>
     <string name="icon_content_check_mark" msgid="358150681017987426">"เครื่องหมายถูก"</string>
@@ -1585,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"น้ำคั่งในร่างกาย"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"หายใจเป็นเสียงหวีด"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"หายใจเป็นเสียงหวีด"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> จาก <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"เลือกแล้ว <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> จาก <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> รายการ"</string>
 </resources>

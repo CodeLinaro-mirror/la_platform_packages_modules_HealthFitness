@@ -36,7 +36,7 @@
     <string name="connected_apps_button_subtitle" msgid="8855528937028500370">"ל-<xliff:g id="NUM_APPS_CONNECTED">%1$d</xliff:g> מתוך <xliff:g id="NUM_POSSIBLE_APPS">%2$d</xliff:g> אפליקציות יש הרשאת גישה"</string>
     <string name="connected_apps_connected_subtitle" msgid="7412413366085718583">"{count,plural, =1{לאפליקציה אחת יש הרשאת גישה}one{ל-# אפליקציות יש הרשאת גישה}two{ל-# אפליקציות יש הרשאת גישה}other{ל-# אפליקציות יש הרשאת גישה}}"</string>
     <string name="connected_apps_button_no_permissions_subtitle" msgid="1651994862419752908">"ללא"</string>
-    <string name="entry_details_title" msgid="590184849040247850">"פרטי כניסה"</string>
+    <string name="entry_details_title" msgid="590184849040247850">"פרטי הרשומה"</string>
     <string name="browse_data_title" msgid="5232691805953326097">"לעיון בנתונים"</string>
     <string name="browse_data_subtitle" msgid="7025164374898103993">"עיון בנתונים ובאפליקציות שיכולות לגשת אליהם"</string>
     <string name="manage_data_summary" msgid="8537870912521944449">"מחיקה אוטומטית, מקורות נתונים, גיבוי ושחזור"</string>
@@ -374,8 +374,8 @@
     <string name="mindfulness_lowercase_label" msgid="5184488636180881614">"מיינדפולנס"</string>
     <string name="mindfulness_read_content_description" msgid="739187536826062524">"קריאה של נתוני מיינדפולנס"</string>
     <string name="mindfulness_write_content_description" msgid="7925112426563398421">"כתיבה של נתוני מיינדפולנס"</string>
-    <string name="nicotine_intake_uppercase_label" msgid="2726203918637743544">"צריכת הניקוטין"</string>
-    <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"צריכת הניקוטין"</string>
+    <string name="nicotine_intake_uppercase_label" msgid="2726203918637743544">"צריכת ניקוטין"</string>
+    <string name="nicotine_intake_lowercase_label" msgid="5551311180036082920">"צריכת ניקוטין"</string>
     <string name="nicotine_intake_read_content_description" msgid="959918212844960393">"קריאה של נתוני צריכת הניקוטין"</string>
     <string name="nicotine_intake_write_content_description" msgid="4098088216049977997">"כתיבה של נתוני צריכת הניקוטין"</string>
     <string name="alcohol_consumption_uppercase_label" msgid="5675026820650543741">"צריכת אלכוהול"</string>
@@ -396,23 +396,25 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"אישור"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"אישור של הכול"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"אין אישור"</string>
-    <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"יש לבחור את הנתונים שהאפליקציה הזו תקרא מאפליקציית Health Connect או תכתוב אליה"</string>
+    <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"צריך לבחור את הנתונים שהאפליקציה הזו תקרא מאפליקציית Health Connect או תכתוב אליה"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"יש לבחור את הנתונים שהאפליקציה הזו תקרא מ-Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"יש לבחור את הנתונים שהאפליקציה הזו תכתוב אל Health Connect"</string>
-    <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"יש לבחור את הנתונים שהאפליקציה הזו תקרא מאפליקציית Health Connect או תכתוב אליה"</string>
+    <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"צריך לבחור את הנתונים שהאפליקציה הזו תקרא מאפליקציית Health Connect או תכתוב אליה"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"יש לבחור את הנתונים שהאפליקציה הזו תקרא מ-Health Connect"</string>
     <string name="matchmaking_screen_title" msgid="7839701301617377279">"שיתוף נתונים בין אפליקציות"</string>
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"מקור הנתונים: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"מתן הרשאה לאפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> לקרוא נתונים מאפליקציות אחרות במכשיר הזה באמצעות Health Connect. אפליקציות אחרות שנתת להן גישה יכולות גם לקרוא את הנתונים האלה."</string>
+    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"אם תינתן הרשאה, האפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> תוכל לקרוא נתונים מאפליקציות אחרות במכשיר הזה באמצעות Health Connect. אפליקציות אחרות שנתת להן גישה יכולות גם לקרוא את הנתונים האלה."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"אפליקציות שיכולות לסנכרן את הנתונים האלה"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"ב"<a href="%2$s">"מדיניות הפרטיות"</a>" של <xliff:g id="APP_NAME">%1$s</xliff:g> מוסבר איך האפליקציה משתמשת בנתונים שלך."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"אפליקציית Health Connect מאפשרת לשתף את נתוני הבריאות והכושר בין כמה אפליקציות. כך אפשר לקבל תובנות ולשפר את חוויית השימוש תוך שמירה על אבטחת המידע."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"מידע נוסף על Health Connect"</string>
-    <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"ההרשאה מאפשרת לאפליקציה לקרוא נתונים חדשים ונתונים קודמים מ-30 הימים האחרונים"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"הרחבה"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"כיווץ"</string>
+    <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"הרשאת קריאה מאפשרת לאפליקציה לקרוא נתונים חדשים ונתונים קודמים מ-30 הימים האחרונים"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"אם תינתן הרשאת קריאה, האפליקציה תוכל לקרוא נתונים חדשים ונתונים קודמים"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"לתת לאפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> הרשאת גישה אל Health Connect?"</string>
     <string name="request_permissions_with_medical_header_title" msgid="6269944931319362595">"לתת לאפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> הרשאת גישה לנתוני כושר ובריאות?"</string>
-    <string name="request_permissions_rationale" msgid="2642076968583316986">"אפשר לקרוא איך אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> מטפלת בנתונים שלך ב<xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g> של האפליקציה"</string>
+    <string name="request_permissions_rationale" msgid="2642076968583316986">"אפשר לקרוא איך אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> מטפלת בנתונים ב<xliff:g id="PRIVACY_POLICY_LINK">%2$s</xliff:g> של האפליקציה"</string>
     <string name="request_permissions_privacy_policy" msgid="228503452643555737">"מדיניות הפרטיות"</string>
     <string name="medical_request_header" msgid="5701693055388739014">"לתת לאפליקציה <xliff:g id="APP_NAME">%1$s</xliff:g> גישה לתיק הרפואי?"</string>
     <string name="medical_request_header_access_info_read_write" msgid="221400464566148357">"אם הגישה תאושר, האפליקציה תוכל לקרוא ולכתוב נתונים כמו אלרגיות, תוצאות של בדיקות מעבדה, חיסונים ועוד\n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
@@ -464,7 +466,7 @@
     <string name="settings_and_help_header" msgid="5749710693017621168">"הגדרות ועזרה"</string>
     <string name="disconnect_all_apps" msgid="748945115977534726">"הסרת הרשאת הגישה של כל האפליקציות"</string>
     <string name="manage_permissions_read_header" msgid="2031153753057983683">"אישור לקרוא נתונים"</string>
-    <string name="manage_permissions_write_header" msgid="6876806848658168370">"אישור לכתוב"</string>
+    <string name="manage_permissions_write_header" msgid="6876806848658168370">"אישור לכתוב נתונים"</string>
     <string name="no_apps_allowed" msgid="5794833581324128108">"אין אפליקציות שקיבלו הרשאת גישה"</string>
     <string name="no_apps_denied" msgid="743327680286446017">"אין אפליקציות שסורב לתת להן גישה"</string>
     <string name="permissions_disconnect_all_dialog_title" msgid="27474286046207122">"להסיר את הרשאת הגישה של כל האפליקציות?"</string>
@@ -504,7 +506,7 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"הבנתי"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"הגדרה"</string>
     <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"לא ניתן לייצא נתונים"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"הייתה בעיה בייצוא ב-<xliff:g id="DATE">%1$s</xliff:g>. עליך להגדיר ייצוא מתוזמן חדש ולנסות שוב."</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"הייתה בעיה בייצוא ב-<xliff:g id="DATE">%1$s</xliff:g>. עליך לתזמן מחדש את הייצוא ולנסות שוב."</string>
     <string name="next_export_time" msgid="3138247220014510213">"הייצוא הבא: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"פעולת הייצוא הבאה תתחיל בקרוב"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"גיבוי"</string>
@@ -565,7 +567,7 @@
     <string name="scheduled_export_on_toast_text" msgid="945186472588537310">"הייצוא המתוזמן מופעל"</string>
     <string name="export_notification_error_generic_error_title" msgid="7940091379629095465">"הנתונים לא יוצאו על ידי Health Connect"</string>
     <string name="export_notification_error_more_space_needed_title" msgid="5089783781556500431">"צריך עוד מקום אחסון"</string>
-    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"הייתה בעיה בייצוא ב-<xliff:g id="DATE">%1$s</xliff:g>. עליך להגדיר ייצוא מתוזמן חדש ולנסות שוב."</string>
+    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"הייתה בעיה בייצוא ב-<xliff:g id="DATE">%1$s</xliff:g>. עליך לתזמן מחדש את הייצוא ולנסות שוב."</string>
     <string name="export_notification_error_more_space_needed_body_text" msgid="5519192430780383427">"אפליקציית Health Connect זקוקה לנפח אחסון של <xliff:g id="SPACE_NEEDED">%1$s</xliff:g> בטלפון כדי להמשיך את הייצוא המתוזמן."</string>
     <string name="export_notification_set_up_intent_button" msgid="1484836974815713693">"הגדרה"</string>
     <string name="export_notification_free_up_space_intent_button" msgid="2902823222861202203">"פינוי מקום אחסון"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"‫{quantity, number} לא ידוע"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"משקה לא ידוע"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"בירה"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"יין"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"וודקה"</string>
@@ -874,7 +875,7 @@
     <string name="alcohol_consumption_beverage_type_highball" msgid="8694072892834520500">"כוס הייבול"</string>
     <string name="serving_volume_title" msgid="4727986574534974167">"נפח המנה"</string>
     <string name="alcohol_by_volume_title" msgid="6942673552238435422">"כוהל בנפח (ABV)"</string>
-    <string name="notes_title" msgid="4596764711916248492">"פתקים"</string>
+    <string name="notes_title" msgid="4596764711916248492">"הערות"</string>
     <string name="details_title" msgid="8411891773854413790">"פרטים"</string>
     <string name="menstrual_cycle_phase_follicular" msgid="4515498093841723331">"שלב פוליקולרי"</string>
     <string name="menstrual_cycle_phase_luteal" msgid="2369477800443212440">"שלב לוטאלי"</string>
@@ -1151,8 +1152,8 @@
     <string name="migration_paused_notification_title" msgid="4368414714202113077">"השילוב מושהה"</string>
     <string name="migration_paused_notification_content" msgid="1950511270109811771">"תהליך השילוב של Health Connect במערכת Android עוד לא הסתיים. צריך ללחוץ כדי להמשיך"</string>
     <string name="resume_migration_banner_title" msgid="4443957114824045317">"המשך השילוב"</string>
-    <string name="resume_migration_banner_description" msgid="6236230413670826036">"יש ללחוץ כדי להמשיך בשילוב של Health Connect עם מערכת Android. כדי שהנתונים שלך יישמרו, עליך להשלים זאת בתוך <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
-    <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"יש ללחוץ כדי להמשיך בשילוב של Health Connect עם מערכת Android."</string>
+    <string name="resume_migration_banner_description" msgid="6236230413670826036">"צריך ללחוץ כדי להמשיך בשילוב של Health Connect עם מערכת Android. כדי שהנתונים שלך יישמרו, עליך להשלים זאת בתוך <xliff:g id="TIME_NEEDED">%1$s</xliff:g>"</string>
+    <string name="resume_migration_banner_description_fallback" msgid="6060444898839211883">"צריך ללחוץ כאן כדי להמשיך בשילוב של Health Connect עם מערכת Android."</string>
     <string name="resume_migration_banner_button" msgid="2112318760107756469">"המשך"</string>
     <string name="app_update_needed_banner_title" msgid="4724335956851853802">"נדרש עדכון לאפליקציה"</string>
     <string name="app_update_needed_banner_description_single" msgid="8220676317438592573">"צריך לעדכן את אפליקציית <xliff:g id="APP_NAME">%1$s</xliff:g> כדי להמשיך בסנכרון עם Health Connect. יכול להיות שהעדכונים לא זמינים לכל האפליקציות."</string>
@@ -1214,9 +1215,9 @@
     <string name="see_compatible_apps_banner_title" msgid="5217106184748241727">"לעיון באפליקציות התואמות"</string>
     <string name="see_compatible_apps_banner_content" msgid="1940786301699569588">"כדאי לחפש עוד אפליקציות שמסתנכרנות עם <xliff:g id="APP_NAME">%s</xliff:g> דרך Health Connect"</string>
     <string name="see_compatible_apps_set_up_button" msgid="8260738204782792905">"לעיון בחנות האפליקציות"</string>
-    <string name="lock_screen_banner_title" msgid="5384381892985739755">"הגדרה של נעילת מסך"</string>
+    <string name="lock_screen_banner_title" msgid="5384381892985739755">"הגדרה של שיטה לפתיחת הנעילה"</string>
     <string name="lock_screen_banner_content" msgid="3392527073622152481">"כדי לשפר את האבטחה של נתוני הבריאות, מומלץ להגדיר למכשיר הזה קוד אימות, קו פתיחת נעילה או סיסמה"</string>
-    <string name="lock_screen_banner_button" msgid="2537090011380728122">"הגדרת נעילת מסך"</string>
+    <string name="lock_screen_banner_button" msgid="2537090011380728122">"להגדרה"</string>
     <string name="select_all" msgid="837499881590001166">"בחירת הכול"</string>
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"האפליקציות המקושרות לא יוכלו יותר לקרוא את הנתונים האלה מ-Health Connect"</string>
     <string name="a11y_checked" msgid="3685413382346589880">"מסומנת"</string>
@@ -1311,7 +1312,7 @@
     <string name="zero_apps_onboarding_banner_summary" msgid="5058666025564192436">"אפשר להתחיל לשתף נתוני כושר ואיכות חיים בין האפליקציות"</string>
     <string name="zero_apps_onboarding_banner_button" msgid="126646934243245089">"הגדרה"</string>
     <string name="one_app_onboarding_banner_title" msgid="8807871827449709985">"חיבור אפליקציה שנייה"</string>
-    <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"כדי להתחיל לשתף נתוני כושר ואיכות חיים, צריך להגדיר אפליקציה נוספת"</string>
+    <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"כדי להתחיל לשתף נתוני כושר ובריאות, צריך להגדיר אפליקציה נוספת"</string>
     <string name="one_app_onboarding_banner_button" msgid="460055569609324756">"המשך"</string>
     <string name="zero_apps_onboarding_notification_title" msgid="91273455219085200">"רוצה לראות את נתוני הבריאות באפליקציות שונות?"</string>
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"אפליקציית Health Connect מאפשרת לשתף נתוני כושר ואיכות חיים בין האפליקציות. רוצה לדעת אילו אפליקציות אפשר לקשר?"</string>
@@ -1323,12 +1324,12 @@
     <string name="device_management_screen_footer" msgid="1787611015335737167">"הנתונים שנאספים מהמכשיר הזה יאוחסנו ב-Health Connect, והאפליקציות המקושרות יוכלו לגשת אליהם"</string>
     <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"המכשיר הזה לא תומך במעקב אחרי צעדים, אבל הנתונים שלו עדיין מאוחסנים ב-Health Connect"</string>
     <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"המכשיר הזה לא עוקב אחרי צעדים"</string>
-    <string name="device_settings_label" msgid="9053791237491247819">"אישור לכתוב"</string>
+    <string name="device_settings_label" msgid="9053791237491247819">"אישור לכתוב נתונים"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"נתוני המכשיר"</string>
     <string name="device_data_label" msgid="2056618513138892435">"ניהול המכשיר"</string>
     <string name="device_data_button" msgid="8002406105399136401">"צפייה בנתוני המכשיר"</string>
     <string name="native_steps_banner_title" msgid="8990874387340782536">"נתוני הצעדים שהטלפון מדד יופיעו ב-Health Connect"</string>
-    <string name="native_steps_banner_summary" msgid="8255767487167444809">"נתוני הצעדים שהמכשיר הזה מדד מאוחסנים עכשיו ב-Health Connect כדי שאפליקציות מקושרות יוכלו לגשת אליהם"</string>
+    <string name="native_steps_banner_summary" msgid="8255767487167444809">"נתוני הצעדים שהמכשיר הזה מדד מאוחסנים עכשיו ב-Health Connect ואפליקציות מקושרות יכולות לגשת אליהם"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"סגירה"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"בדיקה"</string>
     <string name="native_steps_notification_title" msgid="4059138095111818516">"נתוני הצעדים נמצאים עכשיו ב-Health Connect"</string>
@@ -1336,19 +1337,19 @@
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"האפליקציות שלך בתחום הבריאות"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"נתוני הבריאות שלך"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"העדפות"</string>
-    <string name="home_screen_footer" msgid="7572797414754117707">"כדי לקבל תובנות ולשפר את חוויית השימוש, אפשר לשתף באמצעות Health Connect את נתוני הבריאות והכושר עם אפליקציות אחרות בצורה מאובטחת."</string>
+    <string name="home_screen_footer" msgid="7572797414754117707">"רוצה לקבל תובנות ולשפר את חוויית השימוש? עם Health Connect אפשר לשתף את נתוני הבריאות והכושר בין אפליקציות בצורה מאובטחת."</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"מידע נוסף על Health Connect"</string>
     <string name="data_and_access_summary" msgid="1435478623777637347">"הנתונים שלך והאפליקציות שיכולות לראות אותם"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"אפליקציות שהשתמשו לאחרונה בנתונים שלך"</string>
-    <string name="home_devices_summary" msgid="6056984338393523399">"בדיקת המכשירים שיש להם גישה לנתוני הבריאות"</string>
+    <string name="home_devices_summary" msgid="6056984338393523399">"לאילו מכשירים יש גישה לנתוני הבריאות?"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"רוצה להתקין אפליקציות שמשתלבות עם Health Connect?"</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"רשימת האפליקציות התואמות"</string>
-    <string name="see_all_connected_apps_button" msgid="4936994269737336811">"הצגת אפליקציות נוספות בתחום הבריאות"</string>
+    <string name="see_all_connected_apps_button" msgid="4936994269737336811">"אפליקציות נוספות בתחום הבריאות"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"לא מחוברת"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"צריך ללחוץ כדי לקשר את האפליקציה הזו ל-Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"לא עכשיו"</string>
-    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"כל תיאורי הבעיות"</string>
-    <string name="symptoms_lowercase_label" msgid="767123038349492995">"תיאורי הבעיות"</string>
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"כל התסמינים"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"תסמינים"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"קריאה של נתוני פצעי הבגרות (אקנה)"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"כתיבה של נתוני פצעי הבגרות (אקנה)"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"קריאה של נתוני הציפורניים השבירות"</string>
@@ -1585,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"אגירת נוזלים"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"צפצופים בזמן הנשימה"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"צפצופים בזמן הנשימה"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"‫<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> מתוך <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"נבחרו <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> מתוך <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

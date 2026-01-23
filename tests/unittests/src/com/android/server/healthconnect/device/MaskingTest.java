@@ -35,11 +35,7 @@ import java.util.Map;
 import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
-@RequiresFlagsEnabled({
-    Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
-    Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
-    Flags.FLAG_DEVELOPMENT_DATABASE_RW
-})
+@RequiresFlagsEnabled({Flags.FLAG_DEVICE_DATA_PROVIDERS_API, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
 public class MaskingTest {
     /**
      * TLDR: go/hc-masking
@@ -78,19 +74,21 @@ public class MaskingTest {
                     "readRecords",
                     "getChangeLogToken",
                     "getChangeLogs",
-                    "deleteUsingFilters",
                     "getCurrentPriority",
                     "updatePriority",
                     "getContributorApplicationsInfo",
                     "queryAllRecordTypesInfo",
                     "getDeviceDataSourceInfos",
+                    "getDeviceDataSources",
+                    "getCurrentDeviceDataSource",
                     "recordMatchmakingDenial",
                     "advertiseDeviceDataSources",
                     "insertDeviceRecords",
                     "updateDeviceRecords",
                     "getCurrentDeviceId",
                     "readDeviceRecords",
-                    "deleteDeviceRecords");
+                    "deleteDeviceRecords",
+                    "getMatchingDataSources");
 
     /**
      * Neither the method arguments nor the return values contain package names or data origin data.
@@ -136,6 +134,7 @@ public class MaskingTest {
                             DOES_NOT_INTERACT_WITH_DEVICES),
                     Map.entry("insertRecords", DOES_NOT_INTERACT_WITH_DEVICES),
                     Map.entry("updateRecords", DOES_NOT_INTERACT_WITH_DEVICES),
+                    Map.entry("deleteUsingFilters", DOES_NOT_INTERACT_WITH_DEVICES),
                     Map.entry("setRecordRetentionPeriodInDays", DOES_NOT_INCLUDE_PACKAGE_NAMES),
                     Map.entry("getRecordRetentionPeriodInDays", DOES_NOT_INCLUDE_PACKAGE_NAMES),
                     Map.entry("queryAccessLogs", DOES_NOT_INTERACT_WITH_DEVICES),
@@ -185,11 +184,11 @@ public class MaskingTest {
                     Map.entry("restoreChanges", DOES_NOT_INCLUDE_PACKAGE_NAMES),
                     Map.entry("getHealthConnectOnboardingState", DOES_NOT_INCLUDE_PACKAGE_NAMES),
                     Map.entry("isMatchmakingPossible", DOES_NOT_INTERACT_WITH_DEVICES),
-                    Map.entry("getMatchingDataSources", DOES_NOT_INTERACT_WITH_DEVICES),
                     Map.entry("setTrackingEnabled", DOES_NOT_INCLUDE_PACKAGE_NAMES),
                     Map.entry("isTrackingEnabled", DOES_NOT_INCLUDE_PACKAGE_NAMES),
                     Map.entry("getDeviceDataSourceCapabilities", DOES_NOT_INCLUDE_PACKAGE_NAMES),
-                    Map.entry("dump", DOES_NOT_INCLUDE_PACKAGE_NAMES));
+                    Map.entry("dump", DOES_NOT_INCLUDE_PACKAGE_NAMES),
+                    Map.entry("hasUserEnabledTracking", DOES_NOT_INCLUDE_PACKAGE_NAMES));
 
     /**
      * Enforces that every method in {@code IHealthConnectService} has a defined security contract.

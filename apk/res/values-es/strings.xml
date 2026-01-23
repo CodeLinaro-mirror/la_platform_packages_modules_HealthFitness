@@ -364,7 +364,7 @@
     <string name="social_history_uppercase_label" msgid="4119611299449533999">"Historial social"</string>
     <string name="social_history_lowercase_label" msgid="9027541979445736412">"historial social"</string>
     <string name="social_history_content_description" msgid="7187059309389849831">"Leer historial social"</string>
-    <string name="visits_uppercase_label" msgid="8532619758336375886">"citas médicas"</string>
+    <string name="visits_uppercase_label" msgid="8532619758336375886">"Citas médicas"</string>
     <string name="visits_lowercase_label" msgid="2545887061364564151">"citas médicas"</string>
     <string name="visits_content_description" msgid="6336796415049565697">"Leer citas médicas"</string>
     <string name="vital_signs_uppercase_label" msgid="289862347143374640">"Constantes vitales"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Consulta cómo usa <xliff:g id="APP_NAME">%1$s</xliff:g> tus datos en su "<a href="%2$s">"política de privacidad"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Salud conectada te permite compartir tus datos de salud y actividad física entre varias apps. De esta forma, puedes acceder a estadísticas y experiencias sin desproteger tus datos."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Más información sobre Salud conectada"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"desplegar"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"contraer"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Si le das acceso de lectura, la aplicación podrá leer los datos nuevos y los de los últimos 30 días"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Si le das acceso de lectura, la aplicación podrá leer los datos nuevos y anteriores"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"¿Permitir que <xliff:g id="APP_NAME">%1$s</xliff:g> acceda a Salud conectada?"</string>
@@ -420,7 +422,7 @@
     <string name="medical_request_about_health_records" msgid="4569605370685007268">"Acerca de las historias clínicas"</string>
     <string name="medical_request_data_to_share" msgid="6778034304921873317">"Los datos que se compartirán incluyen"</string>
     <string name="medical_request_summary" msgid="553735170968628758">"Si lo permites, <xliff:g id="APP_NAME">%1$s</xliff:g> podrá compartir tus historias clínicas con Salud conectada."</string>
-    <string name="medical_request_footer" msgid="157243861031258933">"Sincroniza las historias clínicas que tienes en diferentes aplicaciones y fuentes para tenerlas en un mismo lugar"</string>
+    <string name="medical_request_footer" msgid="157243861031258933">"Sincroniza tus historias clínicas de diferentes aplicaciones y fuentes para tenerlas en un mismo lugar"</string>
     <string name="permissions_disconnect_dialog_title" msgid="7355211540619034695">"¿Quitar todos los permisos?"</string>
     <string name="permissions_disconnect_dialog_disconnect" msgid="8854787587948224752">"Quitar todos"</string>
     <string name="permissions_disconnect_dialog_message" msgid="7961269838207365478">"<xliff:g id="APP_NAME">%1$s</xliff:g> ya no podrá leer ni escribir datos de Salud conectada.\n\nEsta acción no afecta a otros permisos de la aplicación, como los de la cámara, el micrófono o la ubicación."</string>
@@ -504,7 +506,7 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Entendido"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"Configurar"</string>
     <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"No se han podido exportar los datos"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"No se ha podido exportar <xliff:g id="DATE">%1$s</xliff:g>. Configura una nueva exportación programada e inténtalo de nuevo."</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Ha habido un problema con la exportación del <xliff:g id="DATE">%1$s</xliff:g>. Configura una nueva exportación programada e inténtalo de nuevo."</string>
     <string name="next_export_time" msgid="3138247220014510213">"Siguiente exportación: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"La próxima exportación empezará pronto"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"Crear copia de seguridad"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} desconocido"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Bebida desconocida"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Cerveza"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Vino"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Vodka"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"No conectada"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Haz clic para conectar esta aplicación a Salud conectada"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Ahora no"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Todos los síntomas"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"síntomas"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Leer acné"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Escribir acné"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Leer uñas frágiles"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"retención de líquidos"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Sibilancias"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"sibilancias"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> de <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> de <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> seleccionadas"</string>
 </resources>

@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"உங்கள் தரவை <xliff:g id="APP_NAME">%1$s</xliff:g> எப்படிப் பயன்படுத்துகிறது என்பதை அதன் "<a href="%2$s">"தனியுரிமைக் கொள்கையில்"</a>" தெரிந்துகொள்ளுங்கள்."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"உங்கள் ஆரோக்கியம் மற்றும் ஃபிட்னஸ் தொடர்பான தரவை Health Connect மூலம் பல்வேறு ஆப்ஸுக்கிடையே பகிரலாம். இது உங்கள் தரவைப் பாதுகாப்பாக வைத்திருப்பதோடு, நீங்கள் புள்ளிவிவரங்களையும் அனுபவங்களையும் பெற உதவுகிறது."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect பற்றிய கூடுதல் தகவல்கள்"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"விரிவாக்கும்"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"சுருக்கும்"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"வாசிப்பதற்கான அணுகலை வழங்கினால், புதிய தரவையும் கடந்த 30 நாட்களில் பெறப்பட்ட தரவையும் ஆப்ஸ் வாசிக்க முடியும்"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"வாசிப்பதற்கான அணுகலை வழங்கினால், புதிய தரவையும் முந்தைய தரவையும் ஆப்ஸ் வாசிக்க முடியும்"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Health Connectடை அணுக <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸை அனுமதிக்கவா?"</string>
@@ -417,7 +419,7 @@
     <string name="medical_request_header" msgid="5701693055388739014">"உங்கள் மருத்துவப் பதிவுகளை அணுக <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸை அனுமதிக்கவா?"</string>
     <string name="medical_request_header_access_info_read_write" msgid="221400464566148357">"நீங்கள் அனுமதி வழங்கினால் ஒவ்வாமைகள், ஆய்வக முடிவுகள், தடுப்பூசிகள் போன்ற தரவை ஆப்ஸ் படிக்கலாம் எழுதலாம்\n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
     <string name="medical_request_header_access_info_read" msgid="7817630833626125558">"நீங்கள் அனுமதி வழங்கினால் ஒவ்வாமைகள், ஆய்வக முடிவுகள், தடுப்பூசிகள் போன்ற தரவை ஆப்ஸ் படிக்கலாம்\n<xliff:g id="ABOUT_HEALTH_RECORDS_LINK">%1$s</xliff:g>"</string>
-    <string name="medical_request_about_health_records" msgid="4569605370685007268">"மருத்துவப் பதிவுகள் குறித்த அறிமுகம்"</string>
+    <string name="medical_request_about_health_records" msgid="4569605370685007268">"மருத்துவப் பதிவுகள் பற்றி"</string>
     <string name="medical_request_data_to_share" msgid="6778034304921873317">"பகிர்வதற்கான தரவில் இவையும் அடங்கும்"</string>
     <string name="medical_request_summary" msgid="553735170968628758">"நீங்கள் அனுமதித்தால், உங்கள் மருத்துவப் பதிவுகளை Health Connect உடன் <xliff:g id="APP_NAME">%1$s</xliff:g> ஆப்ஸ் பகிர முடியும்."</string>
     <string name="medical_request_footer" msgid="157243861031258933">"வெவ்வேறு ஆப்ஸ் மற்றும் ஆதாரங்களில் உள்ள உங்கள் மருத்துவப் பதிவுகள் அனைத்தையும் ஒரே இடத்தில் வைத்திருக்க அவற்றை ஒத்திசைக்கவும்"</string>
@@ -503,8 +505,8 @@
     <string name="denied_apps_dialog_message" msgid="7876664965504466099">"Google Playயில் இருந்து ஓர் ஆப்ஸ் இடைநிறுத்தப்பட்டாலோ அகற்றப்பட்டாலோ அதன் அனுமதிகளை Health Connect தானாக அகற்றிவிடும்.\n\nஅதாவது Health Connectடில் சேமிக்கப்பட்டிருக்கும் தரவை அந்த ஆப்ஸால் அணுக முடியாது. ஏற்கெனவே இந்த ஆப்ஸில் ஏதேனும் தரவு பதிவாகியிருந்தால், இது செயலற்ற ஆப்ஸ் பட்டியலில் காட்டப்படும்."</string>
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"சரி"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"அமையுங்கள்"</string>
-    <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"தரவைப் பதிவிறக்க முடியவில்லை"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"<xliff:g id="DATE">%1$s</xliff:g> தேதிக்கான பதிவிறக்கத்தில் சிக்கல் ஏற்பட்டுள்ளது. ஒரு புதிய திட்டமிடப்பட்ட பதிவிறக்கத்தை அமைத்து மீண்டும் முயலவும்."</string>
+    <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"தரவை எக்ஸ்போர்ட் செய்ய முடியவில்லை"</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"<xliff:g id="DATE">%1$s</xliff:g> தேதிக்கான எக்ஸ்போர்ட்டில் சிக்கல் ஏற்பட்டுள்ளது. ஒரு புதிய திட்டமிடப்பட்ட எக்ஸ்போர்ட்டை அமைத்து மீண்டும் முயலவும்."</string>
     <string name="next_export_time" msgid="3138247220014510213">"அடுத்த பதிவிறக்கம்: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"அடுத்த பதிவிறக்கம் விரைவில் தொடங்கும்"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"காப்புப் பிரதி எடு"</string>
@@ -565,7 +567,7 @@
     <string name="scheduled_export_on_toast_text" msgid="945186472588537310">"திட்டமிடப்பட்ட வெளியீடு இயக்கப்பட்டுள்ளது"</string>
     <string name="export_notification_error_generic_error_title" msgid="7940091379629095465">"Health Connectடால் பதிவிறக்க முடியவில்லை"</string>
     <string name="export_notification_error_more_space_needed_title" msgid="5089783781556500431">"கூடுதல் சேமிப்பிடம் தேவை"</string>
-    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"<xliff:g id="DATE">%1$s</xliff:g> தேதிக்கான பதிவிறக்கத்தில் சிக்கல் ஏற்பட்டுள்ளது. புதிய திட்டமிடப்பட்ட பதிவிறக்கத்தை அமைத்து மீண்டும் முயலவும்."</string>
+    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"<xliff:g id="DATE">%1$s</xliff:g> தேதிக்கான எக்ஸ்போர்ட்டில் சிக்கல் ஏற்பட்டுள்ளது. ஒரு புதிய திட்டமிடப்பட்ட எக்ஸ்போர்ட்டை அமைத்து மீண்டும் முயலவும்."</string>
     <string name="export_notification_error_more_space_needed_body_text" msgid="5519192430780383427">"திட்டமிடப்பட்ட பதிவிறக்கத்தைத் தொடர, உங்கள் மொபைலில் <xliff:g id="SPACE_NEEDED">%1$s</xliff:g> சேமிப்பிடம் Health Connect ஆப்ஸுக்குத் தேவை."</string>
     <string name="export_notification_set_up_intent_button" msgid="1484836974815713693">"அமை"</string>
     <string name="export_notification_free_up_space_intent_button" msgid="2902823222861202203">"சேமிப்பிடத்தைக் காலியாக்கு"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} தெரியவில்லை"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"தெரியாத பானம்"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"பீர்"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"ஒயின்"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"ஓட்கா"</string>
@@ -1307,13 +1308,13 @@
     <string name="almost_done_description_more_to_connect" msgid="3646816278951171117">"அமைவை நிறைவுசெய்து தரவுப் பகிர்வைத் தொடங்க, இந்த ஆப்ஸை இப்போது திறக்கவும் அல்லது கிடைக்கும் ஆப்ஸைத் தொடர்ந்து இணைக்கவும்"</string>
     <string name="almost_done_connected_apps" msgid="7278779868120518202">"இணைக்கப்பட்ட ஆப்ஸ்"</string>
     <string name="almost_done_available_to_connect" msgid="8127248100268494160">"இணைப்பதற்குக் கிடைக்கக்கூடிய ஆப்ஸ்"</string>
-    <string name="zero_apps_onboarding_banner_title" msgid="280885921481737546">"ஆப்ஸ் முழுவதும் உங்கள் ஆரோக்கியம் தொடர்பான தரவைப் பாருங்கள்"</string>
+    <string name="zero_apps_onboarding_banner_title" msgid="280885921481737546">"வெவ்வேறு ஆப்ஸில் உங்கள் ஆரோக்கியம் தொடர்பான தரவைப் பாருங்கள்"</string>
     <string name="zero_apps_onboarding_banner_summary" msgid="5058666025564192436">"உங்கள் ஆப்ஸுக்கு இடையில் ஃபிட்னஸ் மற்றும் ஆரோக்கியம் குறித்த தரவைப் பகிரத் தொடங்குங்கள்"</string>
     <string name="zero_apps_onboarding_banner_button" msgid="126646934243245089">"அமை"</string>
     <string name="one_app_onboarding_banner_title" msgid="8807871827449709985">"இரண்டாவது ஆப்ஸை இணையுங்கள்"</string>
-    <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"வேறு ஆப்ஸை அமையுங்கள், அப்படி அமைத்தால் அது ஃபிட்னஸ் மற்றும் ஆரோக்கியம் குறித்த தரவைப் பகிரத் தொடங்கலாம்"</string>
+    <string name="one_app_onboarding_banner_summary" msgid="6536124569531567081">"இன்னொரு ஆப்ஸை அமையுங்கள். அதுவும் ஃபிட்னஸ் மற்றும் ஆரோக்கியத் தரவைப் பகிரத் தொடங்கலாம்"</string>
     <string name="one_app_onboarding_banner_button" msgid="460055569609324756">"தொடர்க"</string>
-    <string name="zero_apps_onboarding_notification_title" msgid="91273455219085200">"ஆப்ஸ் முழுவதும் உங்கள் ஆரோக்கியம் தொடர்பான தரவைப் பாருங்கள்"</string>
+    <string name="zero_apps_onboarding_notification_title" msgid="91273455219085200">"வெவ்வேறு ஆப்ஸில் உங்கள் ஆரோக்கியம் தொடர்பான தரவைப் பாருங்கள்"</string>
     <string name="zero_apps_onboarding_notification_summary" msgid="2147721012542285564">"Health Connect மூலம் உங்கள் ஆப்ஸுக்கு இடையில் ஃபிட்னஸ் மற்றும் ஆரோக்கியம் குறித்த தரவைப் பகிரலாம். இப்போது எந்தெந்த ஆப்ஸை இணைக்கலாம் என்று பாருங்கள்."</string>
     <string name="one_app_onboarding_notification_title" msgid="8943630345866204874">"இரண்டாவது ஆப்ஸை இணையுங்கள்"</string>
     <string name="one_app_onboarding_notification_summary" msgid="7417264366326783394">"ஃபிட்னஸ் மற்றும் ஆரோக்கியம் குறித்த தரவைப் பகிரும் வகையில் மற்றொரு ஆப்ஸை Health Connect ஆப்ஸுடன் அமைக்கலாம்"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"இணைக்கப்படவில்லை"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"இந்த ஆப்ஸை Health Connect உடன் இணைக்க, கிளிக் செய்யுங்கள்"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"இப்போது வேண்டாம்"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"அனைத்து அறிகுறிகளும்"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"அறிகுறிகள்"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"முகப்பரு தொடர்பான தரவைத் தெரிந்துகொள்ளும்"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"முகப்பரு தொடர்பான தரவை எழுதும்"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"உடையக்கூடிய நகங்கள் தொடர்பான தரவைத் தெரிந்துகொள்ளும்"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"உடலில் நீர்த் தேக்கம்"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"மூச்சிரைப்பு"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"மூச்சிரைப்பு"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g>/<xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"தேர்ந்தெடுக்கப்பட்டவை: <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> / <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

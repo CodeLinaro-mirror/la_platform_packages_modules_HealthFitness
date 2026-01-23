@@ -394,7 +394,7 @@
     <string name="read_permission_category" msgid="6002099618259628632">"Разрешаване на <xliff:g id="APP_NAME">%1$s</xliff:g> да чете"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Разрешаване на <xliff:g id="APP_NAME">%1$s</xliff:g> да записва"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Разрешаване"</string>
-    <string name="request_permissions_allow_all" msgid="3419414351406638770">"Разреш. на всички"</string>
+    <string name="request_permissions_allow_all" msgid="3419414351406638770">"Разрешаване на всички"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Забраняване"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Изберете данните, които искате да чете или записва това приложение в Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Изберете данните, които искате да чете това приложение от Health Connect"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Научете как <xliff:g id="APP_NAME">%1$s</xliff:g> използва данните ви в "<a href="%2$s">"декларацията за поверителност на приложението"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ви дава възможност да споделяте данните за здравето и физическата си активност между няколко приложения. Това ви помага да отключвате статистика и нови възможности, като същевременно запазва безопасността на данните ви."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Още за Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"разгъване"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"свиване"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Ако предоставите достъп за четене, приложението ще може да чете новите данни и тези от последните 30 дни"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Ако предоставите достъп за четене, приложението ще може да чете новите и миналите данни"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Да се разреши ли на <xliff:g id="APP_NAME">%1$s</xliff:g> достъп до Health Connect?"</string>
@@ -504,7 +506,7 @@
     <string name="denied_apps_dialog_got_it_button" msgid="4698003516923683959">"Разбрах"</string>
     <string name="export_file_access_error_banner_button" msgid="6336949702329425932">"Настройване"</string>
     <string name="export_file_access_error_banner_title" msgid="8290988049467813322">"Данните не бяха експортирани"</string>
-    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Възникна проблем с експортирането на <xliff:g id="DATE">%1$s</xliff:g>. Настройте ново експортиране по график и опитайте отново."</string>
+    <string name="export_file_access_error_banner_summary" msgid="1226999878868505503">"Възникна проблем с експортирането на <xliff:g id="DATE">%1$s</xliff:g> – настройте ново експортиране по график и опитайте отново."</string>
     <string name="next_export_time" msgid="3138247220014510213">"Следващо експортиране: <xliff:g id="DATE">%1$s</xliff:g>"</string>
     <string name="next_export_text" msgid="6726252793571403846">"Следващото експортиране започва скоро"</string>
     <string name="cloud_backup_option" msgid="2602990573804189525">"Резервно копие"</string>
@@ -565,7 +567,7 @@
     <string name="scheduled_export_on_toast_text" msgid="945186472588537310">"Експортирането по график е включено"</string>
     <string name="export_notification_error_generic_error_title" msgid="7940091379629095465">"Health Connect не експортира данните"</string>
     <string name="export_notification_error_more_space_needed_title" msgid="5089783781556500431">"Необходимо е още място"</string>
-    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"Възникна проблем с експортирането на <xliff:g id="DATE">%1$s</xliff:g>. Настройте ново експортиране по график и опитайте отново."</string>
+    <string name="export_notification_error_generic_error_body_text" msgid="4161925150551602640">"Възникна проблем с експортирането на <xliff:g id="DATE">%1$s</xliff:g> – настройте ново експортиране по график и опитайте отново."</string>
     <string name="export_notification_error_more_space_needed_body_text" msgid="5519192430780383427">"За да продължи планираното експортиране, Health Connect се нуждае от <xliff:g id="SPACE_NEEDED">%1$s</xliff:g> свободно място в хранилището на телефона ви."</string>
     <string name="export_notification_set_up_intent_button" msgid="1484836974815713693">"Настройване"</string>
     <string name="export_notification_free_up_space_intent_button" msgid="2902823222861202203">"Освобождаване на място"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"Няма информация за {quantity, number}"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Неизвестна напитка"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Бира"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Вино"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Водка"</string>
@@ -872,7 +873,7 @@
     <string name="alcohol_consumption_beverage_type_cocktail" msgid="4711099215987668649">"Коктейл"</string>
     <string name="alcohol_consumption_beverage_type_chuhai" msgid="4727177353197748690">"Чухай"</string>
     <string name="alcohol_consumption_beverage_type_highball" msgid="8694072892834520500">"Хайбол"</string>
-    <string name="serving_volume_title" msgid="4727986574534974167">"Размер на порцията"</string>
+    <string name="serving_volume_title" msgid="4727986574534974167">"Количество на напитката"</string>
     <string name="alcohol_by_volume_title" msgid="6942673552238435422">"Алкохолно съдържание по обем"</string>
     <string name="notes_title" msgid="4596764711916248492">"Бележки"</string>
     <string name="details_title" msgid="8411891773854413790">"Подробности"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Няма връзка"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Кликнете, за да свържете това приложение с Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Не сега"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Всички симптоми"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"симптоми"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Четене на данните за акнето"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Записване на данни за акнето"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Четене на данните за чупливите нокти"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"задържане на вода"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Хрипове"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"хрипове"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> от <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Избрахте <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> от <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

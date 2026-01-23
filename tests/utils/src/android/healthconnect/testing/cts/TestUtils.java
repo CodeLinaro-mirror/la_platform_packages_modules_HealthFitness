@@ -72,8 +72,10 @@ import android.health.connect.AggregateRecordsRequest;
 import android.health.connect.AggregateRecordsResponse;
 import android.health.connect.ApplicationInfoResponse;
 import android.health.connect.DeleteUsingFiltersRequest;
+import android.health.connect.DeviceDataSource;
 import android.health.connect.DeviceDataSourceInfo;
 import android.health.connect.FetchDataOriginsPriorityOrderResponse;
+import android.health.connect.GetDeviceDataSourcesResponse;
 import android.health.connect.GetMedicalDataSourcesRequest;
 import android.health.connect.HealthConnectException;
 import android.health.connect.HealthConnectManager;
@@ -136,6 +138,7 @@ import android.health.connect.datatypes.SleepSessionRecord;
 import android.health.connect.datatypes.SpeedRecord;
 import android.health.connect.datatypes.StepsCadenceRecord;
 import android.health.connect.datatypes.StepsRecord;
+import android.health.connect.datatypes.SymptomRecord;
 import android.health.connect.datatypes.TotalCaloriesBurnedRecord;
 import android.health.connect.datatypes.Vo2MaxRecord;
 import android.health.connect.datatypes.WeightRecord;
@@ -1181,6 +1184,32 @@ public final class TestUtils {
         return getHealthConnectManager().createMatchmakingIntent(request);
     }
 
+    /** Creates an {@link Intent} to launch the matching apps flow. */
+    public static Intent createMatchmakingIntent(
+            Set<Class<? extends Record>> recordTypes,
+            Set<String> includedDataSources,
+            Set<String> excludedDataSources) {
+        if (!includedDataSources.isEmpty() && !excludedDataSources.isEmpty()) {
+            throw new IllegalStateException("Cannot set both included and excluded data sources");
+        }
+
+        Set<DataOrigin> finalIncludedDataSources =
+                includedDataSources.stream()
+                        .map(pn -> new DataOrigin.Builder().setPackageName(pn).build())
+                        .collect(Collectors.toSet());
+        Set<DataOrigin> finalExcludedDataSources =
+                excludedDataSources.stream()
+                        .map(pn -> new DataOrigin.Builder().setPackageName(pn).build())
+                        .collect(Collectors.toSet());
+        MatchmakingRequest request =
+                new MatchmakingRequest.Builder()
+                        .addRecordTypes(recordTypes)
+                        .setIncludedDataSources(finalIncludedDataSources)
+                        .setExcludedDataSources(finalExcludedDataSources)
+                        .build();
+        return getHealthConnectManager().createMatchmakingIntent(request);
+    }
+
     /** Copies record ids from the one list to another in order. Workaround for b/328228842. */
     // TODO(b/328228842): Avoid using reflection once we have Builder(Record) constructors
     public static void copyRecordIdsViaReflection(
@@ -1254,11 +1283,12 @@ public final class TestUtils {
     public static void advertiseDevice(
             String deviceId, Device device, Class<? extends Record> dataType)
             throws InterruptedException {
-        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements =
-                Set.of(
-                        new DeviceDataTypeAdvertisement.Builder(dataType)
-                                .setAvailable(true)
-                                .build());
+        DeviceDataTypeAdvertisement.Builder builder =
+                new DeviceDataTypeAdvertisement.Builder(dataType);
+        if (SymptomRecord.class.isAssignableFrom(dataType)) {
+            builder.setSymptomType(SymptomRecord.SYMPTOM_TYPE_COUGH);
+        }
+        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements = Set.of(builder.build());
         advertiseDevice(deviceId, device, deviceDataTypeAdvertisements);
     }
 
@@ -1277,7 +1307,6 @@ public final class TestUtils {
         HealthConnectReceiver<Void> advertiseReceiver = new HealthConnectReceiver<>();
 
         advertiseDeviceDataSources(Set.of(advertisement), outcomeExecutor(), advertiseReceiver);
-        advertiseReceiver.verifyNoExceptionOrThrow();
     }
 
     /**
@@ -1303,7 +1332,6 @@ public final class TestUtils {
 
         HealthConnectReceiver<Void> advertiseReceiver = new HealthConnectReceiver<>();
         advertiseDeviceDataSources(advertisements, outcomeExecutor(), advertiseReceiver);
-        advertiseReceiver.verifyNoExceptionOrThrow();
     }
 
     /**
@@ -1322,6 +1350,7 @@ public final class TestUtils {
         try {
             getHealthConnectManager().advertiseDeviceDataSources(advertisement, executor, callback);
             callback.awaitUnchecked();
+            callback.verifyNoExceptionOrThrow();
         } finally {
             uiAutomation.dropShellPermissionIdentity();
         }
@@ -1433,6 +1462,39 @@ public final class TestUtils {
     }
 
     /**
+     * Calls {@link HealthConnectManager#deleteDeviceRecords} with shell permission identity and
+     * device data provider permissions.
+     */
+    @SuppressLint("MissingPermission")
+    public static void deleteDeviceRecords(
+            String deviceId,
+            List<RecordIdFilter> recordIds,
+            Executor executor,
+            TestOutcomeReceiver<Void, HealthConnectException> callback)
+            throws InterruptedException {
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA_PERMISSION);
+
+        try {
+            getHealthConnectManager().deleteDeviceRecords(deviceId, recordIds, executor, callback);
+            callback.awaitUnchecked();
+        } finally {
+            uiAutomation.dropShellPermissionIdentity();
+        }
+    }
+
+    /**
+     * Calls {@link HealthConnectManager#deleteDeviceRecords} with shell permission identity and
+     * device data provider permissions in the default application context.
+     */
+    public static void deleteDeviceRecords(String deviceId, List<RecordIdFilter> recordIds)
+            throws InterruptedException {
+        HealthConnectReceiver<Void> receiver = new HealthConnectReceiver<>();
+        deleteDeviceRecords(deviceId, recordIds, outcomeExecutor(), receiver);
+        receiver.verifyNoExceptionOrThrow();
+    }
+
+    /**
      * Reads a list of records for the specified request. This method utilizes the default
      * application context to retrieve the records.
      */
@@ -1504,6 +1566,74 @@ public final class TestUtils {
         }
     }
 
+    /**
+     * Calls {@link HealthConnectManager#hasUserEnabledTracking} with shell permission identity and
+     * device data provider permissions.
+     */
+    @SuppressLint("MissingPermission")
+    public static boolean hasUserEnabledTracking(Class<? extends Record> recordType)
+            throws InterruptedException {
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(MANAGE_HEALTH_DATA_PERMISSION);
+
+        try {
+            return getHealthConnectManager().hasUserEnabledTracking(recordType);
+        } finally {
+            uiAutomation.dropShellPermissionIdentity();
+        }
+    }
+
+    /** Runs the provided lambda after first adopting the specified shell permission. */
+    public static void verifyGetDeviceDataSourcesWithPermission(
+            String permission, Consumer<List<DeviceDataSource>> assertions)
+            throws InterruptedException {
+        InstrumentationRegistry.getInstrumentation()
+                .getUiAutomation()
+                .adoptShellPermissionIdentity(permission);
+        try {
+            List<DeviceDataSource> dataSources =
+                    HealthConnectReceiver.<GetDeviceDataSourcesResponse>callAndGetResponse(
+                                    (executor, resReceiver) ->
+                                            getHealthConnectManager()
+                                                    .getDeviceDataSources(executor, resReceiver))
+                            .getDeviceDataSources();
+            assertions.accept(dataSources);
+        } finally {
+            InstrumentationRegistry.getInstrumentation()
+                    .getUiAutomation()
+                    .dropShellPermissionIdentity();
+        }
+    }
+
+    /** Runs the provided lambda after first adopting the specified shell permission. */
+    public static void verifyGetCurrentDeviceDataSourceWithPermission(
+            Consumer<DeviceDataSource> assertions, String... permissions)
+            throws InterruptedException {
+        HealthConnectReceiver<DeviceDataSource> receiver = new HealthConnectReceiver<>();
+        getCurrentDeviceDataSource(outcomeExecutor(), receiver, permissions);
+        receiver.verifyNoExceptionOrThrow();
+        assertions.accept(receiver.getResponse());
+    }
+
+    /**
+     * Calls {@link HealthConnectManager#getCurrentDeviceDataSource} with shell permission identity.
+     */
+    @SuppressLint("MissingPermission")
+    public static void getCurrentDeviceDataSource(
+            Executor executor,
+            TestOutcomeReceiver<DeviceDataSource, HealthConnectException> callback,
+            String... permissions)
+            throws InterruptedException {
+        UiAutomation uiAutomation = InstrumentationRegistry.getInstrumentation().getUiAutomation();
+        uiAutomation.adoptShellPermissionIdentity(permissions);
+
+        try {
+            getHealthConnectManager().getCurrentDeviceDataSource(executor, callback);
+        } finally {
+            uiAutomation.dropShellPermissionIdentity();
+        }
+    }
+
     private static Field findFieldUsingReflection(Class<?> type, String fieldName) {
         try {
             return type.getDeclaredField(fieldName);
@@ -1559,25 +1689,6 @@ public final class TestUtils {
 
         public ArrayList<String> getContributingPackages() {
             return mContributingPackages;
-        }
-    }
-
-    /**
-     * A {@link Consumer} that allows throwing checked exceptions from its single abstract method.
-     */
-    @FunctionalInterface
-    @SuppressWarnings("FunctionalInterfaceMethodChanged")
-    public interface ThrowingConsumer<T> extends Consumer<T> {
-        /** Implementations of this method might throw exception. */
-        void acceptOrThrow(T t) throws Exception;
-
-        @Override
-        default void accept(T t) {
-            try {
-                acceptOrThrow(t);
-            } catch (Exception ex) {
-                throw new RuntimeException(ex);
-            }
         }
     }
 }

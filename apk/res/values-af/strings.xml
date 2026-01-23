@@ -76,8 +76,8 @@
     <string name="sleep_category_lowercase" msgid="842609634386839011">"slaap"</string>
     <string name="vitals_category_uppercase" msgid="8982333138032938623">"Lewensfunksies"</string>
     <string name="vitals_category_lowercase" msgid="4664457787866407963">"lewensfunksies"</string>
-    <string name="cycle_tracking_category_uppercase" msgid="4723200714782660489">"Siklusnasporing"</string>
-    <string name="cycle_tracking_category_lowercase" msgid="5245446435975317209">"siklusnasporing"</string>
+    <string name="cycle_tracking_category_uppercase" msgid="4723200714782660489">"Siklusrekordhouding"</string>
+    <string name="cycle_tracking_category_lowercase" msgid="5245446435975317209">"siklusrekordhouding"</string>
     <string name="nutrition_category_uppercase" msgid="6665096097987741036">"Voeding"</string>
     <string name="nutrition_category_lowercase" msgid="7804134941649488990">"voeding"</string>
     <string name="wellness_category_uppercase" msgid="5900304317921557780">"Welstand"</string>
@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Vind uit hoe <xliff:g id="APP_NAME">%1$s</xliff:g> jou data gebruik in hul "<a href="%2$s">"privaatheidsbeleid"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Met Health Connect kan jy jou gesondheid- en fiksheiddata oor veelvuldige apps deel. Dit help jou om insigte en ervarings te ontsluit terwyl jou data veilig gehou word."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Meer oor Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"vou uit"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"vou in"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"As jy leestoegang gee, kan die app nuwe data en data van die afgelope 30 dae lees"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"As jy leestoegang gee, kan die app nuwe en vorige data lees"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Gee <xliff:g id="APP_NAME">%1$s</xliff:g> toegang tot Health Connect?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} onbekend"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Onbekende drankie"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Bier"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Wyn"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Wodka"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Nie gekoppel nie"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Klik om hierdie app met Health Connect te koppel"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Nie nou nie"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Alle simptome"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"simptome"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Lees aknee"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Skryf aknee"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Lees bros naels"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"waterretensie"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Hyg"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"hyg"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> van <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> van <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> is gekies"</string>
 </resources>

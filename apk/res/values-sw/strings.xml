@@ -408,6 +408,8 @@
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Pata maelezo kuhusu jinsi <xliff:g id="APP_NAME">%1$s</xliff:g> inavyotumia data yako kwenye "<a href="%2$s">"sera yao ya faragha"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect hukuwezesha kutuma data yako ya afya na siha kati ya programu mbalimbali. Hatua hii hukusaidia kupata maarifa na hali za utumiaji huku ukidumisha usalama wa data yako."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Maelezo zaidi kuhusu Health Connect"</string>
+    <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"panua"</string>
+    <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"kunja"</string>
     <string name="request_permissions_header_time_frame_desc" msgid="3023660534681391973">"Ukitoa idhini ya kusoma, programu hii inaweza kusoma data mpya na ya siku 30 zilizopita"</string>
     <string name="request_permissions_header_time_frame_history_desc" msgid="3792732353571153175">"Ukitoa idhini ya kusoma, programu hii inaweza kusoma data mpya na ya awali"</string>
     <string name="request_fitness_permissions_header_title" msgid="5330395074131008360">"Ungependa kuruhusu programu ya <xliff:g id="APP_NAME">%1$s</xliff:g> ifikie Health Connect?"</string>
@@ -852,8 +854,7 @@
     <string name="nicotine_intake_type_unknown" msgid="2096300681393598647">"{quantity, number} haijulikani"</string>
     <!-- no translation found for alcohol_consumption_title (729645829048393177) -->
     <skip />
-    <!-- no translation found for alcohol_consumption_beverage_type_other (7936472575378572286) -->
-    <skip />
+    <string name="alcohol_consumption_beverage_type_other" msgid="7936472575378572286">"Kinywaji hakijulikani"</string>
     <string name="alcohol_consumption_beverage_type_beer" msgid="1753954064025455693">"Bia"</string>
     <string name="alcohol_consumption_beverage_type_wine" msgid="539865325714724419">"Mvinyo"</string>
     <string name="alcohol_consumption_beverage_type_vodka" msgid="8617871659386650818">"Vodka"</string>
@@ -1347,10 +1348,8 @@
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Haijaunganishwa"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Bofya ili uunganishe programu hii na Health Connect"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Si sasa"</string>
-    <!-- no translation found for all_symptoms_uppercase_label (8536062555780157046) -->
-    <skip />
-    <!-- no translation found for symptoms_lowercase_label (767123038349492995) -->
-    <skip />
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Dalili zote"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"dalili"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Kusoma data ya chunusi"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Kuandika data ya chunusi"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Kusoma data ya kucha dhaifu"</string>
@@ -1587,5 +1586,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"tatizo la mwili kuhifadhi maji mengi"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Kukorota"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"kukorota"</string>
-    <string name="app_permissions_granted_summary" msgid="2542736165368066160">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> kati ya <xliff:g id="TOTAL_PERMISSIONS">%2$d selected</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Umechagua ruhusa <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> kati ya <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>
