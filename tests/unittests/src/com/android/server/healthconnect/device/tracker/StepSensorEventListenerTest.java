@@ -139,8 +139,11 @@ public class StepSensorEventListenerTest {
                                     healthConnectInjector.getFitnessRecordDeleteHelper(),
                                     healthConnectInjector.getSyntheticPackageNameCreator(),
                                     healthConnectInjector.getPreferenceHelper(),
+                                    healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                                    healthConnectInjector.getInternalHealthConnectMappings(),
                                     true));
 
+            mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
             mDeviceDataProviderManager.advertiseCurrentDeviceNativeCapabilities();
         }
 

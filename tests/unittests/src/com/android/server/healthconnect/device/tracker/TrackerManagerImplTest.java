@@ -156,7 +156,10 @@ public class TrackerManagerImplTest {
                             mHealthConnectInjector.getFitnessRecordDeleteHelper(),
                             mHealthConnectInjector.getSyntheticPackageNameCreator(),
                             mHealthConnectInjector.getPreferenceHelper(),
+                            mHealthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                            mHealthConnectInjector.getInternalHealthConnectMappings(),
                             true);
+            mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
             mDeviceDataProviderManager.advertiseCurrentDeviceNativeCapabilities();
             mTrackerManager =
                     new TrackerManagerImpl(
