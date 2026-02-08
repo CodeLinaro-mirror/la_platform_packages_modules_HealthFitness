@@ -62,16 +62,20 @@ import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
+import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 import com.android.server.healthconnect.storage.TransactionManager;
 
 import java.security.SecureRandom;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Manages device data providers, handling advertisements and updating device, app, and DDP info in
@@ -95,6 +99,8 @@ public class DeviceDataProviderManager {
     private final FitnessRecordDeleteHelper mFitnessRecordDeleteHelper;
     private final SyntheticPackageNameCreator mSyntheticPackageNameCreator;
     private final PreferenceHelper mPreferenceHelper;
+    private final HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
+    private final InternalHealthConnectMappings mInternalHealthConnectMappings;
 
     @Nullable private String mStableCurrentDeviceId;
 
@@ -112,7 +118,9 @@ public class DeviceDataProviderManager {
             @NonNull FitnessRecordReadHelper fitnessRecordReadHelper,
             @NonNull FitnessRecordDeleteHelper fitnessRecordDeleteHelper,
             @NonNull SyntheticPackageNameCreator syntheticPackageNameCreator,
-            @NonNull PreferenceHelper preferenceHelper) {
+            @NonNull PreferenceHelper preferenceHelper,
+            @NonNull HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            @NonNull InternalHealthConnectMappings internalHealthConnectMappings) {
         mContext = requireNonNull(context);
         mDeviceInfoHelper = requireNonNull(deviceInfoHelper);
         mAppInfoHelper = requireNonNull(appInfoHelper);
@@ -124,6 +132,8 @@ public class DeviceDataProviderManager {
         mFitnessRecordDeleteHelper = Objects.requireNonNull(fitnessRecordDeleteHelper);
         mSyntheticPackageNameCreator = requireNonNull(syntheticPackageNameCreator);
         mPreferenceHelper = requireNonNull(preferenceHelper);
+        mHealthDataCategoryPriorityHelper = requireNonNull(healthDataCategoryPriorityHelper);
+        mInternalHealthConnectMappings = requireNonNull(internalHealthConnectMappings);
     }
 
     /**
@@ -149,6 +159,7 @@ public class DeviceDataProviderManager {
         requireNonNull(callingDdpPackageName);
 
         validateDdpConfiguration(callingDdpPackageName);
+        validateDeviceIdsAreUnique(advertisements);
 
         List<Long> existingAppInfoIds =
                 mDeviceDataSourcesHelper.getAppInfoIds(callingDdpPackageName);
@@ -176,7 +187,6 @@ public class DeviceDataProviderManager {
      * <p>This method is called at device startup, as the generated ID is required by {@link
      * #getCurrentDeviceId}.
      */
-    @VisibleForTesting
     public void initializeOrRefreshCurrentDeviceIds() {
         mStableCurrentDeviceId =
                 mSyntheticPackageNameCreator.createCanonical(Device.DEVICE_TYPE_PHONE, getSerial());
@@ -298,6 +308,8 @@ public class DeviceDataProviderManager {
         populateOrThrowRecords(
                 callingDdpPackageName, deviceId, records, syntheticPackageName, appInfoId);
 
+        addDeviceToPriorityList(syntheticPackageName, getCategories(records));
+
         // Treat all permissions as granted to pass any per-record checks.
         Set<String> grantedPerRecordWritePermissions = getAllPerRecordWritePermissions();
         return mFitnessRecordUpsertHelper.insertRecords(
@@ -389,6 +401,8 @@ public class DeviceDataProviderManager {
         String syntheticPackageName = getOrThrowSyntheticPackageName(appInfoId);
         populateOrThrowRecords(
                 callingDdpPackageName, deviceId, records, syntheticPackageName, appInfoId);
+
+        addDeviceToPriorityList(syntheticPackageName, getCategories(records));
 
         // Treat all permissions as granted to pass any per-record checks.
         Set<String> grantedPerRecordWritePermissions = getAllPerRecordWritePermissions();
@@ -486,6 +500,31 @@ public class DeviceDataProviderManager {
                     "The device with id "
                             + deviceId
                             + " has already been used for a different device type.";
+            Slog.e(TAG, message);
+            throw new IllegalArgumentException(message);
+        }
+    }
+
+    private void validateDeviceIdsAreUnique(Set<DeviceDataAdvertisement> advertisements) {
+        Map<String, Long> counts =
+                advertisements.stream()
+                        .map(DeviceDataAdvertisement::getDeviceId)
+                        .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+
+        List<String> duplicates =
+                counts.entrySet().stream()
+                        .filter(entry -> entry.getValue() > 1)
+                        .map(Map.Entry::getKey)
+                        .collect(Collectors.toList());
+
+        if (!duplicates.isEmpty()) {
+            String message =
+                    String.format(
+                            "Duplicate Device IDs found: %s. Device IDs must be unique across"
+                                + " advertisements in a single request. To combine multiple devices"
+                                + " into one source, use a single DeviceDataAdvertisement with all"
+                                + " required data types.",
+                            duplicates);
             Slog.e(TAG, message);
             throw new IllegalArgumentException(message);
         }
@@ -621,47 +660,22 @@ public class DeviceDataProviderManager {
                 mDeviceDataSourcesHelper.getDeviceDataTypeAdvertisements();
 
         List<DeviceDataSourceInfo> result = new ArrayList<>();
+        for (AppInfoInternal appInfo : mAppInfoHelper.getAppInfoMap().values()) {
+            Long deviceInfoId = appInfo.getDeviceInfoId();
+            if (deviceInfoId == null) {
+                continue;
+            }
 
-        for (Map.Entry<Long, Map<String, List<DeviceDataTypeAdvertisement>>> entry :
-                appInfoIdToDdpAds.entrySet()) {
-            long appInfoId = entry.getKey();
-            Map<String, List<DeviceDataTypeAdvertisement>> ddpPackageToAdvertisements =
-                    entry.getValue();
+            if (!appInfoIdToDdpAds.containsKey(appInfo.getId())
+                    && (appInfo.getRecordTypesUsed() == null
+                            || appInfo.getRecordTypesUsed().isEmpty())) {
+                continue;
+            }
 
             try {
-                String syntheticPackageName = getOrThrowSyntheticPackageName(appInfoId);
-                AppInfoInternal appInfo = getOrThrowAppInfo(syntheticPackageName);
-
-                long deviceInfoId = requireNonNull(appInfo.getDeviceInfoId());
-                DeviceInfoHelper.DeviceInfo deviceInfo =
-                        requireNonNull(mDeviceInfoHelper.getDeviceInfo(deviceInfoId));
-
-                DataOrigin dataOrigin =
-                        new DataOrigin.Builder().setPackageName(syntheticPackageName).build();
-
-                Device device =
-                        new Device.Builder()
-                                .setManufacturer(deviceInfo.getManufacturer())
-                                .setModel(deviceInfo.getModel())
-                                .setType(deviceInfo.getDeviceType())
-                                .setDisplayName(deviceInfo.getDisplayName())
-                                .build();
-
-                String deviceId = deviceInfo.getDeviceId();
-                if (deviceId == null) {
-                    throw new IllegalStateException(
-                            "DDP device encountered with unexpected null device ID");
-                }
-
-                boolean isCurrentDevice = deviceId.equals(getStableCurrentDeviceId());
-
-                List<DeviceDataProviderInfo> providerInfos =
-                        getDeviceDataProviderInfos(ddpPackageToAdvertisements, deviceId);
-
-                result.add(
-                        new DeviceDataSourceInfo(
-                                dataOrigin, device, isCurrentDevice, providerInfos));
-
+                DeviceDataSourceInfo info =
+                        createDeviceDataSourceInfo(deviceInfoId, appInfo, appInfoIdToDdpAds);
+                result.add(info);
             } catch (PackageManager.NameNotFoundException e) {
                 // Log error and skip.
                 Slog.e(TAG, "Device data provider package was unexpectedly not found", e);
@@ -670,7 +684,63 @@ public class DeviceDataProviderManager {
                 Slog.e(TAG, "Failed to retrieve device data source info", e);
             }
         }
+
+        sortDeviceDataSourceInfos(result);
+
         return result;
+    }
+
+    private DeviceDataSourceInfo createDeviceDataSourceInfo(
+            long deviceInfoId,
+            AppInfoInternal appInfo,
+            Map<Long, Map<String, List<DeviceDataTypeAdvertisement>>> appInfoIdToDdpAds)
+            throws PackageManager.NameNotFoundException {
+        long appInfoId = appInfo.getId();
+        Map<String, List<DeviceDataTypeAdvertisement>> ddpPackageToAdvertisements =
+                appInfoIdToDdpAds.getOrDefault(appInfoId, Map.of());
+
+        String syntheticPackageName = appInfo.getPackageName();
+
+        DeviceInfoHelper.DeviceInfo deviceInfo =
+                requireNonNull(mDeviceInfoHelper.getDeviceInfo(deviceInfoId));
+
+        DataOrigin dataOrigin =
+                new DataOrigin.Builder().setPackageName(syntheticPackageName).build();
+
+        Device device =
+                new Device.Builder()
+                        .setManufacturer(deviceInfo.getManufacturer())
+                        .setModel(deviceInfo.getModel())
+                        .setType(deviceInfo.getDeviceType())
+                        .setDisplayName(deviceInfo.getDisplayName())
+                        .build();
+
+        String deviceId = deviceInfo.getDeviceId();
+        if (deviceId == null) {
+            throw new IllegalStateException(
+                    "DDP device encountered with unexpected null device ID");
+        }
+
+        boolean isCurrentDevice = deviceId.equals(getStableCurrentDeviceId());
+
+        List<DeviceDataProviderInfo> providerInfos =
+                getDeviceDataProviderInfos(ddpPackageToAdvertisements, deviceId);
+
+        return new DeviceDataSourceInfo(dataOrigin, device, isCurrentDevice, providerInfos);
+    }
+
+    private void sortDeviceDataSourceInfos(List<DeviceDataSourceInfo> result) {
+        result.sort(
+                Comparator.comparing(DeviceDataSourceInfo::isCurrentDevice)
+                        .reversed() // Puts true (current device) first
+                        .thenComparing(
+                                info -> {
+                                    Device device = info.getDevice();
+                                    return device.getDisplayName() != null
+                                            ? device.getDisplayName()
+                                            : device.getModel();
+                                },
+                                Comparator.nullsLast(Comparator.naturalOrder())));
     }
 
     /**
@@ -679,8 +749,6 @@ public class DeviceDataProviderManager {
      * with "TRACKING_PREF_".
      */
     public void advertiseCurrentDeviceNativeCapabilities() {
-        initializeOrRefreshCurrentDeviceIds();
-
         DeviceDataSource currentDeviceSource = mDeviceDataSourceHelper.getCurrentDevice(mContext);
 
         Device currentDevice =
@@ -834,6 +902,24 @@ public class DeviceDataProviderManager {
         }
 
         return !Objects.isNull(sensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER));
+    }
+
+    private void addDeviceToPriorityList(String spn, Set<Integer> categories) {
+        for (int category : categories) {
+            mHealthDataCategoryPriorityHelper.appendToPriorityList(
+                    spn, category, mContext.getUser());
+        }
+    }
+
+    private Set<Integer> getCategories(List<RecordInternal<?>> records) {
+        return records.stream()
+                .map(RecordInternal::getRecordType)
+                .map(
+                        (recordType) ->
+                                mInternalHealthConnectMappings
+                                        .getExternalMappings()
+                                        .getRecordCategoryForRecordType(recordType))
+                .collect(Collectors.toSet());
     }
 
     /**
