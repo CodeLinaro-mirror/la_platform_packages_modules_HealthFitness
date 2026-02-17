@@ -94,7 +94,7 @@ import com.android.healthconnect.controller.tests.utils.setLocale
 import com.android.healthconnect.controller.tests.utils.setPreferenceSeen
 import com.android.healthconnect.controller.utils.DeviceInfoUtils
 import com.android.healthconnect.controller.utils.DeviceInfoUtilsModule
-import com.android.healthconnect.controller.utils.NavigationUtils
+import com.android.healthconnect.controller.utils.SettingsTransitionHelper.createMainlineServiceUpdateSettingsIntent
 import com.android.healthconnect.controller.utils.logging.DataRestoreElement
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.HomePageElement
@@ -118,7 +118,6 @@ import org.junit.Ignore
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
 import org.mockito.kotlin.any
 import org.mockito.kotlin.atLeast
 import org.mockito.kotlin.eq
@@ -155,7 +154,6 @@ class HomeFragmentTest {
     @BindValue val healthConnectLogger: HealthConnectLogger = mock()
 
     private lateinit var navHostController: TestNavHostController
-    @BindValue val navigationUtils: NavigationUtils = mock()
 
     companion object {
         private const val TEST_EXPORT_FREQUENCY_IN_DAYS = 1
@@ -237,11 +235,21 @@ class HomeFragmentTest {
 
     @Test
     @EnableFlags(Flags.FLAG_STEP_TRACKING_ENABLED)
-    fun devices_navigatesToDevices() {
+    @DisableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun devices_ddpFlagOff_navigatesToConnectedDevices() {
         setupFragmentForNavigation().use {
             scrollToTextAndClick("Devices")
             assertThat(navHostController.currentDestination?.id)
                 .isEqualTo(R.id.connectedDevicesFragment)
+        }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun devices_ddpFlagOn_navigatesToDeviceSources() {
+        setupFragmentForNavigation().use {
+            scrollToTextAndClick("Devices")
+            assertThat(navHostController.currentDestination?.id).isEqualTo(R.id.newDevicesFragment)
         }
     }
 
@@ -522,7 +530,6 @@ class HomeFragmentTest {
     // region Migration tests
     @Test
     fun whenMigrationStatePending_showsMigrationBanner() {
-        Mockito.doNothing().whenever(navigationUtils).navigate(any(), any())
         whenever(migrationViewModel.migrationState).then {
             MutableLiveData(
                 WithData(
@@ -573,7 +580,6 @@ class HomeFragmentTest {
 
     @Test
     fun whenDataRestoreStatePending_andErrorVersionDiff_showsRestoreBanner() {
-        Mockito.doNothing().whenever(navigationUtils).navigate(any(), any())
         whenever(migrationViewModel.migrationState).then {
             MutableLiveData(
                 WithData(
@@ -602,17 +608,16 @@ class HomeFragmentTest {
             }
             .use {
                 onView(withText("Update needed")).check(matches(isDisplayed()))
-                onView(withText("Before continuing restoring your data, update your phone system."))
+                onView(withText("To continue restoring your data, update your device system."))
                     .check(matches(isDisplayed()))
-                onView(withText("Update now")).check(matches(isDisplayed()))
+                onView(withText("Check for updates")).check(matches(isDisplayed()))
                 verify(healthConnectLogger).logImpression(DataRestoreElement.RESTORE_PENDING_BANNER)
                 verify(healthConnectLogger)
                     .logImpression(DataRestoreElement.RESTORE_PENDING_BANNER_UPDATE_BUTTON)
 
-                onView(withText("Update now")).perform(click())
+                onView(withText("Check for updates")).perform(click())
 
-                assertThat(navHostController.currentDestination?.id)
-                    .isEqualTo(R.id.systemUpdateActivity)
+                intended(hasAction(context.createMainlineServiceUpdateSettingsIntent().action))
                 verify(healthConnectLogger)
                     .logInteraction(DataRestoreElement.RESTORE_PENDING_BANNER_UPDATE_BUTTON)
             }
@@ -620,7 +625,6 @@ class HomeFragmentTest {
 
     @Test
     fun whenDataRestoreStatePending_noError_doesNotShowRestoreBanner() {
-        Mockito.doNothing().whenever(navigationUtils).navigate(any(), any())
         whenever(migrationViewModel.migrationState).then {
             MutableLiveData(
                 WithData(
@@ -649,9 +653,9 @@ class HomeFragmentTest {
             }
             .use {
                 onView(withText("Update needed")).check(doesNotExist())
-                onView(withText("Before continuing restoring your data, update your phone system."))
+                onView(withText("To continue restoring your data, update your device system."))
                     .check(doesNotExist())
-                onView(withText("Update now")).check(doesNotExist())
+                onView(withText("Check for updates")).check(doesNotExist())
             }
     }
 

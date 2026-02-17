@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"បើកការអនុញ្ញាតឱ្យ​អានយ៉ាងតិចមួយ ដើម្បីបើកការចូលប្រើទិន្នន័យពីមុនសម្រាប់កម្មវិធីនេះ"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"អនុញ្ញាតឱ្យកម្មវិធីនេះចូលប្រើទិន្នន័យ Health Connect ពីមុនទាំងអស់"</string>
     <string name="background_read_description" msgid="3203594555849969283">"អនុញ្ញាតឱ្យកម្មវិធីនេះចូលប្រើទិន្នន័យ Health Connect នៅពេលអ្នកមិនកំពុងប្រើកម្មវិធីនេះ"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"អនុញ្ញាតឱ្យកម្មវិធីនេះសរសេរ UDI ឧបករណ៍ទៅទិន្នន័យ Health Connect"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"កាឡូរីសកម្មដែលបានដុត"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"កាឡូរីសកម្មដែលបានដុត"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"អានកាឡូរីសកម្មដែលបានដុត"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"អនុញ្ញាត"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"អនុញ្ញាតទាំងអស់"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"កុំអនុញ្ញាត"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"ជ្រើសរើសទិន្នន័យដែលអ្នកចង់ឱ្យកម្មវិធីនេះអាន ឬសរសេរទៅ Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"ជ្រើសរើសទិន្នន័យដែលអ្នកចង់ឱ្យកម្មវិធីនេះអានពី Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"ជ្រើសរើសទិន្នន័យដែលអ្នកចង់ឱ្យកម្មវិធីនេះសរសេរទៅ Health Connect"</string>
@@ -405,6 +408,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"ទិន្នន័យពី <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"អនុញ្ញាតឱ្យកម្មវិធី <xliff:g id="APP_NAME">%1$s</xliff:g> អានទិន្នន័យពីកម្មវិធីផ្សេងទៀតនៅលើឧបករណ៍នេះដោយប្រើ Health Connect។ កម្មវិធីផ្សេងទៀតដែលអ្នកផ្ដល់សិទ្ធិចូលប្រើក៏អាចអានទិន្នន័យនេះបានផងដែរ។"</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"កម្មវិធីដែលអាចធ្វើ​សម​កាល​កម្មទិន្នន័យនេះ"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"ឧបករណ៍ដែលអាចធ្វើ​សម​កាល​កម្មទិន្នន័យនេះ"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"ស្វែងយល់អំពីរបៀប<xliff:g id="APP_NAME">%1$s</xliff:g>ប្រើប្រាស់ទិន្នន័យរបស់អ្នកនៅក្នុង"<a href="%2$s">"គោលការណ៍​ឯកជនភាព"</a>"របស់កម្មវិធី។"</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect អនុញ្ញាតឱ្យអ្នកចែករំលែកទិន្នន័យសុខភាព និង​សម្បទារបស់អ្នករវាងកម្មវិធីជាច្រើន។ ការធ្វើបែបនេះជួយឱ្យអ្នកទទួលបានព័ត៌មានស៊ីជម្រៅ និងបទពិសោធប្រើប្រាស់ ដោយរក្សាទិន្នន័យរបស់អ្នកឱ្យមានសុវត្ថិភាព។"</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"ព័ត៌មានបន្ថែម​អំពី Health Connect"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"ការស្ដារ Health Connect កំពុងដំណើរការ"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"យល់ហើយ"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"ចាំបាច់ត្រូវធ្វើបច្ចុប្បន្នភាព"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"មុនពេលបន្តស្ដារទិន្នន័យរបស់អ្នក សូមធ្វើបច្ចុប្បន្នភាពប្រព័ន្ធទូរសព្ទរបស់អ្នក។"</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"ធ្វើ​បច្ចុប្បន្នភាព​ឥឡូវនេះ"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"ដើម្បីបន្តស្ដារទិន្នន័យរបស់អ្នក សូមធ្វើបច្ចុប្បន្នភាពប្រព័ន្ធឧបករណ៍របស់អ្នក។"</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"រក​មើល​បច្ចុប្បន្នភាព"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"ចំនួនទិន្នន័យសរុប"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"ប្រភពទិន្នន័យ"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"បញ្ចូល​ប្រភពទិន្នន័យ​ទៅក្នុងបញ្ជី ដើម្បីមើលឃើញថាតើចំនួនទិន្នន័យសរុប​អាចផ្លាស់ប្ដូរបែបណា។ ការដក​ប្រភពទិន្នន័យណាមួយចេញពី​បញ្ជីនេះនឹង​បញ្ឈប់វាមិនឱ្យចូលរួមចំណែកក្នុងចំនួនសរុប ប៉ុន្តែវា​នឹងនៅតែមាន​ការអនុញ្ញាតឱ្យសរសេរដដែល។"</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"សិទ្ធិចូលសរសេរ"</string>
     <string name="read_access" msgid="3317759826769372785">"សិទ្ធិចូលអាន"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>។ <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>។ <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>។ <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>។ <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"បានអនុញ្ញាតកម្មវិធី <xliff:g id="NUMBER_0">%1$d</xliff:g> នៃ <xliff:g id="OTHER_NUMBER">%2$d</xliff:g>"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"មើលកម្មវិធីសុខភាពច្រើនទៀត"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"មិន​បាន​ភ្ជាប់"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"ចុចដើម្បីភ្ជាប់កម្មវិធីនេះទៅ Health Connect"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"គ្រប់គ្រងឧបករណ៍ដែលអាចធ្វើសមកាលកម្មទិន្នន័យទៅ Health Connect"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"បាន​បើក"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"មិន​បាន​បើក"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"ទូរសព្ទនេះ"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"មិនស្គាល់"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"នាឡិកា"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"ទូរសព្ទ"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"មាត្រដ្ឋាន"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"រោទ៍"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"ពាក់ជាប់ក្បាល"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"ខ្សែដៃហាត់ប្រាណ"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"ខ្សែពាក់ទ្រូង"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"អេក្រង់​ឆ្លាតវៃ"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"ឧបករណ៍វេជ្ជសាស្ត្រសម្រាប់អ្នកប្រើប្រាស់"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"វ៉ែនតា"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"ឧបករណ៍ស្ដាប់"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"ម៉ាស៊ីនហាត់ប្រាណ"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"ឧបករណ៍ហាត់ប្រាណ"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"កុំព្យូទ័រចល័ត"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"ម៉ែត្រ"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"កុំទាន់"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"រោគសញ្ញាទាំងអស់"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"រោគ​សញ្ញា"</string>

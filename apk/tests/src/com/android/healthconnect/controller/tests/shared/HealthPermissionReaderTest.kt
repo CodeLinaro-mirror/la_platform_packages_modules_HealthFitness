@@ -8,12 +8,11 @@ import android.health.connect.HealthPermissions
 import android.health.connect.HealthPermissions.MANAGE_HEALTH_PERMISSIONS
 import android.health.connect.HealthPermissions.READ_PLANNED_EXERCISE
 import android.health.connect.HealthPermissions.READ_SKIN_TEMPERATURE
+import android.health.connect.HealthPermissions.WRITE_DEVICE_UDI
 import android.health.connect.HealthPermissions.WRITE_PLANNED_EXERCISE
 import android.health.connect.HealthPermissions.WRITE_SKIN_TEMPERATURE
 import android.os.Build
 import android.os.Process
-import android.platform.test.annotations.DisableFlags
-import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
@@ -137,21 +136,10 @@ class HealthPermissionReaderTest {
             )
     }
 
-    @RequiresFlagsEnabled(Flags.FLAG_ACTIVITY_INTENSITY)
     @Test
     fun getHealthPermissions_activityIntensityFlagsEnabled_returnsPermissions() {
         assertThat(permissionReader.getHealthPermissions())
             .containsAtLeast(
-                HealthPermissions.READ_ACTIVITY_INTENSITY,
-                HealthPermissions.WRITE_ACTIVITY_INTENSITY,
-            )
-    }
-
-    @RequiresFlagsDisabled(Flags.FLAG_ACTIVITY_INTENSITY)
-    @Test
-    fun getHealthPermissions_activityIntensityFlagDisabled_doesNotReturnPermissions() {
-        assertThat(permissionReader.getHealthPermissions())
-            .containsNoneOf(
                 HealthPermissions.READ_ACTIVITY_INTENSITY,
                 HealthPermissions.WRITE_ACTIVITY_INTENSITY,
             )
@@ -189,7 +177,7 @@ class HealthPermissionReaderTest {
             )
     }
 
-    @EnableFlags(
+    @RequiresFlagsEnabled(
         Flags.FLAG_CYCLE_PHASES_FLAG,
         Flags.FLAG_CYCLE_PHASES_DB,
         Flags.FLAG_SMOKING_DB,
@@ -209,8 +197,8 @@ class HealthPermissionReaderTest {
             )
     }
 
-    @DisableFlags(Flags.FLAG_CYCLE_PHASES_FLAG)
-    @EnableFlags(
+    @RequiresFlagsDisabled(Flags.FLAG_CYCLE_PHASES_FLAG)
+    @RequiresFlagsEnabled(
         Flags.FLAG_CYCLE_PHASES_DB,
         Flags.FLAG_SMOKING_DB,
         Flags.FLAG_SYMPTOMS_DB,
@@ -549,6 +537,11 @@ class HealthPermissionReaderTest {
 
         assertThat(permissionReader.shouldHidePermission(READ_PLANNED_EXERCISE)).isFalse()
         assertThat(permissionReader.shouldHidePermission(WRITE_PLANNED_EXERCISE)).isFalse()
+    }
+
+    @Test
+    fun shouldHidePermission_deviceUdi_returnsTrue() = runTest {
+        assertThat(permissionReader.shouldHidePermission(WRITE_DEVICE_UDI)).isTrue()
     }
 
     @Test

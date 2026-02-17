@@ -17,12 +17,13 @@
 package com.android.server.healthconnect.device;
 
 import android.health.connect.internal.datatypes.RecordInternal;
-import android.util.ArrayMap;
 
 import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
+import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Manages insertions of device level data.
@@ -31,12 +32,14 @@ import java.util.List;
  */
 public class DeviceRecordHelper {
     public static final String DEVICE_DATA_PROVIDER_PACKAGE = "android";
-    private static final ArrayMap<String, Boolean> EMPTY_EXTRA_PERMISSION_MAPPING =
-            new ArrayMap<>();
     private final FitnessRecordUpsertHelper mUpsertHelper;
+    private final InternalHealthConnectMappings mInternalHealthConnectMappings;
 
-    public DeviceRecordHelper(FitnessRecordUpsertHelper upsertHelper) {
+    public DeviceRecordHelper(
+            FitnessRecordUpsertHelper upsertHelper,
+            InternalHealthConnectMappings internalHealthConnectMappings) {
         mUpsertHelper = upsertHelper;
+        mInternalHealthConnectMappings = internalHealthConnectMappings;
     }
 
     /**
@@ -49,10 +52,13 @@ public class DeviceRecordHelper {
         }
         addDeviceMetadataToRecords(deviceDataSource, records);
 
+        // Treat all permissions as granted to pass any per-record checks.
+        Set<String> grantedPerRecordWritePermissions =
+                mInternalHealthConnectMappings.getAllPerRecordWritePermissions();
         mUpsertHelper.insertRecords(
                 DEVICE_DATA_PROVIDER_PACKAGE,
                 records,
-                EMPTY_EXTRA_PERMISSION_MAPPING,
+                grantedPerRecordWritePermissions,
                 /* shouldGenerateAccessLogs= */ false);
     }
 

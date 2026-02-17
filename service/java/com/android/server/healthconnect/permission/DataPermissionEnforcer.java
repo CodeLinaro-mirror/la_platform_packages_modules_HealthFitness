@@ -19,27 +19,29 @@ package com.android.server.healthconnect.permission;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 import static android.health.connect.HealthPermissions.READ_HEART_RATE;
 
+import static com.android.healthfitness.flags.AconfigFlagHelper.isDeviceUdiEnabled;
+
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.toSet;
 
 import android.content.AttributionSource;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.health.connect.HealthPermissions;
 import android.health.connect.datatypes.Record;
+import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
-import android.util.ArrayMap;
-import android.util.ArraySet;
 
 import com.android.modules.utils.build.SdkLevel;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 import com.android.server.healthconnect.fitness.recordhelpers.RecordHelper;
 
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 /**
@@ -165,34 +167,32 @@ public class DataPermissionEnforcer {
      */
     public void enforceRecordsWritePermissions(
             List<RecordInternal<?>> recordInternals, AttributionSource attributionSource) {
-        Map<Integer, Set<String>> recordTypeIdToExtraPerms = new ArrayMap<>();
+        // Enforce category-level permissions.
+        Set<Integer> recordTypeIds =
+                recordInternals.stream().map(RecordInternal::getRecordType).collect(toSet());
+        enforceWritePermissions(recordTypeIds, attributionSource);
 
+        // Enforce UDI permission.
+        if (isDeviceUdiEnabled()) {
+            boolean isUdiProvided =
+                    recordInternals.stream().anyMatch(record -> record.getUdi() != null);
+            if (isUdiProvided) {
+                enforceWriteUdiPermission(attributionSource);
+            }
+        }
+
+        // Enforce per-record permissions.
+        Set<String> grantedPerRecordPermissions = new HashSet<>();
         for (RecordInternal<?> recordInternal : recordInternals) {
             int recordTypeId = recordInternal.getRecordType();
             RecordHelper<?> recordHelper =
                     mInternalHealthConnectMappings.getRecordHelper(recordTypeId);
-
-            // Enforce granular permissions
-            for (String permission : recordHelper.getGranularWritePermissions(recordInternal)) {
+            for (String permission : recordHelper.getPerRecordWritePermissions(recordInternal)) {
+                if (grantedPerRecordPermissions.contains(permission)) {
+                    continue;
+                }
                 enforceWritePermission(permission, attributionSource, recordTypeId);
-            }
-
-            if (!recordTypeIdToExtraPerms.containsKey(recordTypeId)) {
-                recordTypeIdToExtraPerms.put(recordTypeId, new ArraySet<>());
-            }
-
-            recordTypeIdToExtraPerms
-                    .get(recordTypeId)
-                    .addAll(recordHelper.getRequiredExtraWritePermissions(recordInternal));
-        }
-
-        // Check main write permissions for given recordTypeIds
-        enforceWritePermissions(recordTypeIdToExtraPerms.keySet(), attributionSource);
-
-        // Check extra write permissions for given records
-        for (Integer recordTypeId : recordTypeIdToExtraPerms.keySet()) {
-            for (String permissionName : recordTypeIdToExtraPerms.get(recordTypeId)) {
-                enforceWritePermission(permissionName, attributionSource, recordTypeId);
+                grantedPerRecordPermissions.add(permission);
             }
         }
     }
@@ -224,19 +224,29 @@ public class DataPermissionEnforcer {
                 .collect(toSet());
     }
 
-    public ArrayMap<String, Boolean> collectExtraWritePermissionStateMapping(
-            List<RecordInternal<?>> recordInternals, AttributionSource attributionSource) {
-        ArrayMap<String, Boolean> mapping = new ArrayMap<>();
-        for (RecordInternal<?> recordInternal : recordInternals) {
-            int recordTypeId = recordInternal.getRecordType();
-            RecordHelper<?> recordHelper =
-                    mInternalHealthConnectMappings.getRecordHelper(recordTypeId);
+    /**
+     * Returns all per-record write permissions for the specified record types.
+     *
+     * @see RecordHelper#getAllPerRecordWritePermissions()
+     */
+    public Set<String> collectGrantedPerRecordWritePermissions(
+            Collection<@RecordTypeIdentifier.RecordType Integer> recordTypeIds,
+            AttributionSource attributionSource) {
+        return recordTypeIds.stream()
+                .map(mInternalHealthConnectMappings::getRecordHelper)
+                .flatMap(recordHelper -> recordHelper.getAllPerRecordWritePermissions().stream())
+                .distinct()
+                .filter(permission -> isPermissionGranted(permission, attributionSource))
+                .collect(toSet());
+    }
 
-            for (String permName : recordHelper.getExtraWritePermissions()) {
-                mapping.put(permName, isPermissionGranted(permName, attributionSource));
-            }
+    private void enforceWriteUdiPermission(AttributionSource attributionSource) {
+        if (!isPermissionGranted(HealthPermissions.WRITE_DEVICE_UDI, attributionSource)) {
+            throw new SecurityException(
+                    "Caller requires "
+                            + HealthPermissions.WRITE_DEVICE_UDI
+                            + " to write Device UDI");
         }
-        return mapping;
     }
 
     private void enforceWritePermission(int recordTypeId, AttributionSource attributionSource) {

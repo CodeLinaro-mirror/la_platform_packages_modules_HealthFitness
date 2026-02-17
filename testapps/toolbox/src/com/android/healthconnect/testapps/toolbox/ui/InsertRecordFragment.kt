@@ -170,6 +170,10 @@ class InsertRecordFragment : Fragment() {
         view.requireViewById<TextView>(R.id.title).setText(permissionType.title)
         mLinearLayout = view.requireViewById(R.id.record_input_linear_layout)
 
+        val udiField = EditableTextView(requireContext(), "Device UDI", INPUT_TYPE_TEXT)
+        mLinearLayout.addView(udiField)
+        mFieldNameToFieldInput["metadata_udi"] = udiField
+
         setupDdpFields()
 
         when (mRecordClass.java.superclass) {
@@ -220,7 +224,10 @@ class InsertRecordFragment : Fragment() {
             spinnerContainer.requireViewById<AutoCompleteTextView>(R.id.enum_auto_complete_textview)
 
         val deviceConfigs =
-            mAdvertiseDevicesViewModel.deviceConfigs.value?.filter { it.isEnabled } ?: listOf()
+            mAdvertiseDevicesViewModel.deviceConfigs.value?.filter {
+                it.isEnabled &&
+                    it.advertisedDataTypes.any { it.advertisedDataType == mRecordClass.java }
+            } ?: listOf()
         val deviceDisplayNames = deviceConfigs.map { it.displayName ?: it.deviceId }
         val adapter =
             ArrayAdapter(requireContext(), R.layout.simple_spinner_item, deviceDisplayNames)

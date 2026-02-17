@@ -29,14 +29,17 @@ import android.health.connect.internal.datatypes.StepsRecordInternal;
 import android.os.SystemClock;
 import android.util.Slog;
 
+import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
+import com.android.server.healthconnect.device.DeviceDataProviderManager;
 import com.android.server.healthconnect.device.DeviceDataSourceHelper;
 import com.android.server.healthconnect.device.DeviceRecordHelper;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ScheduledFuture;
 
@@ -57,6 +60,7 @@ class StepSensorEventListener implements SensorEventListener {
 
     // TODO(b/413650602): Check if we ever want to cache the current device.
     private final DeviceDataSourceHelper mDeviceDataSourceHelper;
+    @Nullable final DeviceDataProviderManager mDeviceDataProviderManager;
 
     /** Class to hold a cumulative step data point and associated timestamp since boot time. */
     @VisibleForTesting
@@ -69,16 +73,19 @@ class StepSensorEventListener implements SensorEventListener {
     @VisibleForTesting @Nullable SensorData mPendingData = null;
 
     @VisibleForTesting Optional<ScheduledFuture<?>> mPendingBatchWriteFuture = Optional.empty();
+    @VisibleForTesting Optional<Runnable> mWriteCompleteCallbackForTest = Optional.empty();
 
     StepSensorEventListener(
             Context context,
             HealthConnectThreadScheduler threadScheduler,
             DeviceRecordHelper deviceRecordHelper,
-            DeviceDataSourceHelper deviceDataSourceHelper) {
+            DeviceDataSourceHelper deviceDataSourceHelper,
+            @Nullable DeviceDataProviderManager deviceDataProviderManager) {
         this.mContext = context;
         this.mThreadScheduler = threadScheduler;
         this.mDeviceRecordHelper = deviceRecordHelper;
         this.mDeviceDataSourceHelper = deviceDataSourceHelper;
+        this.mDeviceDataProviderManager = deviceDataProviderManager;
     }
 
     @Override
@@ -111,6 +118,7 @@ class StepSensorEventListener implements SensorEventListener {
 
     private void processSensorEvent(SensorEvent event) {
         if (event.sensor.getType() != Sensor.TYPE_STEP_COUNTER) {
+            mWriteCompleteCallbackForTest.ifPresent(Runnable::run);
             Slog.e(TAG, "Not expecting sensor type: " + event.sensor.getName());
             return;
         }
@@ -122,6 +130,7 @@ class StepSensorEventListener implements SensorEventListener {
         mThreadScheduler.schedulePassiveTrackerTask(
                 () -> {
                     if (isOldOrInvalidValue(sensorValueCumulative, sensorEventTimestampNanos)) {
+                        mWriteCompleteCallbackForTest.ifPresent(Runnable::run);
                         return;
                     }
                     if (mLastSavedData == null) {
@@ -134,6 +143,7 @@ class StepSensorEventListener implements SensorEventListener {
                         mLastSavedData =
                                 new SensorData(sensorValueCumulative, sensorEventTimestampNanos);
 
+                        mWriteCompleteCallbackForTest.ifPresent(Runnable::run);
                         return;
                     }
 
@@ -195,6 +205,7 @@ class StepSensorEventListener implements SensorEventListener {
     private void writeBatchAndScheduleNextWrite(boolean isDelayedTask) {
         if (mLastSavedData == null || mPendingData == null) {
             Slog.w(TAG, "Last saved or pending data is null, aborting");
+            mWriteCompleteCallbackForTest.ifPresent(Runnable::run);
             return;
         }
 
@@ -205,6 +216,7 @@ class StepSensorEventListener implements SensorEventListener {
 
         if (stepDelta == 0) {
             mPendingBatchWriteFuture = Optional.empty();
+            mWriteCompleteCallbackForTest.ifPresent(Runnable::run);
             // Don't execute or schedule another write as there have not been any changes
             return;
         }
@@ -230,6 +242,7 @@ class StepSensorEventListener implements SensorEventListener {
         if (mPendingBatchWriteFuture.isEmpty()) {
             Slog.e(TAG, "Failed to schedule a write");
         }
+        mWriteCompleteCallbackForTest.ifPresent(Runnable::run);
     }
 
     /**
@@ -327,8 +340,17 @@ class StepSensorEventListener implements SensorEventListener {
 
         // Records are written into the DB on the internal background executor in
         // FitnessRecordUpsertHelper#insertRecords.
-        mDeviceRecordHelper.insertRecords(
-                mDeviceDataSourceHelper.getCurrentDevice(mContext), List.of(stepsRecordInternal));
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            Objects.requireNonNull(mDeviceDataProviderManager);
+            mDeviceDataProviderManager.insertDeviceRecords(
+                    DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE,
+                    mDeviceDataProviderManager.getStableCurrentDeviceId(),
+                    List.of(stepsRecordInternal));
+        } else {
+            mDeviceRecordHelper.insertRecords(
+                    mDeviceDataSourceHelper.getCurrentDevice(mContext),
+                    List.of(stepsRecordInternal));
+        }
     }
 
     @VisibleForTesting
@@ -340,5 +362,10 @@ class StepSensorEventListener implements SensorEventListener {
             Instant bootTime, long eventTimestampNanosSinceBoot) {
         // TODO(b/397400522): Add validation to ensure this is a valid timestamp.
         return bootTime.plusNanos(eventTimestampNanosSinceBoot);
+    }
+
+    @VisibleForTesting
+    public void setWriteCompleteCallbackForTest(Runnable countDownLatch) {
+        mWriteCompleteCallbackForTest = Optional.of(countDownLatch);
     }
 }

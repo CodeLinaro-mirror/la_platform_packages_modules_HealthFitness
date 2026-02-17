@@ -18,6 +18,7 @@ package com.android.healthfitness.flags;
 
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_ALCOHOL_CONSUMPTION;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_DEVICE_DATA_PROVIDERS;
+import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_DEVICE_UDI;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_MENSTRUAL_CYCLE_PHASE;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_NICOTINE_INTAKE;
 import static com.android.healthfitness.flags.DatabaseVersions.DB_VERSION_SYMPTOMS;
@@ -111,13 +112,9 @@ public final class AconfigFlagHelper {
         map.put(DB_VERSION_ALCOHOL_CONSUMPTION, Flags::alcoholConsumptionDb);
         map.put(DB_VERSION_MENSTRUAL_CYCLE_PHASE, Flags::cyclePhasesDb);
         map.put(DB_VERSION_DEVICE_DATA_PROVIDERS, Flags::deviceDataProvidersDb);
+        map.put(DB_VERSION_DEVICE_UDI, Flags::deviceUdiDb);
 
         return map;
-    }
-
-    /** Returns a boolean indicating whether Activity Intensity data type is enabled. */
-    public static boolean isActivityIntensityEnabled() {
-        return Flags.activityIntensity();
     }
 
     /** Returns a boolean indicating whether cloud backup & restore is enabled. */
@@ -158,5 +155,21 @@ public final class AconfigFlagHelper {
     /** Returns a boolean indicating whether Cycle Phases data type is enabled. */
     public static boolean isCyclePhasesEnabled() {
         return Flags.cyclePhasesFlag() && isDbFlagEnabled(DB_VERSION_MENSTRUAL_CYCLE_PHASE);
+    }
+
+    /** Returns a boolean indicating whether Cycle Phases data type is enabled. */
+    public static boolean isDeviceUdiEnabled() {
+        return Flags.deviceUdi() && isDbFlagEnabled(DB_VERSION_DEVICE_UDI);
+    }
+
+    /**
+     * Returns a boolean indicating whether the schema update for change logs granular permissions
+     * handling is enabled. TODO(b/481325624) Remove development db flag when moved to prod db
+     * upgrader.
+     */
+    public static boolean isChangeLogsSchemaUpdateEnabled() {
+        return Flags.changeLogsGranularPermissionsHandling()
+                && Flags.changeLogsGranularPermissionsHandlingDb()
+                && Flags.developmentDatabaseRw();
     }
 }

@@ -15,6 +15,9 @@
  */
 package com.android.server.healthconnect.device.tracker;
 
+import static android.health.connect.Constants.DEFAULT_LONG;
+import static android.health.connect.datatypes.Device.DEVICE_TYPE_PHONE;
+
 import static com.android.server.healthconnect.device.tracker.StepSensorEventListener.MIN_STEPS_PER_MINUTE;
 
 import static com.google.common.truth.Truth.assertThat;
@@ -37,17 +40,20 @@ import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.StepsRecordInternal;
 import android.healthconnect.testing.unittest.FitnessTestUtils;
 import android.healthconnect.testing.unittest.mocks.AndroidPackageMocker;
+import android.platform.test.annotations.DisableFlags;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
 
+import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.common.accesslog.AppOpLogsHelper;
 import com.android.server.healthconnect.device.DeviceDataSourceHelper;
 import com.android.server.healthconnect.device.DeviceRecordHelper;
+import com.android.server.healthconnect.device.FakeSerialDeviceDataProviderManager;
 import com.android.server.healthconnect.device.FakeSerialDeviceDataSourceHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
@@ -70,6 +76,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
@@ -95,6 +102,8 @@ public class StepSensorEventListenerTest {
     private HealthConnectThreadScheduler mThreadScheduler;
     private FitnessTestUtils mFitnessTestUtils;
     private StepSensorEventListener mStepSensorEventListener;
+    private FakeSerialDeviceDataProviderManager mDeviceDataProviderManager;
+    private CountDownLatch mCountDownLatch = new CountDownLatch(0);
 
     @Before
     public void setup() throws PackageManager.NameNotFoundException {
@@ -114,14 +123,40 @@ public class StepSensorEventListenerTest {
         mFitnessTestUtils = new FitnessTestUtils(healthConnectInjector);
 
         mFitnessTestUtils.insertApp(TEST_PACKAGE_NAME);
+
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            mDeviceDataProviderManager =
+                    spy(
+                            new FakeSerialDeviceDataProviderManager(
+                                    mContext,
+                                    healthConnectInjector.getDeviceInfoHelper(),
+                                    healthConnectInjector.getAppInfoHelper(),
+                                    healthConnectInjector.getDeviceDataSourceHelper(),
+                                    healthConnectInjector.getDeviceDataSourcesHelper(),
+                                    healthConnectInjector.getDeviceDataProviderMetadataHelper(),
+                                    healthConnectInjector.getFitnessRecordUpsertHelper(),
+                                    healthConnectInjector.getFitnessRecordReadHelper(),
+                                    healthConnectInjector.getFitnessRecordDeleteHelper(),
+                                    healthConnectInjector.getSyntheticPackageNameCreator(),
+                                    healthConnectInjector.getPreferenceHelper(),
+                                    healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                                    healthConnectInjector.getInternalHealthConnectMappings(),
+                                    true));
+
+            mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
+            mDeviceDataProviderManager.advertiseCurrentDeviceNativeCapabilities();
+        }
+
         mStepSensorEventListener =
                 spy(
                         new StepSensorEventListener(
                                 mContext,
                                 mThreadScheduler,
                                 mDeviceRecordHelper,
-                                deviceDataSourceHelper));
+                                deviceDataSourceHelper,
+                                mDeviceDataProviderManager));
 
+        mStepSensorEventListener.setWriteCompleteCallbackForTest(this::latchCountDown);
         // Reduce the batching delay to speed up the tests
         when(mStepSensorEventListener.getBatchingDurationMillis()).thenReturn(500L);
         when(mStepSensorEventListener.computeBootTime()).thenReturn(TEST_BOOT_TIME);
@@ -135,6 +170,47 @@ public class StepSensorEventListenerTest {
     }
 
     @Test
+    @EnableFlags({Flags.FLAG_DEVICE_DATA_PROVIDERS_API, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    public void writeSteps_withDdpFlags_hasDdpSource() throws Exception {
+        int stepCount = 100;
+        long endTimestampNanos = MINUTES.toNanos(2);
+
+        setBaselineStepCount(0);
+        triggerStepEvent(stepCount, endTimestampNanos);
+        awaitPassiveSensorTasksComplete(2);
+        List<RecordInternal<?>> records =
+                mFitnessTestUtils.readAllRecordsOfType(
+                        mDeviceDataProviderManager.getStableCurrentDeviceId(), StepsRecord.class);
+
+        assertThat(records).hasSize(1);
+        assertThat(records.get(0).getPackageName())
+                .isEqualTo(mDeviceDataProviderManager.getStableCurrentDeviceId());
+        assertThat(records.get(0).getDeviceInfoId()).isEqualTo(DEFAULT_LONG);
+        assertThat(records.get(0).getDeviceType()).isEqualTo(DEVICE_TYPE_PHONE);
+        assertThat(records.get(0).getDeviceDataProviderId()).isEqualTo(1L);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
+    @DisableFlags({Flags.FLAG_DEVICE_DATA_PROVIDERS_API, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    public void writeSteps_withStepFlags_hasLegacySource() throws Exception {
+        int stepCount = 100;
+        long endTimestampNanos = MINUTES.toNanos(2);
+
+        setBaselineStepCount(0);
+        triggerStepEvent(stepCount, endTimestampNanos);
+        awaitPassiveSensorTasksComplete(2);
+        List<RecordInternal<?>> records =
+                mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
+
+        assertThat(records).hasSize(1);
+        assertThat(records.get(0).getPackageName())
+                .isEqualTo(DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE);
+        assertThat(records.get(0).getDeviceInfoId()).isEqualTo(DEFAULT_LONG);
+        assertThat(records.get(0).getDeviceDataProviderId()).isEqualTo(DEFAULT_LONG);
+    }
+
+    @Test
     @EnableFlags({Flags.FLAG_STEP_TRACKING_ENABLED, Flags.FLAG_STEP_TRACKING_ENABLED_DB})
     public void onSensorChangedAfterBoot_highCadence_writesStepsSinceBoot() throws Exception {
         int stepCount = 100;
@@ -143,7 +219,7 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(stepCount, endTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -161,7 +237,7 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(stepCount, endTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -176,7 +252,6 @@ public class StepSensorEventListenerTest {
         long endTimestampNanos = MINUTES.toNanos(2);
 
         triggerStepEvent(stepCount, endTimestampNanos);
-        awaitPassiveSensorTasksComplete();
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -188,7 +263,7 @@ public class StepSensorEventListenerTest {
     public void afterBaselineEvent_savesBaselineData() throws Exception {
         setBaselineStepCount(5);
 
-        awaitPassiveSensorTasksComplete();
+        sleep(MILLISECONDS.toNanos(100));
 
         assertThat(mStepSensorEventListener.mLastSavedData.sensorValue()).isEqualTo(5);
         assertThat(mStepSensorEventListener.mLastSavedData.sensorTimestampNanos()).isEqualTo(0);
@@ -205,7 +280,7 @@ public class StepSensorEventListenerTest {
 
         triggerStepEvent(baselineStepCount, baselineStepCountTimestampNanos);
         triggerStepEvent(firstStepCount, firstStepCountEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -233,9 +308,8 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
-        sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(3);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -272,11 +346,9 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
-        sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
-        sleep(thirdTimestampDelayNanos);
         triggerStepEvent(thirdStepCount, thirdEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(3);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -306,9 +378,8 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
-        sleep(secondTimestampDelayNanos);
         triggerStepEvent(firstStepCount, secondEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -333,9 +404,8 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
-        sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -356,13 +426,11 @@ public class StepSensorEventListenerTest {
         long expectedFirstStartTimestampNanos =
                 firstEndTimestampNanos - getDurationNanosForSteps(firstStepCount);
         int secondStepCount = firstStepCount + 5;
-        long secondTimestampDelayNanos = MILLISECONDS.toNanos(100);
 
         setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
-        sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, firstEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -387,9 +455,8 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(firstStepCount, firstEndTimestampNanos);
-        sleep(secondTimestampDelayNanos);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -410,7 +477,7 @@ public class StepSensorEventListenerTest {
 
         setBaselineStepCount(0);
         triggerStepEvent(stepCount, endTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -568,7 +635,7 @@ public class StepSensorEventListenerTest {
 
         when(mStepSensorEventListener.computeBootTime()).thenReturn(futureBootTime);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -599,7 +666,7 @@ public class StepSensorEventListenerTest {
 
         when(mStepSensorEventListener.computeBootTime()).thenReturn(pastBootTime);
         triggerStepEvent(secondStepCount, secondEndTimestampNanos);
-        awaitPassiveSensorTasksComplete();
+        awaitPassiveSensorTasksComplete(2);
         List<RecordInternal<?>> records =
                 mFitnessTestUtils.readAllRecordsOfType(TEST_PACKAGE_NAME, StepsRecord.class);
 
@@ -681,14 +748,15 @@ public class StepSensorEventListenerTest {
      *
      * <p>This should only be called once in a test, after all step events have been transmitted.
      */
-    // TODO(b/417975987): Consider improving this method with a CountDownLatch.
-    private void awaitPassiveSensorTasksComplete() throws InterruptedException {
-        // Wait for twice as long as the batching duration because, if an event occurs during a
-        // scheduled future, we need to wait for that one to finish and the no-op one that will
-        // occur afterwards
-        Thread.sleep(mStepSensorEventListener.getBatchingDurationMillis() * 2);
+    private void awaitPassiveSensorTasksComplete(int expectedTasks) throws InterruptedException {
 
         ScheduledThreadPoolExecutor passiveExecutor = mThreadScheduler.mPassiveTrackerExecutor;
+        mCountDownLatch = new CountDownLatch(expectedTasks);
+        if (!mCountDownLatch.await(10, TimeUnit.SECONDS)) {
+            throw new AssertionError(
+                    "Timed out while waiting for the expected number of step event writes.");
+        }
+        assertThat(passiveExecutor.getQueue().size()).isEqualTo(0);
         // Beware that no new tasks are executed once #shutdown is called so any tasks after this
         // and before #resetThreadPools may be lost.
         passiveExecutor.shutdown();
@@ -720,5 +788,9 @@ public class StepSensorEventListenerTest {
     private long getDurationNanosForSteps(int stepCount) {
         double minutesPerStep = (1 / MIN_STEPS_PER_MINUTE);
         return (long) (stepCount * minutesPerStep * MINUTES.toNanos(1));
+    }
+
+    private void latchCountDown() {
+        mCountDownLatch.countDown();
     }
 }

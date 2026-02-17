@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Надайте принаймні один дозвіл на перегляд, щоб увімкнути для цього додатка доступ до минулих даних"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Дозволити цьому додатку доступ до всіх минулих даних Health Connect"</string>
     <string name="background_read_description" msgid="3203594555849969283">"Дозволити цьому додатку доступ до даних Health Connect, коли ви не користуєтеся ним"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Дозволити цьому додатку записувати ідентифікатор UDI пристрою в дані Health Connect"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Спалені калорії під час активності"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"кількість спалених активних калорій"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Зчитувати кількість спалених активних калорій"</string>
@@ -388,14 +389,15 @@
     <string name="symptom_cough_write_content_description" msgid="8535398571528036989">"Записувати симптоми"</string>
     <string name="symptom_unknown" msgid="5796719193136239306">"Невідомо"</string>
     <string name="symptom_severity_mild" msgid="2689415474774489874">"Легкий"</string>
-    <string name="symptom_severity_moderate" msgid="8388787027751900668">"Помірний"</string>
-    <string name="symptom_severity_severe" msgid="4675732713898596705">"Сильний"</string>
+    <string name="symptom_severity_moderate" msgid="8388787027751900668">"Помірн."</string>
+    <string name="symptom_severity_severe" msgid="4675732713898596705">"Сильн."</string>
     <string name="symptom_entry_title" msgid="3927744074055963604">"<xliff:g id="SEVERITY">%1$s</xliff:g> <xliff:g id="TYPE">%2$s</xliff:g>"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"Дозволити додатку <xliff:g id="APP_NAME">%1$s</xliff:g> зчитувати дані"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"Дозволити додатку <xliff:g id="APP_NAME">%1$s</xliff:g> записувати дані"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"Дозволити"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Дозволити всі"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Не дозволяти"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"Дозволити й продовжити"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Виберіть дані, які цей додаток зможе переглядати або записувати в Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Виберіть дані, які цей додаток зможе переглядати в Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Виберіть дані, які цей додаток зможе записувати в Health Connect"</string>
@@ -405,6 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Джерело даних: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Дозвольте додатку <xliff:g id="APP_NAME">%1$s</xliff:g> зчитувати дані з інших додатків на цьому пристрої за допомогою Health Connect. Їх також можуть переглядати інші додатки, яким ви надали доступ."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Додатки, які можуть синхронізувати ці дані"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Пристрої, які можуть синхронізувати ці дані"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Ознайомтеся з інформацією про те, як додаток <xliff:g id="APP_NAME">%1$s</xliff:g> використовує ваші дані, у його "<a href="%2$s">"політиці конфіденційності"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"За допомогою сервісу Health Connect ви можете обмінюватися даними про стан здоров’я і фізичну активність між кількома додатками. Це допоможе вам отримувати статистику й користуватися різними функціями, не турбуючись про безпеку своїх даних."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Докладніше про Health Connect"</string>
@@ -1180,8 +1183,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Триває відновлення даних Health Connect"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"OK"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Потрібне оновлення"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Перш ніж продовжити відновлення даних, оновіть систему телефона."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Оновити"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Щоб продовжити відновлення даних, оновіть систему пристрою."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Перевірити наявність оновлень"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Підсумок даних"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Джерела даних"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Включіть до списку джерела даних, щоб побачити, як це вплине на підсумкові дані. Якщо видалити джерело даних із цього списку, його дані більше не включатимуться до підсумку, однак він і надалі матиме дозвіл на запис."</string>
@@ -1276,6 +1279,7 @@
     <string name="write_access" msgid="571547306854732263">"Доступ для записування"</string>
     <string name="read_access" msgid="3317759826769372785">"Доступ для перегляду"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"Додатки з дозволом: <xliff:g id="NUMBER_0">%1$d</xliff:g> з <xliff:g id="OTHER_NUMBER">%2$d</xliff:g>"</string>
@@ -1347,6 +1351,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Інші додатки для здоров’я"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Не підключено"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Натисніть, щоб підключити цей додаток до Health Connect"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Виберіть пристрої, які можуть синхронізувати дані з Health Connect"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Увімкнено"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Не ввімкнено"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Цей телефон"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Невідомо"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Годинник"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Телефон"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Ваги"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Кільце"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Пристрій, що кріпиться на голові"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Фітнес-браслет"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Нагрудний ремінь"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Розумний екран"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Медичний пристрій для споживачів"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Окуляри"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Аудіопристрій"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Фітнес-тренажер"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Обладнання для фітнесу"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Портативний комп’ютер"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Вимірювальний пристрій"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Не зараз"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Усі симптоми"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"симптоми"</string>

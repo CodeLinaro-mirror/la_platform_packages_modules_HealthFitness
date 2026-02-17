@@ -47,12 +47,10 @@ public final class Device {
      */
     public static final class Builder {
         @Nullable private String mManufacturer;
-
         @Nullable private String mModel;
-
         @DeviceType private int mType = DEVICE_TYPE_UNKNOWN;
-
         @Nullable private String mDisplayName;
+        @Nullable private String mUdi;
 
         /** Sets an optional client supplied manufacturer of the device */
         @NonNull
@@ -83,13 +81,42 @@ public final class Device {
             return this;
         }
 
+        /**
+         * Sets an optional client supplied UDI (Unique Device Identifier), a unique numeric or
+         * alphanumeric code assigned to a medical device, for this {@link Device} instance.
+         *
+         * <p>A device receives a UDI from an accredited issuing agency (e.g. from GS1) which is
+         * then registered in multiple regulatory databases (e.g. FDA). The UDI is a unique,
+         * globally recognized identifier assigned to a specific device model. An accredited issuing
+         * agency, like GS1, provides the global standards used to create the UDI codes. The
+         * manufacturers must submit the UDI provided by GS1 to the relevant regulatory databases
+         * for each market they operate in.
+         *
+         * <ul>
+         *   <li>In the US, this is the FDA’s Global Unique Device Identification Database (GUDID).
+         *   <li>In the EU, it is the European Database on Medical Devices (EUDAMED).
+         * </ul>
+         *
+         * <p>The calling package needs to declare {@link HealthPermissions#WRITE_DEVICE_UDI} in
+         * manifest to be able to set UDI for any record. {@link SecurityException} is thrown when
+         * upserting a record with UDI without the permission.
+         */
+        @FlaggedApi(Flags.FLAG_DEVICE_UDI)
+        @NonNull
+        public Builder setUdi(@Nullable String udi) {
+            mUdi = udi;
+            return this;
+        }
+
         /** Build and return {@link Device} object */
         @NonNull
         public Device build() {
-            if (Flags.deviceDataProvidersApi()) {
-                return new Device(mManufacturer, mModel, mType, mDisplayName);
-            }
-            return new Device(mManufacturer, mModel, mType, null);
+            return new Device(
+                    mManufacturer,
+                    mModel,
+                    mType,
+                    Flags.deviceDataProvidersApi() ? mDisplayName : null,
+                    Flags.deviceUdi() ? mUdi : null);
         }
     }
 
@@ -203,8 +230,8 @@ public final class Device {
     @Nullable private final String mManufacturer;
     @Nullable private final String mModel;
     @DeviceType private final int mType;
-
     @Nullable private final String mDisplayName;
+    @Nullable private final String mUdi;
 
     /**
      * @param manufacturer An optional client supplied manufacturer of the device
@@ -215,12 +242,14 @@ public final class Device {
             @Nullable String manufacturer,
             @Nullable String model,
             @DeviceType int type,
-            @Nullable String displayName) {
+            @Nullable String displayName,
+            @Nullable String udi) {
         validateIntDefValue(type, Device.VALID_TYPES, DeviceType.class.getSimpleName());
         mManufacturer = manufacturer;
         mModel = model;
         mType = type;
         mDisplayName = displayName;
+        mUdi = udi;
     }
 
     /**
@@ -257,6 +286,26 @@ public final class Device {
     }
 
     /**
+     * Returns the UDI (Unique Device Identifier), a unique numeric or alphanumeric code assigned to
+     * a medical device, of this {@link Device} instance.
+     *
+     * <p>The identifier is entirely "self-declared" by the device or app writing the data. Health
+     * Connect acts as a passive data store; it does not cross-reference this ID against the FDA's
+     * GUDID database or any other regulatory registry to ensure the device is legitimate. The
+     * presence of a UDI indicates that the data source is a Registered Medical Device. However, it
+     * does not guarantee specific FDA Clearance or Approval. Data Readers should use the UDI to
+     * query the GUDID database if they need to filter by Regulatory Class (I, II, or III) or
+     * intended use.
+     *
+     * @return The device Unique Device Identifier (UDI) if set, null otherwise.
+     */
+    @FlaggedApi(Flags.FLAG_DEVICE_UDI)
+    @Nullable
+    public String getUdi() {
+        return mUdi;
+    }
+
+    /**
      * Indicates whether some other object is "equal to" this one.
      *
      * @param object the reference object with which to compare.
@@ -265,18 +314,19 @@ public final class Device {
     @Override
     public boolean equals(@Nullable Object object) {
         if (this == object) return true;
-        if (object instanceof Device other) {
-            if (Flags.deviceDataProvidersApi()) {
-                return this.getType() == other.getType()
-                        && Objects.equals(this.getManufacturer(), other.getManufacturer())
-                        && Objects.equals(this.getModel(), other.getModel())
-                        && Objects.equals(this.getDisplayName(), other.getDisplayName());
-            }
-            return this.getType() == other.getType()
-                    && Objects.equals(this.getManufacturer(), other.getManufacturer())
-                    && Objects.equals(this.getModel(), other.getModel());
+        if (!(object instanceof Device other)) return false;
+
+        if (Flags.deviceDataProvidersApi()
+                && !Objects.equals(this.getDisplayName(), other.getDisplayName())) {
+            return false;
         }
-        return false;
+
+        if (Flags.deviceUdi() && !Objects.equals(this.getUdi(), other.getUdi())) {
+            return false;
+        }
+        return this.getType() == other.getType()
+                && Objects.equals(this.getManufacturer(), other.getManufacturer())
+                && Objects.equals(this.getModel(), other.getModel());
     }
 
     /**
@@ -286,11 +336,12 @@ public final class Device {
      */
     @Override
     public int hashCode() {
-        if (Flags.deviceDataProvidersApi()) {
-            return Objects.hash(
-                    this.getManufacturer(), this.getModel(), this.getType(), this.getDisplayName());
-        }
-        return Objects.hash(this.getManufacturer(), this.getModel(), this.getType());
+        return Objects.hash(
+                this.getManufacturer(),
+                this.getModel(),
+                this.getType(),
+                Flags.deviceDataProvidersApi() ? this.getDisplayName() : null,
+                Flags.deviceUdi() ? this.getUdi() : null);
     }
 
     /**

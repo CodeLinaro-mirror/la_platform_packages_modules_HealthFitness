@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Aby przyznać tej aplikacji dostęp do wcześniejszych danych, włącz co najmniej 1 uprawnienie do odczytu"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Zezwól tej aplikacji na dostęp do wszystkich wcześniejszych danych z Health Connect"</string>
     <string name="background_read_description" msgid="3203594555849969283">"Zezwól tej aplikacji na dostęp do danych z Health Connect, gdy jej nie używasz"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Zezwól tej aplikacji na zapisywanie identyfikatora UDI urządzenia w danych z Health Connect"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Kalorie spalone podczas aktywności"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"kalorie spalone podczas aktywności"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Odczytuj informacje o kaloriach spalonych podczas aktywności"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Zezwól"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Zezwól na wszystkie"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Nie zezwalaj"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Wybierz, jakie dane ta aplikacja może odczytywać lub zapisywać w Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Wybierz, jakie dane ta aplikacja może odczytywać z Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Wybierz, jakie dane ta aplikacja może zapisywać w Health Connect"</string>
@@ -405,6 +408,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Dane z aplikacji <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Zezwalaj aplikacji <xliff:g id="APP_NAME">%1$s</xliff:g> na odczytywanie danych z innych aplikacji na tym urządzeniu za pomocą Health Connect. Te dane będą też mogły odczytywać inne aplikacje, którym przyznasz dostęp."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Aplikacje, które mogą synchronizować te dane"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Urządzenia, które mogą synchronizować te dane"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"O tym, jak aplikacja <xliff:g id="APP_NAME">%1$s</xliff:g> wykorzystuje Twoje dane, dowiesz się z jej "<a href="%2$s">"polityki prywatności"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect pozwala udostępniać dane o zdrowiu i aktywności fizycznej między wieloma aplikacjami. Dzięki temu możesz przeglądać statystyki i odkrywać nowe funkcje, zachowując bezpieczeństwo danych."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Więcej informacji o Health Connect"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Trwa przywracanie Health Connect"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"OK"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Wymagana aktualizacja"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Zaktualizuj system telefonu, aby kontynuować przywracanie danych."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Aktualizuj teraz"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Aby kontynuować przywracanie danych, zaktualizuj system urządzenia."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Sprawdź dostępność aktualizacji"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Suma danych"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Źródła danych"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Dodawaj źródła danych do listy, aby widzieć, jak zmieniają się sumy danych. Po usunięciu źródła z tej listy nie będzie ono uwzględniane w sumach, ale nadal będzie mieć uprawnienia do zapisu."</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"Dostęp z uprawnieniami do zapisu"</string>
     <string name="read_access" msgid="3317759826769372785">"Dostęp z uprawnieniami do odczytu"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"Przyznano dostęp <xliff:g id="NUMBER_0">%1$d</xliff:g> z <xliff:g id="OTHER_NUMBER">%2$d</xliff:g> aplikacji"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Zobacz więcej aplikacji związanych ze zdrowiem"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Brak połączenia"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Kliknij, aby połączyć tę aplikację z Health Connect"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Określ, które urządzenia mogą synchronizować dane z Health Connect"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Włączone"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Niewłączone"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Ten telefon"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Nieznane"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Zegarek"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Telefon"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Waga"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Dzwonek"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Urządzenie zakładane na głowę"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Opaska fitnessowa"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Pas na klatkę piersiową"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Inteligentny ekran"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Konsumenckie urządzenie medyczne"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Okulary"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Urządzenie douszne lub nauszne"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Urządzenie do ćwiczeń"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Sprzęt do ćwiczeń"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Komputer przenośny"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Licznik"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Nie teraz"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Wszystkie objawy"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"objawy"</string>

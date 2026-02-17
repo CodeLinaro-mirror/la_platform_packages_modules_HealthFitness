@@ -21,7 +21,6 @@ import android.health.connect.HealthDataCategory
 import android.health.connect.HealthDataCategory.SYMPTOMS
 import android.health.connect.HealthPermissionCategory
 import android.health.connect.MedicalResourceTypeInfo
-import android.health.connect.ReadRecordsRequestUsingFilters
 import android.health.connect.ReadRecordsResponse
 import android.health.connect.RecordTypeInfoResponse
 import android.health.connect.datatypes.HeartRateRecord
@@ -31,15 +30,19 @@ import android.health.connect.datatypes.StepsRecord
 import android.health.connect.datatypes.SymptomRecord
 import android.health.connect.datatypes.WeightRecord
 import android.os.OutcomeReceiver
+import android.platform.test.annotations.DisableFlags
+import android.platform.test.annotations.EnableFlags
 import android.platform.test.annotations.RequiresFlagsDisabled
 import android.platform.test.annotations.RequiresFlagsEnabled
 import android.platform.test.flag.junit.DeviceFlagsValueProvider
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.android.healthconnect.controller.data.appdata.AllDataUseCase
 import com.android.healthconnect.controller.data.appdata.PermissionTypesPerCategory
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
 import com.android.healthconnect.controller.permissions.data.MedicalPermissionType
+import com.android.healthconnect.controller.shared.Constants.DEVICE_DATA_PROVIDER_PACKAGE
 import com.android.healthconnect.controller.shared.HealthDataCategoryExtensions.MEDICAL
 import com.android.healthconnect.controller.shared.app.AppInfoReader
 import com.android.healthconnect.controller.shared.usecase.UseCaseResults.Success
@@ -48,6 +51,7 @@ import com.android.healthconnect.controller.tests.utils.TEST_APP_PACKAGE_NAME_2
 import com.android.healthconnect.controller.tests.utils.TEST_MEDICAL_DATA_SOURCE
 import com.android.healthconnect.controller.tests.utils.TEST_MEDICAL_DATA_SOURCE_2
 import com.android.healthconnect.controller.tests.utils.TEST_MEDICAL_DATA_SOURCE_DIFFERENT_APP
+import com.android.healthconnect.controller.tests.utils.TEST_WATCH_SPN
 import com.android.healthconnect.controller.tests.utils.createFakeAppInfoReader
 import com.android.healthconnect.controller.tests.utils.getDataOrigin
 import com.android.healthfitness.flags.Flags
@@ -61,10 +65,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.ArgumentMatchers
 import org.mockito.Mockito
 import org.mockito.MockitoAnnotations
 import org.mockito.invocation.InvocationOnMock
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
@@ -72,6 +77,7 @@ class AllDataUseCaseTest {
 
     @get:Rule val hiltRule = HiltAndroidRule(this)
     @get:Rule val checkFlagsRule = DeviceFlagsValueProvider.createCheckFlagsRule()
+    @get:Rule val setFlagsRule = SetFlagsRule()
 
     @BindValue lateinit var appInfoReader: AppInfoReader
     private lateinit var context: Context
@@ -92,11 +98,233 @@ class AllDataUseCaseTest {
                 null
             }
             .`when`(healthConnectManager)
-            .readRecords(
-                ArgumentMatchers.any(ReadRecordsRequestUsingFilters::class.java),
-                org.mockito.kotlin.any(),
-                ArgumentMatchers.any(),
+            .readRecords<Record>(any(), any(), any())
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun loadFitnessAppData_ddpFlagsOn_currentDevicePackageName_includesLegacySourceInCategories() =
+        runTest {
+            val deviceId = "test_device_id"
+            whenever(healthConnectManager.currentDeviceId).thenReturn(deviceId)
+
+            val recordTypeInfoMap: Map<Class<out Record>, RecordTypeInfoResponse> =
+                mapOf(
+                    StepsRecord::class.java to
+                        RecordTypeInfoResponse(
+                            setOf(HealthPermissionCategory.STEPS),
+                            HealthDataCategory.ACTIVITY,
+                            listOf(getDataOrigin(DEVICE_DATA_PROVIDER_PACKAGE)),
+                        )
+                )
+
+            Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
+                .`when`(healthConnectManager)
+                .queryAllRecordTypesInfo(any(), any())
+
+            val expected =
+                Success(
+                    listOf(
+                        PermissionTypesPerCategory(
+                            HealthDataCategory.ACTIVITY,
+                            listOf(FitnessPermissionType.STEPS),
+                        ),
+                        PermissionTypesPerCategory(HealthDataCategory.BODY_MEASUREMENTS, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.CYCLE_TRACKING, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.NUTRITION, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.SLEEP, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.VITALS, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.WELLNESS, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.SYMPTOMS, listOf()),
+                    )
+                )
+            assertThat(allDataUseCase.loadFitnessAppData(deviceId)).isEqualTo(expected)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun loadFitnessAppData_ddpFlagsOn_randomDevice_ignoresLegacySourceInCategories() = runTest {
+        val deviceId = TEST_WATCH_SPN
+        whenever(healthConnectManager.currentDeviceId).thenReturn("NotDeviceId")
+
+        val recordTypeInfoMap: Map<Class<out Record>, RecordTypeInfoResponse> =
+            mapOf(
+                StepsRecord::class.java to
+                    RecordTypeInfoResponse(
+                        setOf(HealthPermissionCategory.STEPS),
+                        HealthDataCategory.ACTIVITY,
+                        listOf(getDataOrigin(DEVICE_DATA_PROVIDER_PACKAGE)),
+                    )
             )
+
+        Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
+            .`when`(healthConnectManager)
+            .queryAllRecordTypesInfo(any(), any())
+
+        val expected =
+            Success(
+                listOf(
+                    PermissionTypesPerCategory(HealthDataCategory.ACTIVITY, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.BODY_MEASUREMENTS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.CYCLE_TRACKING, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.NUTRITION, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SLEEP, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.VITALS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.WELLNESS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SYMPTOMS, listOf()),
+                )
+            )
+        assertThat(allDataUseCase.loadFitnessAppData(deviceId)).isEqualTo(expected)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun loadFitnessAppData_ddpFlagsOff_currentDevicePackageName_ignoresLegacySourceInCategories() =
+        runTest {
+            val deviceId = "test_device_id"
+            whenever(healthConnectManager.currentDeviceId).thenReturn(deviceId)
+
+            val recordTypeInfoMap: Map<Class<out Record>, RecordTypeInfoResponse> =
+                mapOf(
+                    StepsRecord::class.java to
+                        RecordTypeInfoResponse(
+                            HealthPermissionCategory.STEPS,
+                            HealthDataCategory.ACTIVITY,
+                            listOf(getDataOrigin(DEVICE_DATA_PROVIDER_PACKAGE)),
+                        )
+                )
+
+            Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
+                .`when`(healthConnectManager)
+                .queryAllRecordTypesInfo(any(), any())
+
+            val expected =
+                Success(
+                    listOf(
+                        PermissionTypesPerCategory(HealthDataCategory.ACTIVITY, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.BODY_MEASUREMENTS, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.CYCLE_TRACKING, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.NUTRITION, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.SLEEP, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.VITALS, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.WELLNESS, listOf()),
+                        PermissionTypesPerCategory(HealthDataCategory.SYMPTOMS, listOf()),
+                    )
+                )
+            assertThat(allDataUseCase.loadFitnessAppData(deviceId)).isEqualTo(expected)
+        }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun loadFitnessAppData_ddpFlagsOn_android_includesCurrentDeviceInCategories() = runTest {
+        val currentDeviceId = "test_device_id"
+        whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
+
+        val recordTypeInfoMap: Map<Class<out Record>, RecordTypeInfoResponse> =
+            mapOf(
+                StepsRecord::class.java to
+                    RecordTypeInfoResponse(
+                        setOf(HealthPermissionCategory.STEPS),
+                        HealthDataCategory.ACTIVITY,
+                        listOf(getDataOrigin(currentDeviceId)),
+                    )
+            )
+
+        Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
+            .`when`(healthConnectManager)
+            .queryAllRecordTypesInfo(any(), any())
+
+        val expected =
+            Success(
+                listOf(
+                    PermissionTypesPerCategory(
+                        HealthDataCategory.ACTIVITY,
+                        listOf(FitnessPermissionType.STEPS),
+                    ),
+                    PermissionTypesPerCategory(HealthDataCategory.BODY_MEASUREMENTS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.CYCLE_TRACKING, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.NUTRITION, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SLEEP, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.VITALS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.WELLNESS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SYMPTOMS, listOf()),
+                )
+            )
+        assertThat(allDataUseCase.loadFitnessAppData(DEVICE_DATA_PROVIDER_PACKAGE))
+            .isEqualTo(expected)
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun loadFitnessAppData_ddpFlagsOn_android_ignoresRandomDeviceHasDataInCategories() = runTest {
+        whenever(healthConnectManager.currentDeviceId).thenReturn("NotDeviceId")
+
+        val recordTypeInfoMap: Map<Class<out Record>, RecordTypeInfoResponse> =
+            mapOf(
+                StepsRecord::class.java to
+                    RecordTypeInfoResponse(
+                        setOf(HealthPermissionCategory.STEPS),
+                        HealthDataCategory.ACTIVITY,
+                        listOf(getDataOrigin(TEST_WATCH_SPN)),
+                    )
+            )
+
+        Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
+            .`when`(healthConnectManager)
+            .queryAllRecordTypesInfo(any(), any())
+
+        val expected =
+            Success(
+                listOf(
+                    PermissionTypesPerCategory(HealthDataCategory.ACTIVITY, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.BODY_MEASUREMENTS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.CYCLE_TRACKING, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.NUTRITION, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SLEEP, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.VITALS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.WELLNESS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SYMPTOMS, listOf()),
+                )
+            )
+        assertThat(allDataUseCase.loadFitnessAppData(DEVICE_DATA_PROVIDER_PACKAGE))
+            .isEqualTo(expected)
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
+    fun loadFitnessAppData_ddpFlagsOff_android_ignoresCurrentDeviceInCategories() = runTest {
+        val currentDeviceId = "test_device_id"
+        whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
+
+        val recordTypeInfoMap: Map<Class<out Record>, RecordTypeInfoResponse> =
+            mapOf(
+                StepsRecord::class.java to
+                    RecordTypeInfoResponse(
+                        setOf(HealthPermissionCategory.STEPS),
+                        HealthDataCategory.ACTIVITY,
+                        listOf(getDataOrigin(currentDeviceId)),
+                    )
+            )
+
+        Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
+            .`when`(healthConnectManager)
+            .queryAllRecordTypesInfo(any(), any())
+
+        val expected =
+            Success(
+                listOf(
+                    PermissionTypesPerCategory(HealthDataCategory.ACTIVITY, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.BODY_MEASUREMENTS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.CYCLE_TRACKING, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.NUTRITION, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SLEEP, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.VITALS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.WELLNESS, listOf()),
+                    PermissionTypesPerCategory(HealthDataCategory.SYMPTOMS, listOf()),
+                )
+            )
+        assertThat(allDataUseCase.loadFitnessAppData(DEVICE_DATA_PROVIDER_PACKAGE))
+            .isEqualTo(expected)
     }
 
     @Test
@@ -128,7 +356,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         val expected =
             Success(
@@ -181,7 +409,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         val expected =
             Success(
@@ -233,7 +461,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         val expected =
             Success(
@@ -289,7 +517,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         val expected =
             Success(
@@ -322,7 +550,7 @@ class AllDataUseCaseTest {
         // no data.
         Mockito.doAnswer(prepareAnswer(listOf()))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadMedicalAppData(TEST_APP_PACKAGE_NAME)
         assertThat(actual).isEqualTo(Success(listOf<PermissionTypesPerCategory>()))
@@ -334,7 +562,7 @@ class AllDataUseCaseTest {
             listOf(MedicalResourceTypeInfo(MedicalResource.MEDICAL_RESOURCE_TYPE_VACCINES, setOf()))
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadMedicalAppData(TEST_APP_PACKAGE_NAME)
         assertThat(actual).isEqualTo(Success(listOf<PermissionTypesPerCategory>()))
@@ -351,7 +579,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadMedicalAppData(TEST_APP_PACKAGE_NAME)
         val expected =
@@ -374,7 +602,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadMedicalAppData(TEST_APP_PACKAGE_NAME)
         val expected =
@@ -393,7 +621,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadMedicalAppData(TEST_APP_PACKAGE_NAME)
         assertThat(actual).isEqualTo(Success(listOf<PermissionTypesPerCategory>()))
@@ -406,7 +634,7 @@ class AllDataUseCaseTest {
         // no data.
         Mockito.doAnswer(prepareAnswer(listOf()))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadAllMedicalData()
         assertThat(actual).isEqualTo(Success(listOf<MedicalPermissionType>()))
@@ -418,7 +646,7 @@ class AllDataUseCaseTest {
             listOf(MedicalResourceTypeInfo(MedicalResource.MEDICAL_RESOURCE_TYPE_VACCINES, setOf()))
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadAllMedicalData()
         assertThat(actual).isEqualTo(Success(listOf<MedicalPermissionType>()))
@@ -435,7 +663,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadAllMedicalData()
         val expected =
@@ -458,7 +686,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadAllMedicalData()
         val expected =
@@ -485,7 +713,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         assertThat(allDataUseCase.loadHasAnyFitnessData()).isEqualTo(Success(false))
     }
@@ -509,7 +737,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         assertThat(allDataUseCase.loadHasAnyFitnessData()).isEqualTo(Success(true))
     }
@@ -520,7 +748,7 @@ class AllDataUseCaseTest {
             listOf(MedicalResourceTypeInfo(MedicalResource.MEDICAL_RESOURCE_TYPE_VACCINES, setOf()))
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadHasAnyMedicalData()
         assertThat(actual).isEqualTo(Success(false))
@@ -537,7 +765,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(medicalResourceTypeResources))
             .`when`(healthConnectManager)
-            .queryAllMedicalResourceTypeInfos(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllMedicalResourceTypeInfos(any(), any())
 
         val actual = allDataUseCase.loadHasAnyMedicalData()
 
@@ -558,7 +786,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         Mockito.doAnswer { invocation ->
                 val receiver =
@@ -567,11 +795,7 @@ class AllDataUseCaseTest {
                 null
             }
             .`when`(healthConnectManager)
-            .readRecords(
-                ArgumentMatchers.any(ReadRecordsRequestUsingFilters::class.java),
-                org.mockito.kotlin.any(),
-                ArgumentMatchers.any(),
-            )
+            .readRecords<Record>(any(), any(), any())
 
         val result = allDataUseCase.loadAllFitnessData()
 
@@ -599,8 +823,7 @@ class AllDataUseCaseTest {
                 )
             Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
                 .`when`(healthConnectManager)
-                .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
-
+                .queryAllRecordTypesInfo(any(), any())
             val result = allDataUseCase.loadAllFitnessData()
             assertThat(result).isInstanceOf(Success::class.java)
             val categories = (result as Success).data
@@ -648,7 +871,7 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         val result = allDataUseCase.loadFitnessAppData(TEST_APP_PACKAGE_NAME)
         assertThat(result).isInstanceOf(Success::class.java)
@@ -673,11 +896,10 @@ class AllDataUseCaseTest {
             )
         Mockito.doAnswer(prepareAnswer(recordTypeInfoMap))
             .`when`(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+            .queryAllRecordTypesInfo(any(), any())
 
         allDataUseCase.loadAllFitnessData()
 
-        Mockito.verify(healthConnectManager)
-            .queryAllRecordTypesInfo(ArgumentMatchers.any(), ArgumentMatchers.any())
+        Mockito.verify(healthConnectManager).queryAllRecordTypesInfo(any(), any())
     }
 }

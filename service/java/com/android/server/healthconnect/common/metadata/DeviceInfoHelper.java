@@ -18,6 +18,7 @@ package com.android.server.healthconnect.common.metadata;
 
 import static android.health.connect.Constants.DEFAULT_LONG;
 
+import static com.android.healthfitness.flags.AconfigFlagHelper.isDeviceUdiEnabled;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.INTEGER;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.PRIMARY;
 import static com.android.server.healthconnect.storage.utils.StorageUtils.TEXT_NULL;
@@ -64,6 +65,7 @@ public class DeviceInfoHelper extends DatabaseHelper {
     public static final String DEVICE_TYPE_COLUMN_NAME = "device_type";
     public static final String DEVICE_ID_COLUMN_NAME = "device_id";
     public static final String DISPLAY_NAME_COLUMN_NAME = "display_name";
+    public static final String UDI_COLUMN_NAME = "udi";
 
     record DeviceInfoCache(
             // Map to store deviceInfoId -> DeviceInfo mapping for populating record for read.
@@ -93,7 +95,8 @@ public class DeviceInfoHelper extends DatabaseHelper {
 
     /** Populates record with deviceInfoId */
     public void populateDeviceInfoId(RecordInternal<?> recordInternal) {
-        if (recordInternal.getPackageName() != null
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()
+                && recordInternal.getPackageName() != null
                 && SyntheticPackageNameMatcher.matches(recordInternal.getPackageName())
                 && recordInternal.getDeviceInfoId() != DEFAULT_LONG) {
             // DDP APIs will have already set the deviceInfoId and packageName. Return early as the
@@ -111,9 +114,13 @@ public class DeviceInfoHelper extends DatabaseHelper {
         if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
             displayName = recordInternal.getDisplayName();
         }
+        String udi = null;
+        if (isDeviceUdiEnabled()) {
+            udi = recordInternal.getUdi();
+        }
 
         DeviceInfo deviceInfo =
-                new DeviceInfo(manufacturer, model, deviceType, deviceId, displayName);
+                new DeviceInfo(manufacturer, model, deviceType, deviceId, displayName, udi);
         long rowId = getDeviceInfoMap().getOrDefault(deviceInfo, DEFAULT_LONG);
         if (rowId == DEFAULT_LONG) {
             rowId = insertIfNotPresent(deviceInfo);
@@ -130,12 +137,21 @@ public class DeviceInfoHelper extends DatabaseHelper {
     public void populateRecordWithValue(long deviceInfoId, RecordInternal<?> record) {
         DeviceInfo deviceInfo = getIdDeviceInfoMap().get(deviceInfoId);
         if (deviceInfo != null) {
-            record.setDeviceType(deviceInfo.mDeviceType);
-            record.setManufacturer(deviceInfo.mManufacturer);
-            record.setModel(deviceInfo.mModel);
-            if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
-                record.setDisplayName(deviceInfo.mDisplayName);
-            }
+            populateRecordWithDeviceInfo(deviceInfo, record);
+        }
+    }
+
+    /** Populates record with values from DeviceInfo. */
+    public static void populateRecordWithDeviceInfo(
+            DeviceInfo deviceInfo, RecordInternal<?> record) {
+        record.setDeviceType(deviceInfo.mDeviceType);
+        record.setManufacturer(deviceInfo.mManufacturer);
+        record.setModel(deviceInfo.mModel);
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            record.setDisplayName(deviceInfo.mDisplayName);
+        }
+        if (isDeviceUdiEnabled()) {
+            record.setUdi(deviceInfo.mUdi);
         }
     }
 
@@ -155,6 +171,14 @@ public class DeviceInfoHelper extends DatabaseHelper {
      */
     public static AlterTableRequest getAlterTableRequestForDdpColumns() {
         return new AlterTableRequest(TABLE_NAME, getEnhancedDeviceInfoColumnInfo());
+    }
+
+    /**
+     * Creates an {@link AlterTableRequest} for adding device UDI specific column, {@link
+     * #UDI_COLUMN_NAME} to the device_info_table.
+     */
+    public static AlterTableRequest getAlterTableRequestForUdiColumn() {
+        return new AlterTableRequest(TABLE_NAME, List.of(Pair.create(UDI_COLUMN_NAME, TEXT_NULL)));
     }
 
     /** Returns the rowId for the given DeviceInfo. */
@@ -210,9 +234,13 @@ public class DeviceInfoHelper extends DatabaseHelper {
                         deviceIdToDeviceTypeMap.put(deviceId, deviceType);
                     }
                 }
+                String udi = null;
+                if (isDeviceUdiEnabled()) {
+                    udi = getCursorString(cursor, UDI_COLUMN_NAME);
+                }
 
                 DeviceInfo deviceInfo =
-                        new DeviceInfo(manufacturer, model, deviceType, deviceId, displayName);
+                        new DeviceInfo(manufacturer, model, deviceType, deviceId, displayName, udi);
                 deviceInfoMap.put(deviceInfo, rowId);
                 idDeviceInfoMap.put(rowId, deviceInfo);
             }
@@ -268,7 +296,8 @@ public class DeviceInfoHelper extends DatabaseHelper {
                                         deviceInfo.mModel,
                                         deviceInfo.mDeviceType,
                                         deviceInfo.mDeviceId,
-                                        deviceInfo.mDisplayName)));
+                                        deviceInfo.mDisplayName,
+                                        deviceInfo.mUdi)));
         getDeviceInfoMap().put(deviceInfo, rowId);
         getIdDeviceInfoMap().put(rowId, deviceInfo);
         if (AconfigFlagHelper.isDeviceDataProvidersEnabled() && deviceInfo.mDeviceId != null) {
@@ -282,7 +311,8 @@ public class DeviceInfoHelper extends DatabaseHelper {
             String model,
             int deviceType,
             @Nullable String deviceId,
-            @Nullable String displayName) {
+            @Nullable String displayName,
+            @Nullable String udi) {
         ContentValues contentValues = new ContentValues();
 
         contentValues.put(MANUFACTURER_COLUMN_NAME, manufacturer);
@@ -292,6 +322,10 @@ public class DeviceInfoHelper extends DatabaseHelper {
         if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
             contentValues.put(DEVICE_ID_COLUMN_NAME, deviceId);
             contentValues.put(DISPLAY_NAME_COLUMN_NAME, displayName);
+        }
+
+        if (isDeviceUdiEnabled()) {
+            contentValues.put(UDI_COLUMN_NAME, udi);
         }
 
         return contentValues;
@@ -315,12 +349,14 @@ public class DeviceInfoHelper extends DatabaseHelper {
         return columnInfo;
     }
 
+    // TODO(b/473489261): Migrate DeviceInfo to builder pattern
     public static final class DeviceInfo {
         private final String mManufacturer;
         private final String mModel;
         @DeviceType private final int mDeviceType;
         @Nullable private final String mDeviceId;
         @Nullable private final String mDisplayName;
+        @Nullable private final String mUdi;
 
         public DeviceInfo(
                 String manufacturer,
@@ -328,11 +364,22 @@ public class DeviceInfoHelper extends DatabaseHelper {
                 @DeviceType int deviceType,
                 @Nullable String deviceId,
                 @Nullable String displayName) {
+            this(manufacturer, model, deviceType, deviceId, displayName, /* udi= */ null);
+        }
+
+        public DeviceInfo(
+                String manufacturer,
+                String model,
+                @DeviceType int deviceType,
+                @Nullable String deviceId,
+                @Nullable String displayName,
+                @Nullable String udi) {
             mManufacturer = manufacturer;
             mModel = model;
             mDeviceType = deviceType;
             mDeviceId = deviceId;
             mDisplayName = displayName;
+            mUdi = isDeviceUdiEnabled() ? udi : null;
         }
 
         public String getManufacturer() {
@@ -357,12 +404,18 @@ public class DeviceInfoHelper extends DatabaseHelper {
             return mDisplayName;
         }
 
+        @Nullable
+        public String getUdi() {
+            return mUdi;
+        }
+
         @Override
         public int hashCode() {
             int result = mManufacturer != null ? mManufacturer.hashCode() : 0;
             result = 31 * result + (mModel != null ? mModel.hashCode() : 0) + mDeviceType;
             result = 31 * result + (mDeviceId != null ? mDeviceId.hashCode() : 0);
             result = 31 * result + (mDisplayName != null ? mDisplayName.hashCode() : 0);
+            result = 31 * result + (mUdi != null ? mUdi.hashCode() : 0);
             return result;
         }
 
@@ -389,6 +442,9 @@ public class DeviceInfoHelper extends DatabaseHelper {
                 return false;
             }
             if (!Objects.equals(mDisplayName, deviceInfo.mDisplayName)) {
+                return false;
+            }
+            if (!Objects.equals(mUdi, deviceInfo.mUdi)) {
                 return false;
             }
 

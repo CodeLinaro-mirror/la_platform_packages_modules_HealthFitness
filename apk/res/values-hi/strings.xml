@@ -108,7 +108,7 @@
     <string name="permlab_readCaloriesBurned" msgid="8998140381590624692">"खर्च हुई कैलोरी का डेटा पढ़ने की अनुमति दें"</string>
     <string name="permdesc_readCaloriesBurned" msgid="9012595355389868570">"इससे ऐप्लिकेशन को खर्च की गई कैलोरी का डेटा पढ़ने की अनुमति मिलती है"</string>
     <string name="background_read_single_request_title" msgid="4903874755139858906">"क्या <xliff:g id="APP_NAME">%1$s</xliff:g> को बैकग्राउंड में डेटा ऐक्सेस करने की अनुमति देनी है?"</string>
-    <string name="background_read_medical_single_request_description_both_types_granted" msgid="8946727351576582341">"अनुमति मिलने पर, यह ऐप्लिकेशन तब भी सेहत और फ़िटनेस के डेटा और स्वास्थ्य से जुड़ी जानकारी के इतिहास को ऐक्सेस कर सकता है, जब ऐप्लिकेशन का इस्तेमाल न किया जा रहा हो."</string>
+    <string name="background_read_medical_single_request_description_both_types_granted" msgid="8946727351576582341">"अनुमति मिलने पर, यह ऐप्लिकेशन तब भी सेहत और फ़िटनेस के डेटा और मेडिकल रिकॉर्ड को ऐक्सेस कर सकता है, जब ऐप्लिकेशन का इस्तेमाल न किया जा रहा हो."</string>
     <string name="background_read_medical_single_request_description_medical_granted" msgid="5319661973410930922">"अनुमति मिलने पर, यह ऐप्लिकेशन तब भी स्वास्थ्य से जुड़ी जानकारी के इतिहास को ऐक्सेस कर सकता है, जब ऐप्लिकेशन का इस्तेमाल न किया जा रहा हो."</string>
     <string name="background_read_medical_single_request_description_fitness_granted" msgid="6850185345786666516">"अनुमति मिलने पर, यह ऐप्लिकेशन तब भी फ़िटनेस और तंदुरुस्ती के डेटा को ऐक्सेस कर सकता है, जब ऐप्लिकेशन का इस्तेमाल न किया जा रहा हो."</string>
     <string name="background_read_single_request_description" msgid="2679634929322639576">"अनुमति मिलने पर, यह ऐप्लिकेशन तब भी Health Connect का डेटा ऐक्सेस कर सकता है, जब ऐप्लिकेशन का इस्तेमाल न किया जा रहा हो."</string>
@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"इस ऐप्लिकेशन में पहले से मौजूद डेटा ऐक्सेस करने की सुविधा चालू करने के लिए, पढ़ने की कम से कम एक अनुमति दें"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"इस ऐप्लिकेशन को, Health Connect का सारा पुराना डेटा ऐक्सेस करने की अनुमति दें"</string>
     <string name="background_read_description" msgid="3203594555849969283">"ऐप्लिकेशन को अनुमति दें कि जब उसका इस्तेमाल न किया जा रहा हो, तब भी वह Health Connect का डेटा ऐक्सेस कर पाए"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"इस ऐप्लिकेशन को Health Connect के डेटा में डिवाइस का यूडीआई सेव करने की अनुमति दें"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"शारीरिक गतिविधि के दौरान खर्च हुई कैलोरी का डेटा"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"शारीरिक गतिविधि के दौरान खर्च हुई कैलोरी का डेटा"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"शारीरिक गतिविधि के दौरान खर्च हुई कैलोरी का डेटा पढ़ने की अनुमति दें"</string>
@@ -396,6 +397,7 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"अनुमति दें"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"सभी के लिए अनुमति दें"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"अनुमति न दें"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"अनुमति दें और जारी रखें"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"चुनें कि इस ऐप्लिकेशन को, Health Connect में मौजूद कौनसा डेटा पढ़ने या सेव करने की अनुमति देनी है"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"चुनें कि इस ऐप्लिकेशन को, Health Connect में कौनसा डेटा देखने की अनुमति देनी है"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"चुनें कि इस ऐप्लिकेशन को, Health Connect में कौनसा डेटा सेव करने की अनुमति देनी है"</string>
@@ -405,6 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> से डेटा"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> ऐप्लिकेशन को Health Connect का इस्तेमाल करके, इस डिवाइस पर मौजूद अन्य ऐप्लिकेशन का डेटा देखने की अनुमति दें. इस डेटा को वे ऐप्लिकेशन भी देख सकते है जिन्हें आपने अनुमति दी है."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"इस डेटा को सिंक करने वाले ऐप्लिकेशन"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"वे डिवाइस जो इस डेटा को सिंक कर सकते हैं"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"जानें कि <xliff:g id="APP_NAME">%1$s</xliff:g>, अपनी "<a href="%2$s">"निजता नीति"</a>" के तहत आपके डेटा का इस्तेमाल कैसे करता है."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect की मदद से, अपनी सेहत और फ़िटनेस का डेटा कई ऐप्लिकेशन के बीच शेयर किया जा सकता है. इससे आपको अहम जानकारी और अनुभव पाने में मदद मिलती है. साथ ही, आपका डेटा सुरक्षित रहता है."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect के बारे में ज़्यादा जानकारी"</string>
@@ -1180,8 +1183,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect की, डेटा वापस लाने की प्रोसेस जारी है"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"ठीक है"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"अपडेट करना ज़रूरी है"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"डेटा वापस लाने की प्रोसेस जारी रखने के लिए, फ़ोन का सिस्टम सॉफ़्टवेयर अपडेट करें."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"अभी अपडेट करें"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"डेटा वापस पाने की प्रोसेस जारी रखने के लिए, अपने डिवाइस का सिस्टम अपडेट करें."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"अपडेट देखें"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"कुल डेटा"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"डेटा सोर्स"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"सूची में डेटा सोर्स जोड़ें, ताकि यह देखा जा सके कि कुल डेटा कैसे बदल सकता है. सूची से किसी भी डेटा सोर्स को हटाने पर उसका डेटा, कुल डेटा में जुड़ना बंद हो जाएगा. हालांकि, उस सोर्स के पास डेटा सेव करने और उसमें बदलाव करने की अनुमति अब भी होगी."</string>
@@ -1276,6 +1279,7 @@
     <string name="write_access" msgid="571547306854732263">"बदलाव करने का ऐक्सेस"</string>
     <string name="read_access" msgid="3317759826769372785">"देखने का ऐक्सेस"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="OTHER_NUMBER">%2$d</xliff:g> में से <xliff:g id="NUMBER_0">%1$d</xliff:g> ऐप्लिकेशन को अनुमति है"</string>
@@ -1347,6 +1351,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"सेहत से जुड़े और ऐप्लिकेशन देखें"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"कनेक्ट नहीं है"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"इस ऐप्लिकेशन को Health Connect से कनेक्ट करने के लिए क्लिक करें"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"यह कंट्रोल करें कि कौनसे डिवाइसों का डेटा Health Connect के साथ सिंक हो सकता है"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"चालू है"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"चालू नहीं है"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"यह फ़ोन"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"अनजान डिवाइस"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"स्मार्टवॉच"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"फ़ोन"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"स्मार्ट स्केल"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"स्मार्ट रिंग"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"सिर पर पहनने वाला स्मार्ट डिवाइस"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"फ़िटनेस बैंड"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"चेस्ट स्ट्रैप"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"स्मार्ट डिसप्ले"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"उपभोक्ता के लिए मेडिकल डिवाइस"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"स्मार्ट ग्लास"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"कान में पहनने वाला स्मार्ट डिवाइस"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"फ़िटनेस मशीन"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"फ़िटनेस से जुड़े उपकरण"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"पोर्टेबल कंप्यूटर"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"मीटर"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"अभी नहीं"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"सभी लक्षण"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"लक्षण"</string>

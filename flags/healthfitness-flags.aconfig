@@ -382,18 +382,6 @@ flag {
 }
 
 flag {
-    name: "health_connect_mappings_follow_up"
-    namespace: "health_fitness_aconfig"
-    description: "Migrate overlooked pieces of code to HealthConnectMappings"
-    bug: "420595996"
-    is_fixed_read_only: true
-    is_exported: false
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
-}
-
-flag {
     name: "permission_request_bottom_sheet"
     namespace: "health_fitness_aconfig"
     description: "Enable bottom sheet UI for permission requests."
@@ -601,4 +589,48 @@ flag {
     namespace: "health_fitness_aconfig"
     description: "Flag for moving temporal field from individual records to base Record Helper."
     bug: "463324870"
+    is_exported: true
+}
+
+flag {
+    name: "device_udi"
+    namespace: "health_fitness_aconfig"
+    description: "Flag for Device UDI API changes."
+    bug: "467999349"
+    is_exported: true
+}
+
+flag {
+    name: "device_udi_db"
+    namespace: "health_fitness_aconfig"
+    description: "Enables DB changes to support device UDI API changes."
+    bug: "467999349"
+}
+
+flag {
+  name: "enable_hardware_support_check"
+  namespace: "health_fitness_aconfig"
+  description: "Enables the check for hardware support before initializing Health Connect services."
+  bug: "454305097"
+}
+
+flag {
+    name: "change_logs_granular_permissions_handling"
+    namespace: "health_fitness_aconfig"
+    description: "Enables changes to support granular permissions in change logs."
+    bug: "475815635"
+}
+
+flag {
+    name: "change_logs_granular_permissions_handling_db"
+    namespace: "health_fitness_aconfig"
+    description: "Enables DB changes to support granular permissions in change logs."
+    bug: "475815635"
+}
+
+flag {
+    name: "optimize_child_reads"
+    namespace: "health_fitness_aconfig"
+    description: "Enables optimization for reading child tables by using separate read requests instead of joins."
+    bug: "408987104"
 }

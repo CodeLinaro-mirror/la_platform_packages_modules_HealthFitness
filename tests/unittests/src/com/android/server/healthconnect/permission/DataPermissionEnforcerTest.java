@@ -30,6 +30,7 @@ import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_EXERCISE_SESSION;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_HEART_RATE;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_STEPS;
+import static android.healthconnect.testing.unittest.RecordInternalFactory.buildStepsRecord;
 import static android.permission.PermissionManager.PERMISSION_GRANTED;
 import static android.permission.PermissionManager.PERMISSION_HARD_DENIED;
 
@@ -53,19 +54,23 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.PackageManager.NameNotFoundException;
+import android.health.connect.HealthPermissions;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.internal.datatypes.ExerciseRouteInternal;
 import android.health.connect.internal.datatypes.ExerciseSessionRecordInternal;
+import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
 import android.os.Build;
 import android.os.UserHandle;
 import android.permission.PermissionManager;
+import android.platform.test.annotations.DisableFlags;
+import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
-import android.util.ArrayMap;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 
+import com.android.healthfitness.flags.Flags;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 import com.android.server.healthconnect.fitness.recordhelpers.RecordHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
@@ -82,7 +87,6 @@ import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
 @RunWith(AndroidJUnit4.class)
@@ -482,9 +486,68 @@ public class DataPermissionEnforcerTest {
         mDataPermissionEnforcer.enforceRecordsWritePermissions(List.of(record), mAttributionSource);
     }
 
+    @Test
+    @EnableFlags({Flags.FLAG_DEVICE_UDI, Flags.FLAG_DEVICE_UDI_DB})
+    public void testEnforceRecordsWritePermissions_deviceUdiGranted_doesNotThrow() {
+        when(mPermissionManager.checkPermissionForDataDelivery(
+                        WRITE_STEPS, mAttributionSource, null))
+                .thenReturn(PERMISSION_GRANTED);
+        when(mPermissionManager.checkPermissionForDataDelivery(
+                        HealthPermissions.WRITE_DEVICE_UDI, mAttributionSource, null))
+                .thenReturn(PERMISSION_GRANTED);
+
+        RecordInternal<StepsRecord> record = buildStepsRecord(1000, 2000, 123).setUdi("test_udi");
+        mDataPermissionEnforcer.enforceRecordsWritePermissions(List.of(record), mAttributionSource);
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_DEVICE_UDI_DB, Flags.FLAG_DEVICE_UDI})
+    public void testEnforceRecordsWritePermissions_deviceUdiDenied_throwsSecurityException() {
+        when(mPermissionManager.checkPermissionForDataDelivery(
+                        WRITE_STEPS, mAttributionSource, null))
+                .thenReturn(PERMISSION_GRANTED);
+        when(mPermissionManager.checkPermissionForDataDelivery(
+                        HealthPermissions.WRITE_DEVICE_UDI, mAttributionSource, null))
+                .thenReturn(PERMISSION_HARD_DENIED);
+
+        RecordInternal<StepsRecord> recordWithUdi =
+                buildStepsRecord(1000, 2000, 123).setUdi("test_udi");
+        RecordInternal<StepsRecord> recordWithoutUdi = buildStepsRecord(1000, 2000, 123);
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mDataPermissionEnforcer.enforceRecordsWritePermissions(
+                                List.of(recordWithUdi, recordWithoutUdi), mAttributionSource));
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_DEVICE_UDI, Flags.FLAG_DEVICE_UDI_DB})
+    public void testEnforceRecordsWritePermissions_deviceUdiDenied_noUdiSet_doesNotThrow() {
+        when(mPermissionManager.checkPermissionForDataDelivery(
+                        WRITE_STEPS, mAttributionSource, null))
+                .thenReturn(PERMISSION_GRANTED);
+        when(mPermissionManager.checkPermissionForDataDelivery(
+                        HealthPermissions.WRITE_DEVICE_UDI, mAttributionSource, null))
+                .thenReturn(PERMISSION_HARD_DENIED);
+
+        RecordInternal<StepsRecord> record = buildStepsRecord(1000, 2000, 123);
+        mDataPermissionEnforcer.enforceRecordsWritePermissions(List.of(record), mAttributionSource);
+    }
+
+    @Test
+    @DisableFlags({Flags.FLAG_DEVICE_UDI, Flags.FLAG_DEVICE_UDI_DB})
+    public void testEnforceRecordsWritePermissions_deviceUdiDisabled_doesNotThrow() {
+        when(mPermissionManager.checkPermissionForDataDelivery(
+                        WRITE_STEPS, mAttributionSource, null))
+                .thenReturn(PERMISSION_GRANTED);
+
+        RecordInternal<StepsRecord> record = buildStepsRecord(1000, 2000, 123);
+        mDataPermissionEnforcer.enforceRecordsWritePermissions(List.of(record), mAttributionSource);
+    }
+
     @Test(expected = SecurityException.class)
     public void
-            testEnforceRecordsWritePermissions_extraPermissionGranted_throwsSecurityException() {
+            testEnforceRecordsWritePermissions_perRecordPermissionGranted_throwsSecurityException() {
         when(mPermissionManager.checkPermissionForDataDelivery(
                         WRITE_EXERCISE, mAttributionSource, null))
                 .thenReturn(PERMISSION_HARD_DENIED);
@@ -505,21 +568,21 @@ public class DataPermissionEnforcerTest {
                         WRITE_EXERCISE_ROUTE, mAttributionSource, null))
                 .thenReturn(PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(
-                        eq("GRANULAR_PERMISSION"), any(), any()))
+                        eq("PER_RECORD_PERMISSION"), any(), any()))
                 .thenReturn(PERMISSION_GRANTED);
         doReturn(mRecordHelper).when(mSpyInternalHealthConnectMappings).getRecordHelper(anyInt());
-        when(mRecordHelper.getGranularWritePermissions(any()))
-                .thenReturn(Set.of("GRANULAR_PERMISSION"));
+        when(mRecordHelper.getPerRecordWritePermissions(any()))
+                .thenReturn(Set.of("PER_RECORD_PERMISSION"));
 
         ExerciseSessionRecordInternal record = new ExerciseSessionRecordInternal();
         mDataPermissionEnforcer.enforceRecordsWritePermissions(List.of(record), mAttributionSource);
 
-        verify(mRecordHelper).getGranularWritePermissions(record);
+        verify(mRecordHelper).getPerRecordWritePermissions(record);
     }
 
     @Test
     public void
-            testEnforceRecordsWritePermissions_granularPermissionDenied_throwsSecurityException() {
+            testEnforceRecordsWritePermissions_perRecordPermissionDenied_throwsSecurityException() {
         when(mPermissionManager.checkPermissionForDataDelivery(
                         WRITE_EXERCISE, mAttributionSource, null))
                 .thenReturn(PERMISSION_GRANTED);
@@ -527,11 +590,11 @@ public class DataPermissionEnforcerTest {
                         WRITE_EXERCISE_ROUTE, mAttributionSource, null))
                 .thenReturn(PERMISSION_GRANTED);
         when(mPermissionManager.checkPermissionForDataDelivery(
-                        eq("GRANULAR_PERMISSION"), any(), any()))
+                        eq("PER_RECORD_PERMISSION"), any(), any()))
                 .thenReturn(PERMISSION_DENIED);
         doReturn(mRecordHelper).when(mSpyInternalHealthConnectMappings).getRecordHelper(anyInt());
-        when(mRecordHelper.getGranularWritePermissions(any()))
-                .thenReturn(Set.of("GRANULAR_PERMISSION"));
+        when(mRecordHelper.getPerRecordWritePermissions(any()))
+                .thenReturn(Set.of("PER_RECORD_PERMISSION"));
 
         ExerciseSessionRecordInternal record = new ExerciseSessionRecordInternal();
         assertThrows(
@@ -598,39 +661,32 @@ public class DataPermissionEnforcerTest {
         assertThat(permissions).containsExactly(READ_EXERCISE_ROUTE);
     }
 
-    /** collectExtraWritePermissionStateMapping */
     @Test
-    public void
-            testCollectExtraWritePermissionStateMapping_permissionsGranted_permissionsMarkedTrue() {
+    public void testCollectGrantedPerRecordWritePermissions_permissionsGranted() {
         ExerciseSessionRecordInternal record = new ExerciseSessionRecordInternal();
         when(mPermissionManager.checkPermissionForDataDelivery(
                         WRITE_EXERCISE_ROUTE, mAttributionSource, null))
                 .thenReturn(PERMISSION_GRANTED);
 
-        Map<String, Boolean> permissionState =
-                mDataPermissionEnforcer.collectExtraWritePermissionStateMapping(
-                        List.of(record), mAttributionSource);
+        Set<String> permissions =
+                mDataPermissionEnforcer.collectGrantedPerRecordWritePermissions(
+                        List.of(record.getRecordType()), mAttributionSource);
 
-        Map<String, Boolean> expected = new ArrayMap<>();
-        expected.put(WRITE_EXERCISE_ROUTE, true);
-        assertThat(permissionState).containsExactlyEntriesIn(expected);
+        assertThat(permissions).containsExactly(WRITE_EXERCISE_ROUTE);
     }
 
     @Test
-    public void
-            testCollectExtraWritePermissionStateMapping_permissionDenied_permissionsMarkedFalse() {
+    public void testCollectGrantedPerRecordWritePermissions_permissionDenied() {
         ExerciseSessionRecordInternal record = new ExerciseSessionRecordInternal();
         when(mPermissionManager.checkPermissionForDataDelivery(
                         WRITE_EXERCISE_ROUTE, mAttributionSource, null))
                 .thenReturn(PERMISSION_HARD_DENIED);
 
-        Map<String, Boolean> permissionState =
-                mDataPermissionEnforcer.collectExtraWritePermissionStateMapping(
-                        List.of(record), mAttributionSource);
+        Set<String> permissions =
+                mDataPermissionEnforcer.collectGrantedPerRecordWritePermissions(
+                        List.of(record.getRecordType()), mAttributionSource);
 
-        Map<String, Boolean> expected = new ArrayMap<>();
-        expected.put(WRITE_EXERCISE_ROUTE, false);
-        assertThat(permissionState).containsExactlyEntriesIn(expected);
+        assertThat(permissions).isEmpty();
     }
 
     private static AttributionSource buildAttributionSource() {

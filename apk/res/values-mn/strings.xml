@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Энэ аппад хуучин өгөгдлийн хандалтыг асаахын тулд дор хаяж нэг унших зөвшөөрлийг идэвхжүүлнэ үү"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Энэ аппад Health Connect-н өнгөрсөн цагийн бүх өгөгдөлд хандахыг зөвшөөрөх"</string>
     <string name="background_read_description" msgid="3203594555849969283">"Та аппыг ашиглаагүй үедээ энэ аппад Health Connect-н өгөгдөлд хандахыг зөвшөөрөх"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Энэ аппад төхөөрөмжийн UDI-г Health Connect-н өгөгдөлд бичихийг зөвшөөрнө үү"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Идэвхтэй үед шатаасан калори"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"идэвхтэй үед шатаасан калори"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Идэвхтэй үед шатаасан калорийг унших"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Зөвшөөрөх"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Бүгдийг зөвшөөрөх"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Бүү зөвшөөр"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Та энэ аппад Health Connect-с уншуулмаар эсвэл үүнд бичүүлмээр байгаа өгөгдлөө сонгоно уу"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Энэ аппад Health Connect-с уншуулмаар байгаа өгөгдлөө сонгоно уу"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Энэ аппад Health Connect-д бичүүлмээр байгаа өгөгдлөө сонгоно уу"</string>
@@ -405,6 +408,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g>-н өгөгдөл"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> аппад Health Connect-г ашиглан энэ төхөөрөмж дээрх бусад аппаас өгөгдөл уншихыг зөвшөөрнө үү. Энэ өгөгдлийг мөн таны хандах эрх өгсөн бусад апп унших боломжтой."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Энэ өгөгдлийг синк хийх боломжтой аппууд"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Энэ өгөгдлийг синк хийх боломжтой төхөөрөмжүүд"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> таны өгөгдлийг хэрхэн ашигладгийг "<a href="%2$s">"нууцлалын бодлогоос"</a>" нь мэдэж аваарай."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect танд олон аппын хооронд эрүүл мэнд, фитнесийн өгөгдлөө хуваалцах боломжийг олгодог. Энэ нь таны өгөгдлийг аюулгүй байлгахын зэрэгцээ статистик, хэрэглээний түгжээг тайлахад тусалдаг."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect-н тухай нэмэлт мэдээлэл"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect өгөгдлийг сэргээж байна"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Ойлголоо"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Шинэчлэх шаардлагатай"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Өгөгдлөө үргэлжлүүлэн сэргээхээс өмнө утасны системээ шинэчилнэ үү."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Одоо шинэчлэх"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Өгөгдлөө үргэлжлүүлэн сэргээх бол төхөөрөмжийнхөө системийг шинэчилнэ үү."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Шинэчлэлт байгаа эсэхийг шалгах"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Өгөгдлийн нийт дүн"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Өгөгдлийн сурвалж"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Өгөгдлийн нийт дүн хэрхэн өөрчлөгдөж болохыг харахын тулд өгөгдлийн сурвалжийг жагсаалтад нэмнэ үү. Энэ жагсаалтаас өгөгдлийн сурвалжийг хасах нь үүнийг нийт дүнд хувь нэмэр оруулахыг зогсоох ч бичих зөвшөөрөлтэй хэвээр байх болно."</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"Бичих эрх"</string>
     <string name="read_access" msgid="3317759826769372785">"Унших эрх"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="OTHER_NUMBER">%2$d</xliff:g>-с <xliff:g id="NUMBER_0">%1$d</xliff:g> аппыг зөвшөөрсөн"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Эрүүл мэндийн бусад аппыг харах"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Холбогдоогүй"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Энэ аппыг Health Connect-д холбохын тулд товшино уу"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Ямар төхөөрөмжүүд Health Connect-д өгөгдөл синк хийх боломжтойг хянана уу"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Идэвхжүүлсэн"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Идэвхжүүлээгүй"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Энэ утас"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Тодорхойгүй"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Цаг"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Утас"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Жин"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Бөгж"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Толгойд зүүх төхөөрөмж"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Фитнесийн бугуйвч"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Цээжний оосор"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Ухаалаг дэлгэц"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Хэрэглэгчийн эрүүл мэндийн төхөөрөмж"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Нүдний шил"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Чихний зүүсгэл"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Фитнесийн машин"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Фитнесийн тоног төхөөрөмж"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Зөөврийн компьютер"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Метр"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Одоо биш"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Бүх шинж тэмдэг"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"шинж тэмдэг"</string>

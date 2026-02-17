@@ -21,22 +21,30 @@ import android.content.Context;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
 import com.android.server.healthconnect.common.metadata.SyntheticPackageNameCreator;
+import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
+import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
+import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 
 /**
  * A {@link DeviceDataProviderManager} that overrides the serial number of the device to a fake
- * value.
+ * value and optionally ignores caller permission configuration.
  *
  * <p>This is designed to be used in testing, so that {@link android.os.Build#getSerial} doesn't
  * need to be called in a context where the permission is not present.
+ *
+ * <p>Optionally, {@code ignoresActionConfiguration} can be set in the ctor to true to bypass action
+ * configurations checks when advertising.
  */
 public class FakeSerialDeviceDataProviderManager extends DeviceDataProviderManager {
     /** The string that will be returned as the serial number. */
     public static final String TEST_SERIAL_NUMBER = "TEST_SERIAL_NUMBER";
+
+    private final boolean mIgnoresActionConfiguration;
 
     public FakeSerialDeviceDataProviderManager(
             @NonNull Context context,
@@ -48,7 +56,11 @@ public class FakeSerialDeviceDataProviderManager extends DeviceDataProviderManag
             @NonNull FitnessRecordUpsertHelper fitnessRecordUpsertHelper,
             @NonNull FitnessRecordReadHelper fitnessRecordReadHelper,
             @NonNull FitnessRecordDeleteHelper fitnessRecordDeleteHelper,
-            @NonNull SyntheticPackageNameCreator syntheticPackageNameCreator) {
+            @NonNull SyntheticPackageNameCreator syntheticPackageNameCreator,
+            @NonNull PreferenceHelper preferenceHelper,
+            @NonNull HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            @NonNull InternalHealthConnectMappings internalHealthConnectMappings,
+            boolean ignoresActionConfiguration) {
         super(
                 context,
                 deviceInfoHelper,
@@ -59,11 +71,22 @@ public class FakeSerialDeviceDataProviderManager extends DeviceDataProviderManag
                 fitnessRecordUpsertHelper,
                 fitnessRecordReadHelper,
                 fitnessRecordDeleteHelper,
-                syntheticPackageNameCreator);
+                syntheticPackageNameCreator,
+                preferenceHelper,
+                healthDataCategoryPriorityHelper,
+                internalHealthConnectMappings);
+        mIgnoresActionConfiguration = ignoresActionConfiguration;
     }
 
     @Override
     String getSerial() {
         return TEST_SERIAL_NUMBER;
+    }
+
+    @Override
+    protected void validateDdpConfiguration(String packageName) {
+        if (mIgnoresActionConfiguration) return;
+
+        super.validateDdpConfiguration(packageName);
     }
 }

@@ -96,7 +96,7 @@
     <string name="can_read" msgid="4568261079308309564">"Olvashat <xliff:g id="PERMISSION_TYPE">%s</xliff:g> típusú adatokat"</string>
     <string name="can_write" msgid="5082414937218423823">"Írhat <xliff:g id="PERMISSION_TYPE">%s</xliff:g> típusú adatokat"</string>
     <string name="inactive_apps" msgid="8956546286760797760">"Inaktív alkalmazások"</string>
-    <string name="inactive_apps_message" msgid="8335803540719022910">"Ezek az alkalmazások a továbbiakban nem olvashatnak be vagy írhatnak <xliff:g id="DATA_TYPE">%s</xliff:g> típusú adatokat, de továbbra is tárolhatnak adatokat a Health Connect szolgáltatásban"</string>
+    <string name="inactive_apps_message" msgid="8335803540719022910">"Ezek az alkalmazások a továbbiakban nem olvashatnak vagy írhatnak <xliff:g id="DATA_TYPE">%s</xliff:g> típusú adatokat, de tárolhatnak adatokat a Health Connect szolgáltatásban"</string>
     <string name="data_access_empty_message" msgid="9084350402254264452">"Az alkalmazások többé nem olvashatnak vagy írhatnak <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> típusú adatokat, és a Health Connect a továbbiakban nem tárol <xliff:g id="DATA_TYPE_2">%2$s</xliff:g> típusú adatokat."</string>
     <string name="data_access_exercise_description" msgid="6868583522699443570">"Ezek az adatok olyan információkat tartalmaznak, mint az aktív idő, a testmozgás típusa, a körök, ismétlések, edzések száma, valamint a csapásszámok"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"Ezek az adatok olyan információkat tartalmaznak, mint az alvási fázisok és az alvásidőszakok"</string>
@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Engedélyezzen legalább egy olvasási engedélyt az alkalmazáshoz való korábbi adathozzáférés bekapcsolásához"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Engedélyezheti, hogy ez az alkalmazás hozzáférjen az összes korábbi Health Connect-adathoz."</string>
     <string name="background_read_description" msgid="3203594555849969283">"Annak engedélyezése, hogy ez az alkalmazás hozzáférjen a Health Connect-adatokhoz, amikor Ön nem használja az appot."</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Annak engedélyezése, hogy ez az alkalmazás eszköz-UDI-t írjon a Health Connect-adatokba"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Aktívan elégetett kalória"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"aktívan elégetett kalória"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Aktívan elégetett kalóriára vonatkozó adatok olvasása"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Engedélyezés"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Összes engedélyezése"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Tiltás"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Adja meg, hogy az alkalmazás milyen adatokat olvashat, illetve írhat a Health Connectbe."</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Adja meg, hogy az alkalmazás milyen adatokat olvashasson a Health Connectből."</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Adja meg, hogy az alkalmazás milyen adatokat írhat a Health Connectbe."</string>
@@ -405,6 +408,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Adatok forrása: <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Annak engedélyezése, hogy a(z) <xliff:g id="APP_NAME">%1$s</xliff:g> alkalmazás a Health Connect használatával beolvassa a más alkalmazásokból származó adatokat ezen az eszközön. Ezeket az adatokat más alkalmazások is olvashatják, amelyeknek hozzáférést ad."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Azok az alkalmazások, amelyek szinkronizálhatják ezeket az adatokat"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Eszközök, amelyek szinkronizálhatják ezeket az adatokat"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"A(z) <xliff:g id="APP_NAME">%1$s</xliff:g> "<a href="%2$s">"adatvédelmi irányelveiben"</a>" tájékozódhat arról, hogy az alkalmazás hogyan használja fel az Ön adatait."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"A Health Connect segítségével több alkalmazás között is megoszthatja egészségügyi és fitneszadatait. Ezzel statisztikákhoz és élményekhez juthat hozzá, és közben adatai is biztonságban maradnak."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"További információ a Health Connectről"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Folyamatban van a Health Connect visszaállítása"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Értem"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Frissítés szükséges"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Mielőtt folytatja az adatok visszaállítását, frissítse a telefon rendszerét."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Frissítés most"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Az adatok visszaállításának folytatásához frissítse az eszköz rendszerét."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Frissítések keresése"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Adatösszesítések"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Adatforrások"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Adjon adatforrásokat a listához annak megtekintéséhez, hogy miként változhatnak az adatösszesítések. Ha eltávolít egy adatforrást erről a listáról, akkor a továbbiakban az adott adatforrás adatai már nem szerepelnek az összesítésekben, de az adatforrás írási engedélye megmarad."</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"Írási hozzáférés"</string>
     <string name="read_access" msgid="3317759826769372785">"Olvasási hozzáférés"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="OTHER_NUMBER">%2$d</xliff:g>/<xliff:g id="NUMBER_0">%1$d</xliff:g> alkalmazás kapott engedélyt"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"További egészségügyi appok"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Nincs csatlakoztatva"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Kattintson az alkalmazás Health Connecthez való csatlakoztatásához"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Szabályozhatja, hogy mely eszközök szinkronizálhatnak adatokat a Health Connect szolgáltatással"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Engedélyezett"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Nem engedélyezett"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Ez a telefon"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Ismeretlen"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Óra"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Telefon"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Mérleg"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Gyűrű"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Fejre tehető"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Fitneszszíj"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Mellkaspánt"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Okoskijelző"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Fogyasztói orvosi eszköz"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Szemüveg"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Hallható"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Fitneszgép"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Fitneszfelszerelés"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Hordozható számítógép"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Mérőműszer"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Most nem"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Minden tünet"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"tünetek"</string>

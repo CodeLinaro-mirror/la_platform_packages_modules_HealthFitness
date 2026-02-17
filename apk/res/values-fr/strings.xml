@@ -108,7 +108,7 @@
     <string name="permlab_readCaloriesBurned" msgid="8998140381590624692">"Lire les calories brûlées"</string>
     <string name="permdesc_readCaloriesBurned" msgid="9012595355389868570">"Autorise l\'appli à répondre à lire les calories brûlées"</string>
     <string name="background_read_single_request_title" msgid="4903874755139858906">"Autoriser <xliff:g id="APP_NAME">%1$s</xliff:g> à accéder aux données en arrière-plan ?"</string>
-    <string name="background_read_medical_single_request_description_both_types_granted" msgid="8946727351576582341">"Si vous l\'y autorisez, cette appli peut accéder à vos données de fitness et bien-être, ainsi qu\'à vos dossiers médicaux, lorsque vous ne l\'utilisez pas."</string>
+    <string name="background_read_medical_single_request_description_both_types_granted" msgid="8946727351576582341">"Si vous l\'autorisez, cette appli peut accéder à vos données de fitness et bien-être ainsi qu\'à vos dossiers médicaux lorsque vous ne l\'utilisez pas."</string>
     <string name="background_read_medical_single_request_description_medical_granted" msgid="5319661973410930922">"Si vous l\'y autorisez, cette appli peut accéder à vos dossiers médicaux lorsque vous ne l\'utilisez pas."</string>
     <string name="background_read_medical_single_request_description_fitness_granted" msgid="6850185345786666516">"Si vous l\'y autorisez, cette appli peut accéder à vos données de forme et de bien-être lorsque vous ne l\'utilisez pas."</string>
     <string name="background_read_single_request_description" msgid="2679634929322639576">"Si vous l\'y autorisez, cette appli peut accéder aux données de Santé Connect lorsque vous ne l\'utilisez pas."</string>
@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Accordez au moins une autorisation de lecture afin d\'activer l\'accès aux données déjà enregistrées pour cette appli"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Autoriser cette appli à accéder à toutes les anciennes données de Santé Connect"</string>
     <string name="background_read_description" msgid="3203594555849969283">"Autoriser cette appli à accéder aux données de Santé Connect lorsque vous ne l\'utilisez pas"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Autoriser cette appli à écrire l\'UDI de l\'appareil dans les données de Santé Connect"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Calories brûlées en activité"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"calories brûlées en activité"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Lire les calories brûlées en activité"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Autoriser"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Tout autoriser"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Ne pas autoriser"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Sélectionnez les données que cette appli pourra lire ou écrire dans Santé Connect"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Sélectionnez les données que vous voulez autoriser cette appli à lire dans Santé Connect"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Sélectionnez les données que vous voulez autoriser cette appli à écrire dans Santé Connect."</string>
@@ -403,8 +406,9 @@
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Sélectionnez les données que vous voulez autoriser cette appli à lire dans Santé Connect"</string>
     <string name="matchmaking_screen_title" msgid="7839701301617377279">"Partager des données entre les applis"</string>
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Données provenant de <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Autoriser l\'appli <xliff:g id="APP_NAME">%1$s</xliff:g> à lire les données d\'autres applis sur cet appareil en passant par Santé Connect. Ces données peuvent aussi être lues par d\'autres applis auxquelles vous accordez l\'accès."</string>
+    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Autorisez l\'appli <xliff:g id="APP_NAME">%1$s</xliff:g> à lire les données d\'autres applis sur cet appareil en passant par Santé Connect. Ces données peuvent aussi être lues par d\'autres applis auxquelles vous accordez l\'accès."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Applis pouvant synchroniser ces données"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Appareils pouvant synchroniser ces données"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Découvrez comment <xliff:g id="APP_NAME">%1$s</xliff:g> utilise vos données dans ses "<a href="%2$s">"règles de confidentialité"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Santé Connect vous permet de partager vos données de santé et de remise en forme entre plusieurs applis. Vous pouvez ainsi accéder à des informations et à des expériences tout en garantissant la sécurité de vos données."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"En savoir plus sur Santé Connect"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Santé Connect : restauration en cours"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"OK"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Mise à jour requise"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Avant de poursuivre la restauration de vos données, mettez à jour votre système de téléphonie."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Mettre à jour"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Pour poursuivre la restauration de vos données, mettez à jour le système de votre appareil."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Rechercher les mises à jour"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Totaux de données"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Sources de données"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Ajoutez des sources de données à la liste pour voir les totaux de données changer. Supprimer une source de données de cette liste l\'empêchera de contribuer aux totaux, mais elle disposera toujours d\'autorisations d\'écriture."</string>
@@ -1276,12 +1280,13 @@
     <string name="write_access" msgid="571547306854732263">"Accès en écriture"</string>
     <string name="read_access" msgid="3317759826769372785">"Accès en lecture"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="NUMBER_0">%1$d</xliff:g> application(s) autorisée(s) sur <xliff:g id="OTHER_NUMBER">%2$d</xliff:g>"</string>
     <string name="no_apps_requesting" msgid="8088684445910698363">"Demandée par aucune appli"</string>
-    <string name="allowed" msgid="4158456017482263737">"Autorisée"</string>
-    <string name="not_allowed" msgid="6092523505093372147">"Non autorisée"</string>
+    <string name="allowed" msgid="4158456017482263737">"Autorisations accordées"</string>
+    <string name="not_allowed" msgid="6092523505093372147">"Autorisations non accordées"</string>
     <string name="access_sensor_note" msgid="7949933977197789634">"Les applis disposant de cette autorisation peuvent accéder aux données de <xliff:g id="DATA_TYPE">%s</xliff:g> provenant des capteurs de votre appareil."</string>
     <string name="remove_one_permission_for_all" msgid="6732728480265044938">"Supprimer l\'accès aux données de <xliff:g id="DATA_TYPE">%s</xliff:g> pour toutes les applis sur votre montre ?"</string>
     <string name="icon_content_check_mark" msgid="358150681017987426">"Coche"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Voir plus d\'applications de santé"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Non connectée"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Cliquez pour connecter cette appli à Santé Connect"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Contrôlez les appareils autorisés à synchroniser des données avec Santé Connect"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Activé"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Désactivé"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Ce téléphone"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Inconnu"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Montre"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Téléphone"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Balance"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Sonnerie"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Sur la tête"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Bracelet d\'activité"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Ceinture cardio"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Écran connecté"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Dispositif médical grand public"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Lunettes"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Écouteur"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Appareil de fitness"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Matériel de fitness"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Ordinateur portable"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Appareil de mesure"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Pas maintenant"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Tous les symptômes"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"symptômes"</string>
@@ -1586,5 +1617,5 @@
     <string name="water_retention_lowercase_label" msgid="3738721149186742861">"rétention d\'eau"</string>
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Respiration sifflante"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"respiration sifflante"</string>
-    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> sélectionnée(s) sur <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
+    <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> sur <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
 </resources>

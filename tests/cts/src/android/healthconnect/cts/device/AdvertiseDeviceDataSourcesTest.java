@@ -18,6 +18,7 @@ package android.healthconnect.cts.device;
 import static android.health.connect.datatypes.RecordTypeIdentifier.RECORD_TYPE_HEART_RATE;
 import static android.healthconnect.testing.cts.TestOutcomeReceiver.outcomeExecutor;
 import static android.healthconnect.testing.cts.TestUtils.advertiseDevice;
+import static android.healthconnect.testing.cts.TestUtils.getCurrentDeviceDataSource;
 import static android.healthconnect.testing.cts.TestUtils.getDeviceDataSourceInfos;
 import static android.healthconnect.testing.shared.DataFactory.getHeartRateRecord;
 
@@ -29,6 +30,7 @@ import static com.google.common.truth.Truth.assertThat;
 
 import static org.junit.Assert.assertThrows;
 
+import android.health.connect.DeviceDataSource;
 import android.health.connect.DeviceDataSourceInfo;
 import android.health.connect.HealthConnectException;
 import android.health.connect.datatypes.Device;
@@ -225,30 +227,6 @@ public class AdvertiseDeviceDataSourcesTest {
     }
 
     @Test
-    public void advertiseWithDisplayName() throws InterruptedException {
-        Device device =
-                new Device.Builder()
-                        .setManufacturer("TestManufacturer")
-                        .setModel("TestModel")
-                        .setType(Device.DEVICE_TYPE_PHONE)
-                        .setDisplayName("TestDisplayName")
-                        .build();
-        String deviceId = "TestDeviceId";
-        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements =
-                Set.of(
-                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
-                                .setAvailable(true)
-                                .build());
-        DeviceDataAdvertisement advertisement =
-                new DeviceDataAdvertisement(device, deviceId, deviceDataTypeAdvertisements);
-        HealthConnectReceiver<Void> receiver = new HealthConnectReceiver<>();
-
-        TestUtils.advertiseDeviceDataSources(Set.of(advertisement), outcomeExecutor(), receiver);
-
-        receiver.verifyNoExceptionOrThrow();
-    }
-
-    @Test
     public void advertiseWithSymptomType() throws InterruptedException {
         Device device =
                 new Device.Builder()
@@ -417,7 +395,6 @@ public class AdvertiseDeviceDataSourcesTest {
         assertThat(startSources.stream().map(DeviceDataSourceInfo::getDevice))
                 .doesNotContain(PHONE_DEVICE);
 
-        // Advertise two devices with different data types but same deviceId
         String deviceId = "TestDeviceId";
         Set<DeviceDataTypeAdvertisement> stepAd =
                 Set.of(
@@ -442,18 +419,18 @@ public class AdvertiseDeviceDataSourcesTest {
         DeviceDataAdvertisement advertisementTwo =
                 new DeviceDataAdvertisement(device2, deviceId, sleepAd);
 
-        // Advertising both simultaneously is crucial to exclude the delete behavior of previous
-        // advertisements when advertising one at a time and truly verify the behavior for
-        // same deviceIds
+        // Make first advertisement.
         HealthConnectReceiver<Void> receiver = new HealthConnectReceiver<>();
-        TestUtils.advertiseDeviceDataSources(
-                Set.of(advertisementOne, advertisementTwo), outcomeExecutor(), receiver);
-
-        // Only one source was added
+        TestUtils.advertiseDeviceDataSources(Set.of(advertisementOne), outcomeExecutor(), receiver);
         List<DeviceDataSourceInfo> newSources = getDeviceDataSourceInfos();
-        assertThat(startSources.size() + 1).isEqualTo(newSources.size());
+        assertThat(newSources.stream().map(DeviceDataSourceInfo::getDevice)).contains(PHONE_DEVICE);
 
-        // Contains latter device
+        // Make second advertisement with same deviceId but modified device metadata.
+        receiver = new HealthConnectReceiver<>();
+        TestUtils.advertiseDeviceDataSources(Set.of(advertisementTwo), outcomeExecutor(), receiver);
+        newSources = getDeviceDataSourceInfos();
+
+        // Contains only the second device
         assertThat(newSources.stream().map(DeviceDataSourceInfo::getDevice))
                 .doesNotContain(PHONE_DEVICE);
         assertThat(newSources.stream().map(DeviceDataSourceInfo::getDevice)).contains(device2);
@@ -480,5 +457,196 @@ public class AdvertiseDeviceDataSourcesTest {
                         .iterator()
                         .next();
         assertThat(newAd.getDataType()).isEqualTo(SleepSessionRecord.class);
+    }
+
+    @Test
+    public void advertiseDevice_hasDisplayName() throws InterruptedException {
+        String deviceId = "TestDeviceId";
+        Device device =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("OriginalDisplayName")
+                        .build();
+
+        advertiseDevice(deviceId, device, StepsRecord.class);
+        List<DeviceDataSourceInfo> sources = getDeviceDataSourceInfos();
+
+        assertThat(
+                        sources.stream()
+                                .filter(s -> s.getDevice().equals(device))
+                                .findFirst()
+                                .get()
+                                .getDevice()
+                                .getDisplayName())
+                .isEqualTo("OriginalDisplayName");
+    }
+
+    @Test
+    public void advertiseDevice_updateDisplayName_updatesSuccessfully()
+            throws InterruptedException {
+        String deviceId = "TestDeviceId";
+        Device device1 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("OriginalDisplayName")
+                        .build();
+        advertiseDevice(deviceId, device1, StepsRecord.class);
+        List<DeviceDataSourceInfo> sources1 = getDeviceDataSourceInfos();
+        assertThat(
+                        sources1.stream()
+                                .filter(s -> s.getDevice().equals(device1))
+                                .findFirst()
+                                .get()
+                                .getDevice()
+                                .getDisplayName())
+                .isEqualTo("OriginalDisplayName");
+        Device device2 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("UpdatedDisplayName")
+                        .build();
+
+        advertiseDevice(deviceId, device2, StepsRecord.class);
+        List<DeviceDataSourceInfo> sources2 = getDeviceDataSourceInfos();
+
+        assertThat(
+                        sources2.stream()
+                                .filter(s -> s.getDevice().equals(device2))
+                                .findFirst()
+                                .get()
+                                .getDevice()
+                                .getDisplayName())
+                .isEqualTo("UpdatedDisplayName");
+    }
+
+    @Test
+    public void advertiseDevice_updateDisplayName_oldDeviceEntyRemoved()
+            throws InterruptedException {
+        String deviceId = "TestDeviceId";
+        Device device1 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("OriginalDisplayName")
+                        .build();
+        advertiseDevice(deviceId, device1, StepsRecord.class);
+        Device device2 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("UpdatedDisplayName")
+                        .build();
+
+        advertiseDevice(deviceId, device2, StepsRecord.class);
+        List<DeviceDataSourceInfo> sources = getDeviceDataSourceInfos();
+
+        assertThat(sources.stream().filter(s -> s.getDevice().equals(device1)).findAny().isEmpty())
+                .isTrue();
+    }
+
+    @Test
+    public void advertiseDevice_updateDisplayNameToNull_updatesSuccessfully()
+            throws InterruptedException {
+        String deviceId = "TestDeviceId";
+        Device device1 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("OriginalDisplayName")
+                        .build();
+        advertiseDevice(deviceId, device1, StepsRecord.class);
+
+        Device device2 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName(null)
+                        .build();
+        advertiseDevice(deviceId, device2, StepsRecord.class);
+        List<DeviceDataSourceInfo> sources = getDeviceDataSourceInfos();
+
+        assertThat(
+                        sources.stream()
+                                .filter(s -> s.getDevice().equals(device2))
+                                .findFirst()
+                                .get()
+                                .getDevice()
+                                .getDisplayName())
+                .isNull();
+    }
+
+    @Test
+    public void advertiseDevice_updateDisplayNameToEmpty_updatesSuccessfully()
+            throws InterruptedException {
+        String deviceId = "TestDeviceId";
+        Device device1 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("OriginalDisplayName")
+                        .build();
+        advertiseDevice(deviceId, device1, StepsRecord.class);
+
+        Device device2 =
+                new Device.Builder()
+                        .setManufacturer("TestManufacturer")
+                        .setModel("TestModel")
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("")
+                        .build();
+        advertiseDevice(deviceId, device2, StepsRecord.class);
+
+        List<DeviceDataSourceInfo> sources2 = getDeviceDataSourceInfos();
+        assertThat(
+                        sources2.stream()
+                                .filter(s -> s.getDevice().equals(device2))
+                                .findFirst()
+                                .get()
+                                .getDevice()
+                                .getDisplayName())
+                .isEqualTo("");
+    }
+
+    @Test
+    public void withCurrentDeviceId_differentDeviceType_advertise_throws()
+            throws InterruptedException {
+        HealthConnectReceiver<DeviceDataSource> dataSourceReceiver = new HealthConnectReceiver<>();
+        getCurrentDeviceDataSource(outcomeExecutor(), dataSourceReceiver);
+        dataSourceReceiver.verifyNoExceptionOrThrow();
+
+        DeviceDataSource currentDeviceDataSource = dataSourceReceiver.getResponse();
+        Device currentDeviceWithDifferentType =
+                new Device.Builder()
+                        .setManufacturer(currentDeviceDataSource.getDevice().getManufacturer())
+                        .setModel(currentDeviceDataSource.getDevice().getModel())
+                        .setType(Device.DEVICE_TYPE_CHEST_STRAP)
+                        .setDisplayName(currentDeviceDataSource.getDevice().getDisplayName())
+                        .build();
+        String currentDeviceId = TestUtils.getCurrentDeviceId();
+
+        HealthConnectException exception =
+                assertThrows(
+                        HealthConnectException.class,
+                        () ->
+                                advertiseDevice(
+                                        currentDeviceId,
+                                        currentDeviceWithDifferentType,
+                                        SleepSessionRecord.class));
+
+        assertThat(exception.getMessage())
+                .contains(
+                        "The device with id com.android.healthconnect.phone"
+                                + " has already been used for a different device type.");
     }
 }

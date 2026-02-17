@@ -54,7 +54,6 @@ import android.health.connect.internal.datatypes.ExerciseLapInternal;
 import android.health.connect.internal.datatypes.ExerciseSegmentInternal;
 import android.health.connect.internal.datatypes.ExerciseSessionRecordInternal;
 import android.health.connect.internal.datatypes.RecordInternal;
-import android.util.ArrayMap;
 import android.util.ArraySet;
 import android.util.Pair;
 
@@ -236,14 +235,14 @@ public final class ExerciseSessionRecordHelper
 
     @Override
     public List<TableColumnPair> getChildTablesWithRowsToBeDeletedDuringUpdate(
-            @Nullable ArrayMap<String, Boolean> extraWritePermissionToState) {
+            Set<String> grantedPerRecordWritePermissions) {
         ArrayList<TableColumnPair> childTablesToDelete = new ArrayList<>();
         childTablesToDelete.add(new TableColumnPair(EXERCISE_LAPS_RECORD_TABLE_NAME, PARENT_KEY));
         childTablesToDelete.add(
                 new TableColumnPair(EXERCISE_SEGMENT_RECORD_TABLE_NAME, PARENT_KEY));
 
         // If on session update app doesn't have granted write_route, then we leave the route as is.
-        if (canWriteExerciseRoute(extraWritePermissionToState)) {
+        if (grantedPerRecordWritePermissions.contains(WRITE_EXERCISE_ROUTE)) {
             childTablesToDelete.add(
                     new TableColumnPair(EXERCISE_ROUTE_RECORD_TABLE_NAME, PARENT_KEY));
         }
@@ -252,16 +251,10 @@ public final class ExerciseSessionRecordHelper
 
     @Override
     protected void updateUpsertValuesIfRequired(
-            ContentValues values,
-            @Nullable ArrayMap<String, Boolean> extraWritePermissionToStateMap) {
-        if (extraWritePermissionToStateMap == null || extraWritePermissionToStateMap.isEmpty()) {
-            // Use default logic for internal apis flows (apk migration and b&r)
-            return;
-        }
-
+            ContentValues values, Set<String> grantedPerRecordWritePermissions) {
         // If app doesn't have granted write_route, then we ignore input hasRoute
         // value and use current value if recorded.
-        if (!canWriteExerciseRoute(extraWritePermissionToStateMap)) {
+        if (!grantedPerRecordWritePermissions.contains(WRITE_EXERCISE_ROUTE)) {
             values.remove(HAS_ROUTE_COLUMN_NAME);
         }
     }
@@ -355,12 +348,12 @@ public final class ExerciseSessionRecordHelper
 
     /** Returns extra permissions required to write given record. */
     @Override
-    public List<String> getRequiredExtraWritePermissions(RecordInternal<?> recordInternal) {
+    public Set<String> getPerRecordWritePermissions(RecordInternal<?> recordInternal) {
         ExerciseSessionRecordInternal session = (ExerciseSessionRecordInternal) recordInternal;
         if (session.getRoute() != null) {
-            return Collections.singletonList(WRITE_EXERCISE_ROUTE);
+            return Set.of(WRITE_EXERCISE_ROUTE);
         }
-        return Collections.emptyList();
+        return Set.of();
     }
 
     /** Returns permissions required to read extra record data. */
@@ -370,11 +363,12 @@ public final class ExerciseSessionRecordHelper
         return List.of(READ_EXERCISE_ROUTE, READ_EXERCISE_ROUTES, WRITE_EXERCISE_ROUTE);
     }
 
-    public List<String> getExtraWritePermissions() {
+    @Override
+    public Set<String> getAllPerRecordWritePermissions() {
         // If an app has write_route permission, we update existing route.
         // If app doesn't have this permission and wants to update non-route session data,
         // we don't change recorded route.
-        return List.of(WRITE_EXERCISE_ROUTE);
+        return Set.of(WRITE_EXERCISE_ROUTE);
     }
 
     @Override
@@ -562,12 +556,6 @@ public final class ExerciseSessionRecordHelper
         return Collections.singletonList(
                 new RecordReadTableRequest(
                         affectedTrainingPlanReadRequest, plannedExerciseSessionRecordHelper));
-    }
-
-    private boolean canWriteExerciseRoute(
-            @Nullable ArrayMap<String, Boolean> extraWritePermissionToState) {
-        return extraWritePermissionToState != null
-                && Boolean.TRUE.equals(extraWritePermissionToState.get(WRITE_EXERCISE_ROUTE));
     }
 
     private int getNumberOfRecordsWithExerciseRoutes(List<RecordInternal<?>> recordInternals) {

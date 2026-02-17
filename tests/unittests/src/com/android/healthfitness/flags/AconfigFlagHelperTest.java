@@ -21,6 +21,7 @@ import static com.android.healthfitness.flags.AconfigFlagHelper.isAlcoholConsump
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCyclePhasesEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isDeviceDataProvidersEnabled;
+import static com.android.healthfitness.flags.AconfigFlagHelper.isDeviceUdiEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isSymptomsEnabled;
 import static com.android.healthfitness.flags.DatabaseVersions.LAST_ROLLED_OUT_DB_VERSION;
 
@@ -199,5 +200,29 @@ public class AconfigFlagHelperTest {
     @DisableFlags(Flags.FLAG_CYCLE_PHASES_DB)
     public void isCyclePhaseEnabled_featureFlagTrueDbFlagFalse_expectFalse() {
         assertThat(isCyclePhasesEnabled()).isFalse();
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_UDI,
+        Flags.FLAG_DEVICE_UDI_DB,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB
+    })
+    public void isDeviceUdiEnabled_featureFlagTrue_dbFlagTrue_expectTrue() {
+        assertThat(isDeviceUdiEnabled()).isTrue();
+    }
+
+    @Test
+    @EnableFlags({Flags.FLAG_DEVICE_UDI, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    @DisableFlags(Flags.FLAG_DEVICE_UDI_DB)
+    public void isDeviceUdiEnabled_featureFlagTrue_dbFlagFalse_expectFalse() {
+        assertThat(isDeviceUdiEnabled()).isFalse();
+    }
+
+    @Test
+    @DisableFlags(Flags.FLAG_DEVICE_UDI)
+    @EnableFlags({Flags.FLAG_DEVICE_UDI_DB, Flags.FLAG_DEVICE_DATA_PROVIDERS_DB})
+    public void isDeviceUdiEnabled_featureFlagFalse_dbFlagTrue_expectFalse() {
+        assertThat(isDeviceUdiEnabled()).isFalse();
     }
 }

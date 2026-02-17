@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Omogućite najmanje jedno odobrenje za čitanje da za ovu aplikaciju uključite pristup historijskim podacima"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Dozvolite ovoj aplikaciji da pristupa svim prijašnjim podacima Health Connecta"</string>
     <string name="background_read_description" msgid="3203594555849969283">"Dozvolite ovoj aplikaciji pristup podacima aplikacije Health Connect kad ne koristite aplikaciju"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Dozvolite ovoj aplikaciji da zapiše jedinstveni identifikator uređaja u podatke Health Connecta"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Kalorije potrošene kroz aktivnost"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"kalorije potrošene kroz aktivnost"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Čitanje kalorija potrošenih kroz aktivnost"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Dozvoli"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Dozvoli sve"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Nemoj dozvoliti"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Odaberite koje podatke želite da ova aplikacija čita ili zapisuje u Health Connectu"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Odaberite koje podatke želite da ova aplikacija čita iz Health Connecta"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Odaberite koje podatke želite da ova aplikacija zapisuje u Health Connectu"</string>
@@ -405,6 +408,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Podaci iz aplikacije <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Dozvolite aplikaciji <xliff:g id="APP_NAME">%1$s</xliff:g> da čita podatke iz drugih aplikacija na ovom uređaju koristeći Health Connect. Ove podatke mogu čitati i druge aplikacije kojima date pristup."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Aplikacije koje mogu sinhronizirati ove podatke"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Uređaji koji mogu sinhronizirati ove podatke"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Saznajte kako aplikacija <xliff:g id="APP_NAME">%1$s</xliff:g> koristi vaše podatke u njenim "<a href="%2$s">"pravilima privatnosti"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect vam omogućava dijeljenje podataka o zdravlju i fitnesu između više aplikacija. Ovo vam pomaže da otključate uvide i iskustva štiteći pritom svoje podatke."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Više o Health Connectu"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Vraćanje Health Connecta je u toku"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Razumijem"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Potrebno je ažuriranje"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Prije nego što nastavite s vraćanjem podataka, ažurirajte sistem telefona."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Ažurirajte sada"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Da nastavite s vraćanjem podataka, ažurirajte sistem uređaja."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Provjerite ima li ažuriranja"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Ukupni podaci"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Izvori podataka"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Dodajte izvore podataka na listu da vidite kako se ukupni podaci mogu promijeniti. Uklanjanje izvora podataka s liste će prekinuti njegov doprinos ukupnim podacima, ali će i dalje imati odobrenja za pisanje."</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"Pristup za pisanje"</string>
     <string name="read_access" msgid="3317759826769372785">"Pristup za čitanje"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"Aplikacije s odobrenjem: <xliff:g id="NUMBER_0">%1$d</xliff:g> od <xliff:g id="OTHER_NUMBER">%2$d</xliff:g>"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Pogledajte više aplikacija za zdravlje"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Nije povezano"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Povezivanje aplikacije s Health Connectom klikom"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Upravljajte time koji uređaji mogu sinhronizirati podatke s Health Connectom"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Omogućeno"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Nije omogućeno"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Ovaj telefon"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Nepoznato"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Sat"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Telefon"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Vaga"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Prsten"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Postavlja se na glavu"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Narukvica za fitnes"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Traka za grudi"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Pametni ekran"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Medicinski uređaj za potrošače"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Naočale"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Uređaj za slušanje"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Sprava za fitnes"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Oprema za fitnes"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Prenosivi računar"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Mjerač"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Ne sada"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Svi simptomi"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"simptomi"</string>

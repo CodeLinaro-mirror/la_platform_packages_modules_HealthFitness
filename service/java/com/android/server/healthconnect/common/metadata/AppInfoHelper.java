@@ -187,7 +187,8 @@ public final class AppInfoHelper extends DatabaseHelper {
         AppInfoInternal appInfo = getAppInfoMap().get(packageName);
 
         if (appInfo == null) {
-            if (SyntheticPackageNameMatcher.matchesCanonical(packageName)) {
+            if (AconfigFlagHelper.isDeviceDataProvidersEnabled()
+                    && SyntheticPackageNameMatcher.matchesCanonical(packageName)) {
                 Slog.e(
                         TAG,
                         "Synthetic package name "
@@ -813,7 +814,7 @@ public final class AppInfoHelper extends DatabaseHelper {
                         syntheticPackageName,
                         /* name= */ null,
                         /* icon= */ null,
-                        /* recordTypesUsed= */ null,
+                        /* recordTypesUsed= */ existingAppInfo.getRecordTypesUsed(),
                         deviceInfoId);
         updateIfPresent(syntheticPackageName, updatedAppInfo);
         return updatedAppInfo.getId();

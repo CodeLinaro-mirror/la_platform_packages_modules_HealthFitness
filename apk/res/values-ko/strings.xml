@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"이 앱의 과거 데이터 액세스를 사용 설정하려면 읽기 권한을 1개 이상 사용 설정하세요."</string>
     <string name="historic_access_description" msgid="3309195636349468633">"이 앱에서 모든 이전 헬스 커넥트 데이터에 액세스하도록 허용"</string>
     <string name="background_read_description" msgid="3203594555849969283">"이 앱을 사용하지 않을 때 앱에서 헬스 커넥트 데이터에 액세스하도록 허용"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"이 앱에서 헬스 커넥트 데이터에 기기 UDI를 쓰도록 허용합니다."</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"활동 칼로리 소모량"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"활동 칼로리 소모량"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"활동 칼로리 소모량 읽기"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"허용"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"모두 허용"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"허용 안함"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"앱이 헬스 커넥트에서 읽거나 쓸 수 있도록 허용할 데이터를 선택하세요."</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"앱이 헬스 커넥트에서 읽을 수 있도록 허용할 데이터를 선택하세요."</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"앱이 헬스 커넥트에 쓸 수 있도록 허용할 데이터를 선택하세요."</string>
@@ -405,6 +408,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g>의 데이터"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> 앱에서 헬스 커넥트를 사용하여 이 기기의 다른 앱에서 데이터를 읽도록 허용합니다. 액세스 권한을 부여한 다른 앱에서도 이 데이터를 읽을 수 있습니다."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"이 데이터를 동기화할 수 있는 앱"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"이 데이터를 동기화할 수 있는 기기"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g>에서 사용자 데이터를 사용하는 방식을 "<a href="%2$s">"개인정보처리방침"</a>"에서 확인하세요."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"헬스 커넥트를 사용하면 여러 앱 간에 건강 및 피트니스 데이터를 공유할 수 있습니다. 이를 통해 데이터를 안전하게 보호하면서 유용한 정보와 경험 데이터를 모을 수 있습니다."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"헬스 커넥트에 관해 자세히 알아보기"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"헬스 커넥트 복원 진행 중"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"확인"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"업데이트 필요"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"데이터 복원을 계속하기 전에 휴대전화 시스템을 업데이트하세요."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"지금 업데이트"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"데이터 복원을 계속 진행하려면 기기 시스템을 업데이트하세요."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"업데이트 확인"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"데이터 총계"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"데이터 소스"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"데이터 총계가 어떻게 변하는지 확인하려면 데이터 소스를 목록에 추가하세요. 목록에서 데이터 소스를 삭제하면 해당 데이터 소스는 더 이상 총계에 포함되지 않지만 쓰기 권한은 계속 유지됩니다."</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"쓰기 액세스"</string>
     <string name="read_access" msgid="3317759826769372785">"읽기 액세스"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"앱 <xliff:g id="OTHER_NUMBER">%2$d</xliff:g>개 중 <xliff:g id="NUMBER_0">%1$d</xliff:g>개 허용됨"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"건강 앱 더보기"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"연결되지 않음"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"이 앱을 헬스 커넥트에 연결하려면 클릭하세요."</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"헬스 커넥트에 데이터를 동기화할 수 있는 기기를 제어합니다."</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"사용 설정됨"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"사용 설정되지 않음"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"이 휴대전화"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"알 수 없음"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"워치"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"휴대전화"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"체중계"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"링"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"머리 장착형"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"피트니스 밴드"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"가슴 스트랩"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"스마트 디스플레이"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"소비자 의료 기기"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"안경"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"히어러블"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"피트니스 기구"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"피트니스 장비"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"휴대용 컴퓨터"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"측정기"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"나중에"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"모든 증상"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"증상"</string>

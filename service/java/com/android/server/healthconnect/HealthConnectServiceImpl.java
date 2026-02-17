@@ -40,23 +40,30 @@ import static android.health.connect.datatypes.RecordTypeSensitivity.INSENSITIVE
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPhrChangeLogsEnabled;
 import static com.android.internal.util.Preconditions.checkArgument;
-import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.API_METHOD_UNKNOWN;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.ADVERTISE_DEVICE_DATA_SOURCES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.CREATE_MEDICAL_DATA_SOURCE;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DEVICE_RECORDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_DATA_SOURCE_WITH_DATA;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_IDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_MEDICAL_RESOURCES_BY_REQUESTS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CHANGES_TOKEN;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_CURRENT_DEVICE_DATA_SOURCE;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_DEVICE_DATA_SOURCES;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_DEVICE_DATA_SOURCE_CAPABILITIES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MATCHING_DATA_SOURCES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_IDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_REQUESTS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DEVICE_RECORDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_AGGREGATED_DATA;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_DEVICE_RECORDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_IDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_REQUESTS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.UPDATE_DATA;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.UPDATE_DEVICE_RECORDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.UPSERT_MEDICAL_RESOURCES;
 
 import static java.util.Objects.requireNonNull;
@@ -167,6 +174,7 @@ import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.MedicalDataSource;
 import android.health.connect.datatypes.MedicalResource;
 import android.health.connect.datatypes.Record;
+import android.health.connect.datatypes.RecordTypeIdentifier;
 import android.health.connect.datatypes.SymptomRecord;
 import android.health.connect.device.DeviceDataAdvertisement;
 import android.health.connect.device.DeviceDataTypeAdvertisement;
@@ -177,6 +185,7 @@ import android.health.connect.exportimport.IScheduledExportStatusCallback;
 import android.health.connect.exportimport.ImportStatus;
 import android.health.connect.exportimport.ScheduledExportSettings;
 import android.health.connect.exportimport.ScheduledExportStatus;
+import android.health.connect.internal.datatypes.AppInfoInternal;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.AggregationTypeIdMapper;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
@@ -281,6 +290,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
@@ -619,12 +629,16 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             recordsParcel.getRecordsChunkSize());
                     mDataPermissionEnforcer.enforceRecordsWritePermissions(
                             recordInternals, attributionSource);
+                    Set<@RecordTypeIdentifier.RecordType Integer> recordTypeIds =
+                            recordInternals.stream()
+                                    .map(RecordInternal::getRecordType)
+                                    .collect(toSet());
                     List<String> uuids =
                             mFitnessRecordUpsertHelper.insertRecords(
                                     requireNonNull(attributionSource.getPackageName()),
                                     recordInternals,
-                                    mDataPermissionEnforcer.collectExtraWritePermissionStateMapping(
-                                            recordInternals, attributionSource),
+                                    mDataPermissionEnforcer.collectGrantedPerRecordWritePermissions(
+                                            recordTypeIds, attributionSource),
                                     /* shouldGenerateAccessLogs= */ true);
                     tryAndReturnResult(callback, uuids, logger);
 
@@ -844,7 +858,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                         if (enforceSelfRead) {
                             grantedGranularPermissions.addAll(
-                                    recordHelper.getAllGranularWritePermissionsForHelper().stream()
+                                    recordHelper.getAllPerRecordWritePermissions().stream()
                                             .filter(
                                                     permission ->
                                                             mDataPermissionEnforcer
@@ -886,8 +900,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                         startDateAccessEpochMilli,
                                         isInForeground,
                                         shouldRecordAccessLog,
-                                        enforceSelfRead,
-                                        /* packageNamesByAppIds= */ null);
+                                        enforceSelfRead);
                         List<RecordInternal<?>> records = readRecordsResponse.first;
                         long pageToken = readRecordsResponse.second.encode();
 
@@ -992,11 +1005,15 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                             recordsParcel.getRecordsChunkSize());
                     mDataPermissionEnforcer.enforceRecordsWritePermissions(
                             recordInternals, attributionSource);
+                    Set<@RecordTypeIdentifier.RecordType Integer> recordTypeIds =
+                            recordInternals.stream()
+                                    .map(RecordInternal::getRecordType)
+                                    .collect(toSet());
                     mFitnessRecordUpsertHelper.updateRecords(
                             requireNonNull(attributionSource.getPackageName()),
                             recordInternals,
-                            mDataPermissionEnforcer.collectExtraWritePermissionStateMapping(
-                                    recordInternals, attributionSource),
+                            mDataPermissionEnforcer.collectGrantedPerRecordWritePermissions(
+                                    recordTypeIds, attributionSource),
                             /* shouldGenerateAccessLogs= */ true);
                     tryAndReturnResult(callback, logger);
                     logRecordTypeSpecificUpsertMetrics(
@@ -1306,7 +1323,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                                     .getRecordIdToExternalRecordClassMap()
                                                     .keySet());
 
-                    Set<String> grantedGranularWritePermissions;
+                    Set<String> grantedPerRecordWritePermissions;
                     if (!holdsDataManagementPermission) {
                         tryAcquireApiCallQuota(
                                 uid,
@@ -1315,35 +1332,19 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                 logger);
                         mDataPermissionEnforcer.enforceWritePermissions(
                                 recordTypeIdsToDelete, attributionSource);
-                        grantedGranularWritePermissions =
-                                request.getRecordTypeFilters().stream()
-                                        .map(mInternalHealthConnectMappings::getRecordHelper)
-                                        .flatMap(
-                                                recordHelper ->
-                                                        recordHelper
-                                                                .getAllGranularWritePermissionsForHelper()
-                                                                .stream())
-                                        .filter(
-                                                permission ->
-                                                        mDataPermissionEnforcer.isPermissionGranted(
-                                                                permission, attributionSource))
-                                        .collect(Collectors.toSet());
+                        grantedPerRecordWritePermissions =
+                                mDataPermissionEnforcer.collectGrantedPerRecordWritePermissions(
+                                        request.getRecordTypeFilters(), attributionSource);
                     } else {
-                        grantedGranularWritePermissions =
-                                mInternalHealthConnectMappings.getRecordHelpers().stream()
-                                        .flatMap(
-                                                recordHelper ->
-                                                        recordHelper
-                                                                .getAllGranularWritePermissionsForHelper()
-                                                                .stream())
-                                        .collect(Collectors.toSet());
+                        grantedPerRecordWritePermissions =
+                                mInternalHealthConnectMappings.getAllPerRecordWritePermissions();
                     }
 
                     int numberOfRecordsDeleted =
                             mFitnessRecordDeleteHelper.deleteRecords(
                                     requireNonNull(attributionSource.getPackageName()),
                                     request,
-                                    grantedGranularWritePermissions,
+                                    grantedPerRecordWritePermissions,
                                     /* enforceSelfDelete= */ !holdsDataManagementPermission,
                                     /* shouldRecordAccessLog= */ !holdsDataManagementPermission);
                     tryAndReturnResult(callback, logger);
@@ -2056,9 +2057,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final UserHandle userHandle = Binder.getCallingUserHandle();
         String callingPackageName = requireNonNull(attributionSource.getPackageName());
 
-        // TODO(b/455514553): Use specific API method for logging and additional telemetry.
         final HealthConnectServiceLogger.Builder logger =
-                new HealthConnectServiceLogger.Builder(false, API_METHOD_UNKNOWN)
+                new HealthConnectServiceLogger.Builder(false, GET_DEVICE_DATA_SOURCES)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(callingPackageName);
 
@@ -2137,9 +2137,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final UserHandle userHandle = Binder.getCallingUserHandle();
         String callingPackageName = requireNonNull(attributionSource.getPackageName());
 
-        // TODO(b/455514553): Use specific API method for logging and additional telemetry.
         final HealthConnectServiceLogger.Builder logger =
-                new HealthConnectServiceLogger.Builder(false, API_METHOD_UNKNOWN)
+                new HealthConnectServiceLogger.Builder(false, GET_CURRENT_DEVICE_DATA_SOURCE)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(callingPackageName);
 
@@ -2267,6 +2266,26 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             }
 
             deviceDataTypeSources.add(createDeviceDataTypeSource(dataType, symptomType, ads));
+        }
+
+        // This is needed when the DDP device is no longer advertised. We check the record types
+        // used to determine if the source is visible to the caller.
+        if (!skipPermissionChecks && !hasAtLeastOnePermission) {
+            String spn = info.getDeviceDataOrigin().getPackageName();
+            AppInfoInternal appInfo = mAppInfoHelper.getAppInfoMap().get(spn);
+            if (appInfo != null && appInfo.getRecordTypesUsed() != null) {
+                for (int recordType : appInfo.getRecordTypesUsed()) {
+                    Class<? extends Record> dataType =
+                            mHealthConnectMappings
+                                    .getRecordIdToExternalRecordClassMap()
+                                    .get(recordType);
+                    if (dataType != null
+                            && hasReadPermissionForDataType(dataType, grantedPermissions)) {
+                        hasAtLeastOnePermission = true;
+                        break;
+                    }
+                }
+            }
         }
 
         if (hasAtLeastOnePermission || skipPermissionChecks) {
@@ -3681,6 +3700,12 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     mPreferenceHelper.insertOrReplacePreference(
                             dataTypePrefKey, String.valueOf(enabled));
                     mTrackerManager.initializeOrRefresh();
+
+                    if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+                        Objects.requireNonNull(mDeviceDataProviderManager);
+                        mDeviceDataProviderManager.advertiseCurrentDeviceNativeCapabilities();
+                    }
+
                     callback.onResult();
                 },
                 errorCallback);
@@ -3721,10 +3746,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         int pid = Binder.getCallingPid();
         UserHandle userHandle = Binder.getCallingUserHandle();
         String packageName = requireNonNull(attributionSource.getPackageName());
-        // TODO(b/455514553): Use specific API method for logging and additional telemetry.
         HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
-                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                                /* holdsDataManagementPermission= */ false,
+                                ADVERTISE_DEVICE_DATA_SOURCES)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(packageName);
         List<DeviceDataAdvertisement> unmaskedAdvertisements =
@@ -3786,10 +3811,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         String packageName = requireNonNull(attributionSource.getPackageName());
-        // TODO(b/455514553): Use specific API method for logging.
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
-                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                                /* holdsDataManagementPermission= */ false, INSERT_DEVICE_RECORDS)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(packageName);
         ErrorCallback errorCallback = callback::onError;
@@ -3860,10 +3884,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final int pid = Binder.getCallingPid();
         final UserHandle userHandle = Binder.getCallingUserHandle();
         String callingPackageName = requireNonNull(attributionSource.getPackageName());
-        // TODO(b/455514553): Use specific API method for logging.
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
-                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                                /* holdsDataManagementPermission= */ false, UPDATE_DEVICE_RECORDS)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionSource.getPackageName());
         ErrorCallback errorCallback = callback::onError;
@@ -3903,7 +3926,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
                     tryAndReturnResult(callback, logger);
                     // TODO(b/455514553): Add RecordType specific upsert metrics
-
                 },
                 logger,
                 errorCallback,
@@ -3933,6 +3955,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         // Storage Dump
         pw.println("Health Connect Storage Status");
         pw.printf(
+                Locale.ROOT,
                 "Database Version : %d, Database Size : %d kb \n\n",
                 mTransactionManager.getDatabaseVersion(),
                 mTransactionManager.getDatabaseSize() / 1024);
@@ -3940,10 +3963,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         // B&R State
         pw.println("Health Connect Backup Status");
         pw.printf(
+                Locale.ROOT,
                 "Data Restore State : %d, Data Restore Error : %d \n\n",
-                mBackupRestore.getDataRestoreState(), mBackupRestore.getDataRestoreError());
+                mBackupRestore.getDataRestoreState(),
+                mBackupRestore.getDataRestoreError());
     }
 
+    // TODO(b/455514553): Use specific API method for logging and additional telemetry.
+    @Override
     public boolean hasUserEnabledTracking(
             AttributionSource attributionSource, String recordTypePrefKey) {
         checkParamsNonNull(attributionSource);
@@ -4036,10 +4063,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         final String callingPackageName = requireNonNull(attributionSource.getPackageName());
-        // TODO(b/455514553): Use specific API method for logging.
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
-                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                                /* holdsDataManagementPermission= */ false, READ_DEVICE_RECORDS)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(callingPackageName);
         final ReadRecordsRequestParcel unmaskedRequest =
@@ -4109,10 +4135,9 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         final String callingPackageName = requireNonNull(attributionSource.getPackageName());
-        // TODO(b/455514553): Use specific API method for logging.
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
-                                /* holdsDataManagementPermission= */ false, API_METHOD_UNKNOWN)
+                                /* holdsDataManagementPermission= */ false, DELETE_DEVICE_RECORDS)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(callingPackageName);
         String unmaskedDeviceId = getUnmaskingFunction(callingPackageName).apply(deviceId);
@@ -4646,7 +4671,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         final HealthConnectServiceLogger.Builder logger =
                 new HealthConnectServiceLogger.Builder(
-                                holdsDataManagementPermission, API_METHOD_UNKNOWN)
+                                holdsDataManagementPermission, GET_DEVICE_DATA_SOURCE_CAPABILITIES)
                         .setHealthFitnessStatsLog(mStatsLog)
                         .setPackageName(attributionSource.getPackageName());
 

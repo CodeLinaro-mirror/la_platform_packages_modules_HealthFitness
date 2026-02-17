@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Aktiveer ten minste een leestoestemming om vorige datatoegang vir hierdie app aan te skakel"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Laat hierdie app toe om toegang tot vorige Health Connect-data te kry"</string>
     <string name="background_read_description" msgid="3203594555849969283">"Laat hierdie app toe om toegang tot Health Connect-data te kry wanneer jy nie die app gebruik nie"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Laat hierdie app toe om Toestel-UTI na Health Connect-data te skryf"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Aktiewe kalorieë verbrand"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"aktiewe kalorieë verbrand"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Lees aktiewe kalorieë verbrand"</string>
@@ -396,6 +397,8 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Laat toe"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Laat alles toe"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Moenie toelaat nie"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Kies data wat jy wil hê hierdie app in Health Connect moet lees of skryf"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Kies data wat jy wil hê hierdie app in Health Connect moet lees"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Kies data wat jy wil hê hierdie app in Health Connect moet skryf"</string>
@@ -405,6 +408,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Data uit <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Laat die <xliff:g id="APP_NAME">%1$s</xliff:g>-app toe om data vanaf ander apps op hierdie toestel te lees met Health Connect. Hierdie data kan ook gelees word deur ander apps vir wie jy toegang gee."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Apps wat hierdie data kan sinkroniseer"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Toestelle wat hierdie data kan sinkroniseer"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Vind uit hoe <xliff:g id="APP_NAME">%1$s</xliff:g> jou data gebruik in hul "<a href="%2$s">"privaatheidsbeleid"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Met Health Connect kan jy jou gesondheid- en fiksheiddata oor veelvuldige apps deel. Dit help jou om insigte en ervarings te ontsluit terwyl jou data veilig gehou word."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Meer oor Health Connect"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect-terugstelling is aan die gang"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Het dit"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Opdatering is nodig"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Dateer jou foonstelsel op voor jy voortgaan om jou data terug te stel."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Dateer nou op"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Dateer jou toestelstelsel op om aan te hou om jou data terug te stel."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Kyk vir opdaterings"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Datatotale"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Databronne"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Voeg databronne by die lys om te sien hoe die datatotale kan verander. ’n Databron sal ophou om tot die totale by te dra wanneer dit van hierdie lys af verwyder word, maar dit sal steeds skryftoestemmings hê."</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"Skryftoegang"</string>
     <string name="read_access" msgid="3317759826769372785">"Leestoegang"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="NUMBER_0">%1$d</xliff:g> van <xliff:g id="OTHER_NUMBER">%2$d</xliff:g> apps toegelaat"</string>
@@ -1347,6 +1352,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Sien meer gesondheidsapps"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Nie gekoppel nie"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Klik om hierdie app met Health Connect te koppel"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Beheer watter toestelle data na Health Connect kan sinkroniseer"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Geaktiveer"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Nie geaktiveer nie"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Hierdie foon"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Onbekend"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Horlosie"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Foon"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Skaal"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Ring"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Kopgemonteer"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Fiksheidband"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Borsband"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Slimskerm"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Verbruiker se mediese toestel"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Bril"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Hoorbaar"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Fiksheidmasjien"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Fiksheidtoerusting"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Draagbare rekenaar"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Meter"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Nie nou nie"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Alle simptome"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"simptome"</string>

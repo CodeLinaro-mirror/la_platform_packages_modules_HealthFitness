@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"ഈ ആപ്പിന്റെ മുമ്പത്തെ ഡാറ്റാ ആക്‌സസ് ഓണാക്കാൻ വായിക്കാനുള്ള അനുമതിയിൽ കുറഞ്ഞത് ഒരെണ്ണമെങ്കിലും പ്രവർത്തനക്ഷമമാക്കുക"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"മുമ്പത്തെ എല്ലാ Health Connect ഡാറ്റയും ആക്‌സസ് ചെയ്യാൻ ഈ ആപ്പിനെ അനുവദിക്കുക"</string>
     <string name="background_read_description" msgid="3203594555849969283">"നിങ്ങൾ ആപ്പ് ഉപയോഗിക്കാത്തപ്പോൾ Health Connect ഡാറ്റ ആക്‌സസ് ചെയ്യാൻ ഈ ആപ്പിനെ അനുവദിക്കുക"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Health Connect ഡാറ്റയിലേക്ക് ഉപകരണ UDI എഴുതാൻ ഈ ആപ്പിനെ അനുവദിക്കുക"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"സജീവമായിരിക്കുമ്പോൾ കത്തിച്ചുകളഞ്ഞ കലോറി"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"സജീവമായിരിക്കുമ്പോൾ കത്തിച്ചുകളഞ്ഞ കലോറി"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"സജീവമായിരിക്കുമ്പോൾ കത്തിച്ചുകളഞ്ഞ കലോറി സംബന്ധിച്ച ഡാറ്റ റീഡ് ചെയ്യുക"</string>
@@ -388,14 +389,15 @@
     <string name="symptom_cough_write_content_description" msgid="8535398571528036989">"ലക്ഷണങ്ങൾ എഴുതുക"</string>
     <string name="symptom_unknown" msgid="5796719193136239306">"അജ്ഞാതം"</string>
     <string name="symptom_severity_mild" msgid="2689415474774489874">"നേരിയത്"</string>
-    <string name="symptom_severity_moderate" msgid="8388787027751900668">"മിതമായത്"</string>
-    <string name="symptom_severity_severe" msgid="4675732713898596705">"ഗുരുതരം"</string>
+    <string name="symptom_severity_moderate" msgid="8388787027751900668">"മിതമായ"</string>
+    <string name="symptom_severity_severe" msgid="4675732713898596705">"ഗുരുതര"</string>
     <string name="symptom_entry_title" msgid="3927744074055963604">"<xliff:g id="SEVERITY">%1$s</xliff:g> <xliff:g id="TYPE">%2$s</xliff:g>⁠"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"റീഡ് ചെയ്യാൻ “<xliff:g id="APP_NAME">%1$s</xliff:g>” ആപ്പിനെ അനുവദിക്കുക"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"റൈറ്റ് ചെയ്യാൻ “<xliff:g id="APP_NAME">%1$s</xliff:g>” ആപ്പിനെ അനുവദിക്കുക"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"അനുവദിക്കുക"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"എല്ലാം അനുവദിക്കുക"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"അനുവദിക്കരുത്"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"അനുവദിച്ച് തുടരുക"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Health Connect-ൽ നിന്ന് ഈ ആപ്പ് റീഡ് ചെയ്യണമെന്നോ റൈറ്റ് ചെയ്യണമെന്നോ നിങ്ങൾ ആഗ്രഹിക്കുന്ന ഡാറ്റ തിരഞ്ഞെടുക്കുക"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Health Connect-ൽ നിന്ന് ഈ ആപ്പ് റീഡ് ചെയ്യാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്ന ഡാറ്റ തിരഞ്ഞെടുക്കുക"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Health Connect-ൽ ഈ ആപ്പ് റൈറ്റ് ചെയ്യാൻ നിങ്ങൾ ആഗ്രഹിക്കുന്ന ഡാറ്റ തിരഞ്ഞെടുക്കുക"</string>
@@ -405,6 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> എന്ന ആപ്പിൽ നിന്നുള്ള ഡാറ്റ"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Health Connect ഉപയോഗിച്ച് ഈ ഉപകരണത്തിലെ മറ്റ് ആപ്പുകളിൽ നിന്ന് ഡാറ്റ വായിക്കാൻ <xliff:g id="APP_NAME">%1$s</xliff:g> ആപ്പിനെ അനുവദിക്കുക. നിങ്ങൾ ആക്‌സസ് നൽകുന്ന മറ്റ് ആപ്പുകൾക്കും ഈ ഡാറ്റ വായിക്കാനാകും."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"ഈ ഡാറ്റ സമന്വയിപ്പിക്കാനാകുന്ന ആപ്പുകൾ"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"ഈ ഡാറ്റ സമന്വയിപ്പിക്കാനാകുന്ന ഉപകരണങ്ങൾ"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> നിങ്ങളുടെ ഡാറ്റ ഉപയോഗിക്കുന്ന രീതി അവരുടെ "<a href="%2$s">"സ്വകാര്യതാ നയത്തിൽ"</a>" അറിയൂ."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"ഒന്നിലധികം ആപ്പുകൾ തമ്മിൽ നിങ്ങളുടെ ആരോഗ്യവും ഫിറ്റ്‍നസും സംബന്ധിച്ച ഡാറ്റ പങ്കിടാൻ Health Connect അനുവദിക്കുന്നു. ഡാറ്റ സുരക്ഷിതമാക്കിക്കൊണ്ട് സ്ഥിതിവിവരക്കണക്കുകളും അനുഭവങ്ങളും അൺലോക്ക് ചെയ്യാൻ ഇത് നിങ്ങളെ സഹായിക്കുന്നു."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect-നെ കുറിച്ച് കൂടുതൽ"</string>
@@ -1180,8 +1183,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect പുനഃസ്ഥാപിക്കൽ പുരോഗമിക്കുന്നു"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"മനസ്സിലായി"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"അപ്‌ഡേറ്റ് ആവശ്യമാണ്"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"നിങ്ങളുടെ ഡാറ്റ പുനഃസ്ഥാപിക്കുന്നത് തുടരുന്നതിന് മുമ്പ്, നിങ്ങളുടെ ഫോൺ സിസ്റ്റം അപ്ഡേറ്റ് ചെയ്യുക."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"ഇപ്പോൾ അപ്ഡേറ്റ് ചെയ്യുക"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"നിങ്ങളുടെ ഡാറ്റ പുനഃസ്ഥാപിക്കുന്നത് തുടരാൻ, നിങ്ങളുടെ ഉപകരണ സിസ്റ്റം അപ്ഡേറ്റ് ചെയ്യുക."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"അപ്‌ഡേറ്റുകൾ പരിശോധിക്കുക"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"ഡാറ്റയുടെ ആകെത്തുക"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"ഡാറ്റാ ഉറവിടങ്ങൾ"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"ഡാറ്റാ ടോട്ടലുകൾ എങ്ങനെ മാറുമെന്ന് കാണാൻ ലിസ്റ്റിലേക്ക് ഡാറ്റാ ഉറവിടങ്ങൾ ചേർക്കുക. ഈ ലിസ്റ്റിൽ നിന്ന് ഒരു ഡാറ്റാ ഉറവിടം നീക്കം ചെയ്യുന്നത്, ഡാറ്റാ ടോട്ടലിലേക്ക് സംഭാവന ചെയ്യുന്നതിൽ നിന്ന് അതിനെ തടയും, എന്നാൽ അതിന് തുടർന്നും റൈറ്റ് അനുമതികൾ ഉണ്ടായിരിക്കും."</string>
@@ -1276,6 +1279,7 @@
     <string name="write_access" msgid="571547306854732263">"എഴുതാനുള്ള ആക്‌സസ്"</string>
     <string name="read_access" msgid="3317759826769372785">"വായനാ ആക്‌സസ്"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="NUMBER_0">%1$d</xliff:g> / <xliff:g id="OTHER_NUMBER">%2$d</xliff:g> ആപ്പുകൾ അനുവദനീയം"</string>
@@ -1347,6 +1351,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"കൂടുതൽ ആരോഗ്യ ആപ്പുകൾ കാണുക"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"കണ‌ക്റ്റ് ചെയ്‌തിട്ടില്ല"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Health Connect-ലേക്ക് ഈ ആപ്പ് കണക്റ്റ് ചെയ്യാൻ ക്ലിക്ക് ചെയ്യുക"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"ഏതെല്ലാം ഉപകരണങ്ങൾക്ക് Health Connect-ലേക്ക് ഡാറ്റ സമന്വയിപ്പിക്കാനാകുമെന്നത് നിയന്ത്രിക്കുക"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"പ്രവർത്തനക്ഷമമാക്കിയത്"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"പ്രവർത്തനക്ഷമമാക്കിയിട്ടില്ലാത്തത്"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"ഈ ഫോൺ"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"അജ്ഞാതം"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"വാച്ച്"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"ഫോൺ"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"സ്കെയിൽ"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"റിംഗ്"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"ഹെഡ് മൗണ്ടഡ്"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"ഫിറ്റ്‌നസ് ബാൻഡ്"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"ചെസ്റ്റ് സ്ട്രാപ്പ്"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"സ്‌മാർട്ട് ഡിസ്പ്ലേ"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"കൺസ്യൂമർ മെഡിക്കൽ ഉപകരണം"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"ഗ്ലാസുകൾ"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"ഹിയറബിൾ"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"ഫിറ്റ്‌നസ് മെഷീൻ"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"ഫിറ്റ്‌നസ് ഉപകരണം"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"പോർട്ടബിൾ കമ്പ്യൂട്ടർ"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"മീറ്റർ"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"ഇപ്പോൾ വേണ്ട"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"എല്ലാ ലക്ഷണങ്ങളും"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"ലക്ഷണങ്ങൾ"</string>

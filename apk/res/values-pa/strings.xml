@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"ਇਸ ਐਪ ਲਈ ਪਿਛਲੇ ਡਾਟੇ ਤੱਕ ਪਹੁੰਚ ਨੂੰ ਚਾਲੂ ਕਰਨ ਲਈ ਘੱਟੋ-ਘੱਟ ਇੱਕ ਪੜ੍ਹਨ ਸੰਬੰਧੀ ਇਜਾਜ਼ਤ ਚਾਲੂ ਕਰੋ"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"ਇਸ ਐਪ ਨੂੰ Health Connect ਦੇ ਪੁਰਾਣੇ ਸਾਰੇ ਡਾਟੇ ਤੱਕ ਪਹੁੰਚ ਕਰਨ ਦੀ ਆਗਿਆ ਦਿਓ"</string>
     <string name="background_read_description" msgid="3203594555849969283">"ਤੁਹਾਡੇ ਵੱਲੋਂ ਐਪ ਦੀ ਵਰਤੋਂ ਨਾ ਕਰ ਰਹੇ ਹੋਣ ਦੌਰਾਨ, ਇਸ ਐਪ ਨੂੰ Health Connect ਡਾਟੇ ਤੱਕ ਪਹੁੰਚ ਕਰਨ ਦੀ ਆਗਿਆ ਦਿਓ"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"ਇਸ ਐਪ ਨੂੰ Health Connect ਡਾਟੇ ਵਿੱਚ ਡੀਵਾਈਸ UDI ਲਿਖਣ ਦੀ ਆਗਿਆ ਦਿਓ"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"ਕਸਰਤ ਦੌਰਾਨ ਖਰਚ ਹੋਈਆਂ ਕੈਲੋਰੀਆਂ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"ਕਸਰਤ ਦੌਰਾਨ ਖਰਚ ਹੋਈਆਂ ਕੈਲੋਰੀਆਂ ਸੰਬੰਧੀ ਡਾਟਾ"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"ਕਸਰਤ ਦੌਰਾਨ ਖਰਚ ਹੋਈਆਂ ਕੈਲੋਰੀਆਂ ਸੰਬੰਧੀ ਡਾਟਾ ਪੜ੍ਹੋ"</string>
@@ -389,13 +390,14 @@
     <string name="symptom_unknown" msgid="5796719193136239306">"ਅਗਿਆਤ"</string>
     <string name="symptom_severity_mild" msgid="2689415474774489874">"ਹਲਕਾ"</string>
     <string name="symptom_severity_moderate" msgid="8388787027751900668">"ਸਧਾਰਨ"</string>
-    <string name="symptom_severity_severe" msgid="4675732713898596705">"ਗੰਭੀਰ"</string>
+    <string name="symptom_severity_severe" msgid="4675732713898596705">"ਜ਼ਿਆਦਾ"</string>
     <string name="symptom_entry_title" msgid="3927744074055963604">"<xliff:g id="SEVERITY">%1$s</xliff:g> <xliff:g id="TYPE">%2$s</xliff:g>⁠"</string>
     <string name="read_permission_category" msgid="6002099618259628632">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” ਨੂੰ ਪੜ੍ਹਨ ਦੀ ਆਗਿਆ ਦਿਓ"</string>
     <string name="write_permission_category" msgid="1529702804865008111">"“<xliff:g id="APP_NAME">%1$s</xliff:g>” ਨੂੰ ਲਿਖਣ ਦੀ ਆਗਿਆ ਦਿਓ"</string>
     <string name="request_permissions_allow" msgid="4201324235711040631">"ਆਗਿਆ ਦਿਓ"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"ਸਭ ਨੂੰ ਆਗਿਆ ਦਿਓ"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"ਆਗਿਆ ਨਾ ਦਿਓ"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"ਆਗਿਆ ਦਿਓ ਅਤੇ ਜਾਰੀ ਰੱਖੋ"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"ਚੁਣੋ ਕਿ ਇਸ ਐਪ ਨੂੰ Health Connect ਵਿੱਚ ਮੌਜੂਦ ਕਿਹੜਾ ਡਾਟਾ ਪੜ੍ਹਨ ਜਾਂ ਲਿਖਣ ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"ਚੁਣੋ ਕਿ ਇਸ ਐਪ ਨੂੰ Health Connect ਵਿੱਚ ਮੌਜੂਦ ਕਿਹੜਾ ਡਾਟਾ ਪੜ੍ਹਨ ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"ਚੁਣੋ ਕਿ ਇਸ ਐਪ ਨੂੰ Health Connect ਵਿੱਚ ਮੌਜੂਦ ਕਿਹੜਾ ਡਾਟਾ ਲਿਖਣ ਦੀ ਇਜਾਜ਼ਤ ਦੇਣੀ ਹੈ"</string>
@@ -405,6 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> ਤੋਂ ਡਾਟਾ"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> ਐਪ ਨੂੰ Health Connect ਦੀ ਵਰਤੋਂ ਕਰ ਕੇ ਇਸ ਡੀਵਾਈਸ \'ਤੇ ਹੋਰ ਐਪਾਂ ਤੋਂ ਡਾਟਾ ਪੜ੍ਹਨ ਦੀ ਆਗਿਆ ਦਿਓ। ਇਸ ਡਾਟੇ ਨੂੰ ਉਨ੍ਹਾਂ ਹੋਰ ਐਪਾਂ ਵੱਲੋਂ ਵੀ ਪੜ੍ਹਿਆ ਜਾ ਸਕਦਾ ਹੈ, ਜਿਨ੍ਹਾਂ ਨੂੰ ਤੁਸੀਂ ਪਹੁੰਚ ਦਿੱਤੀ ਹੈ।"</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"ਇਸ ਡਾਟੇ ਨੂੰ ਸਿੰਕ ਕਰ ਸਕਣ ਵਾਲੀਆਂ ਐਪਾਂ"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"ਇਸ ਡਾਟੇ ਨੂੰ ਸਿੰਕ ਕਰ ਸਕਣ ਵਾਲੇ ਡੀਵਾਈਸ"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> ਵੱਲੋਂ ਤੁਹਾਡੇ ਡਾਟਾ ਦੀ ਵਰਤੋਂ ਕਰਨ ਦੇ ਤਰੀਕੇ ਬਾਰੇ ਜਾਣਨ ਲਈ, ਇਸਦੀ "<a href="%2$s">"ਪਰਦੇਦਾਰੀ ਨੀਤੀ"</a>" ਪੜ੍ਹੋ।"</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ਨਾਲ ਤੁਸੀਂ ਆਪਣਾ ਸਿਹਤ ਅਤੇ ਫਿੱਟਨੈੱਸ ਡਾਟਾ ਕਈ ਐਪਾਂ ਵਿਚਕਾਰ ਸਾਂਝਾ ਕਰ ਸਕਦੇ ਹੋ। ਇਸ ਨਾਲ ਤੁਹਾਨੂੰ ਆਪਣੇ ਡਾਟੇ ਨੂੰ ਸੁਰੱਖਿਅਤ ਰੱਖਦੇ ਹੋਏ, ਅੰਦਰੂਨੀ-ਝਾਤਾਂ ਅਤੇ ਅਨੁਭਵਾਂ ਨੂੰ ਅਣਲਾਕ ਕਰਨ ਵਿੱਚ ਮਦਦ ਮਿਲਦੀ ਹੈ।"</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect ਬਾਰੇ ਹੋਰ ਜਾਣਕਾਰੀ"</string>
@@ -874,7 +877,7 @@
     <string name="alcohol_consumption_beverage_type_chuhai" msgid="4727177353197748690">"ਚੁਹਾਈ"</string>
     <string name="alcohol_consumption_beverage_type_highball" msgid="8694072892834520500">"ਹਾਈਬਾਲ"</string>
     <string name="serving_volume_title" msgid="4727986574534974167">"ਪਰੋਸਣ ਦੀ ਮਾਤਰਾ"</string>
-    <string name="alcohol_by_volume_title" msgid="6942673552238435422">"ਸ਼ਰਾਬ ਦੀ ਮਾਤਰਾ"</string>
+    <string name="alcohol_by_volume_title" msgid="6942673552238435422">"ਅਲਕੋਹਲ ਦੀ ਮਾਤਰਾ"</string>
     <string name="notes_title" msgid="4596764711916248492">"ਨੋਟਸ"</string>
     <string name="details_title" msgid="8411891773854413790">"ਵੇਰਵੇ"</string>
     <string name="menstrual_cycle_phase_follicular" msgid="4515498093841723331">"ਫੋਲੀਕਿਊਲਰ"</string>
@@ -1180,8 +1183,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect ਦੀ ਮੁੜ-ਬਹਾਲੀ ਪ੍ਰਕਿਰਿਆ ਜਾਰੀ ਹੈ"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"ਸਮਝ ਲਿਆ"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"ਅੱਪਡੇਟ ਕਰਨ ਦੀ ਲੋੜ ਹੈ"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"ਆਪਣਾ ਡਾਟਾ ਮੁੜ-ਬਹਾਲ ਕਰਨਾ ਜਾਰੀ ਰੱਖਣ ਤੋਂ ਪਹਿਲਾਂ, ਆਪਣੇ ਫ਼ੋਨ ਸਿਸਟਮ ਨੂੰ ਅੱਪਡੇਟ ਕਰੋ।"</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"ਹੁਣੇ ਅੱਪਡੇਟ ਕਰੋ"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"ਆਪਣੇ ਡਾਟੇ ਨੂੰ ਮੁੜ-ਬਹਾਲ ਕਰਨਾ ਜਾਰੀ ਰੱਖਣ ਲਈ, ਆਪਣੇ ਡੀਵਾਈਸ ਸਿਸਟਮ ਨੂੰ ਅੱਪਡੇਟ ਕਰੋ।"</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"ਅੱਪਡੇਟਾਂ ਲਈ ਜਾਂਚ ਕਰੋ"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"ਡਾਟਾ ਸਰੋਤਾਂ ਦੀ ਕੁੱਲ ਗਿਣਤੀ"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"ਡਾਟਾ ਸਰੋਤ"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"ਇਹ ਦੇਖਣ ਲਈ ਕਿ ਡਾਟਾ ਸਰੋਤਾਂ ਦੀ ਕੁੱਲ ਗਿਣਤੀ ਕਿਵੇਂ ਬਦਲਦੀ ਹੈ, ਸੂਚੀ ਵਿੱਚ ਡਾਟਾ ਸਰੋਤ ਸ਼ਾਮਲ ਕਰੋ। ਇਸ ਸੂਚੀ ਵਿੱਚੋਂ ਕਿਸੇ ਡਾਟਾ ਸਰੋਤ ਨੂੰ ਹਟਾਉਣ ਨਾਲ ਕੁੱਲ ਗਿਣਤੀ ਵਿੱਚ ਉਸਦਾ ਯੋਗਦਾਨ ਬੰਦ ਹੋ ਜਾਵੇਗਾ, ਪਰ ਉਸ ਕੋਲ ਫਿਰ ਵੀ ਲਿਖਣ ਦੀਆਂ ਇਜਾਜ਼ਤਾਂ ਹੋਣਗੀਆਂ।"</string>
@@ -1276,6 +1279,7 @@
     <string name="write_access" msgid="571547306854732263">"ਲਿਖਣ ਲਈ ਪਹੁੰਚ"</string>
     <string name="read_access" msgid="3317759826769372785">"ਪੜ੍ਹਨ ਲਈ ਪਹੁੰਚ"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>। <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>। <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="OTHER_NUMBER">%2$d</xliff:g> ਵਿੱਚੋਂ <xliff:g id="NUMBER_0">%1$d</xliff:g> ਐਪਾਂ ਨੂੰ ਇਜਾਜ਼ਤ ਹੈ"</string>
@@ -1347,6 +1351,32 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"ਸਿਹਤ ਸੰਬੰਧੀ ਹੋਰ ਐਪਾਂ ਦੇਖੋ"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"ਕਨੈਕਟ ਨਹੀਂ ਹੈ"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"ਇਸ ਐਪ ਨੂੰ Health Connect ਨਾਲ ਕਨੈਕਟ ਕਰਨ ਲਈ ਕਲਿੱਕ ਕਰੋ"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"ਕੰਟਰੋਲ ਕਰੋ ਕਿ ਕਿਹੜੇ ਡੀਵਾਈਸ Health Connect ਨਾਲ ਡਾਟਾ ਸਿੰਕ ਕਰ ਸਕਦੇ ਹਨ"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"ਚਾਲੂ ਹੈ"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"ਚਾਲੂ ਨਹੀਂ ਹੈ"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"ਇਹ ਫ਼ੋਨ"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"ਅਗਿਆਤ"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"ਸਮਾਰਟ-ਵਾਚ"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"ਫ਼ੋਨ"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"ਸਮਾਰਟ ਸਕੇਲ"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"ਸਮਾਰਟ ਰਿੰਗ"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"ਸਿਰ \'ਤੇ ਪਹਿਨ ਕੇ ਵਰਤਿਆ ਜਾਣ ਵਾਲਾ ਡੀਵਾਈਸ"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"ਫਿੱਟਨੈੱਸ ਬੈਂਡ"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"ਚੈਸਟ ਸਟ੍ਰੈਪ"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"ਸਮਾਰਟ ਡਿਸਪਲੇ"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"ਖਪਤਕਾਰ ਲਈ ਮੈਡੀਕਲ ਡੀਵਾਈਸ"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"ਸਮਾਰਟ ਗਲਾਸ"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"ਕੰਨ \'ਤੇ ਪਹਿਨ ਕੇ ਵਰਤਿਆ ਜਾਣ ਵਾਲਾ ਡੀਵਾਈਸ"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"ਫਿੱਟਨੈੱਸ ਮਸ਼ੀਨ"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"ਫਿੱਟਨੈੱਸ ਉਪਕਰਨ"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"ਪੋਰਟੇਬਲ ਕੰਪਿਊਟਰ"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"ਮੀਟਰ"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"ਹੁਣੇ ਨਹੀਂ"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"ਸਾਰੇ ਲੱਛਣ"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"ਲੱਛਣ"</string>

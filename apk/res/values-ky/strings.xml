@@ -157,6 +157,7 @@
     <string name="additional_access_history_footer" msgid="5326814559930548467">"Бул колдонмого мурунку дайындарды колдонууга уруксат берүү үчүн кеминде бир уруксатты окууну иштетиңиз"</string>
     <string name="historic_access_description" msgid="3309195636349468633">"Бул колдонмого Health Connect платформасына буга чейин сакталган бардык нерселер жеткиликтүү болот"</string>
     <string name="background_read_description" msgid="3203594555849969283">"Уруксат берсеңиз, бул колдонмо иштебей турса да, ага Health Connect платформасындагы нерселер жеткиликтүү болот"</string>
+    <string name="write_device_udi_content_description" msgid="3345237277637293502">"Бул колдонмого Health Connect маалыматына Түзмөктүн UDI кодун жазууга уруксат берүү"</string>
     <string name="active_calories_burned_uppercase_label" msgid="6231684842932528272">"Кыймылдаганда күйгөн калориялар"</string>
     <string name="active_calories_burned_lowercase_label" msgid="6743090878253096737">"кыймылдаганда күйгөн калориялар"</string>
     <string name="active_calories_burned_read_content_description" msgid="6449442660408754186">"Кыймылдаганда күйгөн калорияларды окуу"</string>
@@ -396,17 +397,20 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Уруксат берүү"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Баарына уруксат берүү"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Тыюу салуу"</string>
+    <!-- no translation found for allow_and_continue (4523565115589395706) -->
+    <skip />
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Бул колдонмо окуп же Health Connect\'ке жаза турган нерселерди тандаңыз"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Бул колдонмо Health Connect\'тен окуй турган нерселерди тандаңыз"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Бул колдонмо Health Connect\'ке жаза турган нерселерди тандаңыз"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Бул колдонмо окуп же Health Connect\'ке жаза турган нерселерди тандаңыз"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Бул колдонмо Health Connect\'тен окуй турган нерселерди тандаңыз"</string>
-    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Маалыматты колдонмолордун ортосунда бөлүшүү"</string>
+    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Колдонмолор ортосунда маалымат алмашуу"</string>
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосунан алынган маалымат"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосуна Health Connect\'тин жардамы менен бул түзмөктөгү башка колдонмолордогу маалыматты окууга уруксат берүү. Бул маалыматты сиз уруксат берген башка колдонмолор да окуй алат."</string>
+    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосуна Health Connect аркылуу бул түзмөктөгү башка колдонмолордогу нерселерди окууга уруксат бересиз. Алар сиз уруксат берген башка колдонмолорго да жеткиликтүү болот."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Бул маалыматты шайкештире алган колдонмолор"</string>
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Бул маалыматты шайкештире алган түзмөктөр"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> колдонмосу маалыматтарыңызды кантип колдонорун "<a href="%2$s">"купуялык эрежелеринен"</a>" караңыз."</string>
-    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ден соолук жана спорт тууралуу маалыматты колдонмолордун ортосунда бөлүшүүгө жардам берет. Бул статистиканы көрүп жана маалыматты коопсуз сактоого көмөктөшөт."</string>
+    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect платформасы аркылуу ар кайсы колдонмолордун ортосунда ден соолук жана кыймылдуулук тууралуу маалымат алмашууга болот. Ушуну менен, пайдалуу статистикалык маалымат аласыз жана маалыматтарыңыз коопсуз сакталат."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect жөнүндө кеңири маалымат"</string>
     <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"жайып көрсөтүү"</string>
     <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"жыйыштыруу"</string>
@@ -1180,8 +1184,8 @@
     <string name="data_restore_in_progress_dialog_title" msgid="9097805833675345598">"Health Connect калыбына келтирүүдө"</string>
     <string name="data_restore_in_progress_dialog_button" msgid="2096525382430589845">"Түшүндүм"</string>
     <string name="data_restore_pending_banner_title" msgid="6792157138348551175">"Жаңыртуу талап кылынат"</string>
-    <string name="data_restore_pending_banner_content" msgid="7631240781262092142">"Маалыматты калыбына келтирүүдөн мурда телефондун системасын жаңыртыңыз."</string>
-    <string name="data_restore_pending_banner_button" msgid="2150345659341456815">"Азыр жаңыртуу"</string>
+    <string name="data_restore_pending_banner_content" msgid="2464779762242296738">"Маалыматты андан ары да калыбына келтирүү үчүн түзмөктүн тутумун жаңыртыңыз."</string>
+    <string name="data_restore_pending_banner_button" msgid="3726053567182194123">"Жаңыртууларды карап көрүү"</string>
     <string name="data_totals_header" msgid="8316977153276216025">"Жалпы көрсөткүчтөр"</string>
     <string name="app_sources_header" msgid="3776247928235433963">"Маалыматтын булагы"</string>
     <string name="data_sources_footer" msgid="2271085147058181039">"Жалпы көрсөткүчтөр кандайча өзгөрө турганын көрүү үчүн тизмеге маалыматты кошуңуз. Бул тизмеден булакты өчүрсөңүз, ал маалымат кошо албай калат, бирок жаза берет."</string>
@@ -1276,6 +1280,7 @@
     <string name="write_access" msgid="571547306854732263">"Жаза алат"</string>
     <string name="read_access" msgid="3317759826769372785">"Окуй алат"</string>
     <string name="health_switch_content_description" msgid="1297823949479201621">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%2$s</xliff:g>. <xliff:g id="SWITCH_STATE">%3$s</xliff:g>"</string>
+    <string name="health_permission_grouping_switch_content_description" msgid="2328008720245815655">"<xliff:g id="SWITCH_TITLE">%1$s</xliff:g>. <xliff:g id="SWITCH_SUMMARY">%2$s</xliff:g>. <xliff:g id="SWITCH_FUNCTION">%3$s</xliff:g>"</string>
     <!-- no translation found for health_data_category_expandable_preference_title (2436468245802747438) -->
     <skip />
     <string name="allowed_apps_count" msgid="2289260267605628310">"<xliff:g id="OTHER_NUMBER">%2$d</xliff:g> колдонмонун ичинен <xliff:g id="NUMBER_0">%1$d</xliff:g> уруксат берилген"</string>
@@ -1337,7 +1342,7 @@
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"Ден соолук колдонмолоруңуз"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"Ден соолугуңуз тууралуу маалымат"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"Параметрлер"</string>
-    <string name="home_screen_footer" msgid="7572797414754117707">"Health Connect ден соолук жана спорт тууралуу маалыматты колдонмолордун ортосунда бөлүшүүгө жардам берет. Бул статистиканы көрүп жана маалыматты коопсуз сактоого көмөктөшөт."</string>
+    <string name="home_screen_footer" msgid="7572797414754117707">"Health Connect платформасы аркылуу ар кайсы колдонмолордун ортосунда ден соолук жана кыймылдуулук тууралуу маалымат алмашууга болот. Ушуну менен, пайдалуу статистикалык маалымат аласыз жана маалыматтарыңыз коопсуз сакталат."</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Health Connect жөнүндө кеңири маалымат"</string>
     <string name="data_and_access_summary" msgid="1435478623777637347">"Маалыматтарыңыз жана алар кайсы колдонмолорго жеткиликтүү"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"Жакында маалыматтарыңызды колдонгон колдонмолор"</string>
@@ -1347,9 +1352,35 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Дагы башка ден соолук колдонмолорун көрүү"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Туташкан жок"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Бул колдонмону Health Connect\'ке байланыштыруу үчүн чыкылдатыңыз"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Health Connect менен маалыматты шайкештире алган түзмөктөрдү көзөмөлдөңүз"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Иштетилди"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Иштетилген эмес"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Ушул телефон"</string>
+    <!-- no translation found for device_data_provider_screen_title (5410814335680943850) -->
+    <skip />
+    <!-- no translation found for manage_device_settings (5021760675216854323) -->
+    <skip />
+    <!-- no translation found for device_data_provider_enabled_types (4146093570756356467) -->
+    <skip />
+    <string name="device_type_unknown" msgid="3897304904166713087">"Белгисиз"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Көрүү"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Телефон"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Масштаб"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Шыңгыратуу"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Башка орнотулган түзмөк"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Фитнес-браслет"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Көкүрөк тасмасы"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Смарт дисплей"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Керектөөчү медициналык түзмөк"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Көз айнектер"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Угулуучу"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Фитнес машинасы"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Фитнес жабдуулары"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Көчмө компьютер"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Ченегич"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Азыр эмес"</string>
-    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Катанын бардык белгилери"</string>
-    <string name="symptoms_lowercase_label" msgid="767123038349492995">"катанын белгилери"</string>
+    <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Оорунун бардык белгилери"</string>
+    <string name="symptoms_lowercase_label" msgid="767123038349492995">"оорунун белгилери"</string>
     <string name="acne_read_content_description" msgid="1176708404029936065">"Безетки тууралуу маалыматты окуу"</string>
     <string name="acne_write_content_description" msgid="9221785868351412493">"Безетки тууралуу маалыматты жазуу"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Морт тырмактар тууралуу маалыматты окуу"</string>

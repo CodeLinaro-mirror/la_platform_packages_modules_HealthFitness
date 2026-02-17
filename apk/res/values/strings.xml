@@ -217,6 +217,7 @@
     <!-- Additional permissions manifest descriptions -->
     <string name="historic_access_description" description="Description for permission to access past health data. [CHAR_LIMIT=NONE]">Allow this app to access all past Health&#160;Connect data</string>
     <string name="background_read_description" description="Description for permission to access past health data. [CHAR_LIMIT=NONE]">Allow this app to access Health&#160;Connect data when you\'re not using the app</string>
+    <string name="write_device_udi_content_description" description="Description for permission to write device UDI. [CHAR_LIMIT=NONE]">Allow this app to write Device UDI to Health&#160;Connect data</string>
     <!--endregion-->
 
     <!-- region Activity data types -->
@@ -541,6 +542,7 @@
     <string name="request_permissions_allow" description="Label for button to allow an app to have the selected permissions for the user's data [CHAR_LIMIT=20]">Allow</string>
     <string name="request_permissions_allow_all" description="Label for button to allow an app to have the selected permissions for the user's data [CHAR_LIMIT=20]">Allow all</string>
     <string name="request_permissions_dont_allow" description="Label for button to allow an app to have the selected permissions for the user's data [CHAR_LIMIT=20]">Don\'t allow</string>
+    <string name="allow_and_continue" description="Label for button to allow and continue, used when selecting device preferences [CHAR_LIMIT=30]">Allow and continue</string>
     <string name="request_fitness_permissions_data_access_type_read_write" description="Text asking the user to select permissions for an app. [CHAR_LIMIT=NONE]">Choose data you want this app to read or write to Health&#160;Connect</string>
     <string name="request_fitness_permissions_data_access_type_read" description="Text asking the user to select permissions for an app. [CHAR_LIMIT=NONE]">Choose data you want this app to read from Health&#160;Connect</string>
     <string name="request_fitness_permissions_data_access_type_write" description="Text asking the user to select permissions for an app. [CHAR_LIMIT=NONE]">Choose data you want this app to write to Health&#160;Connect</string>
@@ -553,6 +555,7 @@
     <string name="matchmaking_screen_data_from_app" description="Title for category that holds list of matching apps">Data from <xliff:g example="Run Tracker" id="app_name">%1$s</xliff:g></string>
     <string name="matchmaking_screen_summary" description="Summary on match making screen to allow the given app to read data from other apps using Health Connect">Allow the <xliff:g example="Run Tracker" id="app_name">%1$s</xliff:g> app to read data from other apps on this device using Health&#160;Connect. This data can also be read by other apps you give access to.</string>
     <string name="matchmaking_screen_apps_category_title" description="Title for category that holds list of matching apps">Apps that can sync this data</string>
+    <string name="matchmaking_screen_devices_category_title" description="Title for category that holds list of matching devices">Devices that can sync this data</string>
     <string name="app_privacy_policy_footer" description="Footer with a link to the app's privacy policy.">Learn how <xliff:g example="Run Tracker" id="app_name">%1$s</xliff:g> uses your data in their <a href="%2$s">privacy policy</a>.</string>
     <string name="matchmaking_screen_footer" descriptio="Summary on match making screen explaining how Health Connect share health and fitness data between multiple apps">Health Connect lets you share your health and fitness data between multiple apps. This helps you unlock insights and experiences while keeping your data secure.</string>
     <string name="more_about_health_connect" description="Title for link to learn more about Health Connect">More about Health&#160;Connect</string>
@@ -1628,8 +1631,8 @@
     <string name="data_restore_in_progress_dialog_title" description="Title of dialog shown when data restore is in progress">Health&#160;Connect restore in progress</string>
     <string name="data_restore_in_progress_dialog_button" description="Button of dialog shown when data restore is in progress">Got it</string>
     <string name="data_restore_pending_banner_title" description="Title of banner shown when data restore is pending">Update needed</string>
-    <string name="data_restore_pending_banner_content" description="Content of banner shown when data restore is pending">Before continuing restoring your data, update your phone system.</string>
-    <string name="data_restore_pending_banner_button" description="Button for banner shown when data restore is pending">Update now</string>
+    <string name="data_restore_pending_banner_content" description="Content of banner shown when data restore is pending">To continue restoring your data, update your device system.</string>
+    <string name="data_restore_pending_banner_button" description="Button for banner shown when data restore is pending">Check for updates</string>
     <!--  endregion -->
 
     <!-- region Data sources -->
@@ -1793,6 +1796,7 @@
     <string name="write_access" description="Label for switches to toggle write permissions.">Write Access</string>
     <string name="read_access" description="Label for switches to toggle read permissions.">Read Access</string>
     <string name="health_switch_content_description" description="A11y content description for a switch."><xliff:g id="switch_title" example="Steps">%1$s</xliff:g>. <xliff:g id="switch_function" example="Write Access">%2$s</xliff:g>. <xliff:g id="switch_state" example="On">%3$s</xliff:g></string>
+    <string name="health_permission_grouping_switch_content_description" description="A11y content description for permissions grouped by category. It also shows the number of permissions being requested for that data category and has a switch that can grant or revoke all permissions in that category."><xliff:g id="switch_title" example="Activity">%1$s</xliff:g>. <xliff:g id="switch_summary" example="5 of 10 selected">%2$s</xliff:g>. <xliff:g id="switch_function" example="Write Access">%3$s</xliff:g></string>
     <string name="health_data_category_expandable_preference_title" description="Title for the expandable data category preference when requesting permissions. It also shows the number of permissions being requested for that data category."><xliff:g id="data_category_title" example="Activity">%1$s</xliff:g></string>
     <!-- endregion -->
 
@@ -1888,6 +1892,36 @@
     <string name="app_not_connected_summary" description="Summary for preference indicating that an app is not connected to Health Connect [CHAR_LIMIT=NONE]">Not connected</string>
     <string name="connect_app_button_content_description" description="Content description for icon displayed on a preference for connecting an app to Health Connect">Click to connect this app to Health Connect</string>
     <!-- endregion -->
+
+    <!-- region new Device Data Provider System -->
+    <string name="devices_screen_description" description="Description text for overview of user's connected devices, displayed at the top. [CHAR_LIMIT=NONE]">Control which devices can sync data to Health Connect</string>
+    <string name="devices_screen_enabled_devices_header" description="Title shown for the section of enabled devices [CHAR_LIMIT=NONE]">Enabled</string>
+    <string name="devices_screen_not_enabled_devices_header" description="Title shown for the section of devices that are not enabled [CHAR_LIMIT=NONE]">Not enabled</string>
+    <string name="devices_this_phone" description="Preference summary text that indicates that the specified device is the current device (phone) rather than a peripheral device such as a watch. [CHAR_LIMIT=40]">This phone</string>
+    <string name="device_data_provider_screen_title" description="Title for the device data provider screen, displaying device settings for each provider. [CHAR_LIMIT=40]">Device access</string>
+    <string name="manage_device_settings" description="Label for the button in which users can go to a device data provider's settings, or a device's settings [CHAR_LIMIT=40]"><xliff:g id="ddp_name" example="Health Connect">%1$s</xliff:g> settings</string>
+    <string name="device_data_provider_enabled_types" description="Subheader for the button in which users can go to a device data provider's settings, or a device's settings that displays how many of the available data types are enabled [CHAR_LIMIT=40]"><xliff:g id="enabled_types" example="0">%1$d</xliff:g> of <xliff:g id="all_types" example="3">%2$d</xliff:g> enabled</string>
+
+
+    <string name="device_type_unknown" description="A unknown device.">Unknown</string>
+    <string name="device_type_watch" description="A smartwatch device. ">Watch</string>
+    <string name="device_type_phone" description="A phone device. ">Phone</string>
+    <string name="device_type_scale" description="A smart scale. ">Scale</string>
+    <string name="device_type_ring" description="A smart ring. ">Ring</string>
+    <string name="device_type_head_mounted" description="Head mounted device, e.g., for virtual or augmented reality. ">Head mounted</string>
+    <string name="device_type_fitness_band" description="Fitness band device. ">Fitness band</string>
+    <string name="device_type_chest_strap" description="Chest strap device. ">Chest strap</string>
+    <string name="device_type_smart_display" description="Smart display. ">Smart display</string>
+    <string name="device_type_consumer_medical_device" description="Consumer medical device. ">Consumer medical device</string>
+    <string name="device_type_glasses" description="Smart glasses device. ">Glasses</string>
+    <string name="device_type_hearable" description="Hearable device. ">Hearable</string>
+    <string name="device_type_fitness_machine" description="Fitness machine. ">Fitness machine</string>
+    <string name="device_type_fitness_equipment" description="Fitness equipment. ">Fitness equipment</string>
+    <string name="device_type_portable_computer" description="Portable computer. ">Portable computer</string>
+    <string name="device_type_meter" description="Meter device. ">Meter</string>
+
+    <!-- endregion -->
+
 
     <string name="banner_default_dismiss_button" description="Default button to dismiss a banner in Health Connect [CHAR_LIMIT=NONE]">Not now</string>
 

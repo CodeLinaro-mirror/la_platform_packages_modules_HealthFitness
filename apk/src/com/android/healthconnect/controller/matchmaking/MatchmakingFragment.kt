@@ -17,13 +17,15 @@
 package com.android.healthconnect.controller.matchmaking
 
 import android.app.Activity.RESULT_CANCELED
-import android.app.Activity.RESULT_OK
+import android.content.Intent
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.FrameLayout
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
 import androidx.fragment.app.activityViewModels
@@ -32,6 +34,8 @@ import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroupAdapter
 import androidx.preference.PreferenceScreen
 import com.android.healthconnect.controller.R
+import com.android.healthconnect.controller.matchmaking.api.MatchmakingAppData
+import com.android.healthconnect.controller.matchmaking.api.MatchmakingDeviceData
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionStrings
 import com.android.healthconnect.controller.shared.HealthDataCategoryExtensions
 import com.android.healthconnect.controller.shared.HealthDataCategoryExtensions.icon
@@ -50,6 +54,8 @@ import com.android.healthconnect.controller.utils.logging.MatchmakingElement
 import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.logging.PermissionsElement
 import com.android.healthconnect.controller.utils.pref
+import com.android.healthfitness.flags.Flags.deviceDataProvidersApi
+import com.android.healthfitness.flags.Flags.deviceDataProvidersUiMatchmakingScreen
 import com.android.settingslib.widget.FooterPreference
 import com.android.settingslib.widget.SettingsThemeHelper
 import dagger.hilt.android.AndroidEntryPoint
@@ -66,6 +72,7 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
         private const val HEADER = "matchmaking_header"
         private const val ALLOW_ALL_PREFERENCE = "allow_all_preference"
         private const val MATCHMAKING_APPS_CATEGORY = "matchmaking_apps_category"
+        private const val MATCHMAKING_DEVICES_CATEGORY = "matchmaking_devices_category"
         private const val FOOTER = "matchmaking_footer"
         private const val TAG = "Matchmaking"
     }
@@ -73,19 +80,32 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
     private val viewModel: MatchmakingViewModel by activityViewModels()
     private var loadingIndicator: View? = null
 
+    private lateinit var ddpActivityResultLauncher: ActivityResultLauncher<Intent>
+
     private val header: MatchmakingHeaderPreference by pref(HEADER)
     private val allowAllPreference: HealthMainSwitchPreference by pref(ALLOW_ALL_PREFERENCE)
     private val matchmakingAppsCategory: PreferenceCategory by pref(MATCHMAKING_APPS_CATEGORY)
+    private val matchmakingDevicesCategory: PreferenceCategory by pref(MATCHMAKING_DEVICES_CATEGORY)
     private val footerPref: FooterPreference by pref(FOOTER)
 
     @Inject lateinit var deviceInfoUtils: DeviceInfoUtils
     @Inject lateinit var healthPermissionReader: HealthPermissionReader
     @Inject lateinit var logger: HealthConnectLogger
 
+    private var observersRegistered = false
     private val customStyledPrefs = mutableListOf<Preference>()
 
     init {
         this.setPageName(PageName.MATCHMAKING_PAGE)
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        observersRegistered = false
+        ddpActivityResultLauncher =
+            registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+                viewModel.onDdpIntentFinished(result.resultCode)
+            }
     }
 
     override fun onCreateView(
@@ -129,12 +149,105 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
                 }
                 is MatchmakingViewModel.MatchmakingState.WithData -> {
                     setLoading(false)
-                    bindHeader(state.callingAppMetaData, state.matchingApps)
-                    buildAppList(state.matchingApps)
+                    bindHeader(state.callingAppMetaData, state.matchingApps, state.matchingDevices)
+                    buildDataSourcesList(state.matchingApps, state.matchingDevices)
                     bindFooter()
-                    setupButtons(view)
+                    registerDataObservers()
+
+                    // Hide "Allow all" if only 1 device and 0 apps
+                    if (state.matchingApps.isEmpty() && state.matchingDevices.size == 1) {
+                        allowAllPreference.isVisible = false
+                    } else {
+                        allowAllPreference.isVisible = true
+                    }
                 }
             }
+        }
+
+        viewModel.ddpOnboardingState.observe(viewLifecycleOwner) { state ->
+            when (state) {
+                is MatchmakingViewModel.DdpOnboardingState.Onboarding -> {
+                    ddpActivityResultLauncher.launch(state.intent)
+                    viewModel.consumeDdpOnboardingEvent()
+                }
+
+                is MatchmakingViewModel.DdpOnboardingState.Finished -> {
+                    viewModel.consumeDdpOnboardingEvent()
+                    activity?.setResult(state.resultCode)
+                    activity?.finish()
+                }
+                else -> {
+                    /* Idle in Setup state */
+                }
+            }
+        }
+
+        setupButtons(view)
+    }
+
+    private fun registerDataObservers() {
+        if (observersRegistered) return
+
+        viewModel.grantedPermissions.observe(viewLifecycleOwner) { grantedPermissionsMap ->
+            matchmakingAppsCategory.children.forEach { preference ->
+                if (preference is HealthExpandablePreference) {
+                    val packageName = preference.key
+                    val grantedPermissions = grantedPermissionsMap[packageName] ?: emptySet()
+
+                    // Update parent summary and checked state
+                    val appData =
+                        (viewModel.matchmakingState.value
+                                as? MatchmakingViewModel.MatchmakingState.WithData)
+                            ?.matchingApps
+                            ?.firstOrNull { it.metadata.packageName == packageName }
+
+                    if (appData != null) {
+                        val granted = grantedPermissions.size
+                        val total = appData.permissions.size
+                        preference.summary =
+                            requireContext()
+                                .getString(R.string.app_permissions_granted_summary, granted, total)
+                    }
+                    preference.isChecked = grantedPermissions.isNotEmpty()
+
+                    // Update child switch states
+                    preference.children.forEach { child ->
+                        if (child is HealthSwitchPreference) {
+                            child.isChecked =
+                                grantedPermissions.any {
+                                    getPermissionKey(packageName, it.toString()) == child.key
+                                }
+                        }
+                    }
+                }
+            }
+        }
+
+        viewModel.enabledDevicePackages.observe(viewLifecycleOwner) { enabledDevices ->
+            matchmakingDevicesCategory.children.forEach { preference ->
+                if (preference is HealthExpandablePreference) {
+                    preference.isChecked = enabledDevices.contains(preference.key)
+                }
+            }
+        }
+
+        viewModel.hasSelectedDevice.observe(viewLifecycleOwner) { updateAllowButtonText() }
+        viewModel.hasSelectedApp.observe(viewLifecycleOwner) { updateAllowButtonText() }
+
+        observersRegistered = true
+    }
+
+    private fun updateAllowButtonText() {
+        val allowButton = view?.findViewById<Button>(R.id.primary_button_outline) ?: return
+        val hasSelectedApp = viewModel.hasSelectedApp.value ?: false
+        val hasSelectedDevice = viewModel.hasSelectedDevice.value ?: false
+
+        if (hasSelectedApp && hasSelectedDevice) {
+            allowButton.setText(R.string.allow_and_continue)
+        } else if (hasSelectedDevice) {
+            allowButton.setText(R.string.migration_pending_permissions_dialog_button_continue)
+        } else {
+            allowButton.setText(R.string.request_permissions_allow)
         }
     }
 
@@ -153,30 +266,44 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
         loadingIndicator?.isVisible = isLoading
     }
 
-    private fun bindHeader(
-        callingAppMetaData: AppMetadata,
-        matchingApps: List<MatchmakingAppData>,
+    private fun buildDataSourcesList(
+        apps: List<MatchmakingAppData>,
+        devices: List<MatchmakingDeviceData>,
     ) {
-        if (matchingApps.isEmpty()) {
-            header.isIconViewVisible = false
-        }
-        logger.logImpression(MatchmakingElement.MATCHMAKING_SCREEN_HEADER)
-        logger.logImpression(MatchmakingElement.MATCHMAKING_SCREEN_HEADER_ICON_VIEW)
-        header.headerTitle = getString(R.string.matchmaking_screen_title)
-        header.headerSummary =
-            getString(R.string.matchmaking_screen_summary, callingAppMetaData.appName)
-        header.requestingAppIcon = callingAppMetaData.icon
-        header.matchedAppIcons = matchingApps.mapNotNull { it.metadata.icon }
-    }
-
-    private fun buildAppList(apps: List<MatchmakingAppData>) {
         customStyledPrefs.clear()
         matchmakingAppsCategory.removeAll()
-        apps.forEach { appData -> addAppPreference(appData, apps.size) }
+        matchmakingDevicesCategory.removeAll()
+
+        matchmakingAppsCategory.isVisible = apps.isNotEmpty()
+        apps.forEach { appData -> addAppPreference(appData) }
+        if (
+            deviceDataProvidersApi() &&
+                deviceDataProvidersUiMatchmakingScreen() &&
+                devices.isNotEmpty()
+        ) {
+            matchmakingDevicesCategory.isVisible = true
+            devices.forEach { deviceData -> addDevicePreference(deviceData) }
+        } else {
+            matchmakingDevicesCategory.isVisible = false
+        }
     }
 
-    private fun addAppPreference(appData: MatchmakingAppData, appListSize: Int) {
-        val expandablePreference = createExpandablePreference(appData, appListSize)
+    private fun addDevicePreference(deviceData: MatchmakingDeviceData) {
+        val expandablePreference = createExpandablePreference(deviceData)
+        matchmakingDevicesCategory.addPreference(expandablePreference)
+        customStyledPrefs.add(expandablePreference)
+
+        expandablePreference.setOnSwitchChangeListener { isChecked ->
+            if (isChecked) {
+                viewModel.addDevicePermissionToGrantedList(expandablePreference.key)
+            } else {
+                viewModel.removeAllPermissionsFromGrantedList(expandablePreference.key)
+            }
+        }
+    }
+
+    private fun addAppPreference(appData: MatchmakingAppData) {
+        val expandablePreference = createExpandablePreference(appData)
         matchmakingAppsCategory.addPreference(expandablePreference)
         customStyledPrefs.add(expandablePreference)
 
@@ -185,37 +312,83 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
             addPrivacyPolicyFooter(appData, expandablePreference)
         }
 
-        viewModel.grantedPermissions.observe(viewLifecycleOwner) { grantedPermissionsMap ->
-            val granted = grantedPermissionsMap[appData.metadata.packageName]?.size ?: 0
-            val total = appData.permissions.size
-            expandablePreference.summary =
-                requireContext().getString(R.string.app_permissions_granted_summary, granted, total)
-        }
-    }
-
-    private fun createExpandablePreference(
-        appData: MatchmakingAppData,
-        appListSize: Int,
-    ): HealthExpandablePreference {
-        return HealthExpandablePreference(requireContext(), null).apply {
-            title =
-                context.getString(
-                    R.string.matchmaking_screen_data_from_app,
-                    appData.metadata.appName,
-                )
-            icon = appData.metadata.icon
-            key = appData.metadata.packageName
-            logName = MatchmakingElement.MATCHMAKING_EXPANDABLE_PREFERENCE
-            setExpanded(isInitiallyExpanded(appData, appListSize))
-            setOnExpandChangeListener { isExpanded ->
-                viewModel.updateExpandedPreferenceKey(key, isExpanded)
+        expandablePreference.setOnSwitchChangeListener { isChecked ->
+            if (isChecked) {
+                viewModel.addAllPermissionsToGrantedList(appData.metadata.packageName)
+            } else {
+                viewModel.removeAllPermissionsFromGrantedList(appData.metadata.packageName)
             }
         }
     }
 
-    private fun isInitiallyExpanded(appData: MatchmakingAppData, appListSize: Int): Boolean {
-        return appListSize == 1 ||
-            viewModel.expandedPreferenceKeys.value?.contains(appData.metadata.packageName) == true
+    private fun createExpandablePreference(data: Any): HealthExpandablePreference {
+        return HealthExpandablePreference(requireContext(), null).apply {
+            when (data) {
+                is MatchmakingAppData -> {
+                    title =
+                        context.getString(
+                            R.string.matchmaking_screen_data_from_app,
+                            data.metadata.appName,
+                        )
+                    icon =
+                        data.metadata.icon
+                            ?: ContextCompat.getDrawable(requireContext(), R.drawable.ic_apps)
+                    key = data.metadata.packageName
+                    logName = MatchmakingElement.MATCHMAKING_EXPANDABLE_PREFERENCE
+                    setExpanded(
+                        isInitiallyExpanded(
+                            data.metadata.packageName,
+                            viewModel.matchingAppsCount.value ?: 0,
+                        )
+                    )
+                    setOnExpandChangeListener { isExpanded ->
+                        viewModel.updateExpandedPreferenceKey(key, isExpanded)
+                    }
+                }
+                is MatchmakingDeviceData -> {
+                    if (deviceDataProvidersApi() && deviceDataProvidersUiMatchmakingScreen()) {
+                        title = data.deviceDataSourceInfo.device.manufacturer
+                        icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_apps)
+                        key = data.deviceDataSourceInfo.deviceDataOrigin.packageName
+                        setExpanded(false)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun isInitiallyExpanded(packageName: String, listSize: Int): Boolean {
+        val state =
+            viewModel.matchmakingState.value as? MatchmakingViewModel.MatchmakingState.WithData
+        val totalDataSources =
+            (state?.matchingApps?.size ?: 0) + (state?.matchingDevices?.size ?: 0)
+        return totalDataSources == 1 ||
+            viewModel.expandedPreferenceKeys.value?.contains(packageName) == true
+    }
+
+    private fun bindHeader(
+        callingAppMetaData: AppMetadata,
+        matchingApps: List<MatchmakingAppData>,
+        matchingDevices: List<MatchmakingDeviceData>,
+    ) {
+        if (matchingApps.isEmpty() && matchingDevices.isEmpty()) {
+            header.isIconViewVisible = false
+        }
+        logger.logImpression(MatchmakingElement.MATCHMAKING_SCREEN_HEADER)
+        logger.logImpression(MatchmakingElement.MATCHMAKING_SCREEN_HEADER_ICON_VIEW)
+        header.headerTitle = getString(R.string.matchmaking_screen_title)
+        header.headerSummary =
+            getString(R.string.matchmaking_screen_summary, callingAppMetaData.appName)
+        header.requestingAppIcon = callingAppMetaData.icon
+        header.matchedAppIcons =
+            if (deviceDataProvidersApi() && deviceDataProvidersUiMatchmakingScreen()) {
+                matchingApps.mapNotNull { it.metadata.icon } +
+                    matchingDevices.mapNotNull {
+                        ContextCompat.getDrawable(requireContext(), R.drawable.ic_apps)
+                    }
+            } else {
+                matchingApps.mapNotNull { it.metadata.icon }
+            }
     }
 
     private fun addPermissionSwitches(
@@ -242,7 +415,7 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
                     it.permission = permission
                     it.setOnPreferenceChangeListener { _, newValue ->
                         if (newValue as? Boolean == true) {
-                            viewModel.addPermissionToGrantedList(
+                            viewModel.addAppPermissionToGrantedList(
                                 appData.metadata.packageName,
                                 permission,
                             )
@@ -296,23 +469,6 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
     private fun setupButtons(view: View) {
         setupAllowAll()
         setupActionButtons(view)
-
-        viewModel.grantedPermissions.observe(viewLifecycleOwner) { grantedPermissionsMap ->
-            matchmakingAppsCategory.children.forEach { preference ->
-                if (preference is HealthExpandablePreference) {
-                    val packageName = preference.key
-                    val grantedPermissions = grantedPermissionsMap[packageName] ?: emptySet()
-                    preference.children.forEach { child ->
-                        if (child is HealthSwitchPreference) {
-                            child.isChecked =
-                                grantedPermissions.any {
-                                    getPermissionKey(packageName, it.toString()) == child.key
-                                }
-                        }
-                    }
-                }
-            }
-        }
     }
 
     private fun setupAllowAll() {
@@ -334,19 +490,22 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
     }
 
     private fun toggleAllMatchmakingPermissions(isChecked: Boolean) {
-        matchmakingAppsCategory.children.forEach { preference ->
-            if (preference is HealthExpandablePreference) {
-                preference.children.forEach { child ->
-                    if (child is HealthSwitchPreference) {
-                        child.isChecked = isChecked
+        val categories = mutableListOf(matchmakingAppsCategory)
+        if (deviceDataProvidersUiMatchmakingScreen()) {
+            categories.add(matchmakingDevicesCategory)
+        }
+        categories.forEach { category ->
+            category.children.forEach { preference ->
+                if (preference is HealthExpandablePreference) {
+                    val packageName = preference.key
+                    preference.isChecked = isChecked
+                    if (isChecked) {
+                        viewModel.addAllPermissionsToGrantedList(packageName)
+                    } else {
+                        viewModel.removeAllPermissionsFromGrantedList(packageName)
                     }
                 }
             }
-        }
-        if (isChecked) {
-            viewModel.addAllPermissionsToGrantedList()
-        } else {
-            viewModel.removeAllPermissionsFromGrantedList()
         }
         // Notify the adapter that the data has changed to force a redraw of the visible items.
         // This is crucial because PreferenceFragmentCompat uses a RecyclerView.
@@ -374,15 +533,24 @@ class MatchmakingFragment : Hilt_MatchmakingFragment() {
 
         allowButton.setOnClickListener {
             logger.logInteraction(PermissionsElement.ALLOW_PERMISSIONS_BUTTON)
+            allowButton.isEnabled = false
+            dontAllowButton.isEnabled = false
             viewModel.grantPermissions()
-            activity?.setResult(RESULT_OK)
-            activity?.finish()
         }
 
         dontAllowButton.setOnClickListener {
             logger.logInteraction(PermissionsElement.CANCEL_PERMISSIONS_BUTTON)
+            allowButton.isEnabled = false
+            dontAllowButton.isEnabled = false
             viewModel.recordMatchmakingDenial()
-            viewModel.removeAllPermissionsFromGrantedList()
+            val callingPackageName =
+                (viewModel.matchmakingState.value
+                        as? MatchmakingViewModel.MatchmakingState.WithData)
+                    ?.callingAppMetaData
+                    ?.packageName
+            if (callingPackageName != null) {
+                viewModel.removeAllPermissionsFromGrantedList(callingPackageName)
+            }
             activity?.setResult(RESULT_CANCELED)
             activity?.finish()
         }
