@@ -6,6 +6,7 @@ import android.health.connect.datatypes.SleepSessionRecord
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
 import com.android.healthconnect.controller.shared.usecase.BaseUseCase
 import com.android.healthconnect.controller.shared.usecase.IoDispatcher
+import com.android.healthconnect.controller.shared.usecase.UseCaseContract
 import com.android.healthconnect.controller.shared.usecase.UseCaseResults
 import com.android.healthconnect.controller.utils.isAtLeastOneDayAfter
 import com.android.healthconnect.controller.utils.isOnDayAfter
@@ -23,17 +24,17 @@ import kotlinx.coroutines.CoroutineDispatcher
 class SleepSessionHelper
 @Inject
 constructor(
-    private val loadPriorityEntriesUseCase: BaseUseCase<LoadPriorityEntriesInput, List<Record>>,
+    private val loadPriorityEntriesUseCase: ILoadPriorityEntriesUseCase,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
-) : BaseUseCase<LocalDate, Pair<Instant, Instant>?>(dispatcher) {
+) : BaseUseCase<LocalDate, Pair<Instant, Instant>?>(dispatcher), ISleepSessionHelper {
 
     /**
      * Given a list of sleep session records starting on the last date with data, returns a pair of
      * Instants representing a time interval [minStartTime, maxEndTime] between which we will query
      * the aggregated time of sleep sessions.
      */
-    override suspend fun execute(lastDateWithData: LocalDate): Pair<Instant, Instant>? {
-        val currentDaySleepData = getPrioritySleepRecords(lastDateWithData)
+    override suspend fun execute(input: LocalDate): Pair<Instant, Instant>? {
+        val currentDaySleepData = getPrioritySleepRecords(input)
 
         if (currentDaySleepData.isEmpty()) {
             return null
@@ -58,8 +59,8 @@ constructor(
         // All sessions start and end on this day
         // now we look at the date before to see if there is a session
         // that ends today
-        val secondToLastDayWithData = lastDateWithData.minusDays(1)
-        val lastDateWithDataInstant = lastDateWithData.toInstantAtStartOfDay()
+        val secondToLastDayWithData = input.minusDays(1)
+        val lastDateWithDataInstant = input.toInstantAtStartOfDay()
 
         // Get all sleep sessions starting on secondToLastDate
         val previousDaySleepData = getPrioritySleepRecords(secondToLastDayWithData)
@@ -190,3 +191,5 @@ constructor(
         }
     }
 }
+
+interface ISleepSessionHelper : UseCaseContract<LocalDate, Pair<Instant, Instant>?>
