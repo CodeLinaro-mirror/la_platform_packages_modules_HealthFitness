@@ -21,6 +21,8 @@
 
     <include app:graph="@navigation/app_data_nav_graph" />
     <include app:graph="@navigation/device_management_nav_graph" />
+    <include app:graph="@navigation/current_device_management_nav_graph" />
+    <include app:graph="@navigation/device_data_provider_nav_graph" />
 
     <fragment
         android:id="@+id/newDevicesFragment"
@@ -28,38 +30,11 @@
         android:label="@string/devices_title">
         <action
             android:id="@+id/action_newDevicesFragment_to_currentDeviceManagementFragment"
-            app:destination="@id/currentDeviceManagementFragment" />
+            app:destination="@id/current_device_management_nav_graph" />
 
         <action
             android:id="@+id/action_newDevicesFragment_to_deviceDataProviderFragment"
-            app:destination="@id/deviceDataProviderFragment" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/currentDeviceManagementFragment"
-        android:name="com.android.healthconnect.controller.newDevices.CurrentDeviceManagementFragment"
-        android:label="@string/device_management_screen_title">
-        <argument
-            android:name="android.intent.extra.PACKAGE_NAME"
-            app:argType="string" />
-        <action
-            android:id="@+id/action_currentDeviceManagementFragment_to_appData"
-            app:destination="@id/app_data_nav_graph" />
-    </fragment>
-
-    <fragment
-        android:id="@+id/deviceDataProviderFragment"
-        android:name="com.android.healthconnect.controller.newDevices.DeviceDataProviderFragment"
-        android:label="@string/device_data_provider_screen_title">
-        <argument
-            android:name="android.intent.extra.PACKAGE_NAME"
-            app:argType="string" />
-        <action
-            android:id="@+id/action_deviceDataProviderFragment_to_appData"
-            app:destination="@id/app_data_nav_graph" />
-        <action
-            android:id="@+id/action_deviceDataProviderFragment_to_currentDeviceManagementFragment"
-            app:destination="@id/currentDeviceManagementFragment" />
+            app:destination="@id/device_data_provider_nav_graph" />
     </fragment>
 
 </navigation>
