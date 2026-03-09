@@ -397,6 +397,7 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Cho phép"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Cho phép tất cả"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Không cho phép"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"Cho phép và tiếp tục"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Chọn dữ liệu bạn muốn ứng dụng này đọc hoặc ghi vào Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Chọn dữ liệu bạn muốn ứng dụng này đọc từ Health Connect"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Chọn dữ liệu bạn muốn ứng dụng này ghi vào Health Connect"</string>
@@ -406,8 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Dữ liệu của <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Cho phép ứng dụng <xliff:g id="APP_NAME">%1$s</xliff:g> đọc dữ liệu của các ứng dụng khác trên thiết bị này thông qua Health Connect. Các ứng dụng khác mà bạn cấp quyền truy cập cũng có thể đọc dữ liệu này."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Các ứng dụng có thể đồng bộ hoá dữ liệu này"</string>
-    <!-- no translation found for matchmaking_screen_devices_category_title (1866041904661763630) -->
-    <skip />
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Những thiết bị có thể đồng bộ hoá dữ liệu này"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Tìm hiểu cách <xliff:g id="APP_NAME">%1$s</xliff:g> dùng dữ liệu của bạn trong "<a href="%2$s">"chính sách quyền riêng tư"</a>" của họ."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Với Health Connect, bạn có thể chia sẻ dữ liệu về sức khoẻ và hoạt động thể dục giữa nhiều ứng dụng. Nhờ đó, bạn sẽ có thêm những thông tin chuyên sâu và trải nghiệm hữu ích, trong khi vẫn đảm bảo an toàn cho dữ liệu của mình."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Tìm hiểu thêm về Health Connect"</string>
@@ -1351,6 +1351,29 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Xem thêm ứng dụng sức khoẻ"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Chưa kết nối"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Nhấp để kết nối ứng dụng này với Health Connect"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Kiểm soát những thiết bị có thể đồng bộ hoá dữ liệu với Health Connect"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Đã bật"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Chưa bật"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Điện thoại này"</string>
+    <string name="device_data_provider_screen_title" msgid="5410814335680943850">"Quyền sử dụng thiết bị"</string>
+    <string name="manage_device_settings" msgid="5021760675216854323">"Cài đặt <xliff:g id="DDP_NAME">%1$s</xliff:g>"</string>
+    <string name="device_data_provider_enabled_types" msgid="4146093570756356467">"Đã bật <xliff:g id="ENABLED_TYPES">%1$d</xliff:g>/<xliff:g id="ALL_TYPES">%2$d</xliff:g>"</string>
+    <string name="device_type_unknown" msgid="3897304904166713087">"Thiết bị không xác định"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Đồng hồ"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Điện thoại"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Cân"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Nhẫn"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Thiết bị đeo đầu"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Vòng đeo tay theo dõi sức khoẻ"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Dây đeo ngực"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Màn hình thông minh"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Thiết bị y tế tiêu dùng"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Kính"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Thiết bị nghe"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Máy tập thể dục"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Thiết bị tập thể dục"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Máy tính xách tay"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Thiết bị đo"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Để sau"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Tất cả triệu chứng"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"triệu chứng"</string>

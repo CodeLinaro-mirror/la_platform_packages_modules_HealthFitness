@@ -397,6 +397,7 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"Autoriser"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"Tout autoriser"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"Ne pas autoriser"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"Autoriser et continuer"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Sélectionnez les données que cette appli pourra lire ou écrire dans Santé Connect"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Sélectionnez les données que vous voulez autoriser cette appli à lire dans Santé Connect"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Sélectionnez les données que vous voulez autoriser cette appli à écrire dans Santé Connect."</string>
@@ -406,8 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Données provenant de <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Autorisez l\'appli <xliff:g id="APP_NAME">%1$s</xliff:g> à lire les données d\'autres applis sur cet appareil en passant par Santé Connect. Ces données peuvent aussi être lues par d\'autres applis auxquelles vous accordez l\'accès."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Applis pouvant synchroniser ces données"</string>
-    <!-- no translation found for matchmaking_screen_devices_category_title (1866041904661763630) -->
-    <skip />
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Appareils pouvant synchroniser ces données"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Découvrez comment <xliff:g id="APP_NAME">%1$s</xliff:g> utilise vos données dans ses "<a href="%2$s">"règles de confidentialité"</a>"."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Santé Connect vous permet de partager vos données de santé et de remise en forme entre plusieurs applis. Vous pouvez ainsi accéder à des informations et à des expériences tout en garantissant la sécurité de vos données."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"En savoir plus sur Santé Connect"</string>
@@ -1351,6 +1351,29 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Voir plus d\'applications de santé"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Non connectée"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"Cliquez pour connecter cette appli à Santé Connect"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Contrôlez les appareils autorisés à synchroniser des données avec Santé Connect"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Activé"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Désactivé"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"Ce téléphone"</string>
+    <string name="device_data_provider_screen_title" msgid="5410814335680943850">"Accès aux appareils"</string>
+    <string name="manage_device_settings" msgid="5021760675216854323">"Paramètres <xliff:g id="DDP_NAME">%1$s</xliff:g>"</string>
+    <string name="device_data_provider_enabled_types" msgid="4146093570756356467">"Activés : <xliff:g id="ENABLED_TYPES">%1$d</xliff:g> sur <xliff:g id="ALL_TYPES">%2$d</xliff:g>"</string>
+    <string name="device_type_unknown" msgid="3897304904166713087">"Inconnu"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"Montre"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"Téléphone"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"Balance"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"Sonnerie"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"Sur la tête"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"Bracelet d\'activité"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"Ceinture cardio"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"Écran connecté"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"Dispositif médical grand public"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"Lunettes"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"Écouteur"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"Appareil de fitness"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"Matériel de fitness"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"Ordinateur portable"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"Appareil de mesure"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"Pas maintenant"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"Tous les symptômes"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"symptômes"</string>

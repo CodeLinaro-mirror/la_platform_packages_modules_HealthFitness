@@ -468,15 +468,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                         .setJoinClause(getJoinForReadRequest())
                         .setWhereClause(whereClause)
                         .setOrderBy(getOrderByClause(request))
-                        .setLimit(getLimitSize(request))
-                        .setExtraReadRequests(
-                                getExtraDataReadRequests(
-                                        request,
-                                        callingPackageName,
-                                        startDateAccessMillis,
-                                        grantedExtraReadPermissions,
-                                        isInForeground,
-                                        appInfoHelper));
+                        .setLimit(getLimitSize(request));
         return new RecordReadTableRequest(readTableRequest, this);
     }
 
@@ -509,52 +501,6 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
     }
 
     /**
-     * Returns RecordReadTableRequest for {@code uuids}. This method is intended to be overridden by
-     * record helpers that require special permission handling.
-     *
-     * @param packageName The package name of the app making this request.
-     * @param uuids The list of UUIDs to read.
-     * @param startDateAccess The earliest time this app is allowed to read from.
-     * @param grantedExtraReadPermissions List of permissions granted to this app to read associated
-     *     data.
-     * @param grantedGranularPermissions A set of granted granular permissions for the read
-     *     operation. These will be used to filter data in cases where a record type is associated
-     *     with multiple permissions, ensuring only data permitted based on these permissions is
-     *     returned.
-     * @param isInForeground If the calling app is in the foreground.
-     * @param appInfoHelper The AppInfoHelper to use.
-     */
-    public RecordReadTableRequest getReadTableRequest(
-            String packageName,
-            List<UUID> uuids,
-            long startDateAccess,
-            Set<String> grantedExtraReadPermissions,
-            Set<String> grantedGranularPermissions,
-            boolean isInForeground,
-            AppInfoHelper appInfoHelper) {
-        WhereClauses whereClause =
-                new WhereClauses(AND)
-                        .addWhereInClauseWithoutQuotes(
-                                UUID_COLUMN_NAME, StorageUtils.getListOfHexStrings(uuids))
-                        .addWhereLaterThanTimeClause(getStartTimeColumnName(), startDateAccess);
-        addCustomReadTableWhereClauses(
-                whereClause, grantedGranularPermissions, /* enforceSelfRead= */ false);
-        ReadTableRequest readTableRequest =
-                new ReadTableRequest(getMainTableName())
-                        .setJoinClause(getJoinForReadRequest())
-                        .setWhereClause(whereClause)
-                        .setExtraReadRequests(
-                                getExtraDataReadRequests(
-                                        packageName,
-                                        uuids,
-                                        startDateAccess,
-                                        grantedExtraReadPermissions,
-                                        isInForeground,
-                                        appInfoHelper));
-        return new RecordReadTableRequest(readTableRequest, this);
-    }
-
-    /**
      * Adds custom WHERE clauses for reading records. Subclasses can override this to add their own
      * filtering logic.
      *
@@ -570,27 +516,12 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
     }
 
     /**
-     * Returns a list of ReadSingleTableRequest for {@code request} and package name {@code
-     * packageName} to populate extra data. Called in database read requests.
+     * Returns a list of ReadSingleTableRequest for {@code records} to populate extra data after the
+     * main records have been read.
      */
-    List<ReadTableRequest> getExtraDataReadRequests(
-            ReadRecordsRequestParcel request,
-            String packageName,
-            long startDateAccess,
-            Set<String> grantedExtraReadPermissions,
-            boolean isInForeground,
-            AppInfoHelper appInfoHelper) {
-        return Collections.emptyList();
-    }
-
-    /**
-     * Returns a list of ReadSingleTableRequest for {@code uuids} to populate extra data. Called in
-     * change logs read requests.
-     */
-    List<ReadTableRequest> getExtraDataReadRequests(
-            String packageName,
-            List<UUID> uuids,
-            long startDateAccess,
+    public List<ReadTableRequest> getChildDataReadRequests(
+            List<RecordInternal<?>> records,
+            String callingPackageName,
             Set<String> grantedExtraReadPermissions,
             boolean isInForeground,
             AppInfoHelper appInfoHelper) {
@@ -623,7 +554,8 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
             recordInternalList.add(
                     getRecord(
                             cursor,
-                            /* packageNamesByAppIds= */ null,
+                            /* appIdToPackageNameMap= */ null,
+                            /* deviceIdToDeviceInfoMap= */ null,
                             deviceInfoHelper,
                             appInfoHelper));
         }
@@ -647,7 +579,8 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                 cursor,
                 requestSize,
                 pageToken,
-                /* packageNamesByAppIds= */ null,
+                /* appIdToPackageNameMap= */ null,
+                /* deviceIdToDeviceInfoMap= */ null,
                 appInfoHelper);
     }
 
@@ -678,7 +611,8 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
             Cursor cursor,
             int requestSize,
             PageTokenWrapper prevPageToken,
-            @Nullable Map<Long, String> packageNamesByAppIds,
+            @Nullable Map<Long, String> appIdToPackageNameMap,
+            @Nullable Map<Long, DeviceInfoHelper.DeviceInfo> deviceIdToDeviceInfoMap,
             AppInfoHelper appInfoHelper) {
         Slog.d("HealthConnectRecordHelper", "requestSize = " + requestSize);
         // Ignore <offset> records of the same start time, because it was returned in previous
@@ -716,7 +650,13 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
                         PageTokenWrapper.of(prevPageToken.isAscending(), currentStartTime, offset);
                 break;
             } else {
-                T record = getRecord(cursor, packageNamesByAppIds, deviceInfoHelper, appInfoHelper);
+                T record =
+                        getRecord(
+                                cursor,
+                                appIdToPackageNameMap,
+                                deviceIdToDeviceInfoMap,
+                                deviceInfoHelper,
+                                appInfoHelper);
                 recordInternalList.add(record);
                 offset++;
             }
@@ -726,7 +666,8 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
 
     private T getRecord(
             Cursor cursor,
-            @Nullable Map<Long, String> packageNamesByAppIds,
+            @Nullable Map<Long, String> appIdToPackageNameMap,
+            @Nullable Map<Long, DeviceInfoHelper.DeviceInfo> deviceIdToDeviceInfoMap,
             DeviceInfoHelper deviceInfoHelper,
             AppInfoHelper appInfoHelper) {
         T record = populateRecordValue(cursor);
@@ -737,12 +678,20 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         record.setRecordingMethod(getCursorInt(cursor, RECORDING_METHOD_COLUMN_NAME));
         record.setRowId(getCursorInt(cursor, PRIMARY_COLUMN_NAME));
         long deviceInfoId = getCursorLong(cursor, DEVICE_INFO_ID_COLUMN_NAME);
-        deviceInfoHelper.populateRecordWithValue(deviceInfoId, record);
+        record.setDeviceInfoId(deviceInfoId);
+        if (deviceIdToDeviceInfoMap != null) {
+            if (deviceIdToDeviceInfoMap.containsKey(deviceInfoId)) {
+                DeviceInfoHelper.populateRecordWithDeviceInfo(
+                        deviceIdToDeviceInfoMap.get(deviceInfoId), record);
+            }
+        } else {
+            deviceInfoHelper.populateRecordWithValue(deviceInfoId, record);
+        }
         long appInfoId = getCursorLong(cursor, APP_INFO_ID_COLUMN_NAME);
         try {
             String packageName =
-                    packageNamesByAppIds != null
-                            ? packageNamesByAppIds.get(appInfoId)
+                    appIdToPackageNameMap != null
+                            ? appIdToPackageNameMap.get(appInfoId)
                             : appInfoHelper.getPackageName(appInfoId);
             record.setPackageName(packageName);
         } catch (PackageManager.NameNotFoundException exception) {
@@ -914,8 +863,7 @@ public abstract class RecordHelper<T extends RecordInternal<?>> {
         return Collections.emptyList();
     }
 
-    @SuppressWarnings("NullAway")
-    // TODO(b/317029272): fix this suppression
+    @Nullable
     SqlJoin getJoinForReadRequest() {
         return null;
     }

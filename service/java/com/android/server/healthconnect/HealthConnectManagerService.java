@@ -96,7 +96,6 @@ public class HealthConnectManagerService extends SystemService {
                         mHealthConnectInjector.getMedicalDataSourceHelper(),
                         mHealthConnectInjector.getExportManager(),
                         mHealthConnectInjector.getExportImportSettingsStorage(),
-                        mHealthConnectInjector.getExportImportNotificationSender(),
                         mHealthConnectInjector.getBackupRestore(),
                         mHealthConnectInjector.getAccessLogsHelper(),
                         mHealthConnectInjector.getHealthDataCategoryPriorityHelper(),
@@ -112,18 +111,20 @@ public class HealthConnectManagerService extends SystemService {
                         mHealthConnectInjector.getAppOpsManagerLocal(),
                         mHealthConnectInjector.getThreadScheduler(),
                         mRateLimiter,
-                        mHealthConnectInjector.getEnvironmentDataDirectory(),
-                        mHealthConnectInjector.getExportImportLogger(),
                         mHealthConnectInjector.getHealthFitnessStatsLog(),
                         mHealthConnectInjector.getBackupRestoreLogger(),
-                        mHealthConnectInjector.getExportImportNotificationFactory(),
                         mHealthConnectInjector.getTrackerManager(),
                         mHealthConnectInjector.getCloudBackupManager(),
                         mHealthConnectInjector.getCloudRestoreManager(),
                         mHealthConnectInjector.getMatchingAppsManager(),
                         mHealthConnectInjector.getSyntheticPackageNameResolver(),
                         mHealthConnectInjector.getDeviceDataSourcesHelper(),
-                        mHealthConnectInjector.getDeviceDataProviderManager());
+                        mHealthConnectInjector.getDeviceDataProviderManager(),
+                        mHealthConnectInjector.getDeviceDataProviderMetadataHelper(),
+                        mHealthConnectInjector.getSyntheticPackageNameCreator(),
+                        mHealthConnectInjector.getImportManager(),
+                        mHealthConnectInjector.getDataPermissionEnforcer(),
+                        mHealthConnectInjector.getMedicalDataPermissionEnforcer());
         mHealthConnectPermissionsChangedListener =
                 new HealthConnectPermissionsChangedListener(
                         mContext, healthConnectInjector.getFirstGrantTimeManager());
@@ -330,7 +331,7 @@ public class HealthConnectManagerService extends SystemService {
                     }
                 });
 
-        if (Flags.stepTrackingEnabled()) {
+        if (Flags.stepTrackingEnabled() && !AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
             threadScheduler.scheduleInternalTask(
                     () -> {
                         try {
@@ -354,7 +355,7 @@ public class HealthConnectManagerService extends SystemService {
                     });
         }
 
-        if (Flags.deviceDataProvidersApi()) {
+        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
             threadScheduler.scheduleInternalTask(
                     () -> {
                         try {
@@ -364,29 +365,31 @@ public class HealthConnectManagerService extends SystemService {
                         } catch (Exception e) {
                             Slog.e(TAG, "Failed to initialize salt for synthetic package names", e);
                         }
-                    });
-        }
 
-        if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
-            threadScheduler.scheduleInternalTask(
-                    () -> {
                         try {
                             mHealthConnectInjector
                                     .getDeviceDataProviderManager()
                                     .initializeOrRefreshCurrentDeviceIds();
                         } catch (Exception e) {
-                            Slog.e(TAG, "Failed to initialize current device id.", e);
+                            Slog.e(TAG, "Failed to initialize current device IDs", e);
                         }
-                    });
 
-            threadScheduler.scheduleInternalTask(
-                    () -> {
                         try {
                             mHealthConnectInjector
                                     .getDeviceDataProviderManager()
                                     .advertiseCurrentDeviceNativeCapabilities();
                         } catch (Exception e) {
                             Slog.e(TAG, "Failed to advertise current device capabilities.", e);
+                        }
+
+                        // The steps tracker may want to write steps at startup for which it
+                        // requires the current device to have been advertised beforehand.
+                        if (Flags.stepTrackingEnabled()) {
+                            try {
+                                mHealthConnectInjector.getTrackerManager().initializeOrRefresh();
+                            } catch (Exception e) {
+                                Slog.e(TAG, "Failed to initialize steps tracker.", e);
+                            }
                         }
                     });
         }
@@ -420,5 +423,4 @@ public class HealthConnectManagerService extends SystemService {
             return context.createContextAsUser(user, 0);
         }
     }
-
 }

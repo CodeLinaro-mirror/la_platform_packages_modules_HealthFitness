@@ -23,8 +23,10 @@ import android.health.connect.DeviceDataProviderInfo;
 import android.health.connect.DeviceDataSourceInfo;
 import android.health.connect.datatypes.DataOrigin;
 import android.health.connect.datatypes.Record;
+import android.health.connect.datatypes.SymptomRecord;
 import android.health.connect.device.DeviceDataTypeAdvertisement;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
+import android.health.connect.internal.datatypes.utils.SymptomTypePermissionMapper;
 
 import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.internal.annotations.GuardedBy;
@@ -34,6 +36,7 @@ import com.android.server.healthconnect.permission.PackageInfoUtils;
 import com.android.server.healthconnect.storage.HealthConnectContext;
 
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -170,8 +173,13 @@ public final class MatchmakingManager {
             if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
                 return Map.of();
             }
+            boolean recordTypesExplicitlyRequested = !recordTypes.isEmpty();
             return getAllAvailableWritingDevicesMap(
-                    writePermissions, packageName, includeDataSources, excludeDataSources);
+                    writePermissions,
+                    packageName,
+                    includeDataSources,
+                    excludeDataSources,
+                    recordTypesExplicitlyRequested);
         }
     }
 
@@ -363,7 +371,8 @@ public final class MatchmakingManager {
             Set<String> writePermissions,
             String readingAppPackageName,
             Set<DataOrigin> includeDataSources,
-            Set<DataOrigin> excludeDataSources) {
+            Set<DataOrigin> excludeDataSources,
+            boolean recordTypesExplicitlyRequested) {
         if (writePermissions.isEmpty()) {
             return Map.of();
         }
@@ -381,7 +390,9 @@ public final class MatchmakingManager {
                         deviceDataSourceInfo -> {
                             Set<String> writePermissionsForDevice =
                                     getMatchingWritePermissionsForDevice(
-                                            deviceDataSourceInfo, writePermissions);
+                                            deviceDataSourceInfo,
+                                            writePermissions,
+                                            recordTypesExplicitlyRequested);
 
                             Set<String> unpausedWritePermissionsForDevice =
                                     getUnpausedWritePermissionsForDevice(
@@ -403,33 +414,68 @@ public final class MatchmakingManager {
      *
      * @param deviceDataSourceInfo The {@link DeviceDataSourceInfo} for the device.
      * @param writePermissions A {@link Set} of requested write permissions ({@link String}).
+     * @param recordTypesExplicitlyRequested A boolean representing whether the record types were
+     *     explicitly requested for Matchmaking, or whether Matchmaking was launched with an empty,
+     *     catch-all set of records
      * @return The union of all matching write config ({@link String}) across all DDPs associated
      *     with this device.
      */
     private Set<String> getMatchingWritePermissionsForDevice(
-            DeviceDataSourceInfo deviceDataSourceInfo, Set<String> writePermissions) {
+            DeviceDataSourceInfo deviceDataSourceInfo,
+            Set<String> writePermissions,
+            boolean recordTypesExplicitlyRequested) {
 
         return deviceDataSourceInfo.getDeviceDataProviderInfos().stream()
                 .flatMap(
                         deviceDataProviderInfo ->
                                 getMatchingWritePermissionsForDDP(
-                                        deviceDataProviderInfo, writePermissions)
+                                        deviceDataProviderInfo,
+                                        writePermissions,
+                                        recordTypesExplicitlyRequested)
                                         .stream())
                 .collect(Collectors.toSet());
     }
 
     private Set<String> getMatchingWritePermissionsForDDP(
-            DeviceDataProviderInfo ddp, Set<String> requestedWritePermissions) {
-        Set<Class<? extends Record>> availableDataTypes =
+            DeviceDataProviderInfo ddp,
+            Set<String> requestedWritePermissions,
+            boolean recordTypesExplicitlyRequested) {
+        // Partition the advertisements to symptom and non-symptom
+        Map<Boolean, List<DeviceDataTypeAdvertisement>> partitionedAds =
                 ddp.getDeviceDataTypeAdvertisements().stream()
                         .filter(Predicate.not(DeviceDataTypeAdvertisement::isUserEnabled))
-                        // TODO (b/466983701) filter out data types not visible by default
-                        // if device not in include filter
+                        // Do not match this advertisement if this record type was not specifically
+                        // requested
+                        .filter(
+                                deviceAdv -> {
+                                    if (!recordTypesExplicitlyRequested) {
+                                        return deviceAdv.isVisibleByDefaultInMatchmaking();
+                                    }
+                                    return true;
+                                })
+                        .collect(
+                                Collectors.partitioningBy(
+                                        ad -> ad.getDataType().equals(SymptomRecord.class)));
+
+        // Process non-symptoms
+        Set<Class<? extends Record>> nonSymptomClasses =
+                partitionedAds.getOrDefault(false, List.of()).stream()
                         .map(DeviceDataTypeAdvertisement::getDataType)
                         .collect(Collectors.toSet());
+        // Transform the non-symptom Class<? extends Record> to write permissions
+        Set<String> availableWriteConfigs =
+                new HashSet<>(getWritePermissionsFromRecordTypes(nonSymptomClasses));
 
-        // Transform Class<? extends Record> to write permissions
-        Set<String> availableWriteConfigs = getWritePermissionsFromRecordTypes(availableDataTypes);
+        // Process symptoms
+        partitionedAds
+                .getOrDefault(true, List.of())
+                .forEach(
+                        ad -> {
+                            int type = ad.getSymptomType();
+                            String symptomPermission =
+                                    SymptomTypePermissionMapper.getWritePermission(type);
+                            availableWriteConfigs.add(symptomPermission);
+                        });
 
         // Return only those configs that match the request
         return availableWriteConfigs.stream()
@@ -439,7 +485,6 @@ public final class MatchmakingManager {
 
     private Set<String> getWritePermissionsFromRecordTypes(
             Set<Class<? extends Record>> recordTypes) {
-        // TODO (b/462180668) check specifically for Symptoms records
         return recordTypes.stream()
                 .map(mHealthConnectMappings::getRecordType)
                 .flatMap(

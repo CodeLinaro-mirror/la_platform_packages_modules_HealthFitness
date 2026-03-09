@@ -25,11 +25,14 @@ import android.health.connect.datatypes.Device
 import android.health.connect.datatypes.StepsRecord
 import android.health.connect.device.DeviceDataTypeAdvertisement
 import android.os.Bundle
+import android.platform.test.annotations.EnableFlags
+import android.platform.test.flag.junit.SetFlagsRule
 import androidx.navigation.Navigation
 import androidx.navigation.testing.TestNavHostController
 import androidx.preference.PreferenceCategory
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
 import androidx.test.espresso.assertion.ViewAssertions.doesNotExist
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
@@ -41,12 +44,14 @@ import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.newDevices.DeviceSourcesViewModel
 import com.android.healthconnect.controller.newDevices.DeviceSourcesViewModel.DeviceSourcesState
 import com.android.healthconnect.controller.newDevices.DevicesFragment
+import com.android.healthconnect.controller.shared.Constants.DEVICE_DATA_PROVIDER_PACKAGE
 import com.android.healthconnect.controller.shared.children
 import com.android.healthconnect.controller.tests.utils.DEVICE_DATA_PROVIDER_PACKAGE_NAME
-import com.android.healthconnect.controller.tests.utils.TEST_DEVICE_DATA_SOURCES_INFO
 import com.android.healthconnect.controller.tests.utils.TEST_PHONE_SPN
 import com.android.healthconnect.controller.tests.utils.TEST_WATCH_SPN
+import com.android.healthconnect.controller.tests.utils.getDeviceDataSourcesInfo
 import com.android.healthconnect.controller.tests.utils.launchFragment
+import com.android.healthfitness.flags.Flags
 import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.testing.BindValue
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -61,23 +66,27 @@ import org.mockito.kotlin.whenever
 
 @HiltAndroidTest
 @RunWith(AndroidJUnit4::class)
+@EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
 class DevicesFragmentTest {
 
-    @get:Rule val hiltRule = HiltAndroidRule(this)
+    @get:Rule(order = 0) val hiltRule = HiltAndroidRule(this)
+    @get:Rule(order = 1) val setFlagsRule = SetFlagsRule()
+
     @BindValue val viewModel: DeviceSourcesViewModel = mock()
 
     private lateinit var navHostController: TestNavHostController
     private lateinit var context: Context
-    private val deviceSourcesState =
-        MutableStateFlow<DeviceSourcesState>(
-            DeviceSourcesState.WithData(TEST_DEVICE_DATA_SOURCES_INFO)
-        )
+    private lateinit var deviceSourcesState: MutableStateFlow<DeviceSourcesState>
 
     @Before
     fun setup() {
         hiltRule.inject()
         context = InstrumentationRegistry.getInstrumentation().context
         navHostController = TestNavHostController(context)
+        deviceSourcesState =
+            MutableStateFlow<DeviceSourcesState>(
+                DeviceSourcesState.WithData(getDeviceDataSourcesInfo())
+            )
         whenever(viewModel.deviceSourcesState).thenReturn(deviceSourcesState)
     }
 
@@ -105,19 +114,6 @@ class DevicesFragmentTest {
     }
 
     @Test
-    fun emptyState_displaysNothingWhenDataSourcesIsEmpty() {
-        deviceSourcesState.value = DeviceSourcesState.WithData(emptySet())
-
-        launchFragment<DevicesFragment>(Bundle()).use {
-            onView(withText("Some watch")).check(doesNotExist())
-            onView(withText("Some phone")).check(doesNotExist())
-
-            onView(withText("Enabled")).check(matches(isDisplayed()))
-            onView(withText("Not enabled")).check(doesNotExist())
-        }
-    }
-
-    @Test
     fun withDevices_showsAllDevices() {
         launchFragment<DevicesFragment>(Bundle()).use {
             onView(withText("Some watch")).check(matches(isDisplayed()))
@@ -129,8 +125,20 @@ class DevicesFragmentTest {
     }
 
     @Test
+    fun withOnlyDisabledDevices_hidesEnabledSection() {
+        deviceSourcesState.value = DeviceSourcesState.WithData(setOf(createDisabledDevice()))
+
+        launchFragment<DevicesFragment>(Bundle()).use {
+            onView(withText("Disabled Device")).check(matches(isDisplayed()))
+
+            onView(withText("Enabled")).check(doesNotExist())
+            onView(withText("Not enabled")).check(matches(isDisplayed()))
+        }
+    }
+
+    @Test
     fun currentDevice_includesSummaryText() {
-        val currentDeviceInfo = TEST_DEVICE_DATA_SOURCES_INFO.filter { it.isCurrentDevice }.toSet()
+        val currentDeviceInfo = getDeviceDataSourcesInfo().filter { it.isCurrentDevice }.toSet()
         deviceSourcesState.value = DeviceSourcesState.WithData(currentDeviceInfo)
 
         launchFragment<DevicesFragment>(Bundle()).use {
@@ -140,8 +148,7 @@ class DevicesFragmentTest {
 
     @Test
     fun notCurrentDevice_ignoresSummaryText() {
-        val notCurrentDeviceInfo =
-            TEST_DEVICE_DATA_SOURCES_INFO.filter { !it.isCurrentDevice }.toSet()
+        val notCurrentDeviceInfo = getDeviceDataSourcesInfo().filter { !it.isCurrentDevice }.toSet()
         deviceSourcesState.value = DeviceSourcesState.WithData(notCurrentDeviceInfo)
 
         launchFragment<DevicesFragment>(Bundle()).use {
@@ -167,6 +174,78 @@ class DevicesFragmentTest {
 
                 assertThat(arguments?.getString(Intent.EXTRA_PACKAGE_NAME))
                     .isEqualTo(TEST_PHONE_SPN)
+            }
+    }
+
+    @Test
+    fun clickCurrentDevice_multipleProvidersIncludingSystem_navigatesToDeviceDataProviderFragment() {
+        val deviceDataSourceInfo = createCurrentDeviceWithMultipleProviders(true)
+        deviceSourcesState.value = DeviceSourcesState.WithData(setOf(deviceDataSourceInfo))
+
+        launchFragment<DevicesFragment>(Bundle()) {
+                navHostController.setGraph(R.navigation.nav_graph)
+                navHostController.setCurrentDestination(R.id.newDevicesFragment)
+                Navigation.setViewNavController(requireView(), navHostController)
+            }
+            .use {
+                onView(withText("Some phone")).perform(click())
+
+                assertThat(navHostController.currentDestination?.id)
+                    .isEqualTo(R.id.deviceDataProviderFragment)
+
+                val arguments = navHostController.currentBackStackEntry?.arguments
+                assertThat(arguments).isNotNull()
+
+                assertThat(arguments?.getString(Intent.EXTRA_PACKAGE_NAME))
+                    .isEqualTo(TEST_PHONE_SPN)
+            }
+    }
+
+    @Test
+    fun clickCurrentDevice_multipleProvidersWithoutSystem_navigatesToDeviceDataProviderFragment() {
+        val deviceDataSourceInfo = createCurrentDeviceWithMultipleProviders(false)
+        deviceSourcesState.value = DeviceSourcesState.WithData(setOf(deviceDataSourceInfo))
+
+        launchFragment<DevicesFragment>(Bundle()) {
+                navHostController.setGraph(R.navigation.nav_graph)
+                navHostController.setCurrentDestination(R.id.newDevicesFragment)
+                Navigation.setViewNavController(requireView(), navHostController)
+            }
+            .use {
+                onView(withText("Some phone")).perform(click())
+
+                assertThat(navHostController.currentDestination?.id)
+                    .isEqualTo(R.id.deviceDataProviderFragment)
+
+                val arguments = navHostController.currentBackStackEntry?.arguments
+                assertThat(arguments).isNotNull()
+
+                assertThat(arguments?.getString(Intent.EXTRA_PACKAGE_NAME))
+                    .isEqualTo(TEST_PHONE_SPN)
+            }
+    }
+
+    @Test
+    fun clickNotCurrentDevice_navigatesToDeviceDataProviderFragment() {
+        val deviceDataSourceInfo = createDisabledDevice()
+        deviceSourcesState.value = DeviceSourcesState.WithData(setOf(deviceDataSourceInfo))
+
+        launchFragment<DevicesFragment>(Bundle()) {
+                navHostController.setGraph(R.navigation.nav_graph)
+                navHostController.setCurrentDestination(R.id.newDevicesFragment)
+                Navigation.setViewNavController(requireView(), navHostController)
+            }
+            .use {
+                onView(withText("Disabled Device")).perform(scrollTo(), click())
+
+                assertThat(navHostController.currentDestination?.id)
+                    .isEqualTo(R.id.deviceDataProviderFragment)
+
+                val arguments = navHostController.currentBackStackEntry?.arguments
+                assertThat(arguments).isNotNull()
+
+                assertThat(arguments?.getString(Intent.EXTRA_PACKAGE_NAME))
+                    .isEqualTo(TEST_WATCH_SPN)
             }
     }
 
@@ -224,6 +303,68 @@ class DevicesFragmentTest {
                     ),
                 )
             ),
+        )
+    }
+
+    private fun createCurrentDeviceWithMultipleProviders(
+        includeSystemProvider: Boolean
+    ): DeviceDataSourceInfo {
+        val providers = mutableListOf<DeviceDataProviderInfo>()
+        providers.add(
+            DeviceDataProviderInfo(
+                "com.example.provider1",
+                "id1",
+                "",
+                "",
+                setOf(
+                    DeviceDataTypeAdvertisement.Builder(StepsRecord::class.java)
+                        .setAvailable(true)
+                        .setUserEnabled(true)
+                        .build()
+                ),
+            )
+        )
+        if (includeSystemProvider) {
+            providers.add(
+                DeviceDataProviderInfo(
+                    DEVICE_DATA_PROVIDER_PACKAGE,
+                    "phoneId",
+                    "",
+                    "",
+                    setOf(
+                        DeviceDataTypeAdvertisement.Builder(StepsRecord::class.java)
+                            .setAvailable(true)
+                            .setUserEnabled(true)
+                            .build()
+                    ),
+                )
+            )
+        } else {
+            providers.add(
+                DeviceDataProviderInfo(
+                    "com.example.provider2",
+                    "id2",
+                    "",
+                    "",
+                    setOf(
+                        DeviceDataTypeAdvertisement.Builder(StepsRecord::class.java)
+                            .setAvailable(true)
+                            .setUserEnabled(true)
+                            .build()
+                    ),
+                )
+            )
+        }
+        return DeviceDataSourceInfo(
+            DataOrigin.Builder().setPackageName(TEST_PHONE_SPN).build(),
+            Device.Builder()
+                .setDisplayName("Some phone")
+                .setModel("Some model")
+                .setManufacturer("Some manufacturer")
+                .setType(Device.DEVICE_TYPE_PHONE)
+                .build(),
+            true,
+            providers,
         )
     }
 

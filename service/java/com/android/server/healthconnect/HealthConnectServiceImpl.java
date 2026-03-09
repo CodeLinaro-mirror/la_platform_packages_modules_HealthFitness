@@ -185,6 +185,7 @@ import android.health.connect.exportimport.IScheduledExportStatusCallback;
 import android.health.connect.exportimport.ImportStatus;
 import android.health.connect.exportimport.ScheduledExportSettings;
 import android.health.connect.exportimport.ScheduledExportStatus;
+import android.health.connect.internal.datatypes.AppInfoInternal;
 import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.utils.AggregationTypeIdMapper;
 import android.health.connect.internal.datatypes.utils.HealthConnectMappings;
@@ -226,6 +227,7 @@ import com.android.server.healthconnect.common.changelog.ChangeLogsRequestHelper
 import com.android.server.healthconnect.common.logging.HealthConnectServiceLogger;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
 import com.android.server.healthconnect.common.metadata.DeviceInfoHelper;
+import com.android.server.healthconnect.common.metadata.SyntheticPackageNameCreator;
 import com.android.server.healthconnect.common.metadata.SyntheticPackageNameResolver;
 import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.common.preferences.PreferencesManager;
@@ -233,8 +235,6 @@ import com.android.server.healthconnect.device.DeviceDataProviderManager;
 import com.android.server.healthconnect.device.tracker.TrackerManager;
 import com.android.server.healthconnect.exportimport.DocumentProvidersManager;
 import com.android.server.healthconnect.exportimport.ExportImportJobs;
-import com.android.server.healthconnect.exportimport.ExportImportLogger;
-import com.android.server.healthconnect.exportimport.ExportImportNotificationFactory;
 import com.android.server.healthconnect.exportimport.ExportImportSettingsStorage;
 import com.android.server.healthconnect.exportimport.ExportManager;
 import com.android.server.healthconnect.exportimport.ImportManager;
@@ -242,6 +242,7 @@ import com.android.server.healthconnect.fitness.FitnessRecordDeleteHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.fitness.aggregation.FitnessRecordAggregateHelper;
+import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
 import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.fitness.helpers.RecordDateHelper;
@@ -253,7 +254,6 @@ import com.android.server.healthconnect.migration.MigrationEntityHelper;
 import com.android.server.healthconnect.migration.MigrationStateManager;
 import com.android.server.healthconnect.migration.MigrationUiStateManager;
 import com.android.server.healthconnect.migration.PriorityMigrationHelper;
-import com.android.server.healthconnect.notifications.HealthConnectNotificationSender;
 import com.android.server.healthconnect.onboarding.OnboardingStateManager;
 import com.android.server.healthconnect.onboarding.matchmaking.MatchmakingManager;
 import com.android.server.healthconnect.permission.DataPermissionEnforcer;
@@ -275,13 +275,11 @@ import com.android.server.healthconnect.utils.TimeSource;
 
 import org.json.JSONException;
 
-import java.io.File;
 import java.io.FileDescriptor;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.lang.ref.WeakReference;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -377,6 +375,8 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private final SyntheticPackageNameResolver mSyntheticPackageNameResolver;
     private final DeviceDataSourcesHelper mDeviceDataSourcesHelper;
     private final DeviceDataProviderManager mDeviceDataProviderManager;
+    private final DeviceDataProviderMetadataHelper mDeviceDataProviderMetadataHelper;
+    private final SyntheticPackageNameCreator mSyntheticPackageNameCreator;
 
     private volatile UserHandle mCurrentForegroundUser;
 
@@ -400,7 +400,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             MedicalDataSourceHelper medicalDataSourceHelper,
             ExportManager exportManager,
             ExportImportSettingsStorage exportImportSettingsStorage,
-            HealthConnectNotificationSender exportImportNotificationSender,
             BackupRestore backupRestore,
             AccessLogsHelper accessLogsHelper,
             HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
@@ -416,18 +415,20 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             AppOpsManagerLocal appOpsManagerLocal,
             HealthConnectThreadScheduler threadScheduler,
             RateLimiter rateLimiter,
-            File environmentDataDirectory,
-            ExportImportLogger exportImportLogger,
             HealthFitnessStatsLog statsLog,
             BackupRestoreLogger backupRestoreLogger,
-            ExportImportNotificationFactory exportImportNotificationFactory,
             TrackerManager trackerManager,
             CloudBackupManager cloudBackupManager,
             CloudRestoreManager cloudRestoreManager,
             MatchmakingManager matchmakingManager,
             SyntheticPackageNameResolver syntheticPackageNameResolver,
             DeviceDataSourcesHelper deviceDataSourcesHelper,
-            DeviceDataProviderManager deviceDataProviderManager) {
+            DeviceDataProviderManager deviceDataProviderManager,
+            DeviceDataProviderMetadataHelper deviceDataProviderMetadataHelper,
+            SyntheticPackageNameCreator syntheticPackageNameCreator,
+            ImportManager importManager,
+            DataPermissionEnforcer dataPermissionEnforcer,
+            MedicalDataPermissionEnforcer medicalDataPermissionEnforcer) {
         mContext = context;
         mCurrentForegroundUser = context.getUser();
         mTimeSource = timeSource;
@@ -472,29 +473,14 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         mPreferencesManager = preferencesManager;
         mThreadScheduler = threadScheduler;
         mRateLimiter = rateLimiter;
+        mDeviceDataProviderMetadataHelper = deviceDataProviderMetadataHelper;
+        mSyntheticPackageNameCreator = syntheticPackageNameCreator;
 
         mPermissionManager = mContext.getSystemService(PermissionManager.class);
         mAppOpsManagerLocal = appOpsManagerLocal;
-        mMedicalDataPermissionEnforcer = new MedicalDataPermissionEnforcer(mPermissionManager);
-        mDataPermissionEnforcer =
-                new DataPermissionEnforcer(
-                        mPermissionManager, mContext, internalHealthConnectMappings);
-        Clock clockForLogging = Clock.systemUTC();
-        mImportManager =
-                new ImportManager(
-                        mAppInfoHelper,
-                        mContext,
-                        mExportImportSettingsStorage,
-                        mTransactionManager,
-                        mFitnessRecordUpsertHelper,
-                        mFitnessRecordReadHelper,
-                        mDeviceInfoHelper,
-                        mHealthDataCategoryPriorityHelper,
-                        clockForLogging,
-                        exportImportNotificationSender,
-                        environmentDataDirectory,
-                        exportImportLogger,
-                        exportImportNotificationFactory);
+        mMedicalDataPermissionEnforcer = medicalDataPermissionEnforcer;
+        mDataPermissionEnforcer = dataPermissionEnforcer;
+        mImportManager = importManager;
 
         mTrackerManager = trackerManager;
         mCloudBackupManager = cloudBackupManager;
@@ -899,8 +885,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                                         startDateAccessEpochMilli,
                                         isInForeground,
                                         shouldRecordAccessLog,
-                                        enforceSelfRead,
-                                        /* packageNamesByAppIds= */ null);
+                                        enforceSelfRead);
                         List<RecordInternal<?>> records = readRecordsResponse.first;
                         long pageToken = readRecordsResponse.second.encode();
 
@@ -1315,6 +1300,7 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     enforceIsForegroundUser(requestContext.getCallingUser());
                     verifyPackageNameFromUid(uid, attributionSource);
                     throwExceptionIfDataSyncInProgress();
+                    DeleteUsingFiltersRequestParcel unmaskedRequest = request;
                     List<Integer> recordTypeIdsToDelete =
                             (!request.getRecordTypeFilters().isEmpty())
                                     ? request.getRecordTypeFilters()
@@ -1338,12 +1324,21 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                     } else {
                         grantedPerRecordWritePermissions =
                                 mInternalHealthConnectMappings.getAllPerRecordWritePermissions();
+                        // While we restrict normal apps from deleting device data when they
+                        // don't explicitly use record IDs, apps holding the data management
+                        // permission (like the controller) get a pass to delete data across
+                        // device data providers
+                        unmaskedRequest =
+                                request.toUnmasked(
+                                        getUnmaskingFunction(
+                                                requireNonNull(
+                                                        attributionSource.getPackageName())));
                     }
 
                     int numberOfRecordsDeleted =
                             mFitnessRecordDeleteHelper.deleteRecords(
                                     requireNonNull(attributionSource.getPackageName()),
-                                    request,
+                                    unmaskedRequest,
                                     grantedPerRecordWritePermissions,
                                     /* enforceSelfDelete= */ !holdsDataManagementPermission,
                                     /* shouldRecordAccessLog= */ !holdsDataManagementPermission);
@@ -2266,6 +2261,26 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
             }
 
             deviceDataTypeSources.add(createDeviceDataTypeSource(dataType, symptomType, ads));
+        }
+
+        // This is needed when the DDP device is no longer advertised. We check the record types
+        // used to determine if the source is visible to the caller.
+        if (!skipPermissionChecks && !hasAtLeastOnePermission) {
+            String spn = info.getDeviceDataOrigin().getPackageName();
+            AppInfoInternal appInfo = mAppInfoHelper.getAppInfoMap().get(spn);
+            if (appInfo != null && appInfo.getRecordTypesUsed() != null) {
+                for (int recordType : appInfo.getRecordTypesUsed()) {
+                    Class<? extends Record> dataType =
+                            mHealthConnectMappings
+                                    .getRecordIdToExternalRecordClassMap()
+                                    .get(recordType);
+                    if (dataType != null
+                            && hasReadPermissionForDataType(dataType, grantedPermissions)) {
+                        hasAtLeastOnePermission = true;
+                        break;
+                    }
+                }
+            }
         }
 
         if (hasAtLeastOnePermission || skipPermissionChecks) {

@@ -62,7 +62,13 @@ constructor(
                 } else if (loading) {
                     DeviceSourcesState.Loading
                 } else {
-                    DeviceSourcesState.WithData(deviceSourcesInfos)
+                    // An empty source list implies an internal HC error, as the
+                    // current device should always be included.
+                    if (deviceSourcesInfos.isEmpty()) {
+                        DeviceSourcesState.Error
+                    } else {
+                        DeviceSourcesState.WithData(deviceSourcesInfos)
+                    }
                 }
             }
             .stateIn(
@@ -77,12 +83,16 @@ constructor(
                 val loading = flows[1] as Boolean
                 val error = flows[2] as Boolean
 
-                if (error || selectedInfo == null) {
+                if (error) {
                     SelectedDeviceSourceInfoState.Error
                 } else if (loading) {
                     SelectedDeviceSourceInfoState.Loading
                 } else {
-                    SelectedDeviceSourceInfoState.WithData(selectedInfo)
+                    if (selectedInfo == null) {
+                        SelectedDeviceSourceInfoState.Error
+                    } else {
+                        SelectedDeviceSourceInfoState.WithData(selectedInfo)
+                    }
                 }
             }
             .stateIn(

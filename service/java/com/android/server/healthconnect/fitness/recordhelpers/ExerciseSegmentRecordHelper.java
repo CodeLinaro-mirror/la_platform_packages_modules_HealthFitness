@@ -143,6 +143,31 @@ public class ExerciseSegmentRecordHelper {
         }
     }
 
+    static ExerciseSegmentInternal populateSegment(Cursor cursor) {
+        ExerciseSegmentInternal segment =
+                new ExerciseSegmentInternal()
+                        .setStartTime(getCursorLong(cursor, EXERCISE_SEGMENT_START_TIME))
+                        .setEndTime(getCursorLong(cursor, EXERCISE_SEGMENT_END_TIME))
+                        .setSegmentType(getCursorInt(cursor, EXERCISE_SEGMENT_TYPE))
+                        .setRepetitionsCount(
+                                getCursorInt(cursor, EXERCISE_SEGMENT_REPETITIONS_COUNT));
+        if (AconfigFlagHelper.isExerciseSegmentImprovementsEnabled()) {
+            if (!isNullValue(cursor, EXERCISE_SEGMENT_WEIGHT_GRAMS)) {
+                segment.setWeightGrams(getCursorDouble(cursor, EXERCISE_SEGMENT_WEIGHT_GRAMS));
+            }
+            if (!isNullValue(cursor, EXERCISE_SEGMENT_SET_INDEX)) {
+                segment.setSetIndex(getCursorInt(cursor, EXERCISE_SEGMENT_SET_INDEX));
+            }
+            if (!isNullValue(cursor, EXERCISE_SEGMENT_RATE_OF_PERCEIVED_EXERTION)) {
+                segment.setRateOfPerceivedExertion(
+                        (float)
+                                getCursorDouble(
+                                        cursor, EXERCISE_SEGMENT_RATE_OF_PERCEIVED_EXERTION));
+            }
+        }
+        return segment;
+    }
+
     static SqlJoin getJoinReadRequest(String parentTableName) {
         return new SqlJoin(
                         parentTableName,

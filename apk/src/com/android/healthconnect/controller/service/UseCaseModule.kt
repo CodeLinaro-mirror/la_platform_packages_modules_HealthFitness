@@ -49,26 +49,6 @@ import com.android.healthconnect.controller.data.formatters.SleepSessionFormatte
 import com.android.healthconnect.controller.data.formatters.StepsFormatter
 import com.android.healthconnect.controller.data.formatters.TotalCaloriesBurnedFormatter
 import com.android.healthconnect.controller.data.formatters.medical.MedicalEntryFormatter
-import com.android.healthconnect.controller.datasources.api.ILoadLastDateWithPriorityDataUseCase
-import com.android.healthconnect.controller.datasources.api.ILoadMostRecentAggregationsUseCase
-import com.android.healthconnect.controller.datasources.api.ILoadPotentialPriorityListUseCase
-import com.android.healthconnect.controller.datasources.api.ILoadPriorityEntriesUseCase
-import com.android.healthconnect.controller.datasources.api.ILoadPriorityListUseCase
-import com.android.healthconnect.controller.datasources.api.ISleepSessionHelper
-import com.android.healthconnect.controller.datasources.api.IUpdatePriorityListUseCase
-import com.android.healthconnect.controller.datasources.api.LoadLastDateWithPriorityDataUseCase
-import com.android.healthconnect.controller.datasources.api.LoadMostRecentAggregationsUseCase
-import com.android.healthconnect.controller.datasources.api.LoadPotentialPriorityListUseCase
-import com.android.healthconnect.controller.datasources.api.LoadPriorityEntriesUseCase
-import com.android.healthconnect.controller.datasources.api.LoadPriorityListUseCase
-import com.android.healthconnect.controller.datasources.api.SleepSessionHelper
-import com.android.healthconnect.controller.datasources.api.UpdatePriorityListUseCase
-import com.android.healthconnect.controller.devices.ILoadDeviceDataSources
-import com.android.healthconnect.controller.devices.ILoadSensorListUseCase
-import com.android.healthconnect.controller.devices.ISetTrackingEnabled
-import com.android.healthconnect.controller.devices.LoadDeviceDataSources
-import com.android.healthconnect.controller.devices.LoadSensorListUseCase
-import com.android.healthconnect.controller.devices.SetTrackingEnabled
 import com.android.healthconnect.controller.exportimport.api.DocumentProvider
 import com.android.healthconnect.controller.exportimport.api.ExportFrequency
 import com.android.healthconnect.controller.exportimport.api.HealthDataExportManager
@@ -100,15 +80,12 @@ import com.android.healthconnect.controller.permissions.connectedapps.ILoadHealt
 import com.android.healthconnect.controller.permissions.connectedapps.LoadHealthPermissionApps
 import com.android.healthconnect.controller.permissions.shared.IQueryRecentAccessLogsUseCase
 import com.android.healthconnect.controller.permissions.shared.QueryRecentAccessLogsUseCase
-import com.android.healthconnect.controller.recentaccess.ILoadRecentAccessUseCase
-import com.android.healthconnect.controller.recentaccess.LoadRecentAccessUseCase
 import com.android.healthconnect.controller.shared.HealthPermissionReader
 import com.android.healthconnect.controller.shared.app.AppInfoReader
 import com.android.healthconnect.controller.shared.app.GetContributorAppInfoUseCase
 import com.android.healthconnect.controller.shared.app.IGetContributorAppInfoUseCase
 import com.android.healthconnect.controller.shared.usecase.BaseUseCase
 import com.android.healthconnect.controller.shared.usecase.IoDispatcher
-import com.android.healthconnect.controller.utils.TimeSource
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -120,14 +97,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 @Module
 @InstallIn(SingletonComponent::class)
 class UseCaseModule {
-    @Provides
-    fun providesLoadRecentAccessUseCase(
-        manager: HealthConnectManager,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        timeSource: TimeSource,
-    ): ILoadRecentAccessUseCase {
-        return LoadRecentAccessUseCase(manager, dispatcher, timeSource)
-    }
 
     @Provides
     fun providesLoadHealthPermissionAppsUseCase(
@@ -246,91 +215,6 @@ class UseCaseModule {
         loadEntriesHelper: LoadEntriesHelper,
     ): ILoadMenstruationDataUseCase {
         return LoadMenstruationDataUseCase(loadEntriesHelper, dispatcher)
-    }
-
-    @Provides
-    fun providesMostRecentAggregationsUseCase(
-        loadDataAggregationsUseCase: LoadDataAggregationsUseCase,
-        loadLastDateWithPriorityDataUseCase: LoadLastDateWithPriorityDataUseCase,
-        sleepSessionHelper: SleepSessionHelper,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadMostRecentAggregationsUseCase {
-        return LoadMostRecentAggregationsUseCase(
-            loadDataAggregationsUseCase,
-            loadLastDateWithPriorityDataUseCase,
-            sleepSessionHelper,
-            dispatcher,
-        )
-    }
-
-    @Provides
-    fun providesSleepSessionHelper(
-        loadPriorityEntriesUseCase: LoadPriorityEntriesUseCase,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ISleepSessionHelper {
-        return SleepSessionHelper(loadPriorityEntriesUseCase, dispatcher)
-    }
-
-    @Provides
-    fun providesLoadPriorityEntriesUseCase(
-        loadEntriesHelper: LoadEntriesHelper,
-        loadPriorityListUseCase: LoadPriorityListUseCase,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadPriorityEntriesUseCase {
-        return LoadPriorityEntriesUseCase(loadEntriesHelper, loadPriorityListUseCase, dispatcher)
-    }
-
-    @Provides
-    fun providesLoadPotentialPriorityListUseCase(
-        appInfoReader: AppInfoReader,
-        healthConnectManager: HealthConnectManager,
-        healthPermissionReader: HealthPermissionReader,
-        loadGrantedHealthPermissionsUseCase: GetGrantedHealthPermissionsUseCase,
-        loadPriorityListUseCase: LoadPriorityListUseCase,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadPotentialPriorityListUseCase {
-        return LoadPotentialPriorityListUseCase(
-            appInfoReader,
-            healthConnectManager,
-            healthPermissionReader,
-            loadGrantedHealthPermissionsUseCase,
-            loadPriorityListUseCase,
-            dispatcher,
-        )
-    }
-
-    @Provides
-    fun providesLoadLastDateWithPriorityDataUseCase(
-        healthConnectManager: HealthConnectManager,
-        loadEntriesHelper: LoadEntriesHelper,
-        loadPriorityListUseCase: LoadPriorityListUseCase,
-        timeSource: TimeSource,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadLastDateWithPriorityDataUseCase {
-        return LoadLastDateWithPriorityDataUseCase(
-            healthConnectManager,
-            loadEntriesHelper,
-            loadPriorityListUseCase,
-            timeSource,
-            dispatcher,
-        )
-    }
-
-    @Provides
-    fun providesPriorityListUseCase(
-        appInfoReader: AppInfoReader,
-        healthConnectManager: HealthConnectManager,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadPriorityListUseCase {
-        return LoadPriorityListUseCase(healthConnectManager, appInfoReader, dispatcher)
-    }
-
-    @Provides
-    fun updatePriorityListUseCase(
-        healthConnectManager: HealthConnectManager,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): IUpdatePriorityListUseCase {
-        return UpdatePriorityListUseCase(healthConnectManager, dispatcher)
     }
 
     @Provides
@@ -455,28 +339,6 @@ class UseCaseModule {
         useCase: LoadFitnessPermissionAppsUseCase
     ): BaseUseCase<Unit, List<ConnectedFitnessAppMetadata>> {
         return useCase
-    }
-
-    @Provides
-    fun provideLocalDeviceDataSources(
-        loadDeviceDataSources: LoadDeviceDataSources
-    ): ILoadDeviceDataSources {
-        return loadDeviceDataSources
-    }
-
-    @Provides
-    fun provideSetTrackingEnabledUseCase(
-        setTrackingEnabled: SetTrackingEnabled
-    ): ISetTrackingEnabled {
-        return setTrackingEnabled
-    }
-
-    @Provides
-    fun provideLoadSensorListUseCase(
-        @ApplicationContext context: Context,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadSensorListUseCase {
-        return LoadSensorListUseCase(context, dispatcher)
     }
 
     @Provides

@@ -29,6 +29,7 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
@@ -37,18 +38,22 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 
 import android.Manifest;
 import android.content.Context;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
+import android.graphics.drawable.Drawable;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.health.connect.DeleteUsingFiltersRequest;
 import android.health.connect.DeviceDataProviderInfo;
 import android.health.connect.DeviceDataSourceInfo;
+import android.health.connect.HealthDataCategory;
 import android.health.connect.HealthPermissions;
 import android.health.connect.PageTokenWrapper;
 import android.health.connect.ReadRecordsRequestUsingFilters;
@@ -76,8 +81,10 @@ import android.health.connect.internal.datatypes.RecordInternal;
 import android.health.connect.internal.datatypes.StepsRecordInternal;
 import android.health.connect.internal.datatypes.SymptomRecordInternal;
 import android.healthconnect.testing.unittest.FitnessTestUtils;
+import android.healthconnect.testing.unittest.TaskUtils;
 import android.healthconnect.testing.unittest.mocks.AndroidPackageMocker;
 import android.os.Build;
+import android.os.UserManager;
 import android.platform.test.annotations.EnableFlags;
 import android.platform.test.flag.junit.SetFlagsRule;
 import android.util.Pair;
@@ -87,6 +94,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.filters.SdkSuppress;
 
 import com.android.healthfitness.flags.Flags;
+import com.android.server.healthconnect.HealthConnectThreadScheduler;
 import com.android.server.healthconnect.common.accesslog.AccessLogsHelper;
 import com.android.server.healthconnect.common.accesslog.AppOpLogsHelper;
 import com.android.server.healthconnect.common.metadata.AppInfoHelper;
@@ -96,6 +104,7 @@ import com.android.server.healthconnect.common.preferences.PreferenceHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
+import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
 import com.android.server.healthconnect.injector.HealthConnectInjector;
 import com.android.server.healthconnect.injector.HealthConnectInjectorImpl;
 import com.android.server.healthconnect.storage.TransactionManager;
@@ -112,11 +121,13 @@ import org.mockito.junit.MockitoJUnit;
 import org.mockito.junit.MockitoRule;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.TimeoutException;
 import java.util.stream.Collectors;
 
 @RunWith(AndroidJUnit4.class)
@@ -140,6 +151,7 @@ public class DeviceDataProviderManagerTest {
     private Context mContext;
     private DeviceDataSourcesHelper mDeviceDataSourcesHelper;
     private DeviceDataProviderMetadataHelper mDeviceDataProviderMetadataHelper;
+    private HealthDataCategoryPriorityHelper mHealthDataCategoryPriorityHelper;
     private DeviceInfoHelper mDeviceInfoHelper;
     private AppInfoHelper mAppInfoHelper;
     private FitnessRecordReadHelper mFitnessRecordReadHelper;
@@ -148,8 +160,11 @@ public class DeviceDataProviderManagerTest {
     private FitnessTestUtils mFitnessTestUtils;
     private AccessLogsHelper mAccessLogsHelper;
     private FakeSerialDeviceDataSourceHelper mDataSourceHelper;
+    private SyntheticPackageNameCreator mSyntheticPackageNameCreator;
+    private HealthConnectThreadScheduler mThreadScheduler;
 
     @Mock private AppOpLogsHelper mAppOpLogsHelper;
+    @Mock private UserManager mUserManager;
     @Mock private SensorManager mSensorManager;
     @Mock private Sensor mSensor;
 
@@ -160,23 +175,30 @@ public class DeviceDataProviderManagerTest {
         AndroidPackageMocker.addToContext(mContext);
         doReturn(mContext).when(mContext).getApplicationContext();
         doReturn(mContext).when(mContext).createContextAsUser(any(), anyInt());
+        when(mUserManager.isUserUnlocked(any())).thenReturn(true);
         HealthConnectInjector healthConnectInjector =
                 HealthConnectInjectorImpl.newBuilderForTest(mContext)
                         .setAppOpLogsHelper(mAppOpLogsHelper)
+                        .setUserManager(mUserManager)
                         .setEnvironmentDataDirectory(mEnvironmentDataDir.getRoot())
                         .build();
 
+        mThreadScheduler = healthConnectInjector.getThreadScheduler();
         mDeviceInfoHelper = healthConnectInjector.getDeviceInfoHelper();
         mAppInfoHelper = healthConnectInjector.getAppInfoHelper();
         mDeviceDataSourcesHelper = healthConnectInjector.getDeviceDataSourcesHelper();
         mDeviceDataProviderMetadataHelper =
                 healthConnectInjector.getDeviceDataProviderMetadataHelper();
+        mHealthDataCategoryPriorityHelper =
+                spy(healthConnectInjector.getHealthDataCategoryPriorityHelper());
         mPreferenceHelper = healthConnectInjector.getPreferenceHelper();
         mFitnessRecordReadHelper = healthConnectInjector.getFitnessRecordReadHelper();
         mTransactionManager = healthConnectInjector.getTransactionManager();
         mAccessLogsHelper = healthConnectInjector.getAccessLogsHelper();
         mFitnessTestUtils = new FitnessTestUtils(healthConnectInjector);
         mDataSourceHelper = new FakeSerialDeviceDataSourceHelper();
+        mSyntheticPackageNameCreator = healthConnectInjector.getSyntheticPackageNameCreator();
+        mThreadScheduler = healthConnectInjector.getThreadScheduler();
         mDeviceDataProviderManager =
                 new FakeSerialDeviceDataProviderManager(
                         mContext,
@@ -190,6 +212,8 @@ public class DeviceDataProviderManagerTest {
                         healthConnectInjector.getFitnessRecordDeleteHelper(),
                         healthConnectInjector.getSyntheticPackageNameCreator(),
                         mPreferenceHelper,
+                        mHealthDataCategoryPriorityHelper,
+                        healthConnectInjector.getInternalHealthConnectMappings(),
                         true);
         mPreferenceHelper.insertOrReplacePreference(PREFERENCE_KEY, "Some Salt");
         mPreferenceHelper.insertOrReplacePreference(
@@ -244,7 +268,7 @@ public class DeviceDataProviderManagerTest {
                 .isEqualTo(DISPLAY_NAME);
 
         assertThat(appInfoInternalMap.size()).isEqualTo(1);
-        String appInfoKey = "com.android.healthconnect.phone.d917cfe4687a83c6da4ecca162a5ba400";
+        String appInfoKey = mSyntheticPackageNameCreator.createCanonical(DEVICE_TYPE, DEVICE_ID);
         assertThat(appInfoInternalMap).containsKey(appInfoKey);
         assertThat(appInfoInternalMap.get(appInfoKey).getDeviceInfoId())
                 .isEqualTo(expectedDeviceInfoId);
@@ -302,6 +326,68 @@ public class DeviceDataProviderManagerTest {
     }
 
     @Test
+    public void updateDeviceAdvertisement_recordTypesUsedAreTheSame()
+            throws PackageManager.NameNotFoundException {
+        Device originalDevice =
+                new Device.Builder()
+                        .setManufacturer(MANUFACTURER)
+                        .setModel(MODEL)
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName(DISPLAY_NAME)
+                        .build();
+        Set<DeviceDataTypeAdvertisement> enabledTypeAdvertisements =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                .setUserEnabled(true)
+                                .build());
+        DeviceDataAdvertisement firstAdvertisement =
+                new DeviceDataAdvertisement(originalDevice, DEVICE_ID, enabledTypeAdvertisements);
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(firstAdvertisement), PACKAGE_NAME);
+
+        // Insert a record so that recordTypesUsed is not null
+        List<RecordInternal<?>> record =
+                List.of(
+                        buildStepsRecord(
+                                /* startTimeMillis= */ 1000,
+                                /* endTimeMillis= */ 2000,
+                                /* stepsCount= */ 100));
+        mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, DEVICE_ID, record);
+
+        mAppInfoHelper.syncAppInfoRecordTypesUsed();
+        Set<Integer> originalRecordTypesUsed =
+                mAppInfoHelper
+                        .getAppInfoMap()
+                        .get(mAppInfoHelper.getPackageName(1L))
+                        .getRecordTypesUsed();
+        assertNotNull(originalRecordTypesUsed);
+
+        Device updatedDevice =
+                new Device.Builder()
+                        .setManufacturer(MANUFACTURER)
+                        .setModel(MODEL)
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName("My fancy device")
+                        .build();
+        Set<DeviceDataTypeAdvertisement> disabledTypeAdvertisements =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                .setUserEnabled(false)
+                                .build());
+        DeviceDataAdvertisement updatedAdvertisement =
+                new DeviceDataAdvertisement(updatedDevice, DEVICE_ID, disabledTypeAdvertisements);
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(updatedAdvertisement), PACKAGE_NAME);
+
+        Set<Integer> updatedRecordTypesUsed =
+                mAppInfoHelper
+                        .getAppInfoMap()
+                        .get(mAppInfoHelper.getPackageName(1L))
+                        .getRecordTypesUsed();
+        assertThat(updatedRecordTypesUsed).containsExactlyElementsIn(originalRecordTypesUsed);
+    }
+
+    @Test
     public void handleAdvertisement_deviceIdUsedForDifferentDeviceType_throwsException() {
         Device device1 =
                 new Device.Builder()
@@ -339,6 +425,51 @@ public class DeviceDataProviderManagerTest {
                 () ->
                         mDeviceDataProviderManager.handleAdvertisement(
                                 Set.of(advertisement2), PACKAGE_NAME));
+    }
+
+    @Test
+    public void handleAdvertisement_duplicateDeviceIds_throwsException() {
+        Device device1 =
+                new Device.Builder()
+                        .setManufacturer(MANUFACTURER)
+                        .setModel(MODEL)
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName(DISPLAY_NAME)
+                        .build();
+        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements1 =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                .build());
+        DeviceDataAdvertisement advertisement1 =
+                new DeviceDataAdvertisement(device1, DEVICE_ID, deviceDataTypeAdvertisements1);
+
+        Device device2 =
+                new Device.Builder()
+                        .setManufacturer(MANUFACTURER + "Other")
+                        .setModel(MODEL)
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName(DISPLAY_NAME)
+                        .build();
+        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements2 =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                .build());
+        DeviceDataAdvertisement advertisement2 =
+                new DeviceDataAdvertisement(device2, DEVICE_ID, deviceDataTypeAdvertisements2);
+
+        Throwable thrown =
+                assertThrows(
+                        IllegalArgumentException.class,
+                        () ->
+                                mDeviceDataProviderManager.handleAdvertisement(
+                                        Set.of(advertisement1, advertisement2), PACKAGE_NAME));
+
+        assertThat(thrown)
+                .hasMessageThat()
+                .contains("Device IDs must be unique across advertisements in a single request.");
+        assertThat(thrown).hasMessageThat().contains(DEVICE_ID);
     }
 
     @Test
@@ -454,6 +585,8 @@ public class DeviceDataProviderManagerTest {
                         healthConnectInjector.getFitnessRecordDeleteHelper(),
                         healthConnectInjector.getSyntheticPackageNameCreator(),
                         healthConnectInjector.getPreferenceHelper(),
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                        healthConnectInjector.getInternalHealthConnectMappings(),
                         true);
 
         assertThrows(IllegalStateException.class, newManager::getStableCurrentDeviceId);
@@ -485,14 +618,23 @@ public class DeviceDataProviderManagerTest {
     }
 
     @Test
-    public void withMultipleCallsAndSoftRefresh_getStableCurrentDeviceId_returnsSameDeviceId() {
-
+    public void withMultipleCallsAndSoftRefresh_getStableCurrentDeviceId_returnsSameId() {
         String firstId = mDeviceDataProviderManager.getStableCurrentDeviceId();
 
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
         String secondId = mDeviceDataProviderManager.getStableCurrentDeviceId();
 
         assertEquals(firstId, secondId);
+    }
+
+    @Test
+    public void withMultipleCallsAndSoftRefresh_getCurrentDeviceId_returnsDifferentIds() {
+        String firstId = mDeviceDataProviderManager.getCurrentDeviceId();
+
+        mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
+        String secondId = mDeviceDataProviderManager.getCurrentDeviceId();
+
+        assertNotEquals(firstId, secondId);
     }
 
     @Test
@@ -558,6 +700,8 @@ public class DeviceDataProviderManagerTest {
                         healthConnectInjector.getFitnessRecordDeleteHelper(),
                         healthConnectInjector.getSyntheticPackageNameCreator(),
                         healthConnectInjector.getPreferenceHelper(),
+                        healthConnectInjector.getHealthDataCategoryPriorityHelper(),
+                        healthConnectInjector.getInternalHealthConnectMappings(),
                         true);
         assertThrows(IllegalStateException.class, () -> newManager.getCurrentDeviceId());
     }
@@ -674,8 +818,6 @@ public class DeviceDataProviderManagerTest {
         RecordInternal<?> readRecord = readRecords.get(0);
         assertThat(readRecord.getRecordType()).isEqualTo(RECORD_TYPE_STEPS);
         assertTrue(SyntheticPackageNameMatcher.matchesCanonical(readRecord.getPackageName()));
-        // RecordHelper#getRecord doesn't repopulate the deviceInfoId
-        assertThat(readRecord.getDeviceInfoId()).isEqualTo(-1L);
         assertThat(readRecord.getManufacturer()).isEqualTo(MANUFACTURER);
         assertThat(readRecord.getModel()).isEqualTo(MODEL);
         assertThat(readRecord.getDeviceType()).isEqualTo(DEVICE_TYPE);
@@ -1857,6 +1999,202 @@ public class DeviceDataProviderManagerTest {
     }
 
     @Test
+    public void handleAdvertisement_removeDevice_ifNoData_removesFromPriorityList()
+            throws Exception {
+        // 1. Advertise device and insert data to get it into priority list
+        advertiseDevice(DEVICE_ID);
+        List<RecordInternal<?>> records = List.of(buildStepsRecord(100, 200, 50));
+        mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, DEVICE_ID, records);
+
+        long appInfoId = mDeviceDataProviderManager.getOrThrowAppInfoId(PACKAGE_NAME, DEVICE_ID);
+        String spn = mDeviceDataProviderManager.getOrThrowSyntheticPackageName(appInfoId);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+
+        // 2. Delete the records so it has no data
+        mDeviceDataProviderManager.deleteDeviceRecords(
+                PACKAGE_NAME,
+                DEVICE_ID,
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder()
+                                .addRecordType(StepsRecord.class)
+                                .build()));
+        mAppInfoHelper.syncAppInfoRecordTypesUsed();
+        TaskUtils.waitForAllScheduledTasksToComplete(mThreadScheduler);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.appHasDataInCategory(
+                                spn, HealthDataCategory.ACTIVITY))
+                .isFalse();
+
+        // 3. Advertise empty set (device removed)
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(), PACKAGE_NAME);
+
+        // 4. Verify it's removed from priority list
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .doesNotContain(mAppInfoHelper.getAppInfoId(spn));
+    }
+
+    @Test
+    public void handleAdvertisement_removeDevice_ifDataExists_doesNotRemoveFromPriorityList() {
+        // 1. Advertise device and insert data to get it into priority list
+        advertiseDevice(DEVICE_ID);
+        List<RecordInternal<?>> records = List.of(buildStepsRecord(100, 200, 50));
+        mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, DEVICE_ID, records);
+
+        long appInfoId = mDeviceDataProviderManager.getOrThrowAppInfoId(PACKAGE_NAME, DEVICE_ID);
+        String spn = mDeviceDataProviderManager.getOrThrowSyntheticPackageName(appInfoId);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+
+        // 2. Advertise empty set (device removed) - but records still exist
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(), PACKAGE_NAME);
+
+        // 3. Verify it's STILL in the priority list
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+    }
+
+    @Test
+    public void handleAdvertisement_removeDataType_ifNoData_removesFromPriorityList()
+            throws Exception {
+        // 1. Advertise device with two data types in different categories
+        Device device =
+                new Device.Builder()
+                        .setManufacturer(MANUFACTURER)
+                        .setModel(MODEL)
+                        .setType(DEVICE_TYPE)
+                        .setDisplayName(DISPLAY_NAME)
+                        .build();
+        Set<DeviceDataTypeAdvertisement> ads =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                .build(),
+                        new DeviceDataTypeAdvertisement.Builder(SleepSessionRecord.class)
+                                .setAvailable(true)
+                                .build());
+        DeviceDataAdvertisement advertisement = new DeviceDataAdvertisement(device, DEVICE_ID, ads);
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(advertisement), PACKAGE_NAME);
+
+        // 2. Insert data for both to get into priority lists
+        mDeviceDataProviderManager.insertDeviceRecords(
+                PACKAGE_NAME, DEVICE_ID, List.of(buildStepsRecord(100, 200, 50)));
+        mDeviceDataProviderManager.insertDeviceRecords(
+                PACKAGE_NAME, DEVICE_ID, List.of(buildSleepSessionInternal()));
+
+        long appInfoId = mDeviceDataProviderManager.getOrThrowAppInfoId(PACKAGE_NAME, DEVICE_ID);
+        String spn = mDeviceDataProviderManager.getOrThrowSyntheticPackageName(appInfoId);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.SLEEP))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+
+        // 3. Delete records for ACTIVITY but keep SLEEP
+        mDeviceDataProviderManager.deleteDeviceRecords(
+                PACKAGE_NAME,
+                DEVICE_ID,
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder()
+                                .addRecordType(StepsRecord.class)
+                                .build()));
+        mAppInfoHelper.syncAppInfoRecordTypesUsed();
+        TaskUtils.waitForAllScheduledTasksToComplete(mThreadScheduler);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.appHasDataInCategory(
+                                spn, HealthDataCategory.ACTIVITY))
+                .isFalse();
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.appHasDataInCategory(
+                                spn, HealthDataCategory.SLEEP))
+                .isTrue();
+
+        // 4. Update advertisement to remove StepsRecord
+        Set<DeviceDataTypeAdvertisement> newAds =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(SleepSessionRecord.class)
+                                .setAvailable(true)
+                                .build());
+        DeviceDataAdvertisement newAdvertisement =
+                new DeviceDataAdvertisement(device, DEVICE_ID, newAds);
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(newAdvertisement), PACKAGE_NAME);
+
+        // 5. Verify ACTIVITY category is removed but SLEEP remains
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .doesNotContain(mAppInfoHelper.getAppInfoId(spn));
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.SLEEP))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+    }
+
+    @Test
+    public void removeDataType_stillAdvertisedByOtherDdp_notRemoveDFromPriorityList()
+            throws Exception {
+        String otherPackage = "com.other.ddp";
+        mFitnessTestUtils.insertApp(otherPackage);
+
+        // 1. Advertise same device from two DDPs
+        advertiseDevice(DEVICE_ID, PACKAGE_NAME, StepsRecord.class);
+        advertiseDevice(DEVICE_ID, otherPackage, StepsRecord.class);
+
+        // 2. Insert data to get into priority list
+        mDeviceDataProviderManager.insertDeviceRecords(
+                PACKAGE_NAME, DEVICE_ID, List.of(buildStepsRecord(100, 200, 50)));
+
+        long appInfoId = mDeviceDataProviderManager.getOrThrowAppInfoId(PACKAGE_NAME, DEVICE_ID);
+        String spn = mDeviceDataProviderManager.getOrThrowSyntheticPackageName(appInfoId);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+
+        // 3. Delete records so no data exists
+        mDeviceDataProviderManager.deleteDeviceRecords(
+                PACKAGE_NAME,
+                DEVICE_ID,
+                new DeleteUsingFiltersRequestParcel(
+                        new DeleteUsingFiltersRequest.Builder().build()));
+        mAppInfoHelper.syncAppInfoRecordTypesUsed();
+        TaskUtils.waitForAllScheduledTasksToComplete(mThreadScheduler);
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.appHasDataInCategory(
+                                spn, HealthDataCategory.ACTIVITY))
+                .isFalse();
+
+        // 4. Update advertisement for PACKAGE_NAME to remove StepsRecord
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(), PACKAGE_NAME);
+
+        // 5. Verify it's STILL in the priority list because otherPackage still advertises it
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .contains(mAppInfoHelper.getAppInfoId(spn));
+
+        // 6. Now remove advertisement for otherPackage
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(), otherPackage);
+
+        // 7. Verify it's now removed
+        assertThat(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY))
+                .doesNotContain(mAppInfoHelper.getAppInfoId(spn));
+    }
+
+    @Test
     public void handleAdvertisement_removeDevice_deviceRemoved() {
         Map<String, AppInfoInternal> appInfoInternalMap = mAppInfoHelper.getAppInfoMap();
         assertThat(appInfoInternalMap).isEmpty();
@@ -2301,6 +2639,24 @@ public class DeviceDataProviderManagerTest {
     }
 
     @Test
+    public void advertiseCurrentDeviceNativeCapabilities_deviceIdsRemainSame() {
+        String initialStableId = mDeviceDataProviderManager.getStableCurrentDeviceId();
+        String initialRuntimeId = mDeviceDataProviderManager.getCurrentDeviceId();
+
+        when(mContext.getSystemService(eq(SensorManager.class))).thenReturn(mSensorManager);
+        when(mSensorManager.getDefaultSensor(Sensor.TYPE_STEP_COUNTER)).thenReturn(mSensor);
+
+        mDeviceDataProviderManager.advertiseCurrentDeviceNativeCapabilities();
+        mDeviceDataProviderManager.advertiseCurrentDeviceNativeCapabilities();
+
+        String updatedStableId = mDeviceDataProviderManager.getStableCurrentDeviceId();
+        String updatedRuntimeId = mDeviceDataProviderManager.getCurrentDeviceId();
+
+        assertThat(updatedStableId).isEqualTo(initialStableId);
+        assertThat(updatedRuntimeId).isEqualTo(initialRuntimeId);
+    }
+
+    @Test
     public void advertiseCurrentDeviceNativeCapabilities_withPedometer_advertisementsAreCorrect() {
         String stableId = mDeviceDataProviderManager.getStableCurrentDeviceId();
         when(mContext.getSystemService(eq(SensorManager.class))).thenReturn(mSensorManager);
@@ -2589,6 +2945,195 @@ public class DeviceDataProviderManagerTest {
         // PACKAGE_NAME is allowed to insert after advertisement
         mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, currentDeviceId, records);
         assertThatDdpHasRecordsSizeEqualTo(PACKAGE_NAME, currentDeviceId, 1, StepsRecord.class);
+    }
+
+    @Test
+    public void insertDeviceRecords_updatesPriorityList() {
+        Device device =
+                new Device.Builder()
+                        .setManufacturer(MANUFACTURER)
+                        .setModel(MODEL)
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName(DISPLAY_NAME)
+                        .build();
+        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                .build());
+        DeviceDataAdvertisement advertisement =
+                new DeviceDataAdvertisement(device, DEVICE_ID, deviceDataTypeAdvertisements);
+
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(advertisement), PACKAGE_NAME);
+        String appInfoKey = mSyntheticPackageNameCreator.createCanonical(DEVICE_TYPE, DEVICE_ID);
+        List<Long> priorityList =
+                mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                        HealthDataCategory.ACTIVITY);
+        assertThat(priorityList).isEmpty();
+        mDeviceDataProviderManager.insertDeviceRecords(
+                PACKAGE_NAME, DEVICE_ID, List.of(buildStepsRecord(100, 200, 100)));
+
+        priorityList =
+                mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                        HealthDataCategory.ACTIVITY);
+        long appInfoId = mAppInfoHelper.getAppInfoId(appInfoKey);
+        assertThat(priorityList).contains(appInfoId);
+    }
+
+    @Test
+    public void insertDeviceRecords_subsequentCalls_isIdempotent() throws Exception {
+        Device device =
+                new Device.Builder()
+                        .setManufacturer(MANUFACTURER)
+                        .setModel(MODEL)
+                        .setType(Device.DEVICE_TYPE_PHONE)
+                        .setDisplayName(DISPLAY_NAME)
+                        .build();
+        Set<DeviceDataTypeAdvertisement> deviceDataTypeAdvertisements =
+                Set.of(
+                        new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                                .setAvailable(true)
+                                .build());
+        DeviceDataAdvertisement advertisement =
+                new DeviceDataAdvertisement(device, DEVICE_ID, deviceDataTypeAdvertisements);
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(advertisement), PACKAGE_NAME);
+        mDeviceDataProviderManager.insertDeviceRecords(
+                PACKAGE_NAME, DEVICE_ID, List.of(buildStepsRecord(100, 200, 100)));
+
+        // Manually add another app to the priority list to check order preservation
+        String otherApp = "other.app";
+        PackageManager packageManager = mContext.getPackageManager();
+        ApplicationInfo otherAppInfo = new ApplicationInfo();
+        otherAppInfo.packageName = otherApp;
+        when(packageManager.getApplicationInfo(eq(otherApp), any())).thenReturn(otherAppInfo);
+        when(packageManager.getApplicationLabel(otherAppInfo)).thenReturn("Other App");
+        Drawable mockDrawable = mock(Drawable.class);
+        when(mockDrawable.getIntrinsicWidth()).thenReturn(200);
+        when(mockDrawable.getIntrinsicHeight()).thenReturn(200);
+        when(packageManager.getApplicationIcon(otherAppInfo)).thenReturn(mockDrawable);
+        mHealthDataCategoryPriorityHelper.appendToPriorityList(
+                otherApp, HealthDataCategory.ACTIVITY, false);
+        List<Long> priorityListBefore =
+                new ArrayList<>(
+                        mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                                HealthDataCategory.ACTIVITY));
+        // Second insertion for the same device
+        mDeviceDataProviderManager.insertDeviceRecords(
+                PACKAGE_NAME, DEVICE_ID, List.of(buildStepsRecord(300, 400, 100)));
+        List<Long> priorityListAfter =
+                mHealthDataCategoryPriorityHelper.getAppIdPriorityOrder(
+                        HealthDataCategory.ACTIVITY);
+
+        assertThat(priorityListAfter).isEqualTo(priorityListBefore);
+    }
+
+    @Test
+    public void getDeviceDataSourceInfos_unadvertisedAndNoData_omitted() {
+        // 1. Advertise device
+        advertiseDevice(DEVICE_ID);
+        assertThat(mDeviceDataProviderManager.getDeviceDataSourceInfos()).hasSize(1);
+
+        // 2. Stop advertisement (no data was inserted)
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(), PACKAGE_NAME);
+
+        // 3. Verify it's omitted
+        assertThat(mDeviceDataProviderManager.getDeviceDataSourceInfos()).isEmpty();
+    }
+
+    @Test
+    public void getDeviceDataSourceInfos_unadvertisedButHasData_included() throws TimeoutException {
+        // 1. Advertise device.
+        advertiseDevice(DEVICE_ID);
+        assertThat(mDeviceDataProviderManager.getDeviceDataSourceInfos()).hasSize(1);
+
+        // 2. Insert data for the device.
+        List<RecordInternal<?>> records = List.of(buildStepsRecord(100, 200, 100));
+        mDeviceDataProviderManager.insertDeviceRecords(PACKAGE_NAME, DEVICE_ID, records);
+
+        // Wait for post-insert background tasks (like updating AppInfo) to complete
+        TaskUtils.waitForAllScheduledTasksToComplete(mThreadScheduler);
+
+        // 3. Stop advertisement.
+        mDeviceDataProviderManager.handleAdvertisement(Set.of(), PACKAGE_NAME);
+
+        // 4. Verify it's STILL included due to historical data.
+        List<DeviceDataSourceInfo> infos = mDeviceDataProviderManager.getDeviceDataSourceInfos();
+        assertThat(infos).hasSize(1);
+        assertThat(infos.get(0).getDevice().getManufacturer()).isEqualTo(MANUFACTURER);
+        assertThat(infos.get(0).getDevice().getModel()).isEqualTo(MODEL);
+        // Provider info list should be empty because no current DDP advertises it.
+        assertThat(infos.get(0).getDeviceDataProviderInfos()).isEmpty();
+    }
+
+    @Test
+    public void getDeviceDataSourceInfos_isDeterministic() {
+        // 1. Setup multiple devices
+        // Current device (handled by initializeOrRefreshCurrentDeviceIds in setUp)
+        // Add native advertisements so it appears in the list
+        when(mContext.getSystemService(eq(android.hardware.SensorManager.class)))
+                .thenReturn(mSensorManager);
+        when(mSensorManager.getDefaultSensor(android.hardware.Sensor.TYPE_STEP_COUNTER))
+                .thenReturn(mSensor);
+        mDeviceDataProviderManager.advertiseCurrentDeviceNativeCapabilities();
+
+        // Remote device A (Display Name: "Apple")
+        Device deviceA =
+                new Device.Builder()
+                        .setManufacturer("ManA")
+                        .setModel("ModA")
+                        .setDisplayName("Apple")
+                        .build();
+        DeviceDataTypeAdvertisement stepsAdA =
+                new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                        .setAvailable(true)
+                        .build();
+        mDeviceDataProviderManager.handleAdvertisement(
+                Set.of(new DeviceDataAdvertisement(deviceA, "idA", Set.of(stepsAdA))), "pkgA");
+
+        // Remote device C (Display Name: "Cherry")
+        Device deviceC =
+                new Device.Builder()
+                        .setManufacturer("ManC")
+                        .setModel("ModC")
+                        .setDisplayName("Cherry")
+                        .build();
+        DeviceDataTypeAdvertisement stepsAdC =
+                new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                        .setAvailable(true)
+                        .build();
+        mDeviceDataProviderManager.handleAdvertisement(
+                Set.of(new DeviceDataAdvertisement(deviceC, "idC", Set.of(stepsAdC))), "pkgC");
+
+        // Remote device B (No Display Name, Model: "Banana")
+        Device deviceB =
+                new Device.Builder()
+                        .setManufacturer("ManB")
+                        .setModel("Banana")
+                        .setDisplayName(null)
+                        .build();
+        DeviceDataTypeAdvertisement stepsAdB =
+                new DeviceDataTypeAdvertisement.Builder(StepsRecord.class)
+                        .setAvailable(true)
+                        .build();
+        mDeviceDataProviderManager.handleAdvertisement(
+                Set.of(new DeviceDataAdvertisement(deviceB, "idB", Set.of(stepsAdB))), "pkgB");
+
+        // 2. Retrieve and verify order
+        List<DeviceDataSourceInfo> result = mDeviceDataProviderManager.getDeviceDataSourceInfos();
+
+        assertThat(result).hasSize(4);
+        // Index 0: Current Device
+        assertThat(result.get(0).isCurrentDevice()).isTrue();
+
+        // Index 1: Apple
+        assertThat(result.get(1).getDevice().getDisplayName()).isEqualTo("Apple");
+
+        // Index 2: Banana (sorted by model since display name is null)
+        assertThat(result.get(2).getDevice().getDisplayName()).isNull();
+        assertThat(result.get(2).getDevice().getModel()).isEqualTo("Banana");
+
+        // Index 3: Cherry
+        assertThat(result.get(3).getDevice().getDisplayName()).isEqualTo("Cherry");
     }
 
     private void advertiseDevice(

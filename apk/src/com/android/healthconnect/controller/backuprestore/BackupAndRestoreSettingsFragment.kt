@@ -33,6 +33,7 @@ import android.widget.Toast
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.VisibleForTesting
 import androidx.fragment.app.viewModels
 import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
@@ -63,6 +64,7 @@ import com.android.healthconnect.controller.utils.TimeSource
 import com.android.healthconnect.controller.utils.ToastManager
 import com.android.healthconnect.controller.utils.logging.BackupAndRestoreElement
 import com.android.healthconnect.controller.utils.logging.PageName
+import com.android.healthconnect.controller.utils.navigateSafe
 import com.android.healthconnect.controller.utils.pref
 import com.android.healthconnect.controller.utils.toInstant
 import com.android.healthconnect.controller.utils.withinOneDayAfter
@@ -73,7 +75,6 @@ import com.android.healthfitness.flags.Flags.cloudBackupAndRestoreHcUi
 import com.android.settingslib.widget.BannerMessagePreferenceGroup
 import com.android.settingslib.widget.FooterPreference
 import com.android.settingslib.widget.SettingsThemeHelper
-import com.google.common.annotations.VisibleForTesting
 import dagger.hilt.android.AndroidEntryPoint
 import java.time.Duration
 import java.time.Instant
@@ -205,9 +206,10 @@ class BackupAndRestoreSettingsFragment : Hilt_BackupAndRestoreSettingsFragment()
                     } else {
                         scheduledExportPreference.setOnPreferenceClickListener {
                             findNavController()
-                                .navigate(
+                                .navigateSafe(
+                                    R.id.backupAndRestoreSettingsFragment,
                                     R.id
-                                        .action_backupAndRestoreSettingsFragment_to_scheduledExportFragment
+                                        .action_backupAndRestoreSettingsFragment_to_scheduledExportFragment,
                                 )
                             true
                         }

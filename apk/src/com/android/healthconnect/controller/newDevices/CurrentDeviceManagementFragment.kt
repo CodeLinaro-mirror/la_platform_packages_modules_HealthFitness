@@ -23,7 +23,7 @@ import android.health.connect.device.DeviceDataTypeAdvertisement
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
-import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -66,16 +66,18 @@ class CurrentDeviceManagementFragment : Hilt_CurrentDeviceManagementFragment() {
     companion object {
         private const val HEADER_KEY = "device_header_category"
         private const val DEVICE_WRITE_CATEGORY = "device_write_category"
+        private const val DEVICE_DATA_CATEGORY = "device_data_category"
         private const val DEVICE_DATA_BUTTON = "device_data_button"
         private const val FOOTER_KEY = "connected_app_footer"
     }
 
     @Inject lateinit var toastManager: ToastManager
 
-    private val deviceSourcesViewModel: DeviceSourcesViewModel by activityViewModels()
+    private val deviceSourcesViewModel: DeviceSourcesViewModel by viewModels()
 
     private val headerGroup: PreferenceCategory by pref(HEADER_KEY)
     private val deviceWriteCategory: PreferenceCategory by pref(DEVICE_WRITE_CATEGORY)
+    private val deviceDataCategory: PreferenceCategory by pref(DEVICE_DATA_CATEGORY)
     private val deviceDataButton: HealthPreference by pref(DEVICE_DATA_BUTTON)
     private val connectedAppFooter: FooterPreference by pref(FOOTER_KEY)
 
@@ -108,19 +110,15 @@ class CurrentDeviceManagementFragment : Hilt_CurrentDeviceManagementFragment() {
                     when (state) {
                         is DeviceSourcesViewModel.SelectedDeviceSourceInfoState.Loading -> {
                             setLoading(true)
-                            setError(false)
                         }
                         is DeviceSourcesViewModel.SelectedDeviceSourceInfoState.Error -> {
-                            setLoading(false)
                             setError(true)
                         }
                         is DeviceSourcesViewModel.SelectedDeviceSourceInfoState.WithData -> {
                             if (state.selectedDeviceSourceInfo.findSystemInfo() == null) {
-                                setLoading(false)
                                 setError(true)
                             } else {
                                 setLoading(false)
-                                setError(false)
                                 updateScreen(state.selectedDeviceSourceInfo)
                             }
                         }
@@ -131,6 +129,8 @@ class CurrentDeviceManagementFragment : Hilt_CurrentDeviceManagementFragment() {
     }
 
     private fun updateScreen(selectedDeviceInfo: DeviceDataSourceInfo) {
+        setPreferenceTitles()
+
         headerGroup.removeAll()
         deviceWriteCategory.removeAll()
 
@@ -151,6 +151,12 @@ class CurrentDeviceManagementFragment : Hilt_CurrentDeviceManagementFragment() {
         updateDeviceDataButton(deviceAppMetadata)
 
         updateFooter(hasStepsSensor)
+    }
+
+    private fun setPreferenceTitles() {
+        deviceWriteCategory.title = getString(R.string.device_settings_label)
+        deviceDataCategory.title = getString(R.string.device_data_label)
+        deviceDataButton.title = getString(R.string.device_data_button)
     }
 
     private fun updateHeader(deviceAppMetadata: AppMetadata) =
@@ -238,7 +244,6 @@ class CurrentDeviceManagementFragment : Hilt_CurrentDeviceManagementFragment() {
 
     private fun updateDeviceDataButton(deviceAppMetadata: AppMetadata) {
         deviceDataButton.setOnPreferenceClickListener {
-            // TODO(b/477202157): Include legacy "android" app data when browsing current device
             findNavController()
                 .navigate(
                     R.id.action_currentDeviceManagementFragment_to_appData,

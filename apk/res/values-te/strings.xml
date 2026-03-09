@@ -397,6 +397,7 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"అనుమతించండి"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"అన్నీ అనుమతించండి"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"అనుమతించవద్దు"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"అనుమతించి, కొనసాగించండి"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"ఈ యాప్, Health Connectలో ఏ డేటాను రీడ్ చేయవచ్చు లేదా రైట్ చేయవచ్చు అన్నది ఎంచుకోండి"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"ఈ యాప్, Health Connectలో ఏ డేటాను రీడ్ చేయవచ్చు అన్నది ఎంచుకోండి"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Health Connect కోసం ఈ యాప్, ఏ డేటాను రాయాలో ఎంచుకోండి"</string>
@@ -406,8 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> నుండి డేటా"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Health Connectను ఉపయోగించి, ఈ డివైజ్‌లోని ఇతర యాప్‌ల నుండి డేటాను యాక్సెస్ చేయడానికి, <xliff:g id="APP_NAME">%1$s</xliff:g> యాప్‌ను అనుమతించండి. మీరు యాక్సెస్ ఇచ్చిన ఇతర యాప్‌లు కూడా ఈ డేటాను చదవగలవు."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"ఈ డేటాను సింక్ చేయగల యాప్‌లు"</string>
-    <!-- no translation found for matchmaking_screen_devices_category_title (1866041904661763630) -->
-    <skip />
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"ఈ డేటాను సింక్ చేయగల డివైజ్‌లు"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g>, మీ డేటాను వారి "<a href="%2$s">"గోప్యతా పాలసీ"</a>"లో ఎలా ఉపయోగిస్తారో తెలుసుకోండి."</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect ద్వారా మీ హెల్త్ &amp; ఫిట్‌నెస్ డేటాను మల్టిపుల్ యాప్‌ల‌ మధ్య షేర్ చేయవచ్చు. ఇది మీ డేటాను సురక్షితంగా ఉంచుతూనే, ఇన్‌సైట్స్‌ను (లోతైన విశ్లేషణలను/గ‌ణాంకాల‌ను), పర్సనలైజ్డ్‌ ఎక్స్‌పీరియెన్స్‌ల‌ను (మీకు తగిన సలహాలను, సూచనలను) అన్‌లాక్ చేయ‌డంలో సాయ‌ప‌డుతుంది."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect గురించిన మరింత సమాచారం"</string>
@@ -1295,7 +1295,7 @@
     <string name="allow_all_the_time_prompt" msgid="3749806575200677882">"<xliff:g id="APP_NAME">%1$s</xliff:g> మీ ఫిట్‌నెస్, వెల్‌నెస్ డేటాను ఎప్పుడు యాక్సెస్ చేయవచ్చో ఎంచుకోండి"</string>
     <string name="current_access" msgid="1457167070428176139">"<xliff:g id="APP_NAME">%1$s</xliff:g> <xliff:g id="DATA_TYPES">%2$s</xliff:g>‌కు యాక్సెస్‌ను కలిగి ఉంది."</string>
     <string name="manage_fitness_and_wellness_permissions" msgid="6198936108436598267">"ఫిట్‌నెస్, వెల్‌నెస్ అనుమతులను మేనేజ్ చేయండి"</string>
-    <string name="used_by_apps_count" msgid="1384912521974773617">"{count,plural, =1{1 యాప్ ద్వారా ఉపయోగించబడింది}other{# యాప్‌ల ద్వారా ఉపయోగించబడింది}}"</string>
+    <string name="used_by_apps_count" msgid="1384912521974773617">"{count,plural, =1{1 యాప్ ఉపయోగించింది}other{# యాప్‌లు ఉపయోగించాయి}}"</string>
     <string name="not_used_in_past_24_hours" msgid="7918784815693928054">"గత 24 గంటలలో ఉపయోగించలేదు"</string>
     <string name="accessed" msgid="4424701457530587176">"<xliff:g id="RECENT_ACCESS_TIME">%1$s</xliff:g>‌కు యాక్సెస్ చేశారు"</string>
     <string name="connect_first_two_apps_title" msgid="1454255533865066646">"మీ మొదటి యాప్‌ను కనెక్ట్ చేయండి"</string>
@@ -1351,6 +1351,29 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"మరిన్ని హెల్త్ యాప్‌లను చూడండి"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"కనెక్ట్ అయి లేదు"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"ఈ యాప్‌ను Health Connectకు కనెక్ట్ చేయడానికి క్లిక్ చేయండి"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Health Connectకు ఏ డివైజ్‌లు డేటాను సింక్ చేయవచ్చో కంట్రోల్ చేయండి"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"ఎనేబుల్ అయ్యింది"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"ఎనేబుల్ అవ్వలేదు"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"ఈ ఫోన్"</string>
+    <string name="device_data_provider_screen_title" msgid="5410814335680943850">"డివైజ్ యాక్సెస్"</string>
+    <string name="manage_device_settings" msgid="5021760675216854323">"<xliff:g id="DDP_NAME">%1$s</xliff:g> సెట్టింగ్‌లు"</string>
+    <string name="device_data_provider_enabled_types" msgid="4146093570756356467">"<xliff:g id="ALL_TYPES">%2$d</xliff:g>లో <xliff:g id="ENABLED_TYPES">%1$d</xliff:g> ఎనేబుల్ చేయబడ్డాయి"</string>
+    <string name="device_type_unknown" msgid="3897304904166713087">"తెలియదు"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"వాచ్"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"ఫోన్"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"స్కేల్"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"రింగ్"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"హెడ్ మౌంటెడ్"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"ఫిట్‌నెస్ బ్యాండ్"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"ఛాతీ స్ట్రాప్"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"స్మార్ట్ డిస్‌ప్లే"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"కన్జ్యూమర్ మెడికల్ డివైజ్"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"గ్లాసెస్"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"వినదగినవి"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"ఫిట్‌నెస్ మెషిన్"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"ఫిట్‌నెస్ ఎక్విప్‌మెంట్"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"పోర్టబుల్ కంప్యూటర్"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"మీటర్"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"ఇప్పుడు కాదు"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"అన్ని సింప్టమ్స్ (లక్షణాలు)"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"సింప్టమ్స్ (లక్షణాలు)"</string>

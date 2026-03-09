@@ -397,6 +397,7 @@
     <string name="request_permissions_allow" msgid="4201324235711040631">"ခွင့်ပြုရန်"</string>
     <string name="request_permissions_allow_all" msgid="3419414351406638770">"အားလုံး ခွင့်ပြုရန်"</string>
     <string name="request_permissions_dont_allow" msgid="6375307410951549030">"ခွင့်မပြုပါ"</string>
+    <string name="allow_and_continue" msgid="4523565115589395706">"ခွင့်ပြုပြီး ရှေ့ဆက်ရန်"</string>
     <string name="request_fitness_permissions_data_access_type_read_write" msgid="4803850894991591079">"Health Connect တွင် ဤအက်ပ်အား ဖတ်စေ (သို့) ရေးထည့်စေလိုသော ဒေတာကို ရွေးပါ"</string>
     <string name="request_fitness_permissions_data_access_type_read" msgid="1936040466183377312">"Health Connect တွင် ဤအက်ပ်အား ဖတ်စေလိုသော ဒေတာကို ရွေးပါ"</string>
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Health Connect တွင် ဤအက်ပ်အား ရေးစေလိုသော ဒေတာကို ရွေးပါ"</string>
@@ -406,8 +407,7 @@
     <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g> ထံမှ ဒေတာ"</string>
     <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Health Connect သုံးနေသော ဤစက်ပစ္စည်းရှိ အခြားအက်ပ်များမှ ဒေတာကို ဖတ်ရန် <xliff:g id="APP_NAME">%1$s</xliff:g> အက်ပ်အား ခွင့်ပြုနိုင်သည်။ ဤဒေတာကို သင်သုံးခွင့်ပြုသော အခြားအက်ပ်များကလည်း ဖတ်နိုင်သည်။"</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"ဤဒေတာကို စင့်ခ်လုပ်နိုင်သော အက်ပ်များ"</string>
-    <!-- no translation found for matchmaking_screen_devices_category_title (1866041904661763630) -->
-    <skip />
+    <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"ဤဒေတာကို စင့်ခ်လုပ်နိုင်သော စက်များ"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> က သင့်ဒေတာ အသုံးပြုပုံကို ၎င်း၏ "<a href="%2$s">"ကိုယ်ရေးအချက်အလက်လုံခြုံမှုဆိုင်ရာ မူဝါဒ"</a>" တွင် လေ့လာနိုင်သည်။"</string>
     <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect က သင့်ကျန်းမာရေးနှင့် ကြံ့ခိုင်ရေးဒေတာကို အက်ပ်များအကြား မျှဝေခွင့်ပြုသည်။ သင်က သိကောင်းစရာနှင့် အသုံးပြုနိုင်များကို ရယူနေချိန်တွင် သင့်ဒေတာကို လုံခြုံအောင်ထားပေးသည်။"</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect အကြောင်း ပိုလေ့လာရန်"</string>
@@ -1133,7 +1133,7 @@
     <string name="exercise_permission_dialog_enabled_summary" msgid="3404390796688813585">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် ဖွင့်ထားမည့် လေ့ကျင့်ခန်းလမ်းကြောင်းများအတိုင်း လေ့ကျင့်ရန် ဖတ်ခွင့်လိုအပ်သည်"</string>
     <string name="exercise_permission_dialog_disable_summary" msgid="397599718182778347">"<xliff:g id="APP_NAME">%1$s</xliff:g> သည် လေ့ကျင့်ခန်းလမ်းကြောင်းများ ဖွင့်ရန် လေ့ကျင့်ခန်း သုံးခွင့် လိုအပ်သည်"</string>
     <string name="exercise_permission_dialog_positive_button" msgid="4545939654888655556">"Yes"</string>
-    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"မလုပ်ပါ"</string>
+    <string name="exercise_permission_dialog_negative_button" msgid="7433304732406274998">"No"</string>
     <string name="back_button" msgid="780519527385993407">"နောက်သို့"</string>
     <string name="loading" msgid="2526615755685950317">"ဖွင့်နေသည်…"</string>
     <string name="migration_in_progress_screen_title" msgid="6564515269988205874">"ပေါင်းစည်းနေဆဲဖြစ်သည်"</string>
@@ -1351,6 +1351,29 @@
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"နောက်ထပ် ကျန်းမာရေးအက်ပ်များ ကြည့်ရန်"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"ချိတ်ဆက်မထားပါ"</string>
     <string name="connect_app_button_content_description" msgid="296796277841527165">"ဤအက်ပ်ကို Health Connect နှင့် ချိတ်ဆက်ရန် နှိပ်ပါ"</string>
+    <string name="devices_screen_description" msgid="8171826001441781372">"Health Connect သို့ ဒေတာစင့်ခ်လုပ်နိုင်သော စက်များကို ထိန်းချုပ်သည်"</string>
+    <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"ဖွင့်ထားသည်"</string>
+    <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"ဖွင့်မထားပါ"</string>
+    <string name="devices_this_phone" msgid="2739727630674436885">"ဤဖုန်း"</string>
+    <string name="device_data_provider_screen_title" msgid="5410814335680943850">"စက်သို့ ဝင်သုံးခွင့်"</string>
+    <string name="manage_device_settings" msgid="5021760675216854323">"<xliff:g id="DDP_NAME">%1$s</xliff:g> ဆက်တင်များ"</string>
+    <string name="device_data_provider_enabled_types" msgid="4146093570756356467">"<xliff:g id="ALL_TYPES">%2$d</xliff:g> ခုအနက် <xliff:g id="ENABLED_TYPES">%1$d</xliff:g> ခုကို ဖွင့်ထားသည်"</string>
+    <string name="device_type_unknown" msgid="3897304904166713087">"အမျိုးအမည်မသိ"</string>
+    <string name="device_type_watch" msgid="8118463935553631704">"နာရီ"</string>
+    <string name="device_type_phone" msgid="7916371544302291906">"ဖုန်း"</string>
+    <string name="device_type_scale" msgid="7764152136397378795">"ပေါင်ချိန်စက်"</string>
+    <string name="device_type_ring" msgid="2528444249876048468">"လက်စွပ်"</string>
+    <string name="device_type_head_mounted" msgid="3968068420976829123">"ဦးခေါင်းတွင် တပ်ဆင်သော"</string>
+    <string name="device_type_fitness_band" msgid="6516937392955240647">"ကြံ့ခိုင်ရေး လက်ပတ်"</string>
+    <string name="device_type_chest_strap" msgid="7278831272805269282">"ရင်ဘတ်ကြိုး"</string>
+    <string name="device_type_smart_display" msgid="1675362583797329596">"စမတ်ဖန်သားပြင်"</string>
+    <string name="device_type_consumer_medical_device" msgid="935607930814394009">"လူသုံး ကုသမှုဆိုင်ရာစက်ပစ္စည်း"</string>
+    <string name="device_type_glasses" msgid="8479316844380873535">"မျက်မှန်"</string>
+    <string name="device_type_hearable" msgid="9068385110951052438">"ကြားနိုင်သော"</string>
+    <string name="device_type_fitness_machine" msgid="5005606659749314561">"ကြံ့ခိုင်ရေး စက်ပစ္စည်း"</string>
+    <string name="device_type_fitness_equipment" msgid="4702700814093068235">"ကြံ့ခိုင်ရေး ကိရိယာ"</string>
+    <string name="device_type_portable_computer" msgid="9003721967778945730">"ခရီးဆောင် ကွန်ပျူတာ"</string>
+    <string name="device_type_meter" msgid="3409050593674148325">"မီတာ"</string>
     <string name="banner_default_dismiss_button" msgid="3193723491836994371">"ယခုမလုပ်ပါ"</string>
     <string name="all_symptoms_uppercase_label" msgid="8536062555780157046">"လက္ခဏာအားလုံး"</string>
     <string name="symptoms_lowercase_label" msgid="767123038349492995">"လက္ခဏာ"</string>

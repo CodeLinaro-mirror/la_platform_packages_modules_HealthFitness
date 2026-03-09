@@ -27,6 +27,8 @@ import com.android.server.healthconnect.fitness.FitnessRecordReadHelper;
 import com.android.server.healthconnect.fitness.FitnessRecordUpsertHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataProviderMetadataHelper;
 import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
+import com.android.server.healthconnect.fitness.helpers.HealthDataCategoryPriorityHelper;
+import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
 
 /**
  * A {@link DeviceDataProviderManager} that overrides the serial number of the device to a fake
@@ -35,8 +37,8 @@ import com.android.server.healthconnect.fitness.helpers.DeviceDataSourcesHelper;
  * <p>This is designed to be used in testing, so that {@link android.os.Build#getSerial} doesn't
  * need to be called in a context where the permission is not present.
  *
- * <p>Optionally, {@code ignoresActionConfiguration} can be set in the ctor to false to bypass
- * action configurations checks when advertising.
+ * <p>Optionally, {@code ignoresActionConfiguration} can be set in the ctor to true to bypass action
+ * configurations checks when advertising.
  */
 public class FakeSerialDeviceDataProviderManager extends DeviceDataProviderManager {
     /** The string that will be returned as the serial number. */
@@ -56,6 +58,8 @@ public class FakeSerialDeviceDataProviderManager extends DeviceDataProviderManag
             @NonNull FitnessRecordDeleteHelper fitnessRecordDeleteHelper,
             @NonNull SyntheticPackageNameCreator syntheticPackageNameCreator,
             @NonNull PreferenceHelper preferenceHelper,
+            @NonNull HealthDataCategoryPriorityHelper healthDataCategoryPriorityHelper,
+            @NonNull InternalHealthConnectMappings internalHealthConnectMappings,
             boolean ignoresActionConfiguration) {
         super(
                 context,
@@ -68,7 +72,9 @@ public class FakeSerialDeviceDataProviderManager extends DeviceDataProviderManag
                 fitnessRecordReadHelper,
                 fitnessRecordDeleteHelper,
                 syntheticPackageNameCreator,
-                preferenceHelper);
+                preferenceHelper,
+                healthDataCategoryPriorityHelper,
+                internalHealthConnectMappings);
         mIgnoresActionConfiguration = ignoresActionConfiguration;
     }
 

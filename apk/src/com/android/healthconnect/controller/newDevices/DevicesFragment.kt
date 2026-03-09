@@ -16,10 +16,11 @@
 
 package com.android.healthconnect.controller.newDevices
 
-import android.content.Intent
+import android.content.Intent.EXTRA_PACKAGE_NAME
+import android.health.connect.DeviceDataSourceInfo
 import android.os.Bundle
 import android.view.View
-import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -29,8 +30,10 @@ import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.permissions.connectedapps.HealthAppPreference
 import com.android.healthconnect.controller.shared.preference.HealthPreferenceFragment
 import com.android.healthconnect.controller.utils.asAppMetadata
+import com.android.healthconnect.controller.utils.findSystemInfo
 import com.android.healthconnect.controller.utils.isDisabledByAllProviders
 import com.android.healthconnect.controller.utils.pref
+import com.android.settingslib.widget.TopIntroPreference
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -41,12 +44,14 @@ class DevicesFragment : Hilt_DevicesFragment() {
     companion object {
         private const val ENABLED_CATEGORY = "enabled_devices_category"
         private const val NOT_ENABLED_CATEGORY = "not_enabled_devices_category"
+        private const val INTRO_KEY = "devices_intro"
     }
 
-    private val deviceSourcesViewModel: DeviceSourcesViewModel by activityViewModels()
+    private val deviceSourcesViewModel: DeviceSourcesViewModel by viewModels()
 
     private val enabledDevicesCategory: PreferenceGroup by pref(ENABLED_CATEGORY)
     private val notEnabledDevicesCategory: PreferenceGroup by pref(NOT_ENABLED_CATEGORY)
+    private val introPreference: TopIntroPreference by pref(INTRO_KEY)
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         super.onCreatePreferences(savedInstanceState, rootKey)
@@ -60,6 +65,7 @@ class DevicesFragment : Hilt_DevicesFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
         // TODO(b/477850701): Hide all elements to avoid "flashes" before loading
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -67,10 +73,8 @@ class DevicesFragment : Hilt_DevicesFragment() {
                     when (state) {
                         is DeviceSourcesViewModel.DeviceSourcesState.Loading -> {
                             setLoading(true)
-                            setError(false)
                         }
                         is DeviceSourcesViewModel.DeviceSourcesState.Error -> {
-                            setLoading(false)
                             setError(true)
                         }
                         is DeviceSourcesViewModel.DeviceSourcesState.WithData -> {
@@ -84,6 +88,8 @@ class DevicesFragment : Hilt_DevicesFragment() {
     }
 
     private fun updateScreen(state: DeviceSourcesViewModel.DeviceSourcesState.WithData) {
+        setPreferenceTitles()
+
         enabledDevicesCategory.removeAll()
         notEnabledDevicesCategory.removeAll()
 
@@ -96,23 +102,16 @@ class DevicesFragment : Hilt_DevicesFragment() {
                     .apply {
                         if (deviceSourceInfo.isCurrentDevice) {
                             summary = getString(R.string.devices_this_phone)
+                        }
 
-                            setOnPreferenceClickListener {
-                                findNavController()
-                                    .navigate(
-                                        // TODO(b/476948343): Change to GMS managed screen depending
-                                        // on number of DDPs
-                                        R.id
-                                            .action_newDevicesFragment_to_currentDeviceManagementFragment,
-                                        Bundle().apply {
-                                            putString(
-                                                Intent.EXTRA_PACKAGE_NAME,
-                                                deviceSourceInfo.deviceDataOrigin.packageName,
-                                            )
-                                        },
-                                    )
-                                true
-                            }
+                        if (
+                            deviceSourceInfo.isCurrentDevice &&
+                                deviceSourceInfo.deviceDataProviderInfos.size == 1 &&
+                                deviceSourceInfo.findSystemInfo() != null
+                        ) {
+                            setCurrentDeviceButton(deviceSourceInfo)
+                        } else {
+                            setDeviceDataProviderButton(deviceSourceInfo)
                         }
                     }
 
@@ -123,6 +122,42 @@ class DevicesFragment : Hilt_DevicesFragment() {
             }
         }
 
+        enabledDevicesCategory.isVisible = enabledDevicesCategory.preferenceCount > 0
         notEnabledDevicesCategory.isVisible = notEnabledDevicesCategory.preferenceCount > 0
+    }
+
+    private fun setPreferenceTitles() {
+        introPreference.title = getString(R.string.devices_screen_description)
+        enabledDevicesCategory.title = getString(R.string.devices_screen_enabled_devices_header)
+        notEnabledDevicesCategory.title =
+            getString(R.string.devices_screen_not_enabled_devices_header)
+    }
+
+    private fun HealthAppPreference.setCurrentDeviceButton(deviceSourceInfo: DeviceDataSourceInfo) {
+        setOnPreferenceClickListener {
+            findNavController()
+                .navigate(
+                    R.id.action_newDevicesFragment_to_currentDeviceManagementFragment,
+                    Bundle().apply {
+                        putString(EXTRA_PACKAGE_NAME, deviceSourceInfo.deviceDataOrigin.packageName)
+                    },
+                )
+            true
+        }
+    }
+
+    private fun HealthAppPreference.setDeviceDataProviderButton(
+        deviceSourceInfo: DeviceDataSourceInfo
+    ) {
+        setOnPreferenceClickListener {
+            findNavController()
+                .navigate(
+                    R.id.action_newDevicesFragment_to_deviceDataProviderFragment,
+                    Bundle().apply {
+                        putString(EXTRA_PACKAGE_NAME, deviceSourceInfo.deviceDataOrigin.packageName)
+                    },
+                )
+            true
+        }
     }
 }
