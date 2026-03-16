@@ -29,29 +29,25 @@ interface DevicesUseCaseModule {
 
     @Binds
     @Singleton
-    abstract fun bindLoadDeviceDataSourcesUseCase(
+    abstract fun provideLoadDeviceDataSourcesUseCase(
         useCase: LoadDeviceDataSourcesUseCase
     ): ILoadDeviceDataSourcesUseCase
 
     @Binds
     @Singleton
-    abstract fun bindSetTrackingEnabledUseCase(
+    abstract fun provideSetTrackingEnabledUseCase(
         useCase: SetTrackingEnabledUseCase
     ): ISetTrackingEnabledUseCase
 
     @Binds
     @Singleton
-    abstract fun bindLoadSensorListUseCase(useCase: LoadSensorListUseCase): ILoadSensorListUseCase
+    abstract fun provideLoadSensorListUseCase(
+        useCase: LoadSensorListUseCase
+    ): ILoadSensorListUseCase
 
     @Binds
     @Singleton
-    abstract fun bindGetDeviceDataSourcesInfoUseCase(
+    abstract fun provideGetDeviceDataSourcesInfoUseCase(
         useCase: GetDeviceDataSourcesInfoUseCase
     ): IGetDeviceDataSourcesInfoUseCase
-
-    @Binds
-    @Singleton
-    abstract fun bindGetCurrentDeviceIdUseCase(
-        useCase: GetCurrentDeviceIdUseCase
-    ): IGetCurrentDeviceIdUseCase
 }
