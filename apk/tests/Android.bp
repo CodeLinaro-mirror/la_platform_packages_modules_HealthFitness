@@ -47,6 +47,7 @@ filegroup {
     srcs: [
         "src/com/android/healthconnect/controller/tests/devices/api/FakeDevicesUseCases.kt",
         "src/com/android/healthconnect/controller/tests/data/alldata/api/FakeAllDataUseCaseComponents.kt",
+        "src/com/android/healthconnect/controller/tests/data/entries/api/FakeEntriesUseCases.kt",
         "src/com/android/healthconnect/controller/tests/exportimport/api/FakeExportImportUseCases.kt",
     ],
     visibility: [
@@ -274,8 +275,6 @@ filegroup {
     srcs: [
         "src/com/android/healthconnect/controller/tests/home/**/*.java",
         "src/com/android/healthconnect/controller/tests/home/**/*.kt",
-        "src/com/android/healthconnect/controller/tests/newHome/**/*.java",
-        "src/com/android/healthconnect/controller/tests/newHome/**/*.kt",
         "src/com/android/healthconnect/controller/tests/onboarding/**/*.java",
         "src/com/android/healthconnect/controller/tests/onboarding/**/*.kt",
         "src/com/android/healthconnect/controller/tests/recentaccess/**/*.java",
