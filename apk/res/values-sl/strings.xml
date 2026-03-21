@@ -74,8 +74,8 @@
     <string name="body_measurements_category_lowercase" msgid="2259696274629666992">"telesne meritve"</string>
     <string name="sleep_category_uppercase" msgid="3422452674899706786">"Spanje"</string>
     <string name="sleep_category_lowercase" msgid="842609634386839011">"spanje"</string>
-    <string name="vitals_category_uppercase" msgid="8982333138032938623">"Osnovni podatki"</string>
-    <string name="vitals_category_lowercase" msgid="4664457787866407963">"osnovni podatki"</string>
+    <string name="vitals_category_uppercase" msgid="8982333138032938623">"Vitalni znaki"</string>
+    <string name="vitals_category_lowercase" msgid="4664457787866407963">"vitalni znaki"</string>
     <string name="cycle_tracking_category_uppercase" msgid="4723200714782660489">"Spremljanje cikla"</string>
     <string name="cycle_tracking_category_lowercase" msgid="5245446435975317209">"spremljanje cikla"</string>
     <string name="nutrition_category_uppercase" msgid="6665096097987741036">"Prehrana"</string>
@@ -95,12 +95,9 @@
     <string name="select_all_apps_title" msgid="884487568464305913">"Vse aplikacije"</string>
     <string name="can_read" msgid="4568261079308309564">"Lahko berejo vrsto podatkov »<xliff:g id="PERMISSION_TYPE">%s</xliff:g>«"</string>
     <string name="can_write" msgid="5082414937218423823">"Lahko zapisujejo vrsto podatkov »<xliff:g id="PERMISSION_TYPE">%s</xliff:g>«"</string>
-    <!-- no translation found for inactive_apps (1413060306609966606) -->
-    <skip />
-    <!-- no translation found for inactive_apps_message (3499586995328856202) -->
-    <skip />
-    <!-- no translation found for data_access_empty_message (323965759318632888) -->
-    <skip />
+    <string name="inactive_apps" msgid="1413060306609966606">"Neaktivni podatkovni viri"</string>
+    <string name="inactive_apps_message" msgid="3499586995328856202">"Ti podatkovni viri ne morejo več brati ali zapisovati vrste podatkov »<xliff:g id="DATA_TYPE">%s</xliff:g>«, njihovi podatki pa so še vedno shranjeni v storitvi Health Connect"</string>
+    <string name="data_access_empty_message" msgid="323965759318632888">"Podatkovni viri ne morejo več brati ali zapisovati vrste podatkov »<xliff:g id="DATA_TYPE_0">%1$s</xliff:g>« in v storitvi Health Connect ni shranjenih podatkov vrste »<xliff:g id="DATA_TYPE_2">%2$s</xliff:g>«"</string>
     <string name="data_access_exercise_description" msgid="6868583522699443570">"Ti podatki vključujejo informacije, kot so čas dejavnosti, vrsta vadbe, število krogov, ponovitev, sej ali plavalnih zamahov."</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"Ti podatki vključujejo informacije, kot so faze in seje spanja."</string>
     <string name="all_entries_button" msgid="5109091107239135235">"Ogled vseh vnosov"</string>
@@ -1112,7 +1109,7 @@
     <string name="priority_list_item_content_description" msgid="8792727829749801217">"<xliff:g id="POSITION">%1$s</xliff:g>. mesto na seznamu – <xliff:g id="SELECTED_APP">%2$s</xliff:g>"</string>
     <string name="search_keywords_home" msgid="5386515593026555327">"telesna pripravljenost, dobro počutje"</string>
     <string name="search_keywords_permissions" msgid="7821010295153350533">"dovoljenja"</string>
-    <string name="search_keywords_data" msgid="5359602744325490523">"health connect, podatki o zdravju, kategorije zdravja, dostop do podatkov, dejavnost, telesne meritve, spremljanje cikla, prehrana, spanje, spanec, osnovni podatki"</string>
+    <string name="search_keywords_data" msgid="5359602744325490523">"health connect, podatki o zdravju, kategorije zdravja, dostop do podatkov, dejavnost, telesne meritve, spremljanje cikla, prehrana, spanje, spanec, vitalni znaki"</string>
     <string name="search_breadcrumbs_permissions" msgid="2667471090347475796">"Health Connect &gt; Dovoljenja za aplikacije"</string>
     <string name="search_breadcrumbs_data" msgid="6635428480372024040">"Health Connect &gt; Podatki in dostop"</string>
     <string name="search_connected_apps" msgid="8180770761876928851">"Iskanje aplikacij"</string>
@@ -1351,8 +1348,7 @@
     <string name="preferences_category_title" msgid="8799354266901230310">"Nastavitve"</string>
     <string name="home_screen_footer" msgid="3704528068051346905">"Health Connect vam omogoča deljenje podatkov o zdravju in telesni pripravljenosti med več podatkovnimi viri. S tem imate dostop do vpogledov in izkušenj ter hkrati poskrbite za varnost podatkov."</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Več o storitvi Health Connect"</string>
-    <!-- no translation found for data_and_access_summary (2698213356971774646) -->
-    <skip />
+    <string name="data_and_access_summary" msgid="2698213356971774646">"Vaši podatki in podatkovni viri, ki lahko dostopajo do njih"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"Aplikacije, ki so nedavno uporabljale vaše podatke"</string>
     <string name="home_devices_summary" msgid="6056984338393523399">"Pregled naprav, ki lahko dostopajo do podatkov o zdravju"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Namestite aplikacije, ki delujejo s storitvijo Health Connect, da bodo prikazane tukaj"</string>
