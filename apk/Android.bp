@@ -267,6 +267,9 @@ android_library {
         error_checks: ["NewApi"],
     },
     plugins: ["dagger2-compiler"],
+    optimize: {
+        proguard_flags_files: ["proguard.flags"],
+    },
 }
 
 // Opt-out config for optimizing the HealthConnectController target using R8.
@@ -293,10 +296,16 @@ healthconnectcontroller_optimized_java_defaults {
                     enabled: true,
                     optimize: true,
                     shrink_resources: true,
+                    ignore_warnings: false,
                 },
             },
         },
     },
+}
+
+filegroup {
+    name: "preinstalled-packages-com.android.healthconnect.controller.xml",
+    srcs: ["sysconfig/preinstalled-packages-com.android.healthconnect.controller.xml"],
 }
 
 android_app {
@@ -309,6 +318,7 @@ android_app {
     min_sdk_version: "34",
     privileged: true,
     privapp_allowlist: ":privapp_allowlist_com.android.healthconnect.controller.xml",
+    preinstall_allowlist: ":preinstalled-packages-com.android.healthconnect.controller.xml",
     rename_resources_package: false,
     updatable: true,
     additional_manifests: [

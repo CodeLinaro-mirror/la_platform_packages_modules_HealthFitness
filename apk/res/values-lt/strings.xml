@@ -95,9 +95,9 @@
     <string name="select_all_apps_title" msgid="884487568464305913">"Visos programos"</string>
     <string name="can_read" msgid="4568261079308309564">"Gali skaityti šiuos duomenis: <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
     <string name="can_write" msgid="5082414937218423823">"Gali rašyti šiuos duomenis: <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
-    <string name="inactive_apps" msgid="8956546286760797760">"Neaktyvios programos"</string>
-    <string name="inactive_apps_message" msgid="8335803540719022910">"Šios programos nebegali skaityti ar rašyti „<xliff:g id="DATA_TYPE">%s</xliff:g>“ duomenų, bet vis dar saugo duomenis sistemoje „Health Connect“"</string>
-    <string name="data_access_empty_message" msgid="9084350402254264452">"Programos nebegali skaityti ar rašyti šio tipo duomenų: <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> ir sistemoje „Health Connect“ nėra saugomų šio tipo duomenų: <xliff:g id="DATA_TYPE_2">%2$s</xliff:g>"</string>
+    <string name="inactive_apps" msgid="1413060306609966606">"Neaktyvūs duomenų šaltiniai"</string>
+    <string name="inactive_apps_message" msgid="3499586995328856202">"Šie duomenų šaltiniai nebegali skaityti ar rašyti <xliff:g id="DATA_TYPE">%s</xliff:g> duomenų, bet vis dar saugo duomenis sistemoje „Health Connect“"</string>
+    <string name="data_access_empty_message" msgid="323965759318632888">"Duomenų šaltiniai nebegali skaityti ar rašyti šio tipo duomenų: <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> ir sistemoje „Health Connect“ nėra saugomų šio tipo duomenų: <xliff:g id="DATA_TYPE_2">%2$s</xliff:g>"</string>
     <string name="data_access_exercise_description" msgid="6868583522699443570">"Į šiuos duomenis įtraukiama informacija, pvz., aktyvumo laikas, pratimo tipas, ratai, pakartojimai, seansai ar plaukimo mostai"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"Į šiuos duomenis įtraukiama informacija, pvz., miego fazės ir miego seansai"</string>
     <string name="all_entries_button" msgid="5109091107239135235">"Žr. visus įrašus"</string>
@@ -403,13 +403,16 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Pasirinkite duomenis, kuriuos ši programa galės rašyti naudojant „Health Connect“"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Pasirinkite duomenis, kuriuos ši programa galės skaityti ar rašyti naudojant „Health Connect“"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Pasirinkite duomenis, kuriuos ši programa galės skaityti iš „Health Connect“"</string>
-    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Bendrinkite duomenis tarp programų"</string>
-    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Duomenys iš „<xliff:g id="APP_NAME">%1$s</xliff:g>“"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Leisti programai „<xliff:g id="APP_NAME">%1$s</xliff:g>“ skaityti duomenis iš kitų programų šiame įrenginyje naudojant „Health Connect“ Šiuos duomenis taip pat gali skaityti kitos programos, kurioms suteikiate prieigą."</string>
+    <string name="matchmaking_screen_title" msgid="2245143614291907682">"Programų ir įrenginių sinchronizavimas"</string>
+    <!-- no translation found for matchmaking_screen_data_from_data_source (1358295537060886465) -->
+    <skip />
+    <string name="matchmaking_screen_summary" msgid="252103453254608305">"Leisti programai „<xliff:g id="APP_NAME">%1$s</xliff:g>“ skaityti duomenis iš kitų programų ar įrenginių šiame įrenginyje naudojant „Health Connect“. Šiuos duomenis taip pat gali skaityti kitos programos, kurioms suteikiate prieigą."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Programos, kurios gali sinchronizuoti šiuos duomenis"</string>
     <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Įrenginiai, kurie gali sinchronizuoti šiuos duomenis"</string>
+    <string name="matchmaking_screen_continue_to_device_preferences_to_enable" msgid="2917826310622439910">"Eikite į įrenginio nuostatas, kad įgalintumėte"</string>
+    <string name="matchmaking_allow_all_app_permissions_content_description" msgid="7450664840474294719">"Leisti visus „<xliff:g id="APP_NAME">%1$s</xliff:g>“ leidimus"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Sužinokite, kaip „<xliff:g id="APP_NAME">%1$s</xliff:g>“ naudoja jūsų duomenis, jos "<a href="%2$s">"privatumo politikoje"</a>"."</string>
-    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Naudodami „Health Connect“ galite bendrinti sveikatos ir kūno rengybos duomenis tarp kelių programų. Tai padeda gauti įžvalgų ir funkcijų, o jūsų duomenys lieka saugūs."</string>
+    <string name="matchmaking_screen_footer" msgid="986685221263640285">"Naudojant „Health Connect“ galima bendrinti sveikatos ir kūno rengybos duomenis su keliais duomenų šaltiniais. Tai padeda gauti įžvalgų ir funkcijų, o jūsų duomenys lieka saugūs."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Daugiau apie „Health Connect“"</string>
     <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"išskleisti"</string>
     <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"sutraukti"</string>
@@ -1222,6 +1225,7 @@
     <string name="lock_screen_banner_content" msgid="3392527073622152481">"Kad pagerintumėte sveikatos duomenų saugą, nustatykite šio įrenginio PIN kodą, atrakinimo piešinį arba slaptažodį"</string>
     <string name="lock_screen_banner_button" msgid="2537090011380728122">"Nustatyti ekrano užraktą"</string>
     <string name="select_all" msgid="837499881590001166">"Pasirinkti viską"</string>
+    <string name="a11y_action_select" msgid="8149815243533964711">"pasirinkti"</string>
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"Prijungtos programos nebegalės skaityti šių duomenų iš „Health Connect“"</string>
     <string name="a11y_checked" msgid="3685413382346589880">"Pažymėta"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"Nepažymėta"</string>
@@ -1325,33 +1329,34 @@
     <string name="devices_current_device" msgid="6388308185566619743">"Dabartinis įrenginys"</string>
     <string name="devices_unknown_device" msgid="8830092952740474454">"Nežinomas įrenginys"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"Įrenginio informacija"</string>
-    <string name="device_management_screen_footer" msgid="1787611015335737167">"Šio įrenginio surinkti duomenys bus saugomi „Health Connect“, kur prijungtos programos galės juos pasiekti"</string>
-    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"Šis įrenginys nepalaiko žingsnių stebėjimo, bet vis tiek saugo duomenis sistemoje „Health Connect“"</string>
+    <string name="device_management_screen_footer" msgid="6798880518173922679">"Šio įrenginio surinkti duomenys bus saugomi „Health Connect“, kur prijungtos programos galės juos pasiekti"</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="1907424903465905829">"Šis įrenginys nepalaiko žingsnių stebėjimo, bet vis tiek saugo duomenis sistemoje „Health Connect“"</string>
     <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"Šis įrenginys nestebi žingsnių"</string>
     <string name="device_settings_label" msgid="9053791237491247819">"Leidžiama rašyti"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"Įrenginio duomenys"</string>
     <string name="device_data_label" msgid="2056618513138892435">"Įrenginio tvarkymas"</string>
     <string name="device_data_button" msgid="8002406105399136401">"Žr. įrenginio duomenis"</string>
+    <string name="device_sync_button" msgid="2075007109033449483">"Sinchronizuoti su „Health Connect“"</string>
     <string name="native_steps_banner_title" msgid="8990874387340782536">"Telefone stebimi žingsniai bus rodomi sistemoje „Health Connect“"</string>
     <string name="native_steps_banner_summary" msgid="8255767487167444809">"Šio įrenginio stebimi žingsniai dabar saugomi sistemoje „Health Connect“, kad prijungtos programos galėtų juos pasiekti"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"Uždaryti"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Peržiūrėti"</string>
-    <string name="native_steps_notification_title" msgid="4059138095111818516">"Žingsniai saugomi sistemoje „Health Connect“"</string>
-    <string name="native_steps_notification_content" msgid="6606582041727891093">"Šio įrenginio stebimi žingsniai dabar saugomi sistemoje „Health Connect“, kad prijungtos programos galėtų juos pasiekti"</string>
+    <string name="native_steps_notification_title" msgid="9173169256837064455">"Žingsniai saugomi sistemoje „Health Connect“"</string>
+    <string name="native_steps_notification_content" msgid="7752396476899221256">"Šio įrenginio stebimi žingsniai dabar saugomi sistemoje „Health Connect“, kad prijungtos programos galėtų juos pasiekti"</string>
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"Jūsų sveikatos programos"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"Jūsų sveikatos duomenys"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"Nuostatos"</string>
-    <string name="home_screen_footer" msgid="7572797414754117707">"Naudodami „Health Connect“ galite bendrinti sveikatos ir kūno rengybos duomenis su keliomis programomis. Tai padeda gauti įžvalgų ir funkcijų, o jūsų duomenys lieka saugūs."</string>
+    <string name="home_screen_footer" msgid="3704528068051346905">"Naudojant „Health Connect“ galima bendrinti sveikatos ir kūno rengybos duomenis su keliais duomenų šaltiniais. Tai padeda gauti įžvalgų ir funkcijų, o jūsų duomenys lieka saugūs."</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Daugiau apie „Health Connect“"</string>
-    <string name="data_and_access_summary" msgid="1435478623777637347">"Jūsų duomenys ir programos, kurios gali juos pasiekti"</string>
+    <string name="data_and_access_summary" msgid="2698213356971774646">"Jūsų duomenys ir duomenų šaltiniai, kurie gali juos pasiekti"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"Programos, kurios neseniai naudojo jūsų duomenis"</string>
     <string name="home_devices_summary" msgid="6056984338393523399">"Peržiūrėkite įrenginius, kurie gali pasiekti sveikatos duomenis"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Įdiekite programas, kurios veikia su „Health Connect“, kad matytumėte jas čia"</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"Suderinamų programų peržiūra"</string>
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Žr. daugiau sveikatos programų"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Neprisijungta"</string>
-    <string name="connect_app_button_content_description" msgid="296796277841527165">"Spustelėkite, kad prijungtumėte šią programą prie „Health Connect“"</string>
-    <string name="devices_screen_description" msgid="8171826001441781372">"Valdykite, kurie įrenginiai gali sinchronizuoti duomenis su „Health Connect“"</string>
+    <string name="connect_app_button_content_description" msgid="8652692724367722351">"Spustelėkite, kad prijungtumėte šią programą prie „Health Connect“"</string>
+    <string name="devices_screen_description" msgid="5009317766902606842">"Valdykite, kurie įrenginiai gali sinchronizuoti duomenis su „Health Connect“"</string>
     <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Įgalinta"</string>
     <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Neįgalinta"</string>
     <string name="devices_this_phone" msgid="2739727630674436885">"Šis telefonas"</string>
@@ -1381,8 +1386,8 @@
     <string name="acne_write_content_description" msgid="9221785868351412493">"Rašyti aknės duomenis"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Skaityti trapių nagų duomenis"</string>
     <string name="brittle_nails_write_content_description" msgid="1804481735143147688">"Rašyti trapių nagų duomenis"</string>
-    <string name="burning_mouth_read_content_description" msgid="71088318928262260">"Skaityti degančios burnos duomenis "</string>
-    <string name="burning_mouth_write_content_description" msgid="2778289937475041118">"Rašyti degančios burnos duomenis "</string>
+    <string name="burning_mouth_read_content_description" msgid="2781812616518222842">"Skaityti degančios burnos duomenis"</string>
+    <string name="burning_mouth_write_content_description" msgid="2855865249662942197">"Rašyti degančios burnos duomenis"</string>
     <string name="chills_read_content_description" msgid="7244946135559432433">"Skaityti šaltkrėčio duomenis"</string>
     <string name="chills_write_content_description" msgid="6478646233405107436">"Rašyti šaltkrėčio duomenis"</string>
     <string name="dehydration_read_content_description" msgid="7633935838518756206">"Skaityti dehidratacijos duomenis"</string>
@@ -1614,4 +1619,5 @@
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Švokštimas"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"švokštimas"</string>
     <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Pasirinkta: <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> iš <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
+    <string name="a11y_aggregation_card_content_desc" msgid="6092767340989271591">"Šios apibendrinimo kortelės duomenų kategorija"</string>
 </resources>

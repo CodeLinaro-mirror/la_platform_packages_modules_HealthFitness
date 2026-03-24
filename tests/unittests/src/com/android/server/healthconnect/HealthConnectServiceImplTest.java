@@ -100,6 +100,7 @@ import static com.android.server.healthconnect.common.logging.HealthConnectServi
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MATCHING_DATA_SOURCES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_IDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_REQUESTS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.HAS_USER_ENABLED_TRACKING;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DEVICE_RECORDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_DEVICE_RECORDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_MEDICAL_RESOURCES_BY_IDS;
@@ -278,6 +279,7 @@ import com.android.server.healthconnect.phr.ReadMedicalResourcesInternalResponse
 import com.android.server.healthconnect.phr.storage.MedicalDataSourceHelper;
 import com.android.server.healthconnect.phr.storage.MedicalResourceHelper;
 import com.android.server.healthconnect.proto.backuprestore.BackupRestoreProto.Settings;
+import com.android.server.healthconnect.storage.HealthConnectContext;
 
 import com.google.common.collect.Iterables;
 
@@ -482,6 +484,7 @@ public class HealthConnectServiceImplTest {
     @Captor private ArgumentCaptor<HealthConnectOnboardingState> mOnboardingStateCaptor;
     private FakeTimeSource mFakeTimeSource;
     private Context mContext;
+    private HealthConnectContext mHcContext;
     private AttributionSource mAttributionSource;
     private HealthConnectServiceImpl mHealthConnectService;
     private UserHandle mUserHandle;
@@ -526,7 +529,16 @@ public class HealthConnectServiceImplTest {
         when(mDrawable.getIntrinsicWidth()).thenReturn(200);
         when(mPackageManager.getApplicationIcon(anyString()))
                 .thenThrow(new PackageManager.NameNotFoundException());
+        when(mPackageManager.getApplicationInfo(
+                        anyString(), any(PackageManager.ApplicationInfoFlags.class)))
+                .thenReturn(new ApplicationInfo());
+        when(mPackageManager.getApplicationIcon(any(ApplicationInfo.class))).thenReturn(mDrawable);
+        when(mPackageManager.getApplicationLabel(any())).thenReturn("Mock App Label");
         when(mPackageManager.getDefaultActivityIcon()).thenReturn(mDrawable);
+
+        mHcContext =
+                HealthConnectContext.create(
+                        mServiceContext, mUserHandle, null, mEnvironmentDataDir.getRoot());
         DeviceDataSourceHelper deviceDataSourceHelper = new FakeSerialDeviceDataSourceHelper();
 
         HealthConnectInjector healthConnectInjector =
@@ -564,7 +576,7 @@ public class HealthConnectServiceImplTest {
             mDeviceDataProviderManager =
                     spy(
                             new FakeSerialDeviceDataProviderManager(
-                                    mServiceContext,
+                                    mHcContext,
                                     healthConnectInjector.getDeviceInfoHelper(),
                                     healthConnectInjector.getAppInfoHelper(),
                                     healthConnectInjector.getDeviceDataSourceHelper(),
@@ -4905,6 +4917,32 @@ public class HealthConnectServiceImplTest {
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
     })
+    public void hasUserEnabledTrackingWithoutPermission_logsApiCallError() {
+        setDeviceDataProviderPermission(PackageManager.PERMISSION_DENIED);
+
+        assertThrows(
+                SecurityException.class,
+                () ->
+                        mHealthConnectService.hasUserEnabledTracking(
+                                mAttributionSource, "TRACKING_PREF_1"));
+        verify(mHealthFitnessStatsLog, times(1))
+                .write(
+                        eq(HEALTH_CONNECT_API_CALLED),
+                        eq(HAS_USER_ENABLED_TRACKING),
+                        eq(HEALTH_CONNECT_API_CALLED__API_STATUS__ERROR),
+                        anyInt(),
+                        anyLong(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        eq(mTestPackageName));
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+    })
     public void hasUserEnabledTracking_withPreferencesSet_returnsPreferences() {
         when(mPreferenceHelper.getPreference("TRACKING_PREF_1")).thenReturn("true");
         when(mPreferenceHelper.getPreference("TRACKING_PREF_2")).thenReturn("false");
@@ -4930,6 +4968,33 @@ public class HealthConnectServiceImplTest {
                 mHealthConnectService.hasUserEnabledTracking(mAttributionSource, "TRACKING_PREF_1");
 
         assertThat(result).isTrue();
+    }
+
+    @Test
+    @EnableFlags({
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
+        Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
+    })
+    public void hasUserEnabledTracking_logsApiCall() {
+        when(mServiceContext.checkPermission(eq(MANAGE_HEALTH_DATA_PERMISSION), anyInt(), anyInt()))
+                .thenReturn(PackageManager.PERMISSION_DENIED);
+        doReturn(true)
+                .when(mDeviceDataProviderManager)
+                .isPermittedToProvideDeviceData(anyString(), anyInt(), anyInt());
+
+        mHealthConnectService.hasUserEnabledTracking(mAttributionSource, "TRACKING_PREF_1");
+
+        verify(mHealthFitnessStatsLog, times(1))
+                .write(
+                        eq(HEALTH_CONNECT_API_CALLED),
+                        eq(HAS_USER_ENABLED_TRACKING),
+                        eq(HEALTH_CONNECT_API_CALLED__API_STATUS__SUCCESS),
+                        anyInt(),
+                        anyLong(),
+                        anyInt(),
+                        anyInt(),
+                        anyInt(),
+                        eq(mTestPackageName));
     }
 
     @Test
@@ -6200,7 +6265,7 @@ public class HealthConnectServiceImplTest {
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_DB,
     })
-    public void getCurrentDeviceDataSource_success_returnsOnlyCurrentDeviceDataSource()
+    public void getCurrentDeviceDataSource_withTwoDevices_returnsOnlyCurrentDeviceDataSource()
             throws RemoteException {
         mDeviceDataProviderManager.initializeOrRefreshCurrentDeviceIds();
         when(mHealthConnectPermissionHelper.getGrantedHealthPermissions(
@@ -6217,10 +6282,13 @@ public class HealthConnectServiceImplTest {
                 new Device.Builder()
                         .setManufacturer("Google")
                         .setModel("Pixel")
-                        .setType(Device.DEVICE_TYPE_WATCH)
+                        .setType(Device.DEVICE_TYPE_PHONE)
                         .build();
-        advertiseStepsDeviceDataSource(clientExposedId, device1);
-        advertiseStepsDeviceDataSource(clientExposedId, device2);
+        advertiseDeviceDataSources(
+                List.of(
+                        createDeviceDataAdvertisement(clientExposedId, device1, StepsRecord.class),
+                        createDeviceDataAdvertisement(
+                                "other_device_id", device2, StepsRecord.class)));
 
         mHealthConnectService.getCurrentDeviceDataSource(
                 mAttributionSource, mGetCurrentDeviceDataSourceCallback);
@@ -6235,7 +6303,7 @@ public class HealthConnectServiceImplTest {
         assertThat(result.getDevice().getDisplayName()).isEqualTo(device1.getDisplayName());
         assertThat(result.getDeviceDataTypeSources()).hasSize(1);
         assertThat(Iterables.getOnlyElement(result.getDeviceDataTypeSources()))
-                .isEqualTo(DeviceDataTypeSource.ofDataType(StepsRecord.class, true, false));
+                .isEqualTo(DeviceDataTypeSource.ofDataType(StepsRecord.class, true, true));
     }
 
     @Test
@@ -6276,6 +6344,7 @@ public class HealthConnectServiceImplTest {
                 mAttributionSource, advertisements, mEmptyResponseCallback);
 
         verify(mEmptyResponseCallback, timeout(5000)).onResult();
+        clearInvocations(mEmptyResponseCallback);
     }
 
     private DeviceDataAdvertisement createDeviceDataAdvertisement(
@@ -6433,10 +6502,12 @@ public class HealthConnectServiceImplTest {
         DeviceDataAdvertisement advertisement =
                 new DeviceDataAdvertisement(device, deviceId, deviceDataTypeAdvertisements);
 
+        clearInvocations(mEmptyResponseCallback);
         mHealthConnectService.advertiseDeviceDataSources(
                 mAttributionSource, List.of(advertisement), mEmptyResponseCallback);
 
         verify(mEmptyResponseCallback, timeout(5000).times(1)).onResult();
+        clearInvocations(mEmptyResponseCallback);
     }
 
     private RecordsParcel getRestoredStepsRecordsParcel(StepsRecord stepsRecord) {

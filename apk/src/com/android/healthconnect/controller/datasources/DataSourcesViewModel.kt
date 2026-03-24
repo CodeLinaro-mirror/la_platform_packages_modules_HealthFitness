@@ -25,6 +25,7 @@ import com.android.healthconnect.controller.datasources.api.ILoadMostRecentAggre
 import com.android.healthconnect.controller.datasources.api.ILoadPotentialPriorityListUseCase
 import com.android.healthconnect.controller.datasources.api.ILoadPriorityListUseCase
 import com.android.healthconnect.controller.datasources.api.IUpdatePriorityListUseCase
+import com.android.healthconnect.controller.datasources.api.UpdatePriorityListInput
 import com.android.healthconnect.controller.matchmaking.api.GetDeviceDataSourcesInfoUseCase
 import com.android.healthconnect.controller.shared.Constants.DEVICE_DATA_PROVIDER_PACKAGE
 import com.android.healthconnect.controller.shared.HealthDataCategoryInt
@@ -256,7 +257,7 @@ constructor(
         _priorityListState.postValue(PriorityListState.Loading(false))
         viewModelScope.launch {
             val mergedPriorityList = mergedCurrentDevicePriorityList(newPriorityList)
-            updatePriorityListUseCase.invoke(mergedPriorityList, category)
+            updatePriorityListUseCase.invoke(UpdatePriorityListInput(mergedPriorityList, category))
             updateMostRecentAggregations(category)
             val appMetadataList: List<AppMetadata> =
                 mergedPriorityList.map { appInfoReader.getAppMetadata(it) }

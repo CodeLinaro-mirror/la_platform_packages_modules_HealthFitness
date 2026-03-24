@@ -95,9 +95,12 @@
     <string name="select_all_apps_title" msgid="884487568464305913">"Kõik rakendused"</string>
     <string name="can_read" msgid="4568261079308309564">"Saab lugeda: <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
     <string name="can_write" msgid="5082414937218423823">"Saab kirjutada: <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
-    <string name="inactive_apps" msgid="8956546286760797760">"Inaktiivsed rakendused"</string>
-    <string name="inactive_apps_message" msgid="8335803540719022910">"Need rakendused ei saa enam seda tüüpi andmeid (<xliff:g id="DATA_TYPE">%s</xliff:g>) lugeda ega kirjutada, ent nende andmeid võib siiski olla Health Connecti salvestatud."</string>
-    <string name="data_access_empty_message" msgid="9084350402254264452">"Rakendused ei saa enam lugeda ega kirjutada järgmist tüüpi andmeid: <xliff:g id="DATA_TYPE_0">%1$s</xliff:g>. Samuti pole seda tüüpi andmeid (<xliff:g id="DATA_TYPE_2">%2$s</xliff:g>) Health Connecti salvestatud."</string>
+    <!-- no translation found for inactive_apps (1413060306609966606) -->
+    <skip />
+    <!-- no translation found for inactive_apps_message (3499586995328856202) -->
+    <skip />
+    <!-- no translation found for data_access_empty_message (323965759318632888) -->
+    <skip />
     <string name="data_access_exercise_description" msgid="6868583522699443570">"Need andmed hõlmavad teavet, nagu aktiveerimisaeg, treeningu tüüp, ringid, kordused, seansid või ujumise tõmbed"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"Need andmed hõlmavad teavet, nagu unefaasid ja uneseansid"</string>
     <string name="all_entries_button" msgid="5109091107239135235">"Kuva kõik kanded"</string>
@@ -403,13 +406,16 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Valige andmed, mida soovite lubada sellel rakendusel Health Connecti kirjutada."</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Valige andmed, mida soovite lubada rakendusel Health Connectis lugeda või kirjutada."</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Valige andmed, mida soovite lubada sellel rakendusel Health Connectist lugeda."</string>
-    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Andmete jagamine rakenduste vahel"</string>
-    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Andmed rakendusest <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Lubage rakendusel <xliff:g id="APP_NAME">%1$s</xliff:g> lugeda selles seadmes muudest rakendustest andmeid, kasutades Health Connecti. Neid andmeid saavad lugeda ka muud rakendused, millele juurdepääsu annate."</string>
+    <string name="matchmaking_screen_title" msgid="2245143614291907682">"Rakenduste ja seadmete sünkroonimine"</string>
+    <!-- no translation found for matchmaking_screen_data_from_data_source (1358295537060886465) -->
+    <skip />
+    <string name="matchmaking_screen_summary" msgid="252103453254608305">"Lubage rakendusel <xliff:g id="APP_NAME">%1$s</xliff:g> lugeda selles seadmes muudest rakendustest või seadmetest pärit andmeid, kasutades Health Connecti. Neid andmeid saavad lugeda ka muud rakendused, millele juurdepääsu annate."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Rakendused, mis saavad neid andmeid sünkroonida"</string>
     <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Seadmed, mis saavad neid andmeid sünkroonida"</string>
+    <string name="matchmaking_screen_continue_to_device_preferences_to_enable" msgid="2917826310622439910">"Lubamiseks avage seadme eelistused."</string>
+    <string name="matchmaking_allow_all_app_permissions_content_description" msgid="7450664840474294719">"Rakenduse <xliff:g id="APP_NAME">%1$s</xliff:g> kõigi lubade lubamine"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Vaadake rakenduse <xliff:g id="APP_NAME">%1$s</xliff:g> "<a href="%2$s">"privaatsuseeskirjadest"</a>", kuidas teie andmeid kasutatakse."</string>
-    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect võimaldab teil oma tervise- ja treeninguandmeid jagada mitme rakenduse vahel. See aitab teil hankida statistikat ja avada kasutuskogemusi, samas tagades teie andmete turvalisuse."</string>
+    <string name="matchmaking_screen_footer" msgid="986685221263640285">"Health Connect võimaldab teie tervise- ja treeninguandmeid jagada mitme rakenduse vahel. See aitab hankida statistikat ja avada kasutuskogemusi, tagades samas teie andmete turvalisuse."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Lisateave Health Connecti kohta"</string>
     <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"laienda"</string>
     <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"ahenda"</string>
@@ -1222,6 +1228,7 @@
     <string name="lock_screen_banner_content" msgid="3392527073622152481">"Terviseandmete turvalisuse suurendamiseks määrake selle seadme jaoks PIN-kood, muster või parool."</string>
     <string name="lock_screen_banner_button" msgid="2537090011380728122">"Ekraaniluku seadistamine"</string>
     <string name="select_all" msgid="837499881590001166">"Vali kõik"</string>
+    <string name="a11y_action_select" msgid="8149815243533964711">"valimine"</string>
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"Ühendatud rakendused ei saa enam neid andmeid rakendusest Health Connect lugeda."</string>
     <string name="a11y_checked" msgid="3685413382346589880">"Märgitud"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"Märkimata"</string>
@@ -1325,33 +1332,35 @@
     <string name="devices_current_device" msgid="6388308185566619743">"Praegune seade"</string>
     <string name="devices_unknown_device" msgid="8830092952740474454">"Tundmatu seade"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"Seadme teave"</string>
-    <string name="device_management_screen_footer" msgid="1787611015335737167">"Selle seadme kogutud andmeid talletatakse Health Connectis, kus ühendatud rakendused pääsevad neile juurde."</string>
-    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"See seade ei toeta sammude jälgimist, kuid selle andmed on siiski Health Connecti talletatud."</string>
+    <string name="device_management_screen_footer" msgid="6798880518173922679">"Selle seadme kogutud andmeid talletatakse Health Connectis, kus ühendatud rakendused pääsevad neile andmetele juurde."</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="1907424903465905829">"See seade ei toeta sammude jälgimist, kuid selle andmed on siiski Health Connecti talletatud."</string>
     <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"See seade ei toeta sammude jälgimist."</string>
     <string name="device_settings_label" msgid="9053791237491247819">"Lubatud kirjutada"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"Seadme andmed"</string>
     <string name="device_data_label" msgid="2056618513138892435">"Seadme haldamine"</string>
     <string name="device_data_button" msgid="8002406105399136401">"Kuva seadme andmed"</string>
+    <string name="device_sync_button" msgid="2075007109033449483">"Sünkrooni Health Connectiga"</string>
     <string name="native_steps_banner_title" msgid="8990874387340782536">"Telefonis jälgitud sammud kuvatakse Health Connectis"</string>
     <string name="native_steps_banner_summary" msgid="8255767487167444809">"Selle seadme jälgitud sammud salvestatakse nüüd Health Connecti, et ühendatud rakendused saaksid neile juurde pääseda."</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"Loobu"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Ülevaatus"</string>
-    <string name="native_steps_notification_title" msgid="4059138095111818516">"Toimingud on nüüd Health Connectis"</string>
-    <string name="native_steps_notification_content" msgid="6606582041727891093">"Selle seadme jälgitud sammud salvestatakse nüüd Health Connecti, et ühendatud rakendused saaksid neile juurde pääseda."</string>
+    <string name="native_steps_notification_title" msgid="9173169256837064455">"Toimingud on nüüd Health Connectis"</string>
+    <string name="native_steps_notification_content" msgid="7752396476899221256">"Selle seadme jälgitud sammud salvestatakse nüüd Health Connecti, et ühendatud rakendused saaksid neile juurde pääseda."</string>
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"Teie terviserakendused"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"Teie terviseandmed"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"Eelistused"</string>
-    <string name="home_screen_footer" msgid="7572797414754117707">"Health Connect võimaldab teil oma tervise- ja treeninguandmeid jagada mitme rakenduse vahel. See aitab teil hankida statistikat ja avada kasutuskogemusi, samas tagades teie andmete turvalisuse."</string>
+    <string name="home_screen_footer" msgid="3704528068051346905">"Health Connect võimaldab teil oma tervise- ja treeninguandmeid jagada mitme andmeallika vahel. See aitab teil hankida statistikat ja avada kasutuskogemusi, samas tagades teie andmete turvalisuse."</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Lisateave Health Connecti kohta"</string>
-    <string name="data_and_access_summary" msgid="1435478623777637347">"Andmed ja neile juurde pääsevad rakendused"</string>
+    <!-- no translation found for data_and_access_summary (2698213356971774646) -->
+    <skip />
     <string name="recent_access_summary" msgid="3933708982145999939">"Rakendused, mis on hiljuti teie andmeid kasutanud"</string>
     <string name="home_devices_summary" msgid="6056984338393523399">"Vaadake üle seadmed, mis terviseandmetele juurde pääsevad."</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Installige rakendused, mis Health Connectiga töötavad, et neid siin näha."</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"Vaadake ühilduvaid rakendusi"</string>
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Kuva rohkem terviserakendusi"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Ühendus puudub"</string>
-    <string name="connect_app_button_content_description" msgid="296796277841527165">"Klõpsake, et see rakendus Health Connectiga ühendada."</string>
-    <string name="devices_screen_description" msgid="8171826001441781372">"Hallake, millised seadmed saavad Health Connectiga andmeid sünkroonida."</string>
+    <string name="connect_app_button_content_description" msgid="8652692724367722351">"Klõpsake, et see rakendus Health Connectiga ühendada."</string>
+    <string name="devices_screen_description" msgid="5009317766902606842">"Hallake, millised seadmed saavad Health Connectiga andmeid sünkroonida."</string>
     <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Lubatud"</string>
     <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Ei ole lubatud"</string>
     <string name="devices_this_phone" msgid="2739727630674436885">"See telefon"</string>
@@ -1381,8 +1390,8 @@
     <string name="acne_write_content_description" msgid="9221785868351412493">"Akneandmete kirjutamine"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Haprate küünte andmete lugemine"</string>
     <string name="brittle_nails_write_content_description" msgid="1804481735143147688">"Haprate küünte andmete kirjutamine"</string>
-    <string name="burning_mouth_read_content_description" msgid="71088318928262260">"Põleva suu andmete lugemine"</string>
-    <string name="burning_mouth_write_content_description" msgid="2778289937475041118">"Põleva suu andmete kirjutamine"</string>
+    <string name="burning_mouth_read_content_description" msgid="2781812616518222842">"Põleva suu andmete lugemine"</string>
+    <string name="burning_mouth_write_content_description" msgid="2855865249662942197">"Põleva suu andmete kirjutamine"</string>
     <string name="chills_read_content_description" msgid="7244946135559432433">"Külmavärinaandmete lugemine"</string>
     <string name="chills_write_content_description" msgid="6478646233405107436">"Külmavärinaandmete kirjutamine"</string>
     <string name="dehydration_read_content_description" msgid="7633935838518756206">"Dehüdratsiooniandmete lugemine"</string>
@@ -1614,4 +1623,5 @@
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Vilistav hingamine"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"vilistav hingamine"</string>
     <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Valitud on <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>-st"</string>
+    <string name="a11y_aggregation_card_content_desc" msgid="6092767340989271591">"Selle koondandmete kaardi andmekategooria"</string>
 </resources>

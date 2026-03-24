@@ -30,11 +30,14 @@ import com.android.healthconnect.controller.shared.HealthDataCategoryInt
 import com.android.healthconnect.controller.shared.HealthPermissionReader
 import com.android.healthconnect.controller.shared.app.AppInfoReader
 import com.android.healthconnect.controller.shared.app.AppMetadata
+import com.android.healthconnect.controller.shared.usecase.BaseUseCase
 import com.android.healthconnect.controller.shared.usecase.IoDispatcher
+import com.android.healthconnect.controller.shared.usecase.UseCaseContract
 import com.android.healthconnect.controller.shared.usecase.UseCaseResults
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
@@ -46,49 +49,47 @@ constructor(
     private val healthConnectManager: HealthConnectManager,
     private val healthPermissionReader: HealthPermissionReader,
     private val loadGrantedHealthPermissionsUseCase: GetGrantedHealthPermissionsUseCase,
-    private val loadPriorityListUseCase: LoadPriorityListUseCase,
+    private val loadPriorityListUseCase: ILoadPriorityListUseCase,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
-) : ILoadPotentialPriorityListUseCase {
+) :
+    BaseUseCase<@HealthDataCategoryInt Int, List<AppMetadata>>(dispatcher),
+    ILoadPotentialPriorityListUseCase {
 
     private val TAG = "LoadAppSourcesUseCase"
 
     /** Returns a list of unique [AppMetadata]s that are potential priority list candidates. */
-    override suspend operator fun invoke(
-        category: @HealthDataCategoryInt Int
-    ): UseCaseResults<List<AppMetadata>> =
-        withContext(dispatcher) {
-            val appsWithDataResult = getAppsWithData(category)
-            val appsWithWritePermissionResult = getAppsWithWritePermission(category)
-            val appsOnPriorityListResult = loadPriorityListUseCase.invoke(category)
+    override suspend fun execute(input: @HealthDataCategoryInt Int): List<AppMetadata> {
+        val appsWithDataResult = getAppsWithData(input)
+        val appsWithWritePermissionResult = getAppsWithWritePermission(input)
+        val appsOnPriorityListResult = loadPriorityListUseCase.invoke(input)
 
-            // Propagate error if any calls fail
-            if (appsWithDataResult is UseCaseResults.Failed) {
-                UseCaseResults.Failed(appsWithDataResult.exception)
-            } else if (appsWithWritePermissionResult is UseCaseResults.Failed) {
-                UseCaseResults.Failed(appsWithWritePermissionResult.exception)
-            } else if (appsOnPriorityListResult is UseCaseResults.Failed) {
-                UseCaseResults.Failed(appsOnPriorityListResult.exception)
-            } else {
-                val appsWithData = (appsWithDataResult as UseCaseResults.Success).data
-                val appsWithWritePermission =
-                    (appsWithWritePermissionResult as UseCaseResults.Success).data
-                val appsOnPriorityList =
-                    (appsOnPriorityListResult as UseCaseResults.Success)
-                        .data
-                        .map { it.packageName }
-                        .toSet()
+        // Propagate error if any calls fail
+        if (appsWithDataResult is UseCaseResults.Failed) {
+            throw appsWithDataResult.exception
+        } else if (appsWithWritePermissionResult is UseCaseResults.Failed) {
+            throw appsWithWritePermissionResult.exception
+        } else if (appsOnPriorityListResult is UseCaseResults.Failed) {
+            throw appsOnPriorityListResult.exception
+        } else {
+            val appsWithData = (appsWithDataResult as UseCaseResults.Success).data
+            val appsWithWritePermission =
+                (appsWithWritePermissionResult as UseCaseResults.Success).data
+            val appsOnPriorityList =
+                (appsOnPriorityListResult as UseCaseResults.Success)
+                    .data
+                    .map { it.packageName }
+                    .toSet()
 
-                val potentialPriorityListApps =
-                    appsWithData
-                        .union(appsWithWritePermission)
-                        .minus(appsOnPriorityList)
-                        .toList()
-                        .map { appInfoReader.getAppMetadata(it) }
+            val potentialPriorityListApps =
+                appsWithData.union(appsWithWritePermission).minus(appsOnPriorityList).toList().map {
+                    appInfoReader.getAppMetadata(it)
+                }
 
-                UseCaseResults.Success(potentialPriorityListApps)
-            }
+            return potentialPriorityListApps
         }
+    }
 
+    // TODO reuse this from data/access?
     /** Returns a list of unique packageNames that have data in this [HealthDataCategory]. */
     @VisibleForTesting
     suspend fun getAppsWithData(category: @HealthDataCategoryInt Int): UseCaseResults<Set<String>> =
@@ -97,7 +98,7 @@ constructor(
                 val recordTypeInfoMap: Map<Class<out Record>, RecordTypeInfoResponse> =
                     suspendCancellableCoroutine { continuation ->
                         healthConnectManager.queryAllRecordTypesInfo(
-                            Runnable::run,
+                            dispatcher.asExecutor(),
                             continuation.asOutcomeReceiver(),
                         )
                     }
@@ -115,6 +116,7 @@ constructor(
             }
         }
 
+    // TODO Extract to separate use case
     /**
      * Returns a set of packageNames which have at least one WRITE permission in this
      * [HealthDataCategory] *
@@ -155,6 +157,5 @@ constructor(
         }
 }
 
-interface ILoadPotentialPriorityListUseCase {
-    suspend fun invoke(category: @HealthDataCategoryInt Int): UseCaseResults<List<AppMetadata>>
-}
+interface ILoadPotentialPriorityListUseCase :
+    UseCaseContract<@HealthDataCategoryInt Int, List<AppMetadata>>

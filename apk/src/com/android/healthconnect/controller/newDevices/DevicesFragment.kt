@@ -30,9 +30,10 @@ import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.permissions.connectedapps.HealthAppPreference
 import com.android.healthconnect.controller.shared.preference.HealthPreferenceFragment
 import com.android.healthconnect.controller.utils.asAppMetadata
-import com.android.healthconnect.controller.utils.findSystemInfo
 import com.android.healthconnect.controller.utils.isDisabledByAllProviders
 import com.android.healthconnect.controller.utils.pref
+import com.android.healthconnect.controller.utils.shouldNavigateToCurrentDeviceManagement
+import com.android.settingslib.widget.TopIntroPreference
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 
@@ -43,12 +44,14 @@ class DevicesFragment : Hilt_DevicesFragment() {
     companion object {
         private const val ENABLED_CATEGORY = "enabled_devices_category"
         private const val NOT_ENABLED_CATEGORY = "not_enabled_devices_category"
+        private const val INTRO_KEY = "devices_intro"
     }
 
     private val deviceSourcesViewModel: DeviceSourcesViewModel by viewModels()
 
     private val enabledDevicesCategory: PreferenceGroup by pref(ENABLED_CATEGORY)
     private val notEnabledDevicesCategory: PreferenceGroup by pref(NOT_ENABLED_CATEGORY)
+    private val introPreference: TopIntroPreference by pref(INTRO_KEY)
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         super.onCreatePreferences(savedInstanceState, rootKey)
@@ -63,7 +66,6 @@ class DevicesFragment : Hilt_DevicesFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // TODO(b/477850701): Hide all elements to avoid "flashes" before loading
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 deviceSourcesViewModel.deviceSourcesState.collect { state ->
@@ -85,6 +87,8 @@ class DevicesFragment : Hilt_DevicesFragment() {
     }
 
     private fun updateScreen(state: DeviceSourcesViewModel.DeviceSourcesState.WithData) {
+        setPreferenceTitles()
+
         enabledDevicesCategory.removeAll()
         notEnabledDevicesCategory.removeAll()
 
@@ -99,11 +103,7 @@ class DevicesFragment : Hilt_DevicesFragment() {
                             summary = getString(R.string.devices_this_phone)
                         }
 
-                        if (
-                            deviceSourceInfo.isCurrentDevice &&
-                                deviceSourceInfo.deviceDataProviderInfos.size == 1 &&
-                                deviceSourceInfo.findSystemInfo() != null
-                        ) {
+                        if (deviceSourceInfo.shouldNavigateToCurrentDeviceManagement()) {
                             setCurrentDeviceButton(deviceSourceInfo)
                         } else {
                             setDeviceDataProviderButton(deviceSourceInfo)
@@ -119,6 +119,13 @@ class DevicesFragment : Hilt_DevicesFragment() {
 
         enabledDevicesCategory.isVisible = enabledDevicesCategory.preferenceCount > 0
         notEnabledDevicesCategory.isVisible = notEnabledDevicesCategory.preferenceCount > 0
+    }
+
+    private fun setPreferenceTitles() {
+        introPreference.title = getString(R.string.devices_screen_description)
+        enabledDevicesCategory.title = getString(R.string.devices_screen_enabled_devices_header)
+        notEnabledDevicesCategory.title =
+            getString(R.string.devices_screen_not_enabled_devices_header)
     }
 
     private fun HealthAppPreference.setCurrentDeviceButton(deviceSourceInfo: DeviceDataSourceInfo) {
