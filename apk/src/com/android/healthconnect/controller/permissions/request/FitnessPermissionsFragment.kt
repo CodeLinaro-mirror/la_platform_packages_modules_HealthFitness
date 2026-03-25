@@ -46,6 +46,8 @@ import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
 import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.logging.PermissionsElement
 import com.android.healthconnect.controller.utils.pref
+import com.android.healthfitness.flags.Flags.permissionRequestBottomSheet
+import com.android.healthfitness.flags.Flags.permissionsGroupingUi
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -92,7 +94,13 @@ class FitnessPermissionsFragment : Hilt_FitnessPermissionsFragment() {
         super.onViewCreated(view, savedInstanceState)
         viewModel.fitnessScreenState.observe(viewLifecycleOwner) { screenState ->
             when (screenState) {
-                is FitnessScreenState.NoFitnessData -> {}
+                is FitnessScreenState.NoFitnessData -> {
+                    // We only need to handle this if the bottom sheet flag is disabled, as the
+                    // bottom sheet permission fragment dialog already manages this state.
+                    if (!permissionRequestBottomSheet()) {
+                        removeFragment()
+                    }
+                }
 
                 is FitnessScreenState.ShowFitnessWrite -> {
                     setupHeader(screenState.appMetadata, screenState)
@@ -128,7 +136,10 @@ class FitnessPermissionsFragment : Hilt_FitnessPermissionsFragment() {
     }
 
     override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
-        return ExpandablePreferenceAdapter(preferenceScreen, customStylePreferences)
+        if (permissionsGroupingUi()) {
+            return ExpandablePreferenceAdapter(preferenceScreen, customStylePreferences)
+        }
+        return super.onCreateAdapter(preferenceScreen)
     }
 
     private fun setupHeader(appMetadata: AppMetadata, screenState: RequestPermissionsScreenState) {
@@ -216,9 +227,15 @@ class FitnessPermissionsFragment : Hilt_FitnessPermissionsFragment() {
     }
 
     private fun toggleCategoryPermissions(preferenceGroup: PreferenceGroup, isChecked: Boolean) {
-        preferenceGroup.children.forEach { dataCategory ->
-            (dataCategory as? HealthToggleExpandablePreference)?.isChecked = isChecked
-            (dataCategory as? PreferenceGroup)?.children?.forEach { preference ->
+        if (permissionsGroupingUi()) {
+            preferenceGroup.children.forEach { dataCategory ->
+                (dataCategory as? HealthToggleExpandablePreference)?.isChecked = isChecked
+                (dataCategory as? PreferenceGroup)?.children?.forEach { preference ->
+                    (preference as? TwoStatePreference)?.isChecked = isChecked
+                }
+            }
+        } else {
+            preferenceGroup.children.forEach { preference ->
                 (preference as? TwoStatePreference)?.isChecked = isChecked
             }
         }
@@ -229,11 +246,36 @@ class FitnessPermissionsFragment : Hilt_FitnessPermissionsFragment() {
         writePermissionCategory.removeAll()
         permissionMap.clear()
 
-        customStylePreferences.clear()
-        updateGroupedPermissionsUi(permissionsList)
+        if (permissionsGroupingUi()) {
+            customStylePreferences.clear()
+            updateGroupedPermissionsUi(permissionsList)
+        } else {
+            updateFlatPermissionsUi(permissionsList)
+        }
 
         readPermissionCategory.isVisible = readPermissionCategory.preferenceCount > 0
         writePermissionCategory.isVisible = writePermissionCategory.preferenceCount > 0
+    }
+
+    private fun updateFlatPermissionsUi(permissionsList: List<HealthPermission.FitnessPermission>) {
+        permissionsList
+            .sortByLocale {
+                requireContext()
+                    .getString(
+                        FitnessPermissionStrings.fromPermissionType(it.fitnessPermissionType)
+                            .uppercaseLabel
+                    )
+            }
+            .forEach { permission ->
+                val value = viewModel.isPermissionLocallyGranted(permission)
+                if (PermissionsAccessType.READ == permission.permissionsAccessType) {
+                    readPermissionCategory.addPreference(getPermissionPreference(value, permission))
+                } else if (PermissionsAccessType.WRITE == permission.permissionsAccessType) {
+                    writePermissionCategory.addPreference(
+                        getPermissionPreference(value, permission)
+                    )
+                }
+            }
     }
 
     private fun updateGroupedPermissionsUi(
@@ -398,7 +440,9 @@ class FitnessPermissionsFragment : Hilt_FitnessPermissionsFragment() {
             it.logNameActive = PermissionsElement.PERMISSION_SWITCH
             it.logNameInactive = PermissionsElement.PERMISSION_SWITCH
             it.permission = permission
-            it.isLastInGroup = isLastInGroup
+            if (permissionsGroupingUi()) {
+                it.isLastInGroup = isLastInGroup
+            }
             it.setOnPreferenceChangeListener { preference, newValue ->
                 viewModel.updateHealthPermission(permission, newValue as Boolean)
                 true

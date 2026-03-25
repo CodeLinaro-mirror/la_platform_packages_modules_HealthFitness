@@ -46,6 +46,7 @@ import com.android.healthconnect.controller.shared.dialog.HealthConnectBottomShe
 import com.android.healthconnect.controller.utils.DeviceInfoUtils
 import com.android.healthconnect.controller.utils.activity.EmbeddingUtils.maybeRedirectIntoTwoPaneSettings
 import com.android.healthconnect.controller.utils.logging.HealthConnectLogger
+import com.android.healthfitness.flags.Flags.permissionRequestBottomSheet
 import com.android.modules.utils.build.SdkLevel
 import com.android.settingslib.widget.SettingsThemeHelper
 import dagger.hilt.android.AndroidEntryPoint
@@ -82,10 +83,16 @@ class PermissionsActivity :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        if (SettingsThemeHelper.isExpressiveTheme(this)) {
-            setTheme(R.style.Theme_HealthConnect_PermissionsActivity_Overlay_Expressive)
+        if (permissionRequestBottomSheet()) {
+            if (SettingsThemeHelper.isExpressiveTheme(this)) {
+                setTheme(R.style.Theme_HealthConnect_PermissionsActivity_Overlay_Expressive)
+            } else {
+                setTheme(R.style.Theme_HealthConnect_PermissionsActivity_Overlay)
+            }
         } else {
-            setTheme(R.style.Theme_HealthConnect_PermissionsActivity_Overlay)
+            if (SettingsThemeHelper.isExpressiveTheme(this)) {
+                setTheme(R.style.Theme_HealthConnect_Expressive)
+            }
         }
 
         // If device is enabled on watch, redirect to WearGrantPermissionsActivity.
@@ -125,6 +132,8 @@ class PermissionsActivity :
             return
         }
 
+        setContentView(R.layout.activity_permissions)
+
         // Some actions don't apply to apps that get health permissions via split-permission.
         if (!healthPermissionReader.isBodySensorSplitPermissionApp(getPackageNameExtra())) {
             // Check that app has declared rationale intent.
@@ -142,19 +151,19 @@ class PermissionsActivity :
             when (screenState) {
                 is PermissionsActivityState.ShowMedical -> {
                     if (screenState.isWriteOnly) {
-                        showBottomSheet(MedicalWritePermissionFragment::class.java)
+                        showBottomSheetOrFragment(MedicalWritePermissionFragment::class.java)
                     } else {
-                        showBottomSheet(MedicalPermissionsFragment::class.java)
+                        showBottomSheetOrFragment(MedicalPermissionsFragment::class.java)
                     }
                 }
                 is PermissionsActivityState.ShowFitness -> {
-                    showBottomSheet(FitnessPermissionsFragment::class.java)
+                    showBottomSheetOrFragment(FitnessPermissionsFragment::class.java)
                 }
                 is PermissionsActivityState.ShowAdditional -> {
                     if (screenState.singlePermission) {
-                        showBottomSheet(SingleAdditionalPermissionFragment::class.java)
+                        showBottomSheetOrFragment(SingleAdditionalPermissionFragment::class.java)
                     } else {
-                        showBottomSheet(CombinedAdditionalPermissionsFragment::class.java)
+                        showBottomSheetOrFragment(CombinedAdditionalPermissionsFragment::class.java)
                     }
                 }
                 is PermissionsActivityState.FinishRequest -> {
@@ -184,6 +193,14 @@ class PermissionsActivity :
         super.onSaveInstanceState(outState)
         val bottomSheet = supportFragmentManager.findFragmentByTag(BOTTOM_SHEET_TAG)
         outState.putBoolean(IS_BOTTOM_SHEET_SHOWN, bottomSheet != null && bottomSheet.isAdded)
+    }
+
+    private fun showBottomSheetOrFragment(fragmentClass: Class<out Fragment>) {
+        if (permissionRequestBottomSheet()) {
+            showBottomSheet(fragmentClass)
+        } else {
+            showFragment(fragmentClass.getDeclaredConstructor().newInstance())
+        }
     }
 
     /**
@@ -281,6 +298,13 @@ class PermissionsActivity :
 
     private fun getPackageNameExtra(): String {
         return intent.getStringExtra(EXTRA_PACKAGE_NAME).orEmpty()
+    }
+
+    private fun showFragment(fragment: Fragment) {
+        supportFragmentManager
+            .beginTransaction()
+            .replace(R.id.permission_content, fragment)
+            .commit()
     }
 
     override fun onDialogCanceled() {

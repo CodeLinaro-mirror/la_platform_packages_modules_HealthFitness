@@ -64,6 +64,7 @@ import com.android.healthconnect.controller.utils.logging.PermissionsElement
 import com.android.healthconnect.controller.utils.navigateSafe
 import com.android.healthconnect.controller.utils.pref
 import com.android.healthconnect.controller.utils.showLoadingDialog
+import com.android.healthfitness.flags.Flags.permissionsGroupingSettingsFitnessAppScreen
 import com.android.settingslib.widget.FooterPreference
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -102,7 +103,10 @@ class SettingsFitnessAppFragment : Hilt_SettingsFitnessAppFragment() {
     private val expandableParentPreferences = mutableListOf<Preference>()
 
     override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
-        return ExpandablePreferenceAdapter(preferenceScreen, expandableParentPreferences)
+        if (permissionsGroupingSettingsFitnessAppScreen()) {
+            return ExpandablePreferenceAdapter(preferenceScreen, expandableParentPreferences)
+        }
+        return super.onCreateAdapter(preferenceScreen)
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -311,11 +315,33 @@ class SettingsFitnessAppFragment : Hilt_SettingsFitnessAppFragment() {
         writePermissionCategory.removeAll()
         permissionMap.clear()
 
-        expandableParentPreferences.clear()
-        updateGroupedPermissionsUi(permissions)
+        if (permissionsGroupingSettingsFitnessAppScreen()) {
+            expandableParentPreferences.clear()
+            updateGroupedPermissionsUi(permissions)
+        } else {
+            updateFlatPermissionsUi(permissions)
+        }
 
         readPermissionCategory.apply { isVisible = (preferenceCount != 0) }
         writePermissionCategory.apply { isVisible = (preferenceCount != 0) }
+    }
+
+    private fun updateFlatPermissionsUi(permissions: List<FitnessPermission>) {
+        permissions
+            .sortByLocale {
+                requireContext()
+                    .getString(fromPermissionType(it.fitnessPermissionType).uppercaseLabel)
+            }
+            .forEach { permission ->
+                val category =
+                    if (permission.permissionsAccessType == PermissionsAccessType.READ) {
+                        readPermissionCategory
+                    } else {
+                        writePermissionCategory
+                    }
+                val preference = getPermissionPreference(permission)
+                category.addPreference(preference)
+            }
     }
 
     private fun updateGroupedPermissionsUi(permissions: List<FitnessPermission>) {
@@ -457,7 +483,9 @@ class SettingsFitnessAppFragment : Hilt_SettingsFitnessAppFragment() {
             it.logNameActive = PermissionsElement.PERMISSION_SWITCH
             it.logNameInactive = PermissionsElement.PERMISSION_SWITCH
             it.permission = permission
-            it.isLastInGroup = isLastInGroup
+            if (permissionsGroupingSettingsFitnessAppScreen()) {
+                it.isLastInGroup = isLastInGroup
+            }
             it.setOnPreferenceChangeListener { _, newValue ->
                 val checked = newValue as Boolean
                 // Shown warning when revoking permission from system apps.

@@ -31,7 +31,6 @@ import static android.health.connect.datatypes.RecordTypeSensitivity.SENSITIVE;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE;
 import static com.android.healthfitness.flags.Flags.FLAG_CLOUD_BACKUP_AND_RESTORE_INTENT_API;
 import static com.android.healthfitness.flags.Flags.FLAG_DEVICE_DATA_PROVIDERS_API;
-import static com.android.healthfitness.flags.Flags.FLAG_HEALTH_PERMISSION_READER_IMPROVEMENTS;
 import static com.android.healthfitness.flags.Flags.FLAG_IMMEDIATE_EXPORT;
 import static com.android.healthfitness.flags.Flags.FLAG_LAUNCH_ONBOARDING_ACTIVITY;
 import static com.android.healthfitness.flags.Flags.FLAG_MATCHMAKING;
@@ -177,7 +176,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.Executor;
-import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Collectors;
 
 /**
@@ -700,37 +698,6 @@ public class HealthConnectManager {
     }
 
     /**
-     * Grant runtime permissions to an application which the application does not already have. The
-     * permissions must have been requested by the application.
-     *
-     * <p>The returned list contains all the permissions for which the grant process did not throw
-     * an Exception. E.g., if the application is not allowed to hold a permission, or if a
-     * permission is invalid, the permission will not be granted and be excluded from the list.
-     *
-     * <p><b>Note:</b> This API sets {@code PackageManager.FLAG_PERMISSION_USER_SET}.
-     *
-     * @return a list with the permission names for which the grants did not throw.
-     * @throws IllegalArgumentException if the package is invalid or not installed.
-     * @throws SecurityException if the caller doesn't possess {@code
-     *     android.permission.MANAGE_HEALTH_PERMISSIONS}.
-     * @throws NullPointerException if any of the arguments is {@code null}.
-     * @hide
-     */
-    @RequiresPermission(MANAGE_HEALTH_PERMISSIONS)
-    @UserHandleAware
-    @FlaggedApi(FLAG_HEALTH_PERMISSION_READER_IMPROVEMENTS)
-    @NonNull
-    public List<String> grantHealthPermissions(
-            @NonNull String packageName, @NonNull List<String> permissionNames) {
-        try {
-            return mService.grantHealthPermissions(
-                    packageName, permissionNames, mContext.getUser());
-        } catch (RemoteException e) {
-            throw e.rethrowFromSystemServer();
-        }
-    }
-
-    /**
      * Grant a runtime permission to an application which the application does not already have. The
      * permission must have been requested by the application. If the application is not allowed to
      * hold the permission, a {@link java.lang.SecurityException} is thrown. If the package or
@@ -950,8 +917,28 @@ public class HealthConnectManager {
             mService.aggregateRecords(
                     mContext.getAttributionSource(),
                     new AggregateDataRequestParcel(request),
-                    new AggregateResponseCallback<>(
-                            AggregateResponseCallback.AGGREGATE_RESULT_TOTAL, executor, callback));
+                    new IAggregateRecordsResponseCallback.Stub() {
+                        @Override
+                        public void onResult(AggregateDataResponseParcel parcel) {
+                            Binder.clearCallingIdentity();
+                            try {
+                                executor.execute(
+                                        () ->
+                                                callback.onResult(
+                                                        (AggregateRecordsResponse<T>)
+                                                                parcel.getAggregateDataResponse()));
+                            } catch (Exception exception) {
+                                callback.onError(
+                                        new HealthConnectException(
+                                                HealthConnectException.ERROR_INTERNAL));
+                            }
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (ClassCastException classCastException) {
             returnError(
                     executor,
@@ -960,60 +947,6 @@ public class HealthConnectManager {
                     callback);
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class AggregateResponseCallback<T>
-            extends IAggregateRecordsResponseCallback.Stub {
-        private static final int AGGREGATE_RESULT_TOTAL = 0;
-        private static final int AGGREGATE_RESULT_DURATION = 1;
-        private static final int AGGREGATE_RESULT_PERIOD = 2;
-
-        private final int mResultType;
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<OutcomeReceiver<T, HealthConnectException>> mCallback;
-
-        AggregateResponseCallback(
-                int resultType,
-                Executor executor,
-                OutcomeReceiver<T, HealthConnectException> callback) {
-            mResultType = resultType;
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public void onResult(AggregateDataResponseParcel parcel) {
-            Executor executor = mExecutor.getAndSet(null);
-            OutcomeReceiver<T, HealthConnectException> callback = mCallback.getAndSet(null);
-
-            if (executor != null && callback != null) {
-                Binder.clearCallingIdentity();
-                executor.execute(
-                        () -> {
-                            try {
-                                T result;
-                                if (mResultType == AGGREGATE_RESULT_DURATION) {
-                                    result = (T) parcel.getAggregateDataResponseGroupedByDuration();
-                                } else if (mResultType == AGGREGATE_RESULT_PERIOD) {
-                                    result = (T) parcel.getAggregateDataResponseGroupedByPeriod();
-                                } else {
-                                    result = (T) parcel.getAggregateDataResponse();
-                                }
-                                callback.onResult(result);
-                            } catch (Exception exception) {
-                                callback.onError(
-                                        new HealthConnectException(
-                                                HealthConnectException.ERROR_INTERNAL));
-                            }
-                        });
-            }
-        }
-
-        @Override
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -1053,10 +986,27 @@ public class HealthConnectManager {
             mService.aggregateRecords(
                     mContext.getAttributionSource(),
                     new AggregateDataRequestParcel(request, duration),
-                    new AggregateResponseCallback<>(
-                            AggregateResponseCallback.AGGREGATE_RESULT_DURATION,
-                            executor,
-                            callback));
+                    new IAggregateRecordsResponseCallback.Stub() {
+                        @Override
+                        public void onResult(AggregateDataResponseParcel parcel) {
+                            Binder.clearCallingIdentity();
+                            List<AggregateRecordsGroupedByDurationResponse<T>> result =
+                                    new ArrayList<>();
+                            for (AggregateRecordsGroupedByDurationResponse<?>
+                                    aggregateRecordsGroupedByDurationResponse :
+                                            parcel.getAggregateDataResponseGroupedByDuration()) {
+                                result.add(
+                                        (AggregateRecordsGroupedByDurationResponse<T>)
+                                                aggregateRecordsGroupedByDurationResponse);
+                            }
+                            executor.execute(() -> callback.onResult(result));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (ClassCastException classCastException) {
             returnError(
                     executor,
@@ -1106,8 +1056,28 @@ public class HealthConnectManager {
             mService.aggregateRecords(
                     mContext.getAttributionSource(),
                     new AggregateDataRequestParcel(request, period),
-                    new AggregateResponseCallback<>(
-                            AggregateResponseCallback.AGGREGATE_RESULT_PERIOD, executor, callback));
+                    new IAggregateRecordsResponseCallback.Stub() {
+                        @Override
+                        public void onResult(AggregateDataResponseParcel parcel) {
+                            Binder.clearCallingIdentity();
+                            List<AggregateRecordsGroupedByPeriodResponse<T>> result =
+                                    new ArrayList<>();
+                            for (AggregateRecordsGroupedByPeriodResponse<?>
+                                    aggregateRecordsGroupedByPeriodResponse :
+                                            parcel.getAggregateDataResponseGroupedByPeriod()) {
+                                result.add(
+                                        (AggregateRecordsGroupedByPeriodResponse<T>)
+                                                aggregateRecordsGroupedByPeriodResponse);
+                            }
+
+                            executor.execute(() -> callback.onResult(result));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (ClassCastException classCastException) {
             returnError(
                     executor,
@@ -1239,7 +1209,18 @@ public class HealthConnectManager {
             mService.getChangeLogs(
                     mContext.getAttributionSource(),
                     changeLogsRequest,
-                    new ChangeLogsResponseCallback(executor, callback));
+                    new IChangeLogsResponseCallback.Stub() {
+                        @Override
+                        public void onResult(ChangeLogsResponse parcel) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(parcel));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (ClassCastException invalidArgumentException) {
             callback.onError(
                     new HealthConnectException(
@@ -1247,36 +1228,6 @@ public class HealthConnectManager {
                             invalidArgumentException.getMessage()));
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class ChangeLogsResponseCallback extends IChangeLogsResponseCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<OutcomeReceiver<ChangeLogsResponse, HealthConnectException>>
-                mCallback;
-
-        ChangeLogsResponseCallback(
-                Executor executor,
-                OutcomeReceiver<ChangeLogsResponse, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        public void onResult(ChangeLogsResponse parcel) {
-            Executor executor = mExecutor.getAndSet(null);
-            OutcomeReceiver<ChangeLogsResponse, HealthConnectException> callback =
-                    mCallback.getAndSet(null);
-
-            if (executor != null && callback != null) {
-                Binder.clearCallingIdentity();
-                executor.execute(() -> callback.onResult(parcel));
-            }
-        }
-
-        @Override
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -1302,40 +1253,20 @@ public class HealthConnectManager {
             mService.getChangeLogToken(
                     mContext.getAttributionSource(),
                     request,
-                    new GetChangeLogTokenCallback(executor, callback));
+                    new IGetChangeLogTokenCallback.Stub() {
+                        @Override
+                        public void onResult(ChangeLogTokenResponse parcel) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(parcel));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class GetChangeLogTokenCallback extends IGetChangeLogTokenCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<ChangeLogTokenResponse, HealthConnectException>>
-                mCallback;
-
-        GetChangeLogTokenCallback(
-                Executor executor,
-                OutcomeReceiver<ChangeLogTokenResponse, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        public void onResult(ChangeLogTokenResponse parcel) {
-            Executor executor = mExecutor.getAndSet(null);
-            OutcomeReceiver<ChangeLogTokenResponse, HealthConnectException> callback =
-                    mCallback.getAndSet(null);
-
-            if (executor != null && callback != null) {
-                Binder.clearCallingIdentity();
-                executor.execute(() -> callback.onResult(parcel));
-            }
-        }
-
-        @Override
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -1396,7 +1327,18 @@ public class HealthConnectManager {
             mService.updatePriority(
                     mContext.getAttributionSource(),
                     new UpdatePriorityRequestParcel(request),
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -1489,7 +1431,20 @@ public class HealthConnectManager {
 
         try {
             mService.setRecordRetentionPeriodInDays(
-                    days, mContext.getUser(), new EmptyResponseCallback(executor, callback));
+                    days,
+                    mContext.getUser(),
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -1613,7 +1568,19 @@ public class HealthConnectManager {
             mService.updateRecords(
                     mContext.getAttributionSource(),
                     new RecordsParcel(recordInternals),
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            Binder.clearCallingIdentity();
+                            callback.onError(exception.getHealthConnectException());
+                        }
+                    });
         } catch (ArithmeticException
                 | ClassCastException
                 | IllegalArgumentException invalidArgumentException) {
@@ -1689,35 +1656,22 @@ public class HealthConnectManager {
         try {
             mService.getDeviceDataSources(
                     mContext.getAttributionSource(),
-                    new GetDeviceDataSourcesCallback(executor, callback));
+                    new IGetDeviceDataSourcesCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onResult(GetDeviceDataSourcesResponse result) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(result));
+                        }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class GetDeviceDataSourcesCallback extends IGetDeviceDataSourcesCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<GetDeviceDataSourcesResponse, HealthConnectException>>
-                mCallback;
-
-        GetDeviceDataSourcesCallback(
-                Executor executor,
-                OutcomeReceiver<GetDeviceDataSourcesResponse, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onResult(GetDeviceDataSourcesResponse result) {
-            returnResult(mExecutor, result, mCallback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -1740,36 +1694,22 @@ public class HealthConnectManager {
         try {
             mService.getDeviceDataSourceInfos(
                     mContext.getAttributionSource(),
-                    new GetDeviceDataSourceInfosCallback(executor, callback));
+                    new IGetDeviceDataSourceInfosCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onResult(List<DeviceDataSourceInfo> result) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(result));
+                        }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class GetDeviceDataSourceInfosCallback
-            extends IGetDeviceDataSourceInfosCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<List<DeviceDataSourceInfo>, HealthConnectException>>
-                mCallback;
-
-        GetDeviceDataSourceInfosCallback(
-                Executor executor,
-                OutcomeReceiver<List<DeviceDataSourceInfo>, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onResult(List<DeviceDataSourceInfo> result) {
-            returnResult(mExecutor, result, mCallback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -1792,35 +1732,22 @@ public class HealthConnectManager {
         try {
             mService.getCurrentDeviceDataSource(
                     mContext.getAttributionSource(),
-                    new GetCurrentDeviceDataSourceCallback(executor, callback));
+                    new IGetCurrentDeviceDataSourceCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onResult(DeviceDataSource result) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(result));
+                        }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class GetCurrentDeviceDataSourceCallback
-            extends IGetCurrentDeviceDataSourceCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<OutcomeReceiver<DeviceDataSource, HealthConnectException>>
-                mCallback;
-
-        GetCurrentDeviceDataSourceCallback(
-                Executor executor,
-                OutcomeReceiver<DeviceDataSource, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onResult(DeviceDataSource result) {
-            returnResult(mExecutor, result, mCallback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -2155,36 +2082,26 @@ public class HealthConnectManager {
         try {
             mService.getDeviceDataSourceCapabilities(
                     mContext.getAttributionSource(),
-                    new GetDeviceDataSourceCapabilitiesCallback(executor, callback));
+                    new IDeviceDataSourceCapabilitiesCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onResult(
+                                android.health.connect.aidl.DeviceDataSourceCapabilities result) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(
+                                    () ->
+                                            callback.onResult(
+                                                    new DeviceDataSourceCapabilities(result)));
+                        }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class GetDeviceDataSourceCapabilitiesCallback
-            extends IDeviceDataSourceCapabilitiesCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<DeviceDataSourceCapabilities, HealthConnectException>>
-                mCallback;
-
-        GetDeviceDataSourceCapabilitiesCallback(
-                Executor executor,
-                OutcomeReceiver<DeviceDataSourceCapabilities, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onResult(android.health.connect.aidl.DeviceDataSourceCapabilities result) {
-            returnResult(mExecutor, new DeviceDataSourceCapabilities(result), mCallback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -2434,7 +2351,20 @@ public class HealthConnectManager {
         Objects.requireNonNull(callback);
         try {
             mService.runImport(
-                    mContext.getUser(), file, new EmptyResponseCallback(executor, callback));
+                    mContext.getUser(),
+                    file,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -2457,7 +2387,20 @@ public class HealthConnectManager {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
         try {
-            mService.runImmediateExport(file, new EmptyResponseCallback(executor, callback));
+            mService.runImmediateExport(
+                    file,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             e.rethrowFromSystemServer();
         }
@@ -2522,23 +2465,25 @@ public class HealthConnectManager {
     }
 
     private static class InsertRecordsResponseCallback extends IInsertRecordsResponseCallback.Stub {
-        private final AtomicReference<List<RecordInternal<?>>> mRecordInternals;
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<InsertRecordsResponse, HealthConnectException>>
-                mCallback;
+        @Nullable private List<RecordInternal<?>> mRecordInternals;
+        @Nullable private Executor mExecutor;
+        @Nullable private OutcomeReceiver<InsertRecordsResponse, HealthConnectException> mCallback;
 
         InsertRecordsResponseCallback(
                 List<RecordInternal<?>> recordInternals,
                 Executor executor,
                 OutcomeReceiver<InsertRecordsResponse, HealthConnectException> callback) {
-            mRecordInternals = new AtomicReference<>(recordInternals);
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
+            mRecordInternals = recordInternals;
+            mExecutor = executor;
+            mCallback = callback;
         }
 
         @Override
         public void onResult(InsertRecordsResponseParcel parcel) {
+            List<RecordInternal<?>> recordInternals = mRecordInternals;
+            Executor executor = mExecutor;
+            OutcomeReceiver<InsertRecordsResponse, HealthConnectException> callback = mCallback;
+
             // The binder proxy in the system server that calls the InsertRecordsResponseCallback
             // can keep holding a reference to the callback and contained objects till GC is run in
             // the system server, hence delaying the GC of the contained objects in the client
@@ -2546,10 +2491,9 @@ public class HealthConnectManager {
             // Setting variables to null here will allow GC in the client app to re-claim the memory
             // before GC has run in the system server.
             // See go/binder-lingering-allocation-guide for further details.
-            List<RecordInternal<?>> recordInternals = mRecordInternals.getAndSet(null);
-            Executor executor = mExecutor.getAndSet(null);
-            OutcomeReceiver<InsertRecordsResponse, HealthConnectException> callback =
-                    mCallback.getAndSet(null);
+            mRecordInternals = null;
+            mExecutor = null;
+            mCallback = null;
 
             if (executor != null && callback != null && recordInternals != null) {
                 Binder.clearCallingIdentity();
@@ -2564,52 +2508,58 @@ public class HealthConnectManager {
 
         @Override
         public void onError(HealthConnectExceptionParcel exception) {
-            mRecordInternals.set(null);
-            returnError(mExecutor, mCallback, exception);
+            Executor executor = mExecutor;
+            OutcomeReceiver<InsertRecordsResponse, HealthConnectException> callback = mCallback;
+
+            mRecordInternals = null;
+            mExecutor = null;
+            mCallback = null;
+
+            if (executor != null && callback != null) {
+                returnError(executor, exception, callback);
+            }
         }
     }
 
     private static class ReadRecordsResponseCallback<T extends Record>
             extends IReadRecordsResponseCallback.Stub {
-        private final AtomicReference<InternalExternalRecordConverter>
-                mInternalExternalRecordConverter;
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException>>
-                mCallback;
+        @Nullable private InternalExternalRecordConverter mInternalExternalRecordConverter;
+        @Nullable private Executor mExecutor;
+        @Nullable private OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> mCallback;
 
         ReadRecordsResponseCallback(
                 InternalExternalRecordConverter internalExternalRecordConverter,
                 Executor executor,
                 OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> callback) {
-            mInternalExternalRecordConverter =
-                    new AtomicReference<>(internalExternalRecordConverter);
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
+            mInternalExternalRecordConverter = internalExternalRecordConverter;
+            mExecutor = executor;
+            mCallback = callback;
         }
 
         @Override
         @SuppressWarnings("unchecked")
         public void onResult(ReadRecordsResponseParcel parcel) {
             InternalExternalRecordConverter internalExternalRecordConverter =
-                    mInternalExternalRecordConverter.getAndSet(null);
-            Executor executor = mExecutor.getAndSet(null);
-            OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> callback =
-                    mCallback.getAndSet(null);
+                    mInternalExternalRecordConverter;
+            Executor executor = mExecutor;
+            OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> callback = mCallback;
+
+            mInternalExternalRecordConverter = null;
+            mExecutor = null;
+            mCallback = null;
 
             if (executor != null && callback != null && internalExternalRecordConverter != null) {
                 Binder.clearCallingIdentity();
                 try {
+                    List<T> externalRecords =
+                            (List<T>)
+                                    internalExternalRecordConverter.getExternalRecords(
+                                            parcel.getRecordsParcel().getRecords());
                     executor.execute(
-                            () -> {
-                                List<T> externalRecords =
-                                        (List<T>)
-                                                internalExternalRecordConverter.getExternalRecords(
-                                                        parcel.getRecordsParcel().getRecords());
-                                callback.onResult(
-                                        new ReadRecordsResponse<>(
-                                                externalRecords, parcel.getPageToken()));
-                            });
+                            () ->
+                                    callback.onResult(
+                                            new ReadRecordsResponse<>(
+                                                    externalRecords, parcel.getPageToken())));
                 } catch (ClassCastException castException) {
                     HealthConnectException healthConnectException =
                             new HealthConnectException(
@@ -2625,25 +2575,36 @@ public class HealthConnectManager {
 
         @Override
         public void onError(HealthConnectExceptionParcel exception) {
-            mInternalExternalRecordConverter.set(null);
-            returnError(mExecutor, mCallback, exception);
+            Executor executor = mExecutor;
+            OutcomeReceiver<ReadRecordsResponse<T>, HealthConnectException> callback = mCallback;
+
+            mInternalExternalRecordConverter = null;
+            mExecutor = null;
+            mCallback = null;
+
+            if (executor != null && callback != null) {
+                returnError(executor, exception, callback);
+            }
         }
     }
 
     private static class EmptyResponseCallback extends IEmptyResponseCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<OutcomeReceiver<Void, HealthConnectException>> mCallback;
+        @Nullable private Executor mExecutor;
+        @Nullable private OutcomeReceiver<Void, HealthConnectException> mCallback;
 
         EmptyResponseCallback(
                 Executor executor, OutcomeReceiver<Void, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
+            mExecutor = executor;
+            mCallback = callback;
         }
 
         @Override
         public void onResult() {
-            Executor executor = mExecutor.getAndSet(null);
-            OutcomeReceiver<Void, HealthConnectException> callback = mCallback.getAndSet(null);
+            Executor executor = mExecutor;
+            OutcomeReceiver<Void, HealthConnectException> callback = mCallback;
+
+            mExecutor = null;
+            mCallback = null;
 
             if (executor != null && callback != null) {
                 Binder.clearCallingIdentity();
@@ -2653,7 +2614,15 @@ public class HealthConnectManager {
 
         @Override
         public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
+            Executor executor = mExecutor;
+            OutcomeReceiver<Void, HealthConnectException> callback = mCallback;
+
+            mExecutor = null;
+            mCallback = null;
+
+            if (executor != null && callback != null) {
+                returnError(executor, exception, callback);
+            }
         }
     }
 
@@ -2676,36 +2645,12 @@ public class HealthConnectManager {
         executor.execute(() -> callback.onResult(result));
     }
 
-    private static <RES, ERR extends Throwable> void returnResult(
-            AtomicReference<Executor> executorReference,
-            @Nullable RES result,
-            AtomicReference<? extends OutcomeReceiver<RES, ERR>> callbackReference) {
-        Executor executor = executorReference.getAndSet(null);
-        OutcomeReceiver<RES, ERR> callback = callbackReference.getAndSet(null);
-
-        if (executor != null && callback != null) {
-            returnResult(executor, result, callback);
-        }
-    }
-
     private static void returnError(
             Executor executor,
             HealthConnectExceptionParcel exception,
             OutcomeReceiver<?, HealthConnectException> callback) {
         Binder.clearCallingIdentity();
         executor.execute(() -> callback.onError(exception.getHealthConnectException()));
-    }
-
-    private static void returnError(
-            AtomicReference<Executor> executorReference,
-            AtomicReference<? extends OutcomeReceiver<?, HealthConnectException>> callbackReference,
-            HealthConnectExceptionParcel exception) {
-        Executor executor = executorReference.getAndSet(null);
-        OutcomeReceiver<?, HealthConnectException> callback = callbackReference.getAndSet(null);
-
-        if (executor != null && callback != null) {
-            returnError(executor, exception, callback);
-        }
     }
 
     /** @hide */
@@ -2894,34 +2839,22 @@ public class HealthConnectManager {
             mService.upsertMedicalResourcesFromRequestsParcel(
                     mContext.getAttributionSource(),
                     new UpsertMedicalResourceRequestsParcel(requests),
-                    new MedicalResourceListResponseCallback(executor, callback));
+                    new IMedicalResourceListParcelResponseCallback.Stub() {
+                        @Override
+                        public void onResult(MedicalResourceListParcel medicalResourceListParcel) {
+                            returnResult(
+                                    executor,
+                                    medicalResourceListParcel.getMedicalResources(),
+                                    callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class MedicalResourceListResponseCallback
-            extends IMedicalResourceListParcelResponseCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<List<MedicalResource>, HealthConnectException>>
-                mCallback;
-
-        MedicalResourceListResponseCallback(
-                Executor executor,
-                OutcomeReceiver<List<MedicalResource>, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        public void onResult(MedicalResourceListParcel medicalResourceListParcel) {
-            returnResult(mExecutor, medicalResourceListParcel.getMedicalResources(), mCallback);
-        }
-
-        @Override
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -2997,46 +2930,19 @@ public class HealthConnectManager {
             mService.readMedicalResourcesByIds(
                     mContext.getAttributionSource(),
                     ids,
-                    new ReadMedicalResourcesResponseCallback<>(
-                            ReadMedicalResourcesResponseCallback.READ_RESULT_LIST,
-                            executor,
-                            callback));
+                    new IReadMedicalResourcesResponseCallback.Stub() {
+                        @Override
+                        public void onResult(ReadMedicalResourcesResponse response) {
+                            returnResult(executor, response.getMedicalResources(), callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class ReadMedicalResourcesResponseCallback<T>
-            extends IReadMedicalResourcesResponseCallback.Stub {
-        private static final int READ_RESULT_LIST = 0;
-        private static final int READ_RESULT_PAGE = 1;
-
-        private final int mResultType;
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<OutcomeReceiver<T, HealthConnectException>> mCallback;
-
-        ReadMedicalResourcesResponseCallback(
-                int resultType,
-                Executor executor,
-                OutcomeReceiver<T, HealthConnectException> callback) {
-            mResultType = resultType;
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @SuppressWarnings("unchecked")
-        public void onResult(ReadMedicalResourcesResponse response) {
-            if (mResultType == READ_RESULT_LIST) {
-                returnResult(mExecutor, (T) response.getMedicalResources(), mCallback);
-            } else {
-                returnResult(mExecutor, (T) response, mCallback);
-            }
-        }
-
-        @Override
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -3088,10 +2994,17 @@ public class HealthConnectManager {
             mService.readMedicalResourcesByRequest(
                     mContext.getAttributionSource(),
                     request.toParcel(),
-                    new ReadMedicalResourcesResponseCallback<>(
-                            ReadMedicalResourcesResponseCallback.READ_RESULT_PAGE,
-                            executor,
-                            callback));
+                    new IReadMedicalResourcesResponseCallback.Stub() {
+                        @Override
+                        public void onResult(ReadMedicalResourcesResponse response) {
+                            returnResult(executor, response, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3133,7 +3046,17 @@ public class HealthConnectManager {
             mService.deleteMedicalResourcesByRequest(
                     mContext.getAttributionSource(),
                     request,
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3185,7 +3108,17 @@ public class HealthConnectManager {
             mService.deleteMedicalResourcesByIds(
                     mContext.getAttributionSource(),
                     ids,
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3271,33 +3204,19 @@ public class HealthConnectManager {
             mService.createMedicalDataSource(
                     mContext.getAttributionSource(),
                     request,
-                    new MedicalDataSourceResponseCallback(executor, callback));
+                    new IMedicalDataSourceResponseCallback.Stub() {
+                        @Override
+                        public void onResult(MedicalDataSource dataSource) {
+                            returnResult(executor, dataSource, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class MedicalDataSourceResponseCallback
-            extends IMedicalDataSourceResponseCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<OutcomeReceiver<MedicalDataSource, HealthConnectException>>
-                mCallback;
-
-        MedicalDataSourceResponseCallback(
-                Executor executor,
-                OutcomeReceiver<MedicalDataSource, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        public void onResult(MedicalDataSource dataSource) {
-            returnResult(mExecutor, dataSource, mCallback);
-        }
-
-        @Override
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -3368,34 +3287,19 @@ public class HealthConnectManager {
             mService.getMedicalDataSourcesByIds(
                     mContext.getAttributionSource(),
                     ids,
-                    new MedicalDataSourcesResponseCallback(executor, callback));
+                    new IMedicalDataSourcesResponseCallback.Stub() {
+                        @Override
+                        public void onResult(List<MedicalDataSource> result) {
+                            returnResult(executor, result, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class MedicalDataSourcesResponseCallback
-            extends IMedicalDataSourcesResponseCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<List<MedicalDataSource>, HealthConnectException>>
-                mCallback;
-
-        MedicalDataSourcesResponseCallback(
-                Executor executor,
-                OutcomeReceiver<List<MedicalDataSource>, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        public void onResult(List<MedicalDataSource> result) {
-            returnResult(mExecutor, result, mCallback);
-        }
-
-        @Override
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -3457,7 +3361,17 @@ public class HealthConnectManager {
             mService.getMedicalDataSourcesByRequest(
                     mContext.getAttributionSource(),
                     request,
-                    new MedicalDataSourcesResponseCallback(executor, callback));
+                    new IMedicalDataSourcesResponseCallback.Stub() {
+                        @Override
+                        public void onResult(List<MedicalDataSource> result) {
+                            returnResult(executor, result, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3501,7 +3415,17 @@ public class HealthConnectManager {
             mService.deleteMedicalDataSourceWithData(
                     mContext.getAttributionSource(),
                     id,
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3669,7 +3593,18 @@ public class HealthConnectManager {
         Objects.requireNonNull(callback);
         try {
             mService.restoreLatestMetadata(
-                    backupMetadata, new EmptyResponseCallback(executor, callback));
+                    backupMetadata,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3751,7 +3686,19 @@ public class HealthConnectManager {
         Objects.requireNonNull(executor);
         Objects.requireNonNull(callback);
         try {
-            mService.restoreChanges(restoreChanges, new EmptyResponseCallback(executor, callback));
+            mService.restoreChanges(
+                    restoreChanges,
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            returnResult(executor, null, callback);
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -3834,34 +3781,22 @@ public class HealthConnectManager {
             mService.isMatchmakingPossible(
                     mContext.getAttributionSource(),
                     request,
-                    new IsMatchmakingPossibleCallback(executor, callback));
+                    new IIsMatchmakingPossibleCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onResult(MatchmakingResponse response) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(response));
+                        }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class IsMatchmakingPossibleCallback extends IIsMatchmakingPossibleCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<OutcomeReceiver<MatchmakingResponse, HealthConnectException>>
-                mCallback;
-
-        IsMatchmakingPossibleCallback(
-                Executor executor,
-                OutcomeReceiver<MatchmakingResponse, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onResult(MatchmakingResponse response) {
-            returnResult(mExecutor, response, mCallback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -4007,36 +3942,24 @@ public class HealthConnectManager {
             mService.getMatchingDataSources(
                     mContext.getAttributionSource(),
                     request,
-                    new GetMatchingDataSourcesCallback(executor, callback));
+                    new IGetMatchingDataSourcesCallback.Stub() {
+                        @Override
+                        @RequiresNoPermission
+                        public void onResult(GetMatchingDataSourcesResponse response) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(response));
+                        }
+
+                        @Override
+                        @RequiresNoPermission
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(
+                                    () -> callback.onError(exception.getHealthConnectException()));
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
-        }
-    }
-
-    private static class GetMatchingDataSourcesCallback
-            extends IGetMatchingDataSourcesCallback.Stub {
-        private final AtomicReference<Executor> mExecutor;
-        private final AtomicReference<
-                        OutcomeReceiver<GetMatchingDataSourcesResponse, HealthConnectException>>
-                mCallback;
-
-        GetMatchingDataSourcesCallback(
-                Executor executor,
-                OutcomeReceiver<GetMatchingDataSourcesResponse, HealthConnectException> callback) {
-            mExecutor = new AtomicReference<>(executor);
-            mCallback = new AtomicReference<>(callback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onResult(GetMatchingDataSourcesResponse response) {
-            returnResult(mExecutor, response, mCallback);
-        }
-
-        @Override
-        @RequiresNoPermission
-        public void onError(HealthConnectExceptionParcel exception) {
-            returnError(mExecutor, mCallback, exception);
         }
     }
 
@@ -4066,7 +3989,18 @@ public class HealthConnectManager {
                     mContext.getAttributionSource(),
                     callingPackageName,
                     deniedDataSources,
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -4092,7 +4026,18 @@ public class HealthConnectManager {
                     // TODO(b/467338330): Send over RecordType (id) instead of preference string
                     getDataTypePrefKey(dataType),
                     enabled,
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -4240,7 +4185,18 @@ public class HealthConnectManager {
             mService.advertiseDeviceDataSources(
                     mContext.getAttributionSource(),
                     new ArrayList<>(deviceDataAdvertisements),
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            returnError(executor, exception, callback);
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -4350,7 +4306,20 @@ public class HealthConnectManager {
                     mContext.getAttributionSource(),
                     deviceId,
                     new RecordsParcel(recordInternals),
-                    new EmptyResponseCallback(executor, callback));
+                    new IEmptyResponseCallback.Stub() {
+                        @Override
+                        public void onResult() {
+                            Binder.clearCallingIdentity();
+                            executor.execute(() -> callback.onResult(null));
+                        }
+
+                        @Override
+                        public void onError(HealthConnectExceptionParcel exception) {
+                            Binder.clearCallingIdentity();
+                            executor.execute(
+                                    () -> callback.onError(exception.getHealthConnectException()));
+                        }
+                    });
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }

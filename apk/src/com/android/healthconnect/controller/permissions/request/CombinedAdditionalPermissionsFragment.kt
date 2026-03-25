@@ -76,13 +76,21 @@ class CombinedAdditionalPermissionsFragment : Hilt_CombinedAdditionalPermissions
         viewModel.additionalScreenState.observe(viewLifecycleOwner) { screenState ->
             when (screenState) {
                 is AdditionalScreenState.NoAdditionalData -> {
-                    // Handled by PermissionsActivity
+                    requireActivity()
+                        .supportFragmentManager
+                        .beginTransaction()
+                        .remove(this)
+                        .commit()
                 }
                 is AdditionalScreenState.ShowCombined -> {
                     setupScreen(screenState)
                 }
                 else -> {
-                    // Handled by PermissionsActivity
+                    requireActivity()
+                        .supportFragmentManager
+                        .beginTransaction()
+                        .replace(R.id.permission_content, SingleAdditionalPermissionFragment())
+                        .commit()
                 }
             }
         }

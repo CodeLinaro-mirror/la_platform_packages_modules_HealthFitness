@@ -39,7 +39,7 @@ import com.android.healthfitness.flags.Flags;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
-import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 @AppModeFull(reason = "HealthConnectManager is not accessible to instant apps")
@@ -100,16 +100,12 @@ public class MenstrualCyclePhaseRecordApiTest extends BaseApiTest<MenstrualCycle
                                                 .setStartTime(
                                                         YESTERDAY_11AM
                                                                 .minusDays(4)
-                                                                .toLocalDate()
-                                                                .atStartOfDay(
-                                                                        ZoneId.systemDefault())
+                                                                .truncatedTo(ChronoUnit.DAYS)
                                                                 .toInstant())
                                                 .setEndTime(
                                                         YESTERDAY_11AM
                                                                 .minusDays(1)
-                                                                .toLocalDate()
-                                                                .atStartOfDay(
-                                                                        ZoneId.systemDefault())
+                                                                .truncatedTo(ChronoUnit.DAYS)
                                                                 .minusNanos(1)
                                                                 .toInstant())
                                                 .build())
@@ -160,14 +156,12 @@ public class MenstrualCyclePhaseRecordApiTest extends BaseApiTest<MenstrualCycle
                                         .setStartTime(
                                                 YESTERDAY_11AM
                                                         .minusDays(4)
-                                                        .toLocalDate()
-                                                        .atStartOfDay(ZoneId.systemDefault())
+                                                        .truncatedTo(ChronoUnit.DAYS)
                                                         .toInstant())
                                         .setEndTime(
                                                 YESTERDAY_11AM
                                                         .minusDays(1)
-                                                        .toLocalDate()
-                                                        .atStartOfDay(ZoneId.systemDefault())
+                                                        .truncatedTo(ChronoUnit.DAYS)
                                                         .minusNanos(1)
                                                         .toInstant())
                                         .build())

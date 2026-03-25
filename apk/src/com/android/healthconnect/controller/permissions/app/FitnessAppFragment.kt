@@ -66,6 +66,7 @@ import com.android.healthconnect.controller.utils.logging.PageName
 import com.android.healthconnect.controller.utils.navigateSafe
 import com.android.healthconnect.controller.utils.pref
 import com.android.healthconnect.controller.utils.showLoadingDialog
+import com.android.healthfitness.flags.Flags.permissionsGroupingFitnessAppScreen
 import com.android.settingslib.widget.FooterPreference
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -120,7 +121,10 @@ class FitnessAppFragment : Hilt_FitnessAppFragment() {
     private val customStylePreferences = mutableListOf<Preference>()
 
     override fun onCreateAdapter(preferenceScreen: PreferenceScreen): RecyclerView.Adapter<*> {
-        return ExpandablePreferenceAdapter(preferenceScreen, customStylePreferences)
+        if (permissionsGroupingFitnessAppScreen()) {
+            return ExpandablePreferenceAdapter(preferenceScreen, customStylePreferences)
+        }
+        return super.onCreateAdapter(preferenceScreen)
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
@@ -338,8 +342,12 @@ class FitnessAppFragment : Hilt_FitnessAppFragment() {
         writePermissionCategory.removeAll()
         permissionMap.clear()
 
-        customStylePreferences.clear()
-        updateGroupedPermissionsUi(permissions)
+        if (permissionsGroupingFitnessAppScreen()) {
+            customStylePreferences.clear()
+            updateGroupedPermissionsUi(permissions)
+        } else {
+            updateFlatPermissionsUi(permissions)
+        }
 
         readPermissionCategory.apply { isVisible = (preferenceCount != 0) }
         writePermissionCategory.apply { isVisible = (preferenceCount != 0) }
@@ -370,6 +378,24 @@ class FitnessAppFragment : Hilt_FitnessAppFragment() {
             writePermissionCategory,
             dataCategoryEnumToDataCategoryStringSortedMap,
         )
+    }
+
+    private fun updateFlatPermissionsUi(permissions: List<FitnessPermission>) {
+        permissions
+            .sortByLocale {
+                requireContext()
+                    .getString(fromPermissionType(it.fitnessPermissionType).uppercaseLabel)
+            }
+            .forEach { permission ->
+                val category =
+                    if (permission.permissionsAccessType == PermissionsAccessType.READ) {
+                        readPermissionCategory
+                    } else {
+                        writePermissionCategory
+                    }
+                val preference = getPermissionPreference(permission)
+                category.addPreference(preference)
+            }
     }
 
     private fun populateGroupedPermissionsUi(
@@ -493,7 +519,9 @@ class FitnessAppFragment : Hilt_FitnessAppFragment() {
             it.logNameActive = AppAccessElement.PERMISSION_SWITCH_ACTIVE
             it.logNameInactive = AppAccessElement.PERMISSION_SWITCH_INACTIVE
             it.permission = permission
-            it.isLastInGroup = isLastInGroup
+            if (permissionsGroupingFitnessAppScreen()) {
+                it.isLastInGroup = isLastInGroup
+            }
             it.setOnPreferenceChangeListener { _, newValue ->
                 val checked = newValue as Boolean
                 val permissionUpdated =
