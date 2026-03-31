@@ -159,6 +159,7 @@ filegroup {
         "src/com/android/healthconnect/controller/tests/data/**/*.kt",
         "src/com/android/healthconnect/controller/selectabledeletion/**/*.kt",
         "src/com/android/healthconnect/controller/selectabledeletion/**/*.java",
+        "src/com/android/healthconnect/controller/tests/devices/api/FakeDevicesUseCases.kt",
     ],
     visibility: ["//visibility:private"],
 }
@@ -259,12 +260,16 @@ filegroup {
     srcs: [
         "src/com/android/healthconnect/controller/tests/home/**/*.java",
         "src/com/android/healthconnect/controller/tests/home/**/*.kt",
-        "src/com/android/healthconnect/controller/tests/newhome/**/*.kt",
+        "src/com/android/healthconnect/controller/tests/newHome/**/*.java",
+        "src/com/android/healthconnect/controller/tests/newHome/**/*.kt",
         "src/com/android/healthconnect/controller/tests/onboarding/**/*.java",
         "src/com/android/healthconnect/controller/tests/onboarding/**/*.kt",
         "src/com/android/healthconnect/controller/tests/recentaccess/**/*.java",
         "src/com/android/healthconnect/controller/tests/recentaccess/**/*.kt",
         "src/com/android/healthconnect/controller/tests/devices/**/*.kt",
+        "src/com/android/healthconnect/controller/tests/newDevices/**/*.kt",
+        "src/com/android/healthconnect/controller/tests/data/alldata/api/FakeAllDataUseCaseComponents.kt",
+        "src/com/android/healthconnect/controller/tests/exportimport/api/FakeExportImportUseCases.kt",
     ],
     visibility: ["//visibility:private"],
 }
@@ -347,12 +352,13 @@ android_test {
 filegroup {
     name: "permission-tests-srcs",
     srcs: [
-        "src/com/android/healthconnect/controller/tests/matchmaking/*.java",
-        "src/com/android/healthconnect/controller/tests/matchmaking/*.kt",
+        "src/com/android/healthconnect/controller/tests/matchmaking/**/*.java",
+        "src/com/android/healthconnect/controller/tests/matchmaking/**/*.kt",
         "src/com/android/healthconnect/controller/tests/permissions/**/*.java",
         "src/com/android/healthconnect/controller/tests/permissions/**/*.kt",
         "src/com/android/healthconnect/controller/tests/shared/**/*.java",
         "src/com/android/healthconnect/controller/tests/shared/**/*.kt",
+        "src/com/android/healthconnect/controller/tests/devices/api/FakeDevicesUseCases.kt",
     ],
     exclude_srcs: [
         ":wear-ui-tests-srcs",
@@ -447,7 +453,7 @@ filegroup {
         // SharedPreferences.
         "src/com/android/healthconnect/controller/tests/data/DataManagementActivityTest.kt",
         // This needs more investigation
-        "src/com/android/healthconnect/controller/tests/data/access/LoadAccessUseCaseTest.kt",
+        "src/com/android/healthconnect/controller/tests/data/access/api/LoadAccessUseCaseTest.kt",
         // This test is not finding something in the view. Needs more investigation.
         "src/com/android/healthconnect/controller/tests/data/entries/MockedAllEntriesFragmentTest.kt",
         // This test asserts that an intent is fired. But the code just exits the activity, so
@@ -577,6 +583,7 @@ android_robolectric_test {
     sdk_version: "module_current",
     srcs: [
         "src/com/android/healthconnect/controller/tests/utils/TestComposeActivity.kt",
+        "src/com/android/healthconnect/controller/tests/recentaccess/api/**/*.kt",
         ":wear-ui-tests-srcs",
         ":healthconnect-test-srcs",
     ],

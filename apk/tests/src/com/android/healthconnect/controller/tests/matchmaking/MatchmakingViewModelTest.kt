@@ -32,6 +32,7 @@ import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
 import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.healthconnect.controller.matchmaking.MatchmakingViewModel
 import com.android.healthconnect.controller.matchmaking.MatchmakingViewModel.MatchmakingState.LoadingFailed
@@ -104,6 +105,7 @@ class MatchmakingViewModelTest {
         appInfoReader = createFakeAppInfoReader()
         viewModel =
             MatchmakingViewModel(
+                ApplicationProvider.getApplicationContext(),
                 getMatchingDataSourcesUseCase,
                 recordMatchmakingDenialUseCase,
                 appInfoReader,
@@ -111,6 +113,12 @@ class MatchmakingViewModelTest {
                 healthPermissionManager,
             )
         viewModel.matchingAppsCount.postValue(0)
+
+        // Observe reactive properties to ensure they update in tests
+        viewModel.atLeastOneDataSourceSelected.observeForever {}
+        viewModel.allPermissionsGranted.observeForever {}
+        viewModel.hasSelectedDevice.observeForever {}
+        viewModel.hasSelectedApp.observeForever {}
     }
 
     private suspend fun stubGetMatchingDataSourcesUseCase(
@@ -296,6 +304,119 @@ class MatchmakingViewModelTest {
     }
 
     @Test
+    fun loadMatchmakingData_sortsPermissionsByLocalizedLabel() = runTest {
+        val app =
+            MatchmakingAppData(
+                AppMetadata("pkg", "App", null),
+                listOf(
+                    HealthPermission.FitnessPermission(
+                        FitnessPermissionType.STEPS,
+                        PermissionsAccessType.WRITE,
+                    ),
+                    HealthPermission.FitnessPermission(
+                        FitnessPermissionType.DISTANCE,
+                        PermissionsAccessType.WRITE,
+                    ),
+                ),
+            )
+
+        stubGetMatchingDataSourcesUseCase(listOf(app), emptyList())
+
+        viewModel.loadMatchmakingData(TEST_APP_PACKAGE_NAME, emptyArray())
+
+        val state = viewModel.matchmakingState.value as WithData
+        val permissions = state.matchingApps[0].permissions
+
+        assertThat(permissions[0].fitnessPermissionType).isEqualTo(FitnessPermissionType.DISTANCE)
+        assertThat(permissions[1].fitnessPermissionType).isEqualTo(FitnessPermissionType.STEPS)
+    }
+
+    @Test
+    fun loadMatchmakingData_returnsSortedDevices_byDisplayName() = runTest {
+        val deviceB =
+            MatchmakingDeviceData(
+                DeviceDataSourceInfo(
+                    DataOrigin.Builder().setPackageName("pkg.b").build(),
+                    android.health.connect.datatypes.Device.Builder()
+                        .setManufacturer("Manufacturer B")
+                        .setDisplayName("B Device")
+                        .build(),
+                    false,
+                    emptyList(),
+                ),
+                emptyList(),
+            )
+        val deviceA =
+            MatchmakingDeviceData(
+                DeviceDataSourceInfo(
+                    DataOrigin.Builder().setPackageName("pkg.a").build(),
+                    android.health.connect.datatypes.Device.Builder()
+                        .setManufacturer("Manufacturer A")
+                        .setDisplayName("A Device")
+                        .build(),
+                    false,
+                    emptyList(),
+                ),
+                emptyList(),
+            )
+
+        stubGetMatchingDataSourcesUseCase(emptyList(), listOf(deviceB, deviceA))
+
+        viewModel.loadMatchmakingData(TEST_APP_PACKAGE_NAME, arrayOf(StepsRecord::class.java.name))
+
+        val state = viewModel.matchmakingState.value
+
+        val data = (state as WithData).matchingDevices
+        assertThat(data.size).isEqualTo(2)
+        assertThat(data[0].deviceDataSourceInfo.device.displayName).isEqualTo("A Device")
+        assertThat(data[1].deviceDataSourceInfo.device.displayName).isEqualTo("B Device")
+    }
+
+    @Test
+    fun loadMatchmakingData_returnsSortedDevices_byType() = runTest {
+        val deviceWatch =
+            MatchmakingDeviceData(
+                DeviceDataSourceInfo(
+                    DataOrigin.Builder().setPackageName("pkg.watch").build(),
+                    android.health.connect.datatypes.Device.Builder()
+                        .setManufacturer("Manufacturer C")
+                        .setType(android.health.connect.datatypes.Device.DEVICE_TYPE_WATCH)
+                        .build(),
+                    false,
+                    emptyList(),
+                ),
+                emptyList(),
+            )
+        val devicePhone =
+            MatchmakingDeviceData(
+                DeviceDataSourceInfo(
+                    DataOrigin.Builder().setPackageName("pkg.phone").build(),
+                    android.health.connect.datatypes.Device.Builder()
+                        .setManufacturer("Manufacturer D")
+                        .setType(android.health.connect.datatypes.Device.DEVICE_TYPE_PHONE)
+                        .build(),
+                    false,
+                    emptyList(),
+                ),
+                emptyList(),
+            )
+
+        stubGetMatchingDataSourcesUseCase(emptyList(), listOf(devicePhone, deviceWatch))
+
+        viewModel.loadMatchmakingData(TEST_APP_PACKAGE_NAME, arrayOf(StepsRecord::class.java.name))
+
+        val state = viewModel.matchmakingState.value
+
+        val data = (state as WithData).matchingDevices
+        assertThat(data.size).isEqualTo(2)
+        // Alphabetically "Phone" (type 2) comes before "Watch" (type 1)
+        assertThat(data[0].deviceDataSourceInfo.device.type)
+            .isEqualTo(android.health.connect.datatypes.Device.DEVICE_TYPE_PHONE)
+        assertThat(data[1].deviceDataSourceInfo.device.type)
+            .isEqualTo(android.health.connect.datatypes.Device.DEVICE_TYPE_WATCH)
+    }
+
+    @Test
     fun addPermissionToGrantedList_addsPermissionToGrantedPermissions() {
         val permission =
             HealthPermission.fromPermissionString(WRITE_STEPS) as HealthPermission.FitnessPermission
@@ -304,7 +425,7 @@ class MatchmakingViewModelTest {
 
         assertThat(viewModel.grantedPermissions.value?.get(TEST_APP_PACKAGE_NAME))
             .contains(permission)
-        assertThat(viewModel.atLeastOnePermissionGranted.value).isTrue()
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isTrue()
     }
 
     @Test
@@ -316,7 +437,7 @@ class MatchmakingViewModelTest {
         viewModel.removePermissionFromGrantedList(TEST_APP_PACKAGE_NAME, permission)
 
         assertThat(viewModel.grantedPermissions.value?.get(TEST_APP_PACKAGE_NAME)).isNull()
-        assertThat(viewModel.atLeastOnePermissionGranted.value).isFalse()
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isFalse()
     }
 
     @Test
@@ -346,7 +467,7 @@ class MatchmakingViewModelTest {
                     .permissions
             )
         assertThat(viewModel.enabledDevicePackages.value).contains(TEST_WATCH_DEVICE_PACKAGE_NAME)
-        assertThat(viewModel.atLeastOnePermissionGranted.value).isTrue()
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isTrue()
         assertThat(viewModel.allPermissionsGranted.value).isTrue()
     }
 
@@ -376,7 +497,7 @@ class MatchmakingViewModelTest {
                         .first { it.metadata.packageName == TEST_APP_PACKAGE_NAME_2 }
                         .permissions
                 )
-            assertThat(viewModel.atLeastOnePermissionGranted.value).isTrue()
+            assertThat(viewModel.atLeastOneDataSourceSelected.value).isTrue()
             assertThat(viewModel.allPermissionsGranted.value).isTrue()
         }
 
@@ -393,7 +514,7 @@ class MatchmakingViewModelTest {
 
         assertThat(viewModel.grantedPermissions.value).isEmpty()
         assertThat(viewModel.enabledDevicePackages.value).isEmpty()
-        assertThat(viewModel.atLeastOnePermissionGranted.value).isFalse()
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isFalse()
         assertThat(viewModel.allPermissionsGranted.value).isFalse()
     }
 
@@ -840,6 +961,28 @@ class MatchmakingViewModelTest {
     }
 
     @Test
+    fun allPermissionsGranted_whenStateIsNotWithData_isFalse() = runTest {
+        // Initially, matchmakingState is not WithData, so allPermissionsGranted should be false.
+        assertThat(viewModel.allPermissionsGranted.value).isFalse()
+
+        // Even if we grant a permission (which shouldn't happen in this state), it should remain
+        // false because calculateAllPermissionsGranted returns early if state is not WithData.
+        val permission =
+            HealthPermission.fromPermissionString(WRITE_STEPS) as HealthPermission.FitnessPermission
+        viewModel.addAppPermissionToGrantedList(TEST_APP_PACKAGE_NAME, permission)
+        assertThat(viewModel.allPermissionsGranted.value).isFalse()
+
+        // Simulate a loading failure
+        whenever(getMatchingDataSourcesUseCase.invoke(any()))
+            .doReturn(UseCaseResults.Failed(Exception()))
+        viewModel.loadMatchmakingData("any.package", emptyArray())
+
+        // State is now LoadingFailed, so allPermissionsGranted should still be false.
+        assertThat(viewModel.matchmakingState.value).isInstanceOf(LoadingFailed::class.java)
+        assertThat(viewModel.allPermissionsGranted.value).isFalse()
+    }
+
+    @Test
     @EnableFlags(
         Flags.FLAG_DEVICE_DATA_PROVIDERS_API,
         Flags.FLAG_DEVICE_DATA_PROVIDERS_UI_MATCHMAKING_SCREEN,
@@ -856,6 +999,48 @@ class MatchmakingViewModelTest {
 
         assertThat(viewModel.ddpOnboardingState.value)
             .isEqualTo(MatchmakingViewModel.DdpOnboardingState.Setup)
+    }
+
+    @Test
+    fun selectionState_isCorrectlyUpdated_reactive() = runTest {
+        setupWithData()
+        val permission =
+            HealthPermission.fromPermissionString(WRITE_STEPS) as HealthPermission.FitnessPermission
+
+        // Initial state
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isFalse()
+        assertThat(viewModel.hasSelectedApp.value).isFalse()
+        assertThat(viewModel.hasSelectedDevice.value).isFalse()
+        assertThat(viewModel.allPermissionsGranted.value).isFalse()
+
+        // Add app permission
+        viewModel.addAppPermissionToGrantedList(TEST_APP_PACKAGE_NAME, permission)
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isTrue()
+        assertThat(viewModel.hasSelectedApp.value).isTrue()
+        assertThat(viewModel.hasSelectedDevice.value).isFalse()
+        assertThat(viewModel.allPermissionsGranted.value).isFalse()
+
+        // Add device
+        viewModel.addDevicePermissionToGrantedList("com.example.watchdevice")
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isTrue()
+        assertThat(viewModel.hasSelectedApp.value).isTrue()
+        assertThat(viewModel.hasSelectedDevice.value).isTrue()
+
+        // Remove app permission
+        viewModel.removePermissionFromGrantedList(TEST_APP_PACKAGE_NAME, permission)
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isTrue()
+        assertThat(viewModel.hasSelectedApp.value).isFalse()
+        assertThat(viewModel.hasSelectedDevice.value).isTrue()
+
+        // Grant all
+        viewModel.addAllPermissionsToGrantedList(TEST_APP_PACKAGE_NAME)
+        viewModel.addAllPermissionsToGrantedList(TEST_APP_PACKAGE_NAME_2)
+        assertThat(viewModel.allPermissionsGranted.value).isTrue()
+
+        // Remove all for one app
+        viewModel.removeAllPermissionsFromGrantedList(TEST_APP_PACKAGE_NAME)
+        assertThat(viewModel.allPermissionsGranted.value).isFalse()
+        assertThat(viewModel.atLeastOneDataSourceSelected.value).isTrue()
     }
 
     private fun getExpectedDevicesWithMultipleProviders(): List<MatchmakingDeviceData> {
