@@ -49,6 +49,7 @@ filegroup {
         "src/com/android/healthconnect/controller/tests/data/alldata/api/FakeAllDataUseCaseComponents.kt",
         "src/com/android/healthconnect/controller/tests/data/entries/api/FakeEntriesUseCases.kt",
         "src/com/android/healthconnect/controller/tests/exportimport/api/FakeExportImportUseCases.kt",
+        "src/com/android/healthconnect/controller/tests/permissions/api/FakePermissionUseCases.kt",
     ],
     visibility: [
         "//vendor:__subpackages__",
@@ -59,6 +60,7 @@ filegroup {
     name: "wear-ui-tests-srcs",
     srcs: [
         "src/com/android/healthconnect/controller/tests/permissions/connectedapps/wear/**/*.kt",
+        "src/com/android/healthconnect/controller/tests/permissions/request/wear/**/*.kt",
     ],
     path: "src",
     visibility: ["//visibility:private"],
