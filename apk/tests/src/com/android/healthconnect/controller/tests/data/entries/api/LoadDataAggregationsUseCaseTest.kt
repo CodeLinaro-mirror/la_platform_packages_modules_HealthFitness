@@ -24,7 +24,6 @@ import android.health.connect.datatypes.AggregationType
 import android.health.connect.datatypes.DataOrigin
 import android.health.connect.datatypes.units.Energy
 import android.health.connect.datatypes.units.Length
-import android.os.OutcomeReceiver
 import android.platform.test.annotations.DisableFlags
 import android.platform.test.annotations.EnableFlags
 import android.platform.test.flag.junit.SetFlagsRule
@@ -46,9 +45,12 @@ import com.android.healthconnect.controller.shared.Constants.DEVICE_DATA_PROVIDE
 import com.android.healthconnect.controller.shared.app.AppInfoReader
 import com.android.healthconnect.controller.shared.app.AppMetadata
 import com.android.healthconnect.controller.shared.usecase.UseCaseResults
+import com.android.healthconnect.controller.tests.devices.api.FakeGetCurrentDeviceIdUseCase
+import com.android.healthconnect.controller.tests.utils.FakeUseCaseRule
 import com.android.healthconnect.controller.tests.utils.TEST_APP_NAME
 import com.android.healthconnect.controller.tests.utils.TEST_APP_PACKAGE_NAME
 import com.android.healthconnect.controller.tests.utils.createFakeAppInfoReader
+import com.android.healthconnect.controller.tests.utils.doReturnResult
 import com.android.healthconnect.controller.tests.utils.setLocale
 import com.android.healthfitness.flags.Flags
 import com.google.common.truth.Truth.assertThat
@@ -67,12 +69,10 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.mockito.Mockito
-import org.mockito.MockitoAnnotations
-import org.mockito.invocation.InvocationOnMock
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
-import org.mockito.kotlin.doAnswer
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.stub
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 
@@ -84,11 +84,14 @@ class LoadDataAggregationsUseCaseTest {
 
     @get:Rule val hiltRule = HiltAndroidRule(this)
     @get:Rule val checkFlagsRule = SetFlagsRule()
+    @get:Rule val fakeUseCaseRule = FakeUseCaseRule()
     private lateinit var context: Context
     @BindValue lateinit var appInfoReader: AppInfoReader
-    @BindValue
-    val healthConnectManager: HealthConnectManager = Mockito.mock(HealthConnectManager::class.java)
+    @BindValue val healthConnectManager: HealthConnectManager = mock()
     private lateinit var loadDataAggregationsUseCase: LoadDataAggregationsUseCase
+
+    private val fakeGetCurrentDeviceIdUseCase =
+        fakeUseCaseRule.watch(FakeGetCurrentDeviceIdUseCase())
 
     @Inject lateinit var loadEntriesHelper: LoadEntriesHelper
 
@@ -104,7 +107,6 @@ class LoadDataAggregationsUseCaseTest {
 
     @Before
     fun setup() = runTest {
-        MockitoAnnotations.initMocks(this)
         context = InstrumentationRegistry.getInstrumentation().context
         context.setLocale(Locale.US)
         appInfoReader = createFakeAppInfoReader()
@@ -119,6 +121,7 @@ class LoadDataAggregationsUseCaseTest {
                 mindfulnessSessionFormatter,
                 healthConnectManager,
                 appInfoReader,
+                fakeGetCurrentDeviceIdUseCase,
                 Dispatchers.Main,
             )
     }
@@ -128,10 +131,11 @@ class LoadDataAggregationsUseCaseTest {
     fun loadDataAggregationsUseCase_flagsOn_withCurrentDevicePackage_addsAndroidPackageToFilter() =
         runTest {
             val deviceId = "test_device_id"
-            whenever(healthConnectManager.currentDeviceId).thenReturn(deviceId)
-            doAnswer(prepareStepsAggregationAnswer())
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            fakeGetCurrentDeviceIdUseCase.updateDeviceId(deviceId)
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(getStepsAggregationResponse())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -159,10 +163,11 @@ class LoadDataAggregationsUseCaseTest {
     fun loadDataAggregationsUseCase_flagsOff_withCurrentDevicePackage_doesNotAddAndroidPackage() =
         runTest {
             val deviceId = "test_device_id"
-            whenever(healthConnectManager.currentDeviceId).thenReturn(deviceId)
-            doAnswer(prepareStepsAggregationAnswer())
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            fakeGetCurrentDeviceIdUseCase.updateDeviceId(deviceId)
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(getStepsAggregationResponse())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -186,10 +191,11 @@ class LoadDataAggregationsUseCaseTest {
     @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
     fun loadDataAggregationsUseCase_withRandomDevice_doesNotAddAndroidPackageToFilter() = runTest {
         val deviceId = "test_device_id"
-        whenever(healthConnectManager.currentDeviceId).thenReturn("not_test_device_id")
-        doAnswer(prepareStepsAggregationAnswer())
-            .whenever(healthConnectManager)
-            .aggregate<Long>(any(), any(), any())
+        fakeGetCurrentDeviceIdUseCase.updateDeviceId("not_test_device_id")
+        healthConnectManager.stub {
+            on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                Result.success(getStepsAggregationResponse())
+        }
 
         val input =
             LoadAggregationInput.PeriodAggregation(
@@ -213,10 +219,11 @@ class LoadDataAggregationsUseCaseTest {
     @EnableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
     fun loadDataAggregationsUseCase_flagsOn_withAndroid_addsCurrentDeviceToFilter() = runTest {
         val currentDeviceId = "test_device_id"
-        whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
-        doAnswer(prepareStepsAggregationAnswer())
-            .whenever(healthConnectManager)
-            .aggregate<Long>(any(), any(), any())
+        fakeGetCurrentDeviceIdUseCase.updateDeviceId(currentDeviceId)
+        healthConnectManager.stub {
+            on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                Result.success(getStepsAggregationResponse())
+        }
 
         val input =
             LoadAggregationInput.PeriodAggregation(
@@ -243,10 +250,11 @@ class LoadDataAggregationsUseCaseTest {
     @DisableFlags(Flags.FLAG_DEVICE_DATA_PROVIDERS_API)
     fun loadDataAggregationsUseCase_flagsOff_withAndroid_doesNotAddCurrentDevice() = runTest {
         val currentDeviceId = "test_device_id"
-        whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
-        doAnswer(prepareStepsAggregationAnswer())
-            .whenever(healthConnectManager)
-            .aggregate<Long>(any(), any(), any())
+        fakeGetCurrentDeviceIdUseCase.updateDeviceId(currentDeviceId)
+        healthConnectManager.stub {
+            on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                Result.success(getStepsAggregationResponse())
+        }
 
         val input =
             LoadAggregationInput.PeriodAggregation(
@@ -273,19 +281,20 @@ class LoadDataAggregationsUseCaseTest {
     fun loadDataAggregationsUseCase_ddpFlagsOff_withAndroidAndCurrentDevice_doesNotFilterAndroid() =
         runTest {
             val currentDeviceId = "test_device_id"
-            whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
+            fakeGetCurrentDeviceIdUseCase.updateDeviceId(currentDeviceId)
             whenever(appInfoReader.getAppMetadata(DEVICE_DATA_PROVIDER_PACKAGE))
                 .thenReturn(AppMetadata(DEVICE_DATA_PROVIDER_PACKAGE, "My Device", null))
             whenever(appInfoReader.getAppMetadata(currentDeviceId))
                 .thenReturn(AppMetadata(currentDeviceId, "My Device", null))
 
-            doAnswer(
-                    prepareStepsAggregationAnswer(
-                        listOf(DEVICE_DATA_PROVIDER_PACKAGE, currentDeviceId)
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(
+                        getStepsAggregationResponse(
+                            listOf(DEVICE_DATA_PROVIDER_PACKAGE, currentDeviceId)
+                        )
                     )
-                )
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -307,19 +316,20 @@ class LoadDataAggregationsUseCaseTest {
     fun loadDataAggregationsUseCase_ddpFlagsOn_withAndroidButNoCurrentDevice_doesNotFilterAndroid() =
         runTest {
             val currentDeviceId = "test_device_id"
-            whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
+            fakeGetCurrentDeviceIdUseCase.updateDeviceId(currentDeviceId)
             whenever(appInfoReader.getAppMetadata(DEVICE_DATA_PROVIDER_PACKAGE))
                 .thenReturn(AppMetadata(DEVICE_DATA_PROVIDER_PACKAGE, "My Device", null))
             whenever(appInfoReader.getAppMetadata(TEST_APP_PACKAGE_NAME))
                 .thenReturn(AppMetadata(TEST_APP_PACKAGE_NAME, TEST_APP_NAME, null))
 
-            doAnswer(
-                    prepareStepsAggregationAnswer(
-                        listOf(DEVICE_DATA_PROVIDER_PACKAGE, TEST_APP_PACKAGE_NAME)
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(
+                        getStepsAggregationResponse(
+                            listOf(DEVICE_DATA_PROVIDER_PACKAGE, TEST_APP_PACKAGE_NAME)
+                        )
                     )
-                )
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -343,19 +353,20 @@ class LoadDataAggregationsUseCaseTest {
     fun loadDataAggregationsUseCase_ddpFlagsOn_withAndroidAndCurrentDevice_filtersAndroid() =
         runTest {
             val currentDeviceId = "test_device_id"
-            whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
+            fakeGetCurrentDeviceIdUseCase.updateDeviceId(currentDeviceId)
             whenever(appInfoReader.getAppMetadata(DEVICE_DATA_PROVIDER_PACKAGE))
                 .thenReturn(AppMetadata(DEVICE_DATA_PROVIDER_PACKAGE, "My Device", null))
             whenever(appInfoReader.getAppMetadata(currentDeviceId))
                 .thenReturn(AppMetadata(currentDeviceId, "My Device", null))
 
-            doAnswer(
-                    prepareStepsAggregationAnswer(
-                        listOf(DEVICE_DATA_PROVIDER_PACKAGE, currentDeviceId)
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(
+                        getStepsAggregationResponse(
+                            listOf(DEVICE_DATA_PROVIDER_PACKAGE, currentDeviceId)
+                        )
                     )
-                )
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -377,15 +388,18 @@ class LoadDataAggregationsUseCaseTest {
     fun loadDataAggregationsUseCase_ddpFlagsOn_withCurrentDeviceAndNoAndroid_doesNotFilterAnything() =
         runTest {
             val currentDeviceId = "test_device_id"
-            whenever(healthConnectManager.currentDeviceId).thenReturn(currentDeviceId)
+            fakeGetCurrentDeviceIdUseCase.updateDeviceId(currentDeviceId)
             whenever(appInfoReader.getAppMetadata(currentDeviceId))
                 .thenReturn(AppMetadata(currentDeviceId, "My Device", null))
             whenever(appInfoReader.getAppMetadata(TEST_APP_PACKAGE_NAME))
                 .thenReturn(AppMetadata(TEST_APP_PACKAGE_NAME, TEST_APP_NAME, null))
 
-            doAnswer(prepareStepsAggregationAnswer(listOf(currentDeviceId, TEST_APP_PACKAGE_NAME)))
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(
+                        getStepsAggregationResponse(listOf(currentDeviceId, TEST_APP_PACKAGE_NAME))
+                    )
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -407,9 +421,10 @@ class LoadDataAggregationsUseCaseTest {
     @Test
     fun loadDataAggregationsUseCase_withPeriodAggregationForSteps_returnsFormattedStepsAggregation() =
         runTest {
-            doAnswer(prepareStepsAggregationAnswer())
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(getStepsAggregationResponse())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -430,9 +445,10 @@ class LoadDataAggregationsUseCaseTest {
     @Test
     fun loadDataAggregationsUseCase_withPeriodAggregationForDistance_returnsFormattedDistanceAggregation() =
         runTest {
-            doAnswer(prepareDistanceAggregationAnswer())
-                .whenever(healthConnectManager)
-                .aggregate<Length>(any(), any(), any())
+            healthConnectManager.stub {
+                on { aggregate<Length>(any(), any(), any()) } doReturnResult
+                    Result.success(getDistanceAggregationResponse())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -453,9 +469,10 @@ class LoadDataAggregationsUseCaseTest {
     @Test
     fun loadDataAggregationsUseCase_withPeriodAggregationForCalories_returnsFormattedCaloriesAggregation() =
         runTest {
-            doAnswer(prepareCaloriesAggregationAnswer())
-                .whenever(healthConnectManager)
-                .aggregate<Energy>(any(), any(), any())
+            healthConnectManager.stub {
+                on { aggregate<Energy>(any(), any(), any()) } doReturnResult
+                    Result.success(getCaloriesAggregationResponse())
+            }
 
             val input =
                 LoadAggregationInput.PeriodAggregation(
@@ -476,9 +493,10 @@ class LoadDataAggregationsUseCaseTest {
     @Test
     fun loadDataAggregationsUseCase_withCustomAggregationForSleep_returnsFormattedSleepAggregation() =
         runTest {
-            doAnswer(prepareSleepAggregationAnswer())
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(getSleepAggregationResponse())
+            }
 
             val input =
                 LoadAggregationInput.CustomAggregation(
@@ -503,9 +521,12 @@ class LoadDataAggregationsUseCaseTest {
     @Test
     fun loadDataAggregationsUseCase_withCustomAggregationForMindfulness_returnsFormattedMindfulnessAggregation() =
         runTest {
-            doAnswer(prepareMindfulnessAggregationAnswer(Duration.ofHours(6).plusMinutes(15)))
-                .whenever(healthConnectManager)
-                .aggregate<Long>(any(), any(), any())
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(
+                        getMindfulnessAggregationResponse(Duration.ofHours(6).plusMinutes(15))
+                    )
+            }
 
             val input =
                 LoadAggregationInput.CustomAggregation(
@@ -528,48 +549,44 @@ class LoadDataAggregationsUseCaseTest {
             assertThat((result as UseCaseResults.Success).data).isEqualTo(expected)
         }
 
-    private fun prepareStepsAggregationAnswer(
-        packages: List<String> = listOf(TEST_APP_PACKAGE_NAME)
-    ): (InvocationOnMock) -> Unit {
-        val answer = { args: InvocationOnMock ->
-            val receiver = args.arguments[2] as OutcomeReceiver<AggregateRecordsResponse<Long>, *>
-            receiver.onResult(getStepsAggregationResponse(packages))
-        }
-        return answer
-    }
+    @Test
+    fun loadDataAggregationsUseCase_withShowDataOriginFalse_returnsEmptyContributingApps() =
+        runTest {
+            healthConnectManager.stub {
+                on { aggregate<Long>(any(), any(), any()) } doReturnResult
+                    Result.success(getStepsAggregationResponse())
+            }
 
-    private fun prepareDistanceAggregationAnswer(): (InvocationOnMock) -> Unit {
-        val answer = { args: InvocationOnMock ->
-            val receiver = args.arguments[2] as OutcomeReceiver<AggregateRecordsResponse<Length>, *>
-            receiver.onResult(getDistanceAggregationResponse())
-        }
-        return answer
-    }
+            val input =
+                LoadAggregationInput.PeriodAggregation(
+                    FitnessPermissionType.STEPS,
+                    TEST_APP_PACKAGE_NAME,
+                    displayedStartTime = Instant.now(),
+                    period = DateNavigationPeriod.PERIOD_DAY,
+                    showDataOrigin = false, // Data origin is disabled here
+                )
 
-    private fun prepareCaloriesAggregationAnswer(): (InvocationOnMock) -> Unit {
-        val answer = { args: InvocationOnMock ->
-            val receiver = args.arguments[2] as OutcomeReceiver<AggregateRecordsResponse<Energy>, *>
-            receiver.onResult(getCaloriesAggregationResponse())
+            val result = loadDataAggregationsUseCase.invoke(input)
+            assertThat(result is UseCaseResults.Success).isTrue()
+            assertThat((result as UseCaseResults.Success).data.contributingApps).isEmpty()
         }
-        return answer
-    }
 
-    private fun prepareSleepAggregationAnswer(): (InvocationOnMock) -> Unit {
-        val answer = { args: InvocationOnMock ->
-            val receiver = args.arguments[2] as OutcomeReceiver<AggregateRecordsResponse<Long>, *>
-            receiver.onResult(getSleepAggregationResponse())
-        }
-        return answer
-    }
+    @Test
+    fun loadDataAggregationsUseCase_withUnsupportedType_returnsFailure() = runTest {
+        val input =
+            LoadAggregationInput.PeriodAggregation(
+                FitnessPermissionType
+                    .HEART_RATE, // Heart rate is not supported for aggregation in this usecase
+                TEST_APP_PACKAGE_NAME,
+                displayedStartTime = Instant.now(),
+                period = DateNavigationPeriod.PERIOD_DAY,
+                showDataOrigin = true,
+            )
 
-    private fun prepareMindfulnessAggregationAnswer(
-        duration: Duration
-    ): (InvocationOnMock) -> Unit {
-        val answer = { args: InvocationOnMock ->
-            val receiver = args.arguments[2] as OutcomeReceiver<AggregateRecordsResponse<Long>, *>
-            receiver.onResult(getMindfulnessAggregationResponse(duration))
-        }
-        return answer
+        val result = loadDataAggregationsUseCase.invoke(input)
+        assertThat(result is UseCaseResults.Failed).isTrue()
+        assertThat((result as UseCaseResults.Failed).exception)
+            .isInstanceOf(IllegalArgumentException::class.java)
     }
 
     private fun getStepsAggregationResponse(

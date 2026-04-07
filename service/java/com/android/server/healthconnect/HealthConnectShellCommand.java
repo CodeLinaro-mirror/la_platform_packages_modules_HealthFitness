@@ -39,7 +39,7 @@ import android.health.connect.datatypes.Metadata;
 import android.health.connect.datatypes.StepsRecord;
 import android.health.connect.device.DeviceDataAdvertisement;
 import android.health.connect.device.DeviceDataTypeAdvertisement;
-import android.os.Process;
+import android.os.Binder;
 import android.util.Slog;
 
 import com.android.modules.utils.BasicShellCommandHandler;
@@ -76,7 +76,7 @@ public class HealthConnectShellCommand extends BasicShellCommandHandler {
         mCountDownLatch = new CountDownLatch(0);
 
         mAttributionSource =
-                new AttributionSource.Builder(Process.SHELL_UID)
+                new AttributionSource.Builder(Binder.getCallingUid())
                         .setPackageName(SHELL_PACKAGE_NAME)
                         .build();
 
@@ -223,8 +223,8 @@ public class HealthConnectShellCommand extends BasicShellCommandHandler {
                 new IReadRecordsResponseCallback.Stub() {
                     @Override
                     public void onResult(ReadRecordsResponseParcel response) {
-                        mCountDownLatch.countDown();
                         mRecordCount = response.getRecordsParcel().getRecords().size();
+                        mCountDownLatch.countDown();
                     }
 
                     @Override
@@ -269,8 +269,8 @@ public class HealthConnectShellCommand extends BasicShellCommandHandler {
                     @Override
                     @RequiresNoPermission
                     public void onResult(GetDeviceDataSourcesResponse response) {
-                        mCountDownLatch.countDown();
                         mDataSourceCount = response.getDeviceDataSources().size();
+                        mCountDownLatch.countDown();
                     }
 
                     @Override
