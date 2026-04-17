@@ -124,7 +124,7 @@ class MatchmakingFragmentTest {
     private val matchmakingState = MutableLiveData<MatchmakingViewModel.MatchmakingState>()
     private val expandedKeys = MutableLiveData<Set<String>>(emptySet())
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val atLeastOnePermissionGranted = MutableLiveData(false)
+    private val atLeastOneDataSourceSelected = MutableLiveData(false)
     private val allPermissionsGranted = MutableLiveData(false)
     private val hasSelectedDevice = MutableLiveData(false)
     private val hasSelectedApp = MutableLiveData(false)
@@ -143,7 +143,7 @@ class MatchmakingFragmentTest {
 
         whenever(viewModel.matchmakingState).thenReturn(matchmakingState)
         whenever(viewModel.expandedPreferenceKeys).thenReturn(expandedKeys)
-        whenever(viewModel.atLeastOnePermissionGranted).thenReturn(atLeastOnePermissionGranted)
+        whenever(viewModel.atLeastOneDataSourceSelected).thenReturn(atLeastOneDataSourceSelected)
         whenever(viewModel.allPermissionsGranted).thenReturn(allPermissionsGranted)
         whenever(viewModel.grantedPermissions).thenReturn(grantedPermissions)
         whenever(viewModel.matchingAppsCount).thenReturn(matchingAppsCount)
@@ -372,7 +372,7 @@ class MatchmakingFragmentTest {
                 emptyList(),
             )
         )
-        atLeastOnePermissionGranted.postValue(true)
+        atLeastOneDataSourceSelected.postValue(true)
 
         ActivityScenario.launch<TestActivity>(
                 Intent(context, TestActivity::class.java).apply {
@@ -657,6 +657,101 @@ class MatchmakingFragmentTest {
                 onView(withId(R.id.matched_app_icon_2_container))
                     .check(matches(withEffectiveVisibility(GONE)))
                 onView(withId(R.id.plus_n_container)).check(matches(isDisplayed()))
+            }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MATCHMAKING)
+    fun matchmakingFragment_partialAppPermissions_switchOff() {
+        val app =
+            MatchmakingAppData(
+                AppMetadata(TEST_APP_PACKAGE_NAME, TEST_APP_NAME, null),
+                listOf(
+                    FitnessPermission(FitnessPermissionType.EXERCISE, READ),
+                    FitnessPermission(FitnessPermissionType.STEPS, READ),
+                ),
+            )
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                listOf(app),
+                emptyList(),
+            )
+        )
+        // Only one of two permissions granted
+        grantedPermissions.postValue(
+            mapOf(
+                TEST_APP_PACKAGE_NAME to
+                    listOf(FitnessPermission(FitnessPermissionType.EXERCISE, READ))
+            )
+        )
+
+        ActivityScenario.launch<TestActivity>(
+                Intent(context, TestActivity::class.java).apply {
+                    putExtra(
+                        HealthConnectManager.EXTRA_RECORD_TYPES,
+                        arrayOf(StepsRecord::class.java.name),
+                    )
+                }
+            )
+            .use { scenario ->
+                scenario.onActivity { activity ->
+                    val fragment = MatchmakingFragment()
+                    activity.supportFragmentManager
+                        .beginTransaction()
+                        .add(android.R.id.content, fragment)
+                        .commitNow()
+
+                    val expandablePreference =
+                        fragment.findPreference<HealthExpandablePreference>(TEST_APP_PACKAGE_NAME)
+                    assertThat(expandablePreference?.isChecked).isFalse()
+                    assertThat(expandablePreference?.summary).isEqualTo("1 of 2 selected")
+                }
+            }
+    }
+
+    @Test
+    @EnableFlags(Flags.FLAG_MATCHMAKING)
+    fun matchmakingFragment_allAppPermissions_switchOn() {
+        val app =
+            MatchmakingAppData(
+                AppMetadata(TEST_APP_PACKAGE_NAME, TEST_APP_NAME, null),
+                listOf(
+                    FitnessPermission(FitnessPermissionType.EXERCISE, READ),
+                    FitnessPermission(FitnessPermissionType.STEPS, READ),
+                ),
+            )
+        matchmakingState.postValue(
+            MatchmakingViewModel.MatchmakingState.WithData(
+                AppMetadata(CALLING_PACKAGE_NAME, CALLING_APP_NAME, null),
+                listOf(app),
+                emptyList(),
+            )
+        )
+        // All permissions granted
+        grantedPermissions.postValue(mapOf(TEST_APP_PACKAGE_NAME to app.permissions))
+
+        ActivityScenario.launch<TestActivity>(
+                Intent(context, TestActivity::class.java).apply {
+                    putExtra(
+                        HealthConnectManager.EXTRA_RECORD_TYPES,
+                        arrayOf(StepsRecord::class.java.name),
+                    )
+                }
+            )
+            .use { scenario ->
+                scenario.onActivity { activity ->
+                    val fragment = MatchmakingFragment()
+                    activity.supportFragmentManager
+                        .beginTransaction()
+                        .add(android.R.id.content, fragment)
+                        .commitNow()
+
+                    val expandablePreference =
+                        fragment.findPreference<HealthExpandablePreference>(TEST_APP_PACKAGE_NAME)
+                    assertThat(expandablePreference?.isChecked).isTrue()
+                    assertThat(expandablePreference?.summary).isEqualTo("2 of 2 selected")
+                }
             }
     }
 
@@ -1106,7 +1201,7 @@ class MatchmakingFragmentTest {
         )
         hasSelectedApp.postValue(true)
         hasSelectedDevice.postValue(true)
-        atLeastOnePermissionGranted.postValue(true)
+        atLeastOneDataSourceSelected.postValue(true)
 
         ActivityScenario.launch<TestActivity>(
                 Intent(context, TestActivity::class.java).apply {

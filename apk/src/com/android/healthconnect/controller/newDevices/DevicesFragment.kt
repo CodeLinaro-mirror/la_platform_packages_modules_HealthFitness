@@ -30,9 +30,9 @@ import com.android.healthconnect.controller.R
 import com.android.healthconnect.controller.permissions.connectedapps.HealthAppPreference
 import com.android.healthconnect.controller.shared.preference.HealthPreferenceFragment
 import com.android.healthconnect.controller.utils.asAppMetadata
-import com.android.healthconnect.controller.utils.findSystemInfo
 import com.android.healthconnect.controller.utils.isDisabledByAllProviders
 import com.android.healthconnect.controller.utils.pref
+import com.android.healthconnect.controller.utils.shouldNavigateToCurrentDeviceManagement
 import com.android.settingslib.widget.TopIntroPreference
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -66,7 +66,6 @@ class DevicesFragment : Hilt_DevicesFragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        // TODO(b/477850701): Hide all elements to avoid "flashes" before loading
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 deviceSourcesViewModel.deviceSourcesState.collect { state ->
@@ -104,11 +103,7 @@ class DevicesFragment : Hilt_DevicesFragment() {
                             summary = getString(R.string.devices_this_phone)
                         }
 
-                        if (
-                            deviceSourceInfo.isCurrentDevice &&
-                                deviceSourceInfo.deviceDataProviderInfos.size == 1 &&
-                                deviceSourceInfo.findSystemInfo() != null
-                        ) {
+                        if (deviceSourceInfo.shouldNavigateToCurrentDeviceManagement()) {
                             setCurrentDeviceButton(deviceSourceInfo)
                         } else {
                             setDeviceDataProviderButton(deviceSourceInfo)

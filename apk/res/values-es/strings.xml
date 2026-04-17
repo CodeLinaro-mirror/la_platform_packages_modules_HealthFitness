@@ -55,7 +55,7 @@
     <string name="recent_access_header" msgid="7623497371790225888">"Accesos recientes"</string>
     <string name="no_recent_access" msgid="4724297929902441784">"Ninguna aplicación ha accedido a Salud conectada recientemente"</string>
     <string name="show_recent_access_entries_button_title" msgid="3483460066767350419">"Ver todos los accesos recientes"</string>
-    <string name="recent_access_screen_description" msgid="331101209889185402">"Consulta qué apps han accedido a tus datos en las últimas 24 horas"</string>
+    <string name="recent_access_screen_description" msgid="331101209889185402">"Consulta qué aplicaciones han accedido a tus datos en las últimas 24 horas"</string>
     <string name="today_header" msgid="1006837293203834373">"Hoy"</string>
     <string name="yesterday_header" msgid="6652176268273681505">"Ayer"</string>
     <string name="read_data_access_label" msgid="8968758932021241976">"Leer: <xliff:g id="DATA_TYPE">%s</xliff:g>"</string>
@@ -95,9 +95,9 @@
     <string name="select_all_apps_title" msgid="884487568464305913">"Todas las apps"</string>
     <string name="can_read" msgid="4568261079308309564">"Puede leer <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
     <string name="can_write" msgid="5082414937218423823">"Puede escribir <xliff:g id="PERMISSION_TYPE">%s</xliff:g>"</string>
-    <string name="inactive_apps" msgid="8956546286760797760">"Aplicaciones inactivas"</string>
-    <string name="inactive_apps_message" msgid="8335803540719022910">"Estas aplicaciones ya no pueden leer ni escribir datos de <xliff:g id="DATA_TYPE">%s</xliff:g>, pero siguen teniendo datos almacenados en Salud conectada"</string>
-    <string name="data_access_empty_message" msgid="9084350402254264452">"Las apps ya no pueden leer ni escribir datos de <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> y no hay datos de <xliff:g id="DATA_TYPE_2">%2$s</xliff:g> guardados en Salud conectada"</string>
+    <string name="inactive_apps" msgid="1413060306609966606">"Fuentes de datos inactivas"</string>
+    <string name="inactive_apps_message" msgid="3499586995328856202">"Estas fuentes de datos ya no pueden leer ni escribir datos de <xliff:g id="DATA_TYPE">%s</xliff:g>, pero siguen teniendo datos almacenados en Salud conectada"</string>
+    <string name="data_access_empty_message" msgid="323965759318632888">"Las fuentes de datos ya no pueden leer ni escribir datos de <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> y no hay datos de <xliff:g id="DATA_TYPE_2">%2$s</xliff:g> guardados en Salud conectada"</string>
     <string name="data_access_exercise_description" msgid="6868583522699443570">"Estos datos incluyen información como el tiempo de actividad, el tipo de ejercicio, los largos, las repeticiones, las sesiones o las brazadas"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"Estos datos incluyen información como las fases y las sesiones del sueño"</string>
     <string name="all_entries_button" msgid="5109091107239135235">"Ver todas las entradas"</string>
@@ -403,13 +403,16 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Elige los datos que quieres que esta aplicación escriba en Salud conectada"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Elige los datos que quieres que esta aplicación lea o escriba en Salud conectada"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Elige los datos que quieres que esta aplicación lea en Salud conectada"</string>
-    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Compartir datos entre apps"</string>
-    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Datos de <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Permite que la aplicación <xliff:g id="APP_NAME">%1$s</xliff:g> lea datos de otras aplicaciones de este dispositivo mediante Salud conectada. Otras aplicaciones a las que des acceso también podrán leer estos datos."</string>
+    <string name="matchmaking_screen_title" msgid="2245143614291907682">"Sincronizar aplicaciones y dispositivos"</string>
+    <!-- no translation found for matchmaking_screen_data_from_data_source (1358295537060886465) -->
+    <skip />
+    <string name="matchmaking_screen_summary" msgid="252103453254608305">"Permite que la aplicación <xliff:g id="APP_NAME">%1$s</xliff:g> lea datos de otras aplicaciones o dispositivos en este dispositivo mediante Salud conectada. Otras aplicaciones a las que des acceso también podrán leer estos datos."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Apps que pueden sincronizar estos datos"</string>
     <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Dispositivos que pueden sincronizar estos datos"</string>
+    <string name="matchmaking_screen_continue_to_device_preferences_to_enable" msgid="2917826310622439910">"Ve a las preferencias del dispositivo para habilitarlo"</string>
+    <string name="matchmaking_allow_all_app_permissions_content_description" msgid="7450664840474294719">"Conceder todos los permisos a <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"Consulta cómo usa <xliff:g id="APP_NAME">%1$s</xliff:g> tus datos en su "<a href="%2$s">"política de privacidad"</a>"."</string>
-    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Salud conectada te permite compartir tus datos de salud y actividad física entre varias apps. De esta forma, puedes acceder a estadísticas y experiencias sin desproteger tus datos."</string>
+    <string name="matchmaking_screen_footer" msgid="986685221263640285">"Salud conectada te permite compartir tus datos de salud y actividad física entre varias fuentes de datos. De esta forma, puedes acceder a estadísticas y experiencias sin desproteger tus datos."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Más información sobre Salud conectada"</string>
     <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"desplegar"</string>
     <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"contraer"</string>
@@ -462,7 +465,7 @@
     <string name="raw_fhir_content_description" msgid="1491420802097635439">"Código fuente detallado: <xliff:g id="SOURCE_CODE">%1$s</xliff:g>"</string>
     <string name="pretty_fhir_header_view_source_data" msgid="6928222157951266082">"Ver datos de origen"</string>
     <string name="health_permission_header_description" msgid="7497601695462373927">"Las apps con este permiso pueden leer y escribir tus datos de salud y actividad física."</string>
-    <string name="connected_apps_text" msgid="1177626440966855831">"Controla qué apps pueden acceder a los datos almacenados en Salud conectada. Toca una app para comprobar los datos que puede leer o escribir."</string>
+    <string name="connected_apps_text" msgid="1177626440966855831">"Controla qué aplicaciones pueden acceder a los datos almacenados en Salud conectada. Toca una aplicación para comprobar los datos que puede leer o escribir."</string>
     <string name="connected_apps_section_title" msgid="2415288099612126258">"Acceso permitido"</string>
     <string name="not_connected_apps_section_title" msgid="452718769894103039">"Acceso no permitido"</string>
     <string name="needs_updating_apps_section_title" msgid="8561510523049921199">"Actualización necesaria"</string>
@@ -482,7 +485,7 @@
     <string name="inactive_apps_section_title" msgid="7492812973696378690">"Aplicaciones inactivas"</string>
     <string name="inactive_apps_section_message" msgid="2610789262055974739">"Estas apps ya no tienen acceso, pero siguen teniendo datos almacenados en Salud conectada"</string>
     <string name="manage_permissions_time_frame" msgid="1299483940842401923">"<xliff:g id="APP_NAME">%1$s</xliff:g> puede leer los datos añadidos después del <xliff:g id="DATA_ACCESS_DATE">%2$s</xliff:g>"</string>
-    <string name="other_android_permissions" msgid="8051485761573324702">"Para gestionar otros permisos de Android a los que puede acceder esta app, ve a Ajustes &gt; Apps"</string>
+    <string name="other_android_permissions" msgid="8051485761573324702">"Para gestionar otros permisos de Android a los que puede acceder esta aplicación, ve a Ajustes &gt; Aplicaciones"</string>
     <string name="manage_permissions_rationale" msgid="2780008055185441703">"Consulta cómo <xliff:g id="APP_NAME">%1$s</xliff:g> gestiona tus datos en la política de privacidad del desarrollador"</string>
     <string name="other_android_permissions_content_description" msgid="2261431010048933820">"Para gestionar otros permisos de Android a los que puede acceder esta app, ve a Ajustes y, después, toca Apps"</string>
     <string name="manage_permissions_learn_more" msgid="2503189875093300767">"Leer política de privacidad"</string>
@@ -1199,7 +1202,7 @@
     <string name="remove" msgid="1340423400489007362">"Quitar"</string>
     <string name="app_data_title" msgid="6499967982291000837">"Datos de la app"</string>
     <string name="app_data_no_data_footer" msgid="7027700714577530371">"Los datos de <xliff:g id="APP_NAME">%1$s</xliff:g> se mostrarán aquí"</string>
-    <string name="all_data_no_data_footer" msgid="2553443887019153340">"Los datos de las apps con acceso a Salud conectada se mostrarán aquí"</string>
+    <string name="all_data_no_data_footer" msgid="2553443887019153340">"Los datos de las aplicaciones con acceso a Salud conectada se mostrarán aquí"</string>
     <string name="date_picker_day" msgid="3076687507968958991">"Día"</string>
     <string name="date_picker_week" msgid="1038805538316142229">"Semana"</string>
     <string name="date_picker_month" msgid="3560692391260778560">"Mes"</string>
@@ -1222,6 +1225,7 @@
     <string name="lock_screen_banner_content" msgid="3392527073622152481">"Para añadir una capa de seguridad a tus datos de salud, configura un PIN, patrón o contraseña en este dispositivo"</string>
     <string name="lock_screen_banner_button" msgid="2537090011380728122">"Establecer bloqueo de pantalla"</string>
     <string name="select_all" msgid="837499881590001166">"Seleccionar todo"</string>
+    <string name="a11y_action_select" msgid="8149815243533964711">"seleccionar"</string>
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"Las apps conectadas dejarán de leer estos datos de Salud conectada"</string>
     <string name="a11y_checked" msgid="3685413382346589880">"Marcada"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"Sin marcar"</string>
@@ -1325,33 +1329,34 @@
     <string name="devices_current_device" msgid="6388308185566619743">"Dispositivo actual"</string>
     <string name="devices_unknown_device" msgid="8830092952740474454">"Dispositivo desconocido"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"Info del dispositivo"</string>
-    <string name="device_management_screen_footer" msgid="1787611015335737167">"Los datos recogidos por este dispositivo se almacenarán en Salud conectada, donde las aplicaciones conectadas podrán acceder a ellos"</string>
-    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"Este dispositivo no admite la monitorización de pasos, pero aún tiene datos almacenados en Salud conectada"</string>
+    <string name="device_management_screen_footer" msgid="6798880518173922679">"Los datos recogidos por este dispositivo se almacenarán en Salud conectada, donde las aplicaciones conectadas podrán acceder a ellos"</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="1907424903465905829">"Este dispositivo no admite la monitorización de pasos, pero aún tiene datos almacenados en Salud conectada"</string>
     <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"Este dispositivo no monitoriza los pasos"</string>
     <string name="device_settings_label" msgid="9053791237491247819">"Con permiso de escritura"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"Datos del dispositivo"</string>
     <string name="device_data_label" msgid="2056618513138892435">"Gestionar dispositivo"</string>
     <string name="device_data_button" msgid="8002406105399136401">"Ver datos del dispositivo"</string>
+    <string name="device_sync_button" msgid="2075007109033449483">"Sincronizar con Salud conectada"</string>
     <string name="native_steps_banner_title" msgid="8990874387340782536">"Los pasos registrados en tu teléfono aparecerán en Salud conectada"</string>
     <string name="native_steps_banner_summary" msgid="8255767487167444809">"Los pasos registrados por este dispositivo ahora se almacenan en Salud conectada para que las aplicaciones conectadas puedan acceder a ellos"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"Cerrar"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Revisar"</string>
-    <string name="native_steps_notification_title" msgid="4059138095111818516">"Los pasos ahora están en Salud conectada"</string>
-    <string name="native_steps_notification_content" msgid="6606582041727891093">"Los pasos registrados por este dispositivo ahora se almacenan en Salud conectada para que las aplicaciones conectadas puedan acceder a ellos"</string>
-    <string name="your_health_apps_category_title" msgid="2140744650535785802">"Tus apps de salud"</string>
+    <string name="native_steps_notification_title" msgid="9173169256837064455">"Los pasos ahora están en Salud conectada"</string>
+    <string name="native_steps_notification_content" msgid="7752396476899221256">"Los pasos registrados por este dispositivo ahora se almacenan en Salud conectada para que las aplicaciones conectadas puedan acceder a ellos"</string>
+    <string name="your_health_apps_category_title" msgid="2140744650535785802">"Tus aplicaciones de salud"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"Tus datos de salud"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"Preferencias"</string>
-    <string name="home_screen_footer" msgid="7572797414754117707">"Salud conectada te permite compartir tus datos de salud y actividad física entre varias apps. De esta forma, puedes acceder a estadísticas y experiencias sin desproteger tus datos."</string>
+    <string name="home_screen_footer" msgid="3704528068051346905">"Salud conectada te permite compartir tus datos de salud y actividad física entre varias fuentes de datos. De esta forma, puedes acceder a estadísticas y experiencias sin desproteger tus datos."</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Más información sobre Salud conectada"</string>
-    <string name="data_and_access_summary" msgid="1435478623777637347">"Tus datos y qué apps pueden acceder a ellos"</string>
-    <string name="recent_access_summary" msgid="3933708982145999939">"Apps que han usado tus datos recientemente"</string>
+    <string name="data_and_access_summary" msgid="2698213356971774646">"Tus datos y qué fuentes de datos pueden acceder a ellos"</string>
+    <string name="recent_access_summary" msgid="3933708982145999939">"Aplicaciones que han usado tus datos recientemente"</string>
     <string name="home_devices_summary" msgid="6056984338393523399">"Revisa los dispositivos que pueden acceder a los datos de salud"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Instala apps que funcionen con Salud conectada para verlas aquí"</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"Ver apps compatibles"</string>
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Ver más aplicaciones de salud"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"No conectada"</string>
-    <string name="connect_app_button_content_description" msgid="296796277841527165">"Haz clic para conectar esta aplicación a Salud conectada"</string>
-    <string name="devices_screen_description" msgid="8171826001441781372">"Controla qué dispositivos pueden sincronizar datos con Salud conectada"</string>
+    <string name="connect_app_button_content_description" msgid="8652692724367722351">"Haz clic para conectar esta aplicación a Salud conectada"</string>
+    <string name="devices_screen_description" msgid="5009317766902606842">"Controla qué dispositivos pueden sincronizar datos con Salud conectada"</string>
     <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Habilitados"</string>
     <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Sin habilitar"</string>
     <string name="devices_this_phone" msgid="2739727630674436885">"Este teléfono"</string>
@@ -1381,8 +1386,8 @@
     <string name="acne_write_content_description" msgid="9221785868351412493">"Escribir acné"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Leer uñas frágiles"</string>
     <string name="brittle_nails_write_content_description" msgid="1804481735143147688">"Escribir uñas frágiles"</string>
-    <string name="burning_mouth_read_content_description" msgid="71088318928262260">"Leer boca ardiente "</string>
-    <string name="burning_mouth_write_content_description" msgid="2778289937475041118">"Escribir boca ardiente "</string>
+    <string name="burning_mouth_read_content_description" msgid="2781812616518222842">"Leer boca ardiente"</string>
+    <string name="burning_mouth_write_content_description" msgid="2855865249662942197">"Escribir boca ardiente"</string>
     <string name="chills_read_content_description" msgid="7244946135559432433">"Leer escalofríos"</string>
     <string name="chills_write_content_description" msgid="6478646233405107436">"Escribir escalofríos"</string>
     <string name="dehydration_read_content_description" msgid="7633935838518756206">"Leer deshidratación"</string>
@@ -1614,4 +1619,5 @@
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Sibilancias"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"sibilancias"</string>
     <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> de <xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g> seleccionadas"</string>
+    <string name="a11y_aggregation_card_content_desc" msgid="6092767340989271591">"Categoría de datos de esta tarjeta de agregación"</string>
 </resources>

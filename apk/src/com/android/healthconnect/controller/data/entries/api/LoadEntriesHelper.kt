@@ -39,10 +39,12 @@ import com.android.healthconnect.controller.data.entries.datenavigation.DateNavi
 import com.android.healthconnect.controller.data.entries.datenavigation.toPeriod
 import com.android.healthconnect.controller.data.formatters.MenstruationPeriodFormatter
 import com.android.healthconnect.controller.data.formatters.shared.HealthDataEntryFormatter
+import com.android.healthconnect.controller.devices.api.IGetCurrentDeviceIdUseCase
 import com.android.healthconnect.controller.permissions.data.toMedicalResourceType
 import com.android.healthconnect.controller.shared.Constants.DEVICE_DATA_PROVIDER_PACKAGE
 import com.android.healthconnect.controller.shared.HealthPermissionToDatatypeMapper
 import com.android.healthconnect.controller.shared.app.MedicalDataSourceReader
+import com.android.healthconnect.controller.shared.usecase.IoDispatcher
 import com.android.healthconnect.controller.utils.LocalDateTimeFormatter
 import com.android.healthconnect.controller.utils.SystemTimeSource
 import com.android.healthconnect.controller.utils.TimeSource
@@ -55,6 +57,8 @@ import java.time.Period
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /**
@@ -66,10 +70,12 @@ open class LoadEntriesHelper
 @Inject
 constructor(
     @param:ApplicationContext private val context: Context,
+    @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
     private val healthDataEntryFormatter: HealthDataEntryFormatter,
     private val menstruationPeriodFormatter: MenstruationPeriodFormatter,
     private val healthConnectManager: HealthConnectManager,
     private val dataSourceReader: MedicalDataSourceReader,
+    private val getCurrentDeviceIdUseCase: IGetCurrentDeviceIdUseCase,
     private val timeSource: TimeSource = SystemTimeSource,
 ) {
     private val dateFormatter = LocalDateTimeFormatter(context)
@@ -88,6 +94,9 @@ constructor(
         ascending: Boolean = false,
         pageSize: Int = 1000,
     ): List<Record> {
+        val currentDeviceId =
+            if (deviceDataProvidersApi()) getCurrentDeviceIdUseCase.getOrNull() else null
+
         val filter =
             buildReadRecordsRequestUsingFilters(
                 data,
@@ -95,12 +104,13 @@ constructor(
                 packageName,
                 ascending,
                 pageSize,
+                currentDeviceId,
             )
         val records =
             suspendCancellableCoroutine<ReadRecordsResponse<*>> { continuation ->
                     healthConnectManager.readRecords(
                         filter,
-                        Runnable::run,
+                        dispatcher.asExecutor(),
                         continuation.asOutcomeReceiver(),
                     )
                 }
@@ -147,6 +157,7 @@ constructor(
     }
 
     /** Returns the date of the most recent record from the specified input if it exists. */
+    // TODO (b/488075288) check for usage with permissionTypes with multiple recordTypes
     suspend fun readLatestRecordDate(input: LoadLatestEntryDateInput): Instant? {
         val timeFilterRange =
             TimeInstantRangeFilter.Builder().setEndTime(input.displayedStartTime).build()
@@ -188,7 +199,7 @@ constructor(
             suspendCancellableCoroutine<ReadMedicalResourcesResponse> { continuation ->
                     healthConnectManager.readMedicalResources(
                         filter,
-                        Runnable::run,
+                        dispatcher.asExecutor(),
                         continuation.asOutcomeReceiver(),
                     )
                 }
@@ -212,20 +223,13 @@ constructor(
             return listOf()
         }
         if (period == DateNavigationPeriod.PERIOD_DAY) {
-            return entries
-                .map { record ->
-                    if (record is MenstruationPeriodRecord) {
-                        menstruationPeriodFormatter.format(
-                            startTime,
-                            record,
-                            period,
-                            showDataOrigin,
-                        )
-                    } else {
-                        getFormatterRecord(record, showDataOrigin)
-                    }
+            return entries.mapNotNull { record ->
+                if (record is MenstruationPeriodRecord) {
+                    menstruationPeriodFormatter.format(startTime, record, period, showDataOrigin)
+                } else {
+                    getFormatterRecord(record, showDataOrigin)
                 }
-                .filterNotNull()
+            }
         }
 
         val entriesWithSectionHeaders: MutableList<FormattedEntry> = mutableListOf()
@@ -392,6 +396,7 @@ constructor(
         packageName: String?,
         ascending: Boolean = true,
         pageSize: Int = 1000,
+        currentDeviceId: String?,
     ): ReadRecordsRequestUsingFilters<out Record> {
         val filter =
             ReadRecordsRequestUsingFilters.Builder(data)
@@ -401,15 +406,17 @@ constructor(
         if (packageName != null) {
             filter.addDataOrigins(DataOrigin.Builder().setPackageName(packageName).build()).build()
         }
-        if (deviceDataProvidersApi() && packageName == healthConnectManager.currentDeviceId) {
+        if (deviceDataProvidersApi() && currentDeviceId != null && packageName == currentDeviceId) {
             filter.addDataOrigins(
                 DataOrigin.Builder().setPackageName(DEVICE_DATA_PROVIDER_PACKAGE).build()
             )
         }
-        if (deviceDataProvidersApi() && packageName == DEVICE_DATA_PROVIDER_PACKAGE) {
-            filter.addDataOrigins(
-                DataOrigin.Builder().setPackageName(healthConnectManager.currentDeviceId).build()
-            )
+        if (
+            deviceDataProvidersApi() &&
+                currentDeviceId != null &&
+                packageName == DEVICE_DATA_PROVIDER_PACKAGE
+        ) {
+            filter.addDataOrigins(DataOrigin.Builder().setPackageName(currentDeviceId).build())
         }
         return filter.build()
     }

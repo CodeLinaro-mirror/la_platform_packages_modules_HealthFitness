@@ -58,6 +58,7 @@ import android.util.Slog;
 
 import com.android.healthfitness.flags.AconfigFlagHelper;
 import com.android.healthfitness.flags.Flags;
+import com.android.internal.annotations.VisibleForTesting;
 import com.android.server.healthconnect.device.DeviceDataSourceHelper;
 import com.android.server.healthconnect.device.DeviceRecordHelper;
 import com.android.server.healthconnect.fitness.mappings.InternalHealthConnectMappings;
@@ -111,6 +112,13 @@ public final class AppInfoHelper extends DatabaseHelper {
     public static final String DEVICE_INFO_ID_COLUMN_NAME = "device_info_id";
 
     private static final int COMPRESS_FACTOR = 100;
+
+    // Largest icon size on UI 72x72dp, so using 288x288 for xxxhdpi.
+    private static final int MAX_APP_ICON_SIZE_PX = 288;
+    // Resize icons larger than this threshold to a lower size.
+    // This is bigger than what we need for the max app icon size defined above. This would help
+    // us avoid resizes since this can still fit within the cursor window.
+    private static final int LARGE_APP_ICON_SIZE_THRESHOLD_BYTES = 512 * 1024; // 512 KB
 
     /**
      * Map to store appInfoId -> packageName mapping for populating record for read
@@ -201,8 +209,10 @@ public final class AppInfoHelper extends DatabaseHelper {
                                 + "not found in app info map, ensure the device data source has"
                                 + " been advertised");
             }
+            byte[] icon = null;
             try {
                 appInfo = getAppInfo(packageName);
+                icon = getIconFromPackageName(packageName);
             } catch (NameNotFoundException e) {
                 if (requireAllFields) {
                     Slog.e(TAG, "Could not find package info", e);
@@ -211,10 +221,10 @@ public final class AppInfoHelper extends DatabaseHelper {
 
                 appInfo =
                         new AppInfoInternal(
-                                DEFAULT_LONG, packageName, record.getAppName(), null, null, null);
+                                DEFAULT_LONG, packageName, record.getAppName(), null, null);
             }
 
-            insertIfNotPresent(packageName, appInfo);
+            insertIfNotPresent(packageName, appInfo, icon);
         }
 
         record.setAppInfoId(appInfo.getId());
@@ -233,6 +243,10 @@ public final class AppInfoHelper extends DatabaseHelper {
             return;
         }
 
+        if (!getAppInfoMap().containsKey(packageName)) {
+            return;
+        }
+
         byte[] icon = maybeIcon == null ? getIconFromPackageName(packageName) : maybeIcon;
         var appInfo = getAppInfoMap().get(packageName);
         // using pre-existing value of recordTypesUsed.
@@ -247,10 +261,12 @@ public final class AppInfoHelper extends DatabaseHelper {
                         getAppInfoId(packageName),
                         packageName,
                         name,
-                        icon,
                         recordTypesUsed,
                         deviceInfoId);
         updateIfPresent(packageName, appInfoInternal);
+        if (icon != null) {
+            updateAppIcon(packageName, icon);
+        }
     }
 
     /**
@@ -268,7 +284,6 @@ public final class AppInfoHelper extends DatabaseHelper {
                             currentAppInfo.getId(),
                             currentAppInfo.getPackageName(),
                             name,
-                            currentAppInfo.getIcon(),
                             currentAppInfo.getRecordTypesUsed(),
                             AconfigFlagHelper.isDeviceDataProvidersEnabled()
                                     ? currentAppInfo.getDeviceInfoId()
@@ -289,12 +304,11 @@ public final class AppInfoHelper extends DatabaseHelper {
                             DEFAULT_LONG,
                             packageName,
                             name,
-                            icon,
                             null,
                             // TODO(b/439815121): Extend method with optional deviceInfoId, or parse
                             // from name.
                             null);
-            insertIfNotPresent(packageName, appInfoInternal);
+            insertIfNotPresent(packageName, appInfoInternal, icon);
         }
     }
 
@@ -380,19 +394,58 @@ public final class AppInfoHelper extends DatabaseHelper {
         return packageNames;
     }
 
+    @VisibleForTesting
+    Map<String, byte[]> getAppIcons(List<String> packageNames) {
+        Map<String, byte[]> result = new HashMap<>();
+        if (packageNames.isEmpty()) {
+            return result;
+        }
+
+        try (Cursor cursor =
+                mTransactionManager.read(
+                        new ReadTableRequest(TABLE_NAME)
+                                .setColumnNames(List.of(PACKAGE_COLUMN_NAME, APP_ICON_COLUMN_NAME))
+                                .setWhereClause(
+                                        new WhereClauses(AND)
+                                                .addWhereInClause(
+                                                        PACKAGE_COLUMN_NAME, packageNames)))) {
+            while (cursor.moveToNext()) {
+                String packageName = getCursorString(cursor, PACKAGE_COLUMN_NAME);
+                byte[] icon = getCursorBlob(cursor, APP_ICON_COLUMN_NAME);
+                if (icon != null) {
+                    result.put(packageName, icon);
+                }
+            }
+        }
+
+        return result;
+    }
+
     /**
      * Returns a list of AppInfo objects which are contributing data to some recordType, or belongs
      * to the provided {@code appInfoIds}.
      */
     public List<AppInfo> getApplicationInfosWithRecordTypesOrInIdsList(Set<Long> appInfoIds) {
-        return getAppInfoMap().values().stream()
-                .filter(
-                        (appInfo) ->
-                                (appInfo.getRecordTypesUsed() != null
-                                                && !appInfo.getRecordTypesUsed().isEmpty())
-                                        || appInfoIds.contains(appInfo.getId()))
-                // TODO(b/441440072): Remove unnecessary decoding of Bitmaps.
-                .map(AppInfoInternal::toExternal)
+        List<AppInfoInternal> appInfoInternals =
+                getAppInfoMap().values().stream()
+                        .filter(
+                                (appInfo) ->
+                                        (appInfo.getRecordTypesUsed() != null
+                                                        && !appInfo.getRecordTypesUsed().isEmpty())
+                                                || appInfoIds.contains(appInfo.getId()))
+                        .collect(Collectors.toList());
+
+        List<String> packageNames =
+                appInfoInternals.stream()
+                        .map(AppInfoInternal::getPackageName)
+                        .collect(Collectors.toList());
+        Map<String, byte[]> appIcons = getAppIcons(packageNames);
+
+        return appInfoInternals.stream()
+                .map(
+                        appInfo ->
+                                appInfo.toExternal(
+                                        appIcons.getOrDefault(appInfo.getPackageName(), null)))
                 .collect(Collectors.toList());
     }
 
@@ -452,7 +505,8 @@ public final class AppInfoHelper extends DatabaseHelper {
 
         if (appInfoInternal == null) {
             appInfoInternal = getAppInfo(packageName);
-            insertIfNotPresent(db, packageName, appInfoInternal);
+            byte[] icon = getIconFromPackageName(packageName);
+            insertIfNotPresent(db, packageName, appInfoInternal, icon);
         }
 
         return appInfoInternal.getId();
@@ -469,14 +523,11 @@ public final class AppInfoHelper extends DatabaseHelper {
                 long rowId = getCursorLong(cursor, RecordHelper.PRIMARY_COLUMN_NAME);
                 String packageName = getCursorString(cursor, PACKAGE_COLUMN_NAME);
                 String appName = getCursorString(cursor, APPLICATION_COLUMN_NAME);
-                if (Flags.stepTrackingEnabled()
-                        && Objects.equals(
-                                packageName, DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE)) {
+                if (Objects.equals(packageName, DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE)) {
                     // TODO(b/422986550): don't cache this as it may change at runtime.
                     appName =
                             mDeviceDataSourceHelper.getCurrentDevice(mUserContext).getDisplayName();
                 }
-                byte[] icon = getCursorBlob(cursor, APP_ICON_COLUMN_NAME);
                 String recordTypesUsed = getCursorString(cursor, RECORD_TYPES_USED_COLUMN_NAME);
                 Long deviceInfoId = null;
                 if (AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
@@ -491,12 +542,7 @@ public final class AppInfoHelper extends DatabaseHelper {
                 appInfoMap.put(
                         packageName,
                         new AppInfoInternal(
-                                rowId,
-                                packageName,
-                                appName,
-                                icon,
-                                recordTypesListAsSet,
-                                deviceInfoId));
+                                rowId, packageName, appName, recordTypesListAsSet, deviceInfoId));
                 idPackageNameMap.put(rowId, packageName);
             }
         }
@@ -622,6 +668,45 @@ public final class AppInfoHelper extends DatabaseHelper {
     }
 
     /**
+     * Resizes the app icons for all the apps in the app info table if the icon size is greater than
+     * 512 KB.
+     *
+     * <p>Note: We should not call {@link #getAppInfoMap()} or {@link #getAppInfo(String)} in this
+     * method because that would read the entire row (including the large icon blob) and cause a
+     * {@link android.database.sqlite.SQLiteBlobTooBigException} crash loop.
+     */
+    public boolean resizeLargeAppIcons() {
+        if (!Flags.resizeLargeAppIcons()) {
+            return false;
+        }
+
+        try (Cursor cursor =
+                mTransactionManager.rawQuery(
+                        "SELECT "
+                                + PACKAGE_COLUMN_NAME
+                                + " FROM "
+                                + TABLE_NAME
+                                + " WHERE length("
+                                + APP_ICON_COLUMN_NAME
+                                + ") > "
+                                + LARGE_APP_ICON_SIZE_THRESHOLD_BYTES,
+                        null)) {
+            while (cursor.moveToNext()) {
+                String packageName = getCursorString(cursor, PACKAGE_COLUMN_NAME);
+                // Always fetch from PackageManager. If app is not installed, this returns
+                // the default activity icon (resized), or potentially null/default if that
+                // fails. This avoids ever reading the huge blob from the DB.
+                byte[] newIcon = getIconFromPackageName(packageName);
+                updateAppIcon(packageName, newIcon);
+            }
+        } catch (Exception e) {
+            Slog.e(TAG, "Failed to resize legacy app icons", e);
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * This method updates recordTypesUsed for all packages and hence is a heavy operation. This
      * method is used during AutoDeleteService and is run once per day.
      */
@@ -726,9 +811,11 @@ public final class AppInfoHelper extends DatabaseHelper {
         WhereClauses whereClauseForAppInfoTableUpdate = new WhereClauses(AND);
         whereClauseForAppInfoTableUpdate.addWhereEqualsClause(
                 PACKAGE_COLUMN_NAME, appInfo.getPackageName());
+
+        ContentValues contentValues = getContentValues(packageName, appInfo, /* icon= */ null);
+
         UpsertTableRequest upsertRequestForAppInfoUpdate =
-                new UpsertTableRequest(
-                        TABLE_NAME, getContentValues(packageName, appInfo), UNIQUE_COLUMN_INFO);
+                new UpsertTableRequest(TABLE_NAME, contentValues, UNIQUE_COLUMN_INFO);
         mTransactionManager.update(upsertRequestForAppInfoUpdate);
 
         // update locally stored maps to keep data in sync.
@@ -797,10 +884,9 @@ public final class AppInfoHelper extends DatabaseHelper {
                             DEFAULT_LONG,
                             syntheticPackageName,
                             /* name= */ null,
-                            /* icon= */ null,
                             /* recordTypesUsed= */ null,
                             deviceInfoId);
-            insertIfNotPresent(syntheticPackageName, appInfo);
+            insertIfNotPresent(syntheticPackageName, appInfo, /* icon= */ null);
             return appInfo.getId();
         }
 
@@ -813,7 +899,6 @@ public final class AppInfoHelper extends DatabaseHelper {
                         existingAppInfo.getId(),
                         syntheticPackageName,
                         /* name= */ null,
-                        /* icon= */ null,
                         /* recordTypesUsed= */ existingAppInfo.getRecordTypesUsed(),
                         deviceInfoId);
         updateIfPresent(syntheticPackageName, updatedAppInfo);
@@ -855,18 +940,14 @@ public final class AppInfoHelper extends DatabaseHelper {
                 packageManager.getApplicationInfo(
                         packageName, PackageManager.ApplicationInfoFlags.of(0));
         String appName;
-        if (Flags.stepTrackingEnabled()
-                && Objects.equals(packageName, DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE)) {
+        if (Objects.equals(packageName, DeviceRecordHelper.DEVICE_DATA_PROVIDER_PACKAGE)) {
             // TODO(b/422986550): don't cache this as it may change at runtime.
             appName = mDeviceDataSourceHelper.getCurrentDevice(mUserContext).getDisplayName();
         } else {
             appName = packageManager.getApplicationLabel(info).toString();
         }
-        Drawable icon = packageManager.getApplicationIcon(info);
-        Bitmap bitmap = getBitmapFromDrawable(icon);
         // TODO(b/439815121): Extend method with optional deviceInfoId, or parse from name.
-        return new AppInfoInternal(
-                DEFAULT_LONG, packageName, appName, encodeBitmap(bitmap), null, null);
+        return new AppInfoInternal(DEFAULT_LONG, packageName, appName, null, null);
     }
 
     @Nullable
@@ -883,8 +964,9 @@ public final class AppInfoHelper extends DatabaseHelper {
         }
     }
 
-    private synchronized void insertIfNotPresent(String packageName, AppInfoInternal appInfo) {
-        insertIfNotPresent(Optional.empty(), packageName, appInfo);
+    private synchronized void insertIfNotPresent(
+            String packageName, AppInfoInternal appInfo, @Nullable byte[] icon) {
+        insertIfNotPresent(Optional.empty(), packageName, appInfo, icon);
     }
 
     /**
@@ -893,22 +975,30 @@ public final class AppInfoHelper extends DatabaseHelper {
      * TransactionManager#getWritableDb()} for writes.
      */
     private synchronized void insertIfNotPresent(
-            Optional<SQLiteDatabase> db, String packageName, AppInfoInternal appInfo) {
+            Optional<SQLiteDatabase> db,
+            String packageName,
+            AppInfoInternal appInfo,
+            @Nullable byte[] icon) {
         if (getAppInfoMap(db).containsKey(packageName)) {
             return;
         }
 
-        long rowId = insertAppInfo(db, packageName, appInfo);
+        long rowId = insertAppInfo(db, packageName, appInfo, icon);
         appInfo.setId(rowId);
         getAppInfoMap(db).put(packageName, appInfo);
         getIdPackageNameMap(db).put(appInfo.getId(), packageName);
     }
 
     private long insertAppInfo(
-            Optional<SQLiteDatabase> db, String packageName, AppInfoInternal appInfo) {
+            Optional<SQLiteDatabase> db,
+            String packageName,
+            AppInfoInternal appInfo,
+            @Nullable byte[] icon) {
         UpsertTableRequest upsertRequest =
                 new UpsertTableRequest(
-                        TABLE_NAME, getContentValues(packageName, appInfo), UNIQUE_COLUMN_INFO);
+                        TABLE_NAME,
+                        getContentValues(packageName, appInfo, icon),
+                        UNIQUE_COLUMN_INFO);
         return db.map(
                         sqLiteDatabase ->
                                 mTransactionManager.insertOrThrowOnConflict(
@@ -921,21 +1011,35 @@ public final class AppInfoHelper extends DatabaseHelper {
             return;
         }
 
+        ContentValues contentValues =
+                getContentValues(packageName, appInfoInternal, /* icon= */ null);
+
         UpsertTableRequest upsertTableRequest =
-                new UpsertTableRequest(
-                        TABLE_NAME,
-                        getContentValues(packageName, appInfoInternal),
-                        UNIQUE_COLUMN_INFO);
+                new UpsertTableRequest(TABLE_NAME, contentValues, UNIQUE_COLUMN_INFO);
 
         mTransactionManager.update(upsertTableRequest);
         getAppInfoMap().put(packageName, appInfoInternal);
     }
 
-    private ContentValues getContentValues(String packageName, AppInfoInternal appInfo) {
+    private synchronized void updateAppIcon(String packageName, @Nullable byte[] icon) {
+        ContentValues contentValues = new ContentValues();
+        contentValues.put(PACKAGE_COLUMN_NAME, packageName);
+        contentValues.put(APP_ICON_COLUMN_NAME, icon);
+
+        UpsertTableRequest upsertTableRequest =
+                new UpsertTableRequest(TABLE_NAME, contentValues, UNIQUE_COLUMN_INFO);
+
+        mTransactionManager.update(upsertTableRequest);
+    }
+
+    private ContentValues getContentValues(
+            String packageName, AppInfoInternal appInfo, @Nullable byte[] icon) {
         ContentValues contentValues = new ContentValues();
         contentValues.put(PACKAGE_COLUMN_NAME, packageName);
         contentValues.put(APPLICATION_COLUMN_NAME, appInfo.getName());
-        contentValues.put(APP_ICON_COLUMN_NAME, appInfo.getIcon());
+        if (icon != null) {
+            contentValues.put(APP_ICON_COLUMN_NAME, icon);
+        }
         String recordTypesUsedAsString = null;
         // Since a list of recordTypeIds cannot be saved directly in the database, record types IDs
         // are concatenated using ',' and are saved as a string.
@@ -986,16 +1090,48 @@ public final class AppInfoHelper extends DatabaseHelper {
     }
 
     @Nullable
-    private static Bitmap getBitmapFromDrawable(Drawable drawable) {
-        final Bitmap bmp =
-                Bitmap.createBitmap(
-                        drawable.getIntrinsicWidth(),
-                        drawable.getIntrinsicHeight(),
-                        Bitmap.Config.ARGB_8888);
+    private static Bitmap getBitmapFromDrawable(@Nullable Drawable drawable) {
+        if (drawable == null) {
+            return null;
+        }
+        int width = drawable.getIntrinsicWidth();
+        int height = drawable.getIntrinsicHeight();
+
+        if (width <= 0 || height <= 0) {
+            return null;
+        }
+
+        final Bitmap bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(bmp);
         drawable.setBounds(0, 0, canvas.getWidth(), canvas.getHeight());
         drawable.draw(canvas);
+
+        if (Flags.resizeLargeAppIcons()) {
+            return resizeBitmap(bmp);
+        }
+
         return bmp;
+    }
+
+    /**
+     * Resizes the bitmap to be at most {@link #MAX_APP_ICON_SIZE_PX} in width or height,
+     * maintaining aspect ratio.
+     */
+    public static Bitmap resizeBitmap(Bitmap bitmap) {
+        int width = bitmap.getWidth();
+        int height = bitmap.getHeight();
+        if (width <= MAX_APP_ICON_SIZE_PX && height <= MAX_APP_ICON_SIZE_PX) {
+            return bitmap;
+        }
+        float aspectRatio = (float) width / height;
+        if (width > height) {
+            width = MAX_APP_ICON_SIZE_PX;
+            height = (int) (width / aspectRatio);
+        } else {
+            height = MAX_APP_ICON_SIZE_PX;
+            width = (int) (height * aspectRatio);
+        }
+        return Bitmap.createScaledBitmap(bitmap, width, height, true);
     }
 
     private Set<String> convertPackageIdsToPackageName(Set<Long> packageIds) {

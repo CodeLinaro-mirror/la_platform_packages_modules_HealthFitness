@@ -15,6 +15,8 @@
  */
 package com.android.healthconnect.controller.devices.api
 
+import com.android.healthconnect.controller.matchmaking.api.GetDeviceDataSourcesInfoUseCase
+import com.android.healthconnect.controller.matchmaking.api.IGetDeviceDataSourcesInfoUseCase
 import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
@@ -27,19 +29,29 @@ interface DevicesUseCaseModule {
 
     @Binds
     @Singleton
-    abstract fun provideLoadDeviceDataSourcesUseCase(
+    abstract fun bindLoadDeviceDataSourcesUseCase(
         useCase: LoadDeviceDataSourcesUseCase
     ): ILoadDeviceDataSourcesUseCase
 
     @Binds
     @Singleton
-    abstract fun provideSetTrackingEnabledUseCase(
+    abstract fun bindSetTrackingEnabledUseCase(
         useCase: SetTrackingEnabledUseCase
     ): ISetTrackingEnabledUseCase
 
     @Binds
     @Singleton
-    abstract fun provideLoadSensorListUseCase(
-        useCase: LoadSensorListUseCase
-    ): ILoadSensorListUseCase
+    abstract fun bindLoadSensorListUseCase(useCase: LoadSensorListUseCase): ILoadSensorListUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindGetDeviceDataSourcesInfoUseCase(
+        useCase: GetDeviceDataSourcesInfoUseCase
+    ): IGetDeviceDataSourcesInfoUseCase
+
+    @Binds
+    @Singleton
+    abstract fun bindGetCurrentDeviceIdUseCase(
+        useCase: GetCurrentDeviceIdUseCase
+    ): IGetCurrentDeviceIdUseCase
 }

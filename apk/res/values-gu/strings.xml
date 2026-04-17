@@ -95,9 +95,9 @@
     <string name="select_all_apps_title" msgid="884487568464305913">"બધી ઍપ"</string>
     <string name="can_read" msgid="4568261079308309564">"<xliff:g id="PERMISSION_TYPE">%s</xliff:g> વાંચી શકે છે"</string>
     <string name="can_write" msgid="5082414937218423823">"<xliff:g id="PERMISSION_TYPE">%s</xliff:g> લખી શકે છે"</string>
-    <string name="inactive_apps" msgid="8956546286760797760">"નિષ્ક્રિય ઍપ"</string>
-    <string name="inactive_apps_message" msgid="8335803540719022910">"આ બધી ઍપ હવેથી <xliff:g id="DATA_TYPE">%s</xliff:g>નો ડેટા વાંચી કે લખી શકશે નહીં, પરંતુ હજી પણ તે Health Connectમાં સ્ટોર કરેલો ડેટા ધરાવશે"</string>
-    <string name="data_access_empty_message" msgid="9084350402254264452">"ઍપ હવેથી <xliff:g id="DATA_TYPE_0">%1$s</xliff:g>ને વાંચી કે લખી શકશે નહીં અને Health Connectમાં કોઈ <xliff:g id="DATA_TYPE_2">%2$s</xliff:g> ડેટા સ્ટોર કરેલો નથી"</string>
+    <string name="inactive_apps" msgid="1413060306609966606">"નિષ્ક્રિય ડેટા સૉર્સ"</string>
+    <string name="inactive_apps_message" msgid="3499586995328856202">"આ ડેટા સૉર્સ હવેથી <xliff:g id="DATA_TYPE">%s</xliff:g>નો ડેટા વાંચી કે લખી શકશે નહીં, આમ છતાં તે Health Connectમાં સ્ટોર કરેલો ડેટા ધરાવશે"</string>
+    <string name="data_access_empty_message" msgid="323965759318632888">"ડેટા સૉર્સ હવેથી <xliff:g id="DATA_TYPE_0">%1$s</xliff:g> વાંચી કે લખી શકશે નહીં અને Health Connectમાં <xliff:g id="DATA_TYPE_2">%2$s</xliff:g>નો કોઈ ડેટા સ્ટોર કરેલો નથી"</string>
     <string name="data_access_exercise_description" msgid="6868583522699443570">"આ ડેટામાં સક્રિય સમય, વ્યાયામનો પ્રકાર, લૅપ, પુનરાવર્તનો, સત્રો અથવા સ્વિમિંગ સ્ટ્રોક જેવી માહિતી શામેલ છે"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"આ ડેટામાં ઊંઘના તબક્કા અને ઊંઘના સત્રો જેવી માહિતી શામેલ છે"</string>
     <string name="all_entries_button" msgid="5109091107239135235">"બધી એન્ટ્રી જુઓ"</string>
@@ -147,7 +147,7 @@
     <string name="history_read_medical_access_description" msgid="5615959269427106141">"આ ઍપને <xliff:g id="DATA_ACCESS_DATE">%1$s</xliff:g>ના રોજ પહેલાં ઉમેરવામાં આવેલો ડેટા ઍક્સેસ કરવાની મંજૂરી આપો"</string>
     <string name="history_read_medical_access_description_fallback" msgid="3888547064992673535">"આ ઍપને અગાઉનો તમામ ડેટા ઍક્સેસ કરવાની મંજૂરી આપો"</string>
     <string name="history_read_access_title" msgid="870048398702887144">"જૂનો ડેટા ઍક્સેસ કરો"</string>
-    <string name="history_read_access_description" msgid="800722432229526128">"આ ઍપને <xliff:g id="DATA_ACCESS_DATE">%1$s</xliff:g>ના રોજ પહેલાં ઉમેરવામાં આવેલો Health Connectનો ડેટા ઍક્સેસ કરવાની મંજૂરી આપો"</string>
+    <string name="history_read_access_description" msgid="800722432229526128">"આ ઍપને <xliff:g id="DATA_ACCESS_DATE">%1$s</xliff:g> પહેલાં ઉમેરવામાં આવેલો Health Connectનો ડેટા ઍક્સેસ કરવાની મંજૂરી આપો"</string>
     <string name="history_read_access_description_fallback" msgid="4151538305657852010">"આ ઍપને Health Connectનો અગાઉનો તમામ ડેટા ઍક્સેસ કરવાની મંજૂરી આપો"</string>
     <string name="history_read_medical_access_read_warning" msgid="8878271647163400440">"હાલમાં ફિટનેસ સંબંધિત કોઈ ડેટા વાંચવામાં આવી રહ્યો નથી, કારણ કે <xliff:g id="APP_NAME">%1$s</xliff:g> પાસે તેને વાંચવાની કોઈ પરવાનગી ચાલુ નથી"</string>
     <string name="additional_access_medical_read_footer" msgid="9192699163914919234">"<xliff:g id="APP_NAME">%1$s</xliff:g> પહેલેથી જ તમારા મેડિકલ રેકોર્ડનો અગાઉનો ડેટા ઍક્સેસ કરી શકે છે. આમાં ફેરફાર કરવા, આ ઍપ માટે મેડિકલ રેકોર્ડની પરવાનગીઓ બંધ કરો"</string>
@@ -403,13 +403,16 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Health Connect પર તમે આ ઍપ દ્વારા જે ડેટા લખાવવા માગતા હો, તે ડેટા પસંદ કરો"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Health Connect પર તમે આ ઍપ દ્વારા જે ડેટા વાંચવા કે લખવા માગતા હો, તે ડેટા પસંદ કરો"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Health Connect પર તમે આ ઍપ દ્વારા જે ડેટા વંચાવવા માગતા હો, તે ડેટા પસંદ કરો"</string>
-    <string name="matchmaking_screen_title" msgid="7839701301617377279">"ઍપ વચ્ચે ડેટા શેર કરો"</string>
-    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"<xliff:g id="APP_NAME">%1$s</xliff:g>નો ડેટા"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Health Connectનો ઉપયોગ કરીને આ ડિવાઇસ પરની અન્ય ઍપમાંથી <xliff:g id="APP_NAME">%1$s</xliff:g> ઍપને ડેટા વાંચવાની મંજૂરી આપો. તમે જે અન્ય ઍપને ઍક્સેસ આપો છો, તે પણ આ ડેટા વાંચી શકે છે."</string>
+    <string name="matchmaking_screen_title" msgid="2245143614291907682">"તમારી ઍપ અને ડિવાઇસ સિંક કરો"</string>
+    <!-- no translation found for matchmaking_screen_data_from_data_source (1358295537060886465) -->
+    <skip />
+    <string name="matchmaking_screen_summary" msgid="252103453254608305">"Health Connectનો ઉપયોગ કરીને આ ડિવાઇસ પરની અન્ય ઍપ અથવા ડિવાઇસમાંથી <xliff:g id="APP_NAME">%1$s</xliff:g> ઍપને ડેટા વાંચવાની મંજૂરી આપો. તમે જે અન્ય ઍપને ઍક્સેસ આપો છો, તે પણ આ ડેટા વાંચી શકે છે."</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"આ ડેટા સિંક કરી શકે તેવી ઍપ"</string>
     <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"આ ડેટા સિંક કરી શકે તેવા ડિવાઇસ"</string>
+    <string name="matchmaking_screen_continue_to_device_preferences_to_enable" msgid="2917826310622439910">"ચાલુ કરવા માટે ડિવાઇસની પસંદગીઓ પર ચાલુ રાખો"</string>
+    <string name="matchmaking_allow_all_app_permissions_content_description" msgid="7450664840474294719">"<xliff:g id="APP_NAME">%1$s</xliff:g>ની બધી પરવાનગીઓની મંજૂરી આપો"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052">"<xliff:g id="APP_NAME">%1$s</xliff:g> તમારા ડેટાનો ઉપયોગ કેવી રીતે કરે છે, તે તેમની "<a href="%2$s">"પ્રાઇવસી પૉલિસી"</a>"માં જાણો."</string>
-    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect તમને એકથી વધુ ઍપ વચ્ચે તમારા આરોગ્ય અને ફિટનેસ સંબંધિત ડેટા શેર કરવાની મંજૂરી આપે છે. આનાથી તમારા ડેટાને સુરક્ષિત રાખીને જાણકારીઓ અને અનુભવોને અનલૉક કરવામાં તમને મદદ મળે છે."</string>
+    <string name="matchmaking_screen_footer" msgid="986685221263640285">"Health Connect તમને એકથી વધુ ડેટા સૉર્સ વચ્ચે આરોગ્ય અને ફિટનેસ સંબંધિત તમારો ડેટા શેર કરવાની મંજૂરી આપે છે. આનાથી તમારા ડેટાને સુરક્ષિત રાખીને જાણકારીઓ અને અનુભવોને અનલૉક કરવામાં તમને મદદ મળે છે."</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Health Connect વિશે વધુ"</string>
     <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"મોટું કરવા બે વાર ટૅપ કરો"</string>
     <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"નાનું કરો"</string>
@@ -1222,6 +1225,7 @@
     <string name="lock_screen_banner_content" msgid="3392527073622152481">"તમારા આરોગ્ય સંબંધિત ડેટાની વધારાની સુરક્ષા માટે, આ ડિવાઇસ માટે પિન, પૅટર્ન અથવા પાસવર્ડ સેટ કરો"</string>
     <string name="lock_screen_banner_button" msgid="2537090011380728122">"સ્ક્રીન લૉક સેટ કરો"</string>
     <string name="select_all" msgid="837499881590001166">"તમામ પસંદ કરો"</string>
+    <string name="a11y_action_select" msgid="8149815243533964711">"પસંદ કરો"</string>
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"હવે કનેક્ટેડ ઍપ Health Connectમાંથી આ ડેટા વાંચી શકશે નહીં"</string>
     <string name="a11y_checked" msgid="3685413382346589880">"ચેક કર્યું છે"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"ચેક કર્યું નથી"</string>
@@ -1325,33 +1329,34 @@
     <string name="devices_current_device" msgid="6388308185566619743">"વર્તમાન ડિવાઇસ"</string>
     <string name="devices_unknown_device" msgid="8830092952740474454">"અજાણ્યું ડિવાઇસ"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"ડિવાઇસની માહિતી"</string>
-    <string name="device_management_screen_footer" msgid="1787611015335737167">"આ ડિવાઇસ દ્વારા એકત્રિત કરવામાં આવેલો ડેટા Health Connectમાં સ્ટોર કરવામાં આવશે, જ્યાં કનેક્ટ થયેલી ઍપ તેને ઍક્સેસ કરશે"</string>
-    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"આ ડિવાઇસ પગલાં ટ્રૅક કરવાની સુવિધાને સપોર્ટ કરતું નથી, તેમ છતાં Health Connectમાં ડેટા સ્ટોર થયેલો છે"</string>
+    <string name="device_management_screen_footer" msgid="6798880518173922679">"આ ડિવાઇસ દ્વારા એકત્રિત કરવામાં આવેલો ડેટા Health Connectમાં સ્ટોર કરવામાં આવશે, જ્યાં કનેક્ટ થયેલી ઍપ તેને ઍક્સેસ કરશે"</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="1907424903465905829">"આ ડિવાઇસ પગલાં ટ્રૅક કરવાની સુવિધાને સપોર્ટ કરતું નથી, તેમ છતાં Health Connectમાં ડેટા સ્ટોર થયેલો છે"</string>
     <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"આ ડિવાઇસ પગલાં ટ્રૅક કરતું નથી"</string>
     <string name="device_settings_label" msgid="9053791237491247819">"લખવાની મંજૂરી છે"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"ડિવાઇસ ડેટા"</string>
     <string name="device_data_label" msgid="2056618513138892435">"ડિવાઇસ મેનેજ કરો"</string>
     <string name="device_data_button" msgid="8002406105399136401">"ડિવાઇસ ડેટા જુઓ"</string>
+    <string name="device_sync_button" msgid="2075007109033449483">"Health Connect સાથે સિંક કરો"</string>
     <string name="native_steps_banner_title" msgid="8990874387340782536">"તમારા ફોન પર ટ્રૅક કરેલા પગલાં Health Connectમાં દેખાશે"</string>
     <string name="native_steps_banner_summary" msgid="8255767487167444809">"આ ડિવાઇસ દ્વારા ટ્રૅક કરવામાં આવેલા પગલાં હવે Health Connect પર સ્ટોર થાય છે કે જેથી કનેક્ટ થયેલી ઍપ તેને ઍક્સેસ કરી શકે"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"છોડી દો"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"રિવ્યૂ કરો"</string>
-    <string name="native_steps_notification_title" msgid="4059138095111818516">"હવે Health Connectમાં પગલાં આવે છે"</string>
-    <string name="native_steps_notification_content" msgid="6606582041727891093">"આ ડિવાઇસ દ્વારા ટ્રૅક કરવામાં આવેલા પગલાં હવે Health Connect પર સ્ટોર થાય છે કે જેથી કનેક્ટ થયેલી ઍપ તેને ઍક્સેસ કરી શકે"</string>
+    <string name="native_steps_notification_title" msgid="9173169256837064455">"Health Connectમાં હવે પગલાં ટ્રૅક કરવાની સુવિધા"</string>
+    <string name="native_steps_notification_content" msgid="7752396476899221256">"આ ડિવાઇસ દ્વારા ટ્રૅક કરવામાં આવેલા પગલાં હવે Health Connect પર સ્ટોર થાય છે કે જેથી કનેક્ટ થયેલી ઍપ તેને ઍક્સેસ કરી શકે"</string>
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"તમારી આરોગ્ય વિશેની ઍપ"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"તમારા આરોગ્ય વિશેનો ડેટા"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"પસંદગીઓ"</string>
-    <string name="home_screen_footer" msgid="7572797414754117707">"Health Connect તમને એકથી વધુ ઍપ વચ્ચે તમારો આરોગ્ય અને ફિટનેસ સંબંધિત ડેટા શેર કરવાની મંજૂરી આપે છે. આનાથી તમારા ડેટાને સુરક્ષિત રાખીને જાણકારીઓ અને અનુભવોને અનલૉક કરવામાં તમને મદદ મળે છે."</string>
+    <string name="home_screen_footer" msgid="3704528068051346905">"Health Connect તમને એકથી વધુ ડેટા સૉર્સ વચ્ચે તમારા આરોગ્ય અને ફિટનેસ સંબંધિત ડેટા શેર કરવાની મંજૂરી આપે છે. આનાથી તમારા ડેટાને સુરક્ષિત રાખીને જાણકારીઓ અને અનુભવોને અનલૉક કરવામાં તમને મદદ મળે છે."</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Health Connect વિશે વધુ"</string>
-    <string name="data_and_access_summary" msgid="1435478623777637347">"તમારો ડેટા અને કઈ ઍપ તેને ઍક્સેસ કરી શકે છે તે જુઓ"</string>
+    <string name="data_and_access_summary" msgid="2698213356971774646">"તમારો ડેટા અને કયા ડેટા સૉર્સ તેને ઍક્સેસ કરી શકે છે તે જુઓ"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"તાજેતરમાં તમારા ડેટાનો ઉપયોગ કરનારી ઍપ"</string>
     <string name="home_devices_summary" msgid="6056984338393523399">"આરોગ્ય સંબંધિત ડેટા ઍક્સેસ કરી શકતા ડિવાઇસનો રિવ્યૂ કરો"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Health Connect સાથે કામ કરતી ઍપ અહીં જોવા માટે, તેને ઇન્સ્ટૉલ કરો"</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"સુસંગત ઍપ જુઓ"</string>
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"આરોગ્ય વિશેની વધુ ઍપ જુઓ"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"કનેક્ટ થયેલી નથી"</string>
-    <string name="connect_app_button_content_description" msgid="296796277841527165">"આ ઍપને Health Connect સાથે કનેક્ટ કરવા માટે ક્લિક કરો"</string>
-    <string name="devices_screen_description" msgid="8171826001441781372">"કયા ડિવાઇસ Health Connect સાથે ડેટા સિંક કરી શકે તે નિયંત્રિત કરો"</string>
+    <string name="connect_app_button_content_description" msgid="8652692724367722351">"આ ઍપને Health Connect સાથે કનેક્ટ કરવા માટે ક્લિક કરો"</string>
+    <string name="devices_screen_description" msgid="5009317766902606842">"કયા ડિવાઇસ Health Connect સાથે ડેટા સિંક કરી શકે તે નિયંત્રિત કરો"</string>
     <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"ચાલુ કરેલા"</string>
     <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"ચાલુ કરેલા નથી"</string>
     <string name="devices_this_phone" msgid="2739727630674436885">"આ ફોન"</string>
@@ -1381,8 +1386,8 @@
     <string name="acne_write_content_description" msgid="9221785868351412493">"ખીલ પર આધારિત ડેટા લખવા સંબંધિત પરવાનગીઓ"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"બરડ નખ પર આધારિત ડેટા વાંચવા સંબંધિત પરવાનગીઓ"</string>
     <string name="brittle_nails_write_content_description" msgid="1804481735143147688">"બરડ નખ પર આધારિત ડેટા લખવા સંબંધિત પરવાનગીઓ"</string>
-    <string name="burning_mouth_read_content_description" msgid="71088318928262260">"મોઢામાં બળતરા પર આધારિત ડેટા વાંચવા સંબંધિત પરવાનગીઓ "</string>
-    <string name="burning_mouth_write_content_description" msgid="2778289937475041118">"મોઢામાં બળતરા પર આધારિત ડેટા લખવા સંબંધિત પરવાનગીઓ "</string>
+    <string name="burning_mouth_read_content_description" msgid="2781812616518222842">"મોઢામાં બળતરા પર આધારિત ડેટા વાંચવા સંબંધિત પરવાનગીઓ"</string>
+    <string name="burning_mouth_write_content_description" msgid="2855865249662942197">"મોઢામાં બળતરા પર આધારિત ડેટા લખવા સંબંધિત પરવાનગીઓ"</string>
     <string name="chills_read_content_description" msgid="7244946135559432433">"ઠંડીને કારણે ધ્રુજારી થવા પર આધારિત ડેટા વાંચવા સંબંધિત પરવાનગીઓ"</string>
     <string name="chills_write_content_description" msgid="6478646233405107436">"ઠંડીને કારણે ધ્રુજારી થવા પર આધારિત ડેટા લખવા સંબંધિત પરવાનગીઓ"</string>
     <string name="dehydration_read_content_description" msgid="7633935838518756206">"શરીરમાં પાણી ઘટી જવા પર આધારિત ડેટા વાંચવા સંબંધિત પરવાનગીઓ"</string>
@@ -1614,4 +1619,5 @@
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"ઘરઘરાટી"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"ઘરઘરાટી"</string>
     <string name="app_permissions_granted_summary" msgid="4303703603708332836">"<xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>માંથી <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g> પસંદ કરી"</string>
+    <string name="a11y_aggregation_card_content_desc" msgid="6092767340989271591">"આ ઍગ્રિગેશન કાર્ડ માટે ડેટા કૅટેગરી"</string>
 </resources>

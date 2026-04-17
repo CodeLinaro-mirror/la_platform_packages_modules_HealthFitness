@@ -310,19 +310,10 @@ flag {
 flag {
     name: "step_tracking_enabled"
     namespace: "health_fitness_aconfig"
-    description: "Enables native step tracking within Health Connect"
+    description: "Enables native step tracking within Health Connect. This flag has been rolled and cleaned up."
     bug: "397419824"
     is_fixed_read_only: true
     is_exported: true
-}
-
-flag {
-    name: "step_tracking_enabled_db"
-    namespace: "health_fitness_aconfig"
-    description: "Enables database changes required for native step tracking within Health Connect"
-    bug: "397419824"
-    is_fixed_read_only: true
-    is_exported: false
 }
 
 flag {
@@ -340,18 +331,6 @@ flag {
     description: "Enables forced ordering by time for samples in some records"
     bug: "411069279"
     is_fixed_read_only: true
-}
-
-flag {
-    name: "phr_allow_nulls_in_primitive_value_arrays"
-    namespace: "health_fitness_aconfig"
-    description: "Allows null values in FHIR primitive type value arrays in addition to primitive type extension arrays."
-    bug: "411366808"
-    is_fixed_read_only: true
-    is_exported: false
-    metadata {
-        purpose: PURPOSE_BUGFIX
-    }
 }
 
 flag {
@@ -472,15 +451,6 @@ flag {
     metadata {
         purpose: PURPOSE_BUGFIX
     }
-}
-
-flag {
-    name: "new_home_screen"
-    namespace: "health_fitness_aconfig"
-    description: "Enables the new home screen UI."
-    bug: "434918574"
-    is_fixed_read_only: true
-    is_exported: false
 }
 
 flag {
@@ -621,4 +591,43 @@ flag {
     namespace: "health_fitness_aconfig"
     description: "Enables optimization for reading child tables by using separate read requests instead of joins."
     bug: "408987104"
+}
+
+flag {
+    name: "resize_large_app_icons"
+    namespace: "health_fitness_aconfig"
+    description: "Enables resizing of large app icons to prevent SQLiteBlobTooBigException."
+    bug: "484258712"
+    metadata {
+        purpose: PURPOSE_BUGFIX
+    }
+}
+
+flag {
+    name: "health_permission_reader_improvements"
+    namespace: "health_fitness_aconfig"
+    description: "Improves the functionality and performance of the health permission reader."
+    bug: "489738630"
+}
+
+flag {
+    name: "ui_architecture_improvements"
+    namespace: "health_fitness_aconfig"
+    description: "Improves data flow in the UI layer and guards navigation to the updated screens."
+    bug: "481356187"
+}
+
+flag {
+    name: "entries_pagination"
+    namespace: "health_fitness_aconfig"
+    description: "Enables data pagination for entries screen."
+    bug: "384028690"
+}
+
+flag {
+    name: "distance_and_calories_tracking_enabled"
+    namespace: "health_fitness_aconfig"
+    description: "Enables native distance and calories tracking within Health Connect"
+    bug: "485496373"
+    is_exported: false
 }

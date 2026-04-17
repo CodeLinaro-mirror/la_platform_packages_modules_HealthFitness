@@ -122,9 +122,9 @@
     <!-- region Data access  -->
     <string name="can_read" description="Section title that refers to apps with read permission for given permission type. [CHAR_LIMIT=50]">Can read <xliff:g example="heart rate" id="permission_type">%s</xliff:g></string>
     <string name="can_write" description="Section title that refers to apps with write permission for given permission type. [CHAR_LIMIT=50]">Can write <xliff:g example="heart rate" id="permission_type">%s</xliff:g></string>
-    <string name="inactive_apps" description="Section title that refers to apps that are inactive in Health Connect. [CHAR_LIMIT=50]">Inactive apps</string>
-    <string name="inactive_apps_message" description="Description of the inactive apps section. [CHAR_LIMIT=NONE]">These apps can no longer read or write <xliff:g example="heart rate" id="data_type">%s</xliff:g>, but still have data stored in Health&#160;Connect</string>
-    <string name="data_access_empty_message" description="Message shown if there is no app to display on this page [CHAR_LIMIT=NONE]">Apps can no longer read or write <xliff:g example="heart rate" id="data_type">%1$s</xliff:g> and there is no <xliff:g example="heart rate" id="data_type_2">%2$s</xliff:g> data stored in Health&#160;Connect</string>
+    <string name="inactive_apps" description="Section title that refers to data sources that are inactive in Health Connect. [CHAR_LIMIT=50]">Inactive data sources</string>
+    <string name="inactive_apps_message" description="Description of the inactive data sources section. [CHAR_LIMIT=NONE]">These data sources can no longer read or write <xliff:g example="heart rate" id="data_type">%s</xliff:g>, but still have data stored in Health&#160;Connect</string>
+    <string name="data_access_empty_message" description="Message shown if there is no source to display on this page [CHAR_LIMIT=NONE]">Data sources can no longer read or write <xliff:g example="heart rate" id="data_type">%1$s</xliff:g> and there is no <xliff:g example="heart rate" id="data_type_2">%2$s</xliff:g> data stored in Health&#160;Connect</string>
     <string name="data_access_exercise_description" description="Description of data access for the exercise data type [CHAR_LIMIT=NONE]">This data includes information like active time, exercise type, laps, repetitions, sessions, or swimming strokes</string>
     <string name="data_access_sleep_description" description="Description of data access for the sleep data type [CHAR_LIMIT=NONE]">This data includes information like sleep stages and sleep sessions</string>
     <string name="all_entries_button" description="Label for a button that opens the Data entries page. [CHAR_LIMIT=50]">See all entries</string>
@@ -1516,8 +1516,11 @@
 
     <!--  region Menu Items -->
     <string name="help" description="Menu option for accessing help [CHAR LIMIT=50]">Help</string>
-    <string name="hc_get_started_link" description="Link that helps to learn more about Health Connect. [CHAR_LIMIT=50]" translatable="false">https://support.google.com/android?p=get_started_hc</string>
+    <string name="hc_get_started_link" description="Link that helps to get started with Health Connect. [CHAR_LIMIT=50]" translatable="false">https://support.google.com/android?p=get_started_hc</string>
     <string name="hc_backup_and_restore_link" description="Link that helps to learn more about Health Connect backup and restore. [CHAR_LIMIT=NONE]" translatable="false">https://support.google.com/android?p=healthconnect_backup_restore</string>
+    <string name="hc_manage_your_data_link" description="Link that helps to learn more about Health Connect data management. [CHAR_LIMIT=NONE]" translatable="false">https://support.google.com/android?p=manage_health_connect_data</string>
+    <string name="hc_learn_more_link" description="Link that helps to learn more about Health Connect. [CHAR_LIMIT=NONE]" translatable="false">https://support.google.com/android?p=learn_about_health_connect</string>
+    <string name="hc_integration_link" description="Link that helps to learn more about Health Connect in Android 14. [CHAR_LIMIT=NONE]" translatable="false">https://support.google.com/android?p=health_connect_integration</string>
 
     <!--  endregion-->
 
@@ -1868,6 +1871,7 @@
     <string name="device_data_screen_title" description="Title for the device data screen. [CHAR_LIMIT=40]">Device data</string>
     <string name="device_data_label" description="Label for the device settings category. [CHAR_LIMIT=40]">Manage device</string>
     <string name="device_data_button" description="Button for taking users to device data screen. [CHAR_LIMIT=40]">See device data</string>
+    <string name="device_sync_button" description="Button for enabling or disabling all native data type tracking for the current device (e.g. steps tracked by phone). [CHAR_LIMIT=NONE]">Sync to Health&#160;Connect</string>
     <!-- endregion -->
 
     <!-- region Native Steps -->
@@ -1886,7 +1890,7 @@
     <string name="preferences_category_title" description="Title of category on the home screen listing actions that a user can take to set preferences for their health data [CHAR_LIMIT=NONE]">Preferences</string>
     <string name="home_screen_footer" description="Footer of home screen that explains the use of Health Connect. [CHAR_LIMIT=NONE]">Health&#160;Connect lets you share your health and fitness data between multiple data sources. This helps you unlock insights and experiences while keeping your data secure.</string>
     <string name="home_screen_footer_link" description="Link for footer of home screen that explains the use of Health Connect. [CHAR_LIMIT=NONE]">More about Health&#160;Connect</string>
-    <string name="data_and_access_summary" description="Summary text for preference button taking the user to see their data in Health Connect [CHAR_LIMIT=NONE]">Your data and which apps can access it</string>
+    <string name="data_and_access_summary" description="Summary text for preference button taking the user to see their data in Health Connect [CHAR_LIMIT=NONE]">Your data and which data sources can access it</string>
     <string name="recent_access_summary" description="Summary text for preference button taking the user to see which apps recently accessed their data in Health Connect [CHAR_LIMIT=NONE]">Apps that recently used your data</string>
     <string name="home_devices_summary" description="Summary text for preference button taking the user to see which devices can access Health Connect [CHAR_LIMIT=NONE]">Review devices that can access health data</string>
     <string name="empty_apps_section_title" description="Summary text shown when the user does not have any Health Connect compatible apps installed [CHAR_LIMIT=NONE]">Install apps that work with Health&#160;Connect to see them here</string>

@@ -95,9 +95,9 @@
     <string name="select_all_apps_title" msgid="884487568464305913">"Բոլոր հավելվածները"</string>
     <string name="can_read" msgid="4568261079308309564">"Կարող է կարդալ «<xliff:g id="PERMISSION_TYPE">%s</xliff:g>» տեսակի տվյալները"</string>
     <string name="can_write" msgid="5082414937218423823">"Կարող է գրանցել «<xliff:g id="PERMISSION_TYPE">%s</xliff:g>» տեսակի տվյալներ"</string>
-    <string name="inactive_apps" msgid="8956546286760797760">"Անգործուն հավելվածներ"</string>
-    <string name="inactive_apps_message" msgid="8335803540719022910">"Այս հավելվածներն այլևս չեն կարող կարդալ կամ գրանցել «<xliff:g id="DATA_TYPE">%s</xliff:g>» տեսակի տվյալներ, բայց նախկինի պես կարող են ունենալ Health Connect-ում պահված տվյալներ։"</string>
-    <string name="data_access_empty_message" msgid="9084350402254264452">"Հավելվածներն այլևս չեն կարող կարդալ և գրանցել «<xliff:g id="DATA_TYPE_0">%1$s</xliff:g>» տեսակի տվյալները, և Health Connect-ում պահված «<xliff:g id="DATA_TYPE_2">%2$s</xliff:g>» տեսակի տվյալներ չկան"</string>
+    <string name="inactive_apps" msgid="1413060306609966606">"Տվյալների ոչ ակտիվ աղբյուրներ"</string>
+    <string name="inactive_apps_message" msgid="3499586995328856202">"Այս տվյալների աղբյուրներն այլևս չեն կարող կարդալ կամ գրանցել «<xliff:g id="DATA_TYPE">%s</xliff:g>» տեսակի տվյալներ, բայց նախկինի պես կարող են ունենալ Health Connect-ում պահված տվյալներ"</string>
+    <string name="data_access_empty_message" msgid="323965759318632888">"Տվյալների աղբյուրներն այլևս չեն կարող կարդալ և գրանցել «<xliff:g id="DATA_TYPE_0">%1$s</xliff:g>» տեսակի տվյալներ, և Health Connect-ում պահված «<xliff:g id="DATA_TYPE_2">%2$s</xliff:g>» տեսակի տվյալներ չկան"</string>
     <string name="data_access_exercise_description" msgid="6868583522699443570">"Այս տվյալները ներառում են տեղեկություններ, օրինակ, ակտիվ ժամանակի, վարժության տեսակի, պտույտների, կրկնությունների, ժամանակահատվածների և լողալու ընթացքում թիահարվածների մասին"</string>
     <string name="data_access_sleep_description" msgid="74293126050011153">"Այս տվյալները ներառում են տեղեկություններ, օրինակ, քնի փուլերի և քնի ժամանակահատվածների մասին"</string>
     <string name="all_entries_button" msgid="5109091107239135235">"Տեսնել բոլոր տվյալները"</string>
@@ -403,13 +403,16 @@
     <string name="request_fitness_permissions_data_access_type_write" msgid="953067161810334338">"Ընտրեք, թե ինչ տվյալներ այս հավելվածը գրանցի Health Connect-ում"</string>
     <string name="request_medical_permissions_data_access_type_read_write" msgid="3777178665662806833">"Ընտրեք, թե ինչ տվյալներ այս հավելվածը կարդա կամ գրանցի Health Connect-ում"</string>
     <string name="request_medical_permissions_data_access_type_read" msgid="2155961852937520094">"Ընտրեք, թե ինչ տվյալներ այս հավելվածը կարդա Health Connect-ից"</string>
-    <string name="matchmaking_screen_title" msgid="7839701301617377279">"Տվյալների փոխանակում հավելվածների միջև"</string>
-    <string name="matchmaking_screen_data_from_app" msgid="8220118846137120239">"Տվյալների աղբյուրը՝ <xliff:g id="APP_NAME">%1$s</xliff:g>"</string>
-    <string name="matchmaking_screen_summary" msgid="6028389402895099556">"Թույլատրեք <xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածին Health Connect-ի միջոցով կարդալ տվյալներ այս սարքի այլ հավելվածներից։ Այս տվյալները կարող են նաև կարդացվել այլ հավելվածների կողմից, որոնց հասանելիություն եք տրամադրել։"</string>
+    <string name="matchmaking_screen_title" msgid="2245143614291907682">"Համաժամացրեք ձեր հավելվածներն ու սարքերը"</string>
+    <!-- no translation found for matchmaking_screen_data_from_data_source (1358295537060886465) -->
+    <skip />
+    <string name="matchmaking_screen_summary" msgid="252103453254608305">"Թույլատրեք <xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածին Health Connect-ի միջոցով կարդալ տվյալներ այլ հավելվածներից կամ սարքերից այս սարքում։ Այս տվյալները կարող են նաև կարդացվել այլ հավելվածների կողմից, որոնց հասանելիություն եք տրամադրել։"</string>
     <string name="matchmaking_screen_apps_category_title" msgid="8512041649876090322">"Հավելվածներ, որոնք կարող են համաժամացնել այս տվյալները"</string>
     <string name="matchmaking_screen_devices_category_title" msgid="1866041904661763630">"Սարքեր, որոնք կարող են համաժամացնել այս տվյալները"</string>
+    <string name="matchmaking_screen_continue_to_device_preferences_to_enable" msgid="2917826310622439910">"Միացնելու համար անցեք ձեր սարքի կարգավորումներ"</string>
+    <string name="matchmaking_allow_all_app_permissions_content_description" msgid="7450664840474294719">"Թույլատրել <xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածի բոլոր թույլտվությունները"</string>
     <string name="app_privacy_policy_footer" msgid="5133438020093531052"><a href="%2$s">"Գաղտնիության քաղաքականությունում"</a>" իմացեք, թե ինչպես է <xliff:g id="APP_NAME">%1$s</xliff:g> հավելվածն օգտագործում ձեր տվյալները։"</string>
-    <string name="matchmaking_screen_footer" msgid="128363859074109442">"Health Connect-ը թույլ է տալիս փոխանակել առողջության և ֆիզիկական ակտիվության մասին տվյալները մի քանի հավելվածների միջև։ Դրա շնորհիվ դուք ստանում եք օգտակար տեղեկություններ և նոր հնարավորություններ՝ առանց անհանգստանալու ձեր տվյալների պաշտպանության համար։"</string>
+    <string name="matchmaking_screen_footer" msgid="986685221263640285">"Health Connect-ը թույլ է տալիս փոխանակել առողջության և ֆիզիկական ակտիվության տվյալները մի քանի աղբյուրների միջև։ Դրա շնորհիվ դուք ստանում եք օգտակար տեղեկություններ և նոր հնարավորություններ՝ առանց անհանգստանալու ձեր տվյալների պաշտպանության համար։"</string>
     <string name="more_about_health_connect" msgid="8105996800108743876">"Ավելին Health Connect-ի մասին"</string>
     <string name="expandable_preference_expand_talkback_description" msgid="8063527636780725728">"ծավալել"</string>
     <string name="expandable_preference_collapse_talkback_description" msgid="6402120808562232474">"ծալել"</string>
@@ -1222,6 +1225,7 @@
     <string name="lock_screen_banner_content" msgid="3392527073622152481">"Ձեր առողջական տվյալների լրացուցիչ պաշտպանության համար օգտագործեք PIN կոդ, նախշ կամ գաղտնաբառ այս սարքում։"</string>
     <string name="lock_screen_banner_button" msgid="2537090011380728122">"Օգտագործել էկրանի կողպում"</string>
     <string name="select_all" msgid="837499881590001166">"Ընտրել բոլորը"</string>
+    <string name="a11y_action_select" msgid="8149815243533964711">"ընտրել"</string>
     <string name="deletion_confirmation_dialog_body" msgid="7643182907084645805">"Կապված հավելվածներն այլևս չեն կարողանա կարդալ Health Connect-ի այս տվյալները"</string>
     <string name="a11y_checked" msgid="3685413382346589880">"Նշված է"</string>
     <string name="a11y_unchecked" msgid="6258943223981886207">"Նշված չէ"</string>
@@ -1325,33 +1329,34 @@
     <string name="devices_current_device" msgid="6388308185566619743">"Ընթացիկ սարք"</string>
     <string name="devices_unknown_device" msgid="8830092952740474454">"Անհայտ սարք"</string>
     <string name="device_management_screen_title" msgid="504259497211017622">"Տեղեկություններ սարքի մասին"</string>
-    <string name="device_management_screen_footer" msgid="1787611015335737167">"Այս սարքի հավաքած տվյալները կպահվեն Health Connect-ում, որտեղ դրանք հասանելի կլինեն կապված հավելվածներին"</string>
-    <string name="device_management_screen_no_step_sensor_footer" msgid="4919722476738792627">"Այս սարքը չի աջակցում քայլերի հետագծումը, սակայն սարքի տվյալները նախկինի պես պահվում են Health Connect-ում"</string>
+    <string name="device_management_screen_footer" msgid="6798880518173922679">"Այս սարքի հավաքած տվյալները կպահվեն Health Connect-ում, որտեղ դրանք հասանելի կլինեն կապված հավելվածներին"</string>
+    <string name="device_management_screen_no_step_sensor_footer" msgid="1907424903465905829">"Այս սարքը չի աջակցում քայլերի հետագծումը, սակայն սարքի տվյալները նախկինի պես պահվում են Health Connect-ում"</string>
     <string name="device_management_screen_no_step_sensor_header" msgid="7517509284321019072">"Սարքը չի հետագծում քայլերը"</string>
     <string name="device_settings_label" msgid="9053791237491247819">"Խմբագրելու թույլտվություն"</string>
     <string name="device_data_screen_title" msgid="2443821236974714385">"Սարքի տվյալներ"</string>
     <string name="device_data_label" msgid="2056618513138892435">"Սարքի կառավարում"</string>
     <string name="device_data_button" msgid="8002406105399136401">"Տեսնել սարքի տվյալները"</string>
+    <string name="device_sync_button" msgid="2075007109033449483">"Համաժամացնել Health Connect-ի հետ"</string>
     <string name="native_steps_banner_title" msgid="8990874387340782536">"Ձեր հեռախոսի հետագծած քայլերը կհայտնվեն Health Connect-ում"</string>
     <string name="native_steps_banner_summary" msgid="8255767487167444809">"Այս սարքի հետագծած քայլերի քանակն այժմ պահվում է Health Connect-ում, որպեսզի կապված հավելվածները կարողանան տեսնել դրանք"</string>
     <string name="native_steps_banner_dismiss_button" msgid="6585196620402280635">"Փակել"</string>
     <string name="native_steps_banner_review_button" msgid="2811510255869744799">"Դիտել"</string>
-    <string name="native_steps_notification_title" msgid="4059138095111818516">"Քայլերն այժմ Health Connect-ում են"</string>
-    <string name="native_steps_notification_content" msgid="6606582041727891093">"Այս սարքի հետագծած քայլերի քանակն այժմ պահվում է Health Connect-ում, որպեսզի կապված հավելվածները կարողանան տեսնել դրանք"</string>
+    <string name="native_steps_notification_title" msgid="9173169256837064455">"Քայլերն այժմ Health Connect-ում են"</string>
+    <string name="native_steps_notification_content" msgid="7752396476899221256">"Այս սարքի հետագծած քայլերի քանակն այժմ պահվում է Health Connect-ում, որպեսզի կապված հավելվածները կարողանան տեսնել դրանք"</string>
     <string name="your_health_apps_category_title" msgid="2140744650535785802">"Առողջությանը հետևելու ձեր հավելվածները"</string>
     <string name="your_health_data_category_title" msgid="7049426060456828669">"Ձեր առողջության մասին տվյալներ"</string>
     <string name="preferences_category_title" msgid="8799354266901230310">"Կարգավորումներ"</string>
-    <string name="home_screen_footer" msgid="7572797414754117707">"Health Connect-ը թույլ է տալիս փոխանակել առողջության և ֆիզիկական ակտիվության մասին տվյալները մի քանի հավելվածների միջև։ Դրա շնորհիվ դուք ստանում եք օգտակար տեղեկություններ և նոր հնարավորություններ՝ առանց անհանգստանալու ձեր տվյալների պաշտպանության համար։"</string>
+    <string name="home_screen_footer" msgid="3704528068051346905">"Health Connect-ը թույլ է տալիս փոխանակել առողջության և ֆիզիկական ակտիվության տվյալները մի քանի աղբյուրների միջև։ Դրա շնորհիվ դուք ստանում եք օգտակար տեղեկություններ և նոր հնարավորություններ՝ առանց անհանգստանալու ձեր տվյալների պաշտպանության համար։"</string>
     <string name="home_screen_footer_link" msgid="3276430842054286014">"Ավելին Health Connect-ի մասին"</string>
-    <string name="data_and_access_summary" msgid="1435478623777637347">"Ձեր տվյալները, և թե որ հավելվածներին կարող են դրանք հասանելի լինել"</string>
+    <string name="data_and_access_summary" msgid="2698213356971774646">"Ձեր տվյալները, և թե որ աղբյուրներին կարող են դրանք հասանելի լինել"</string>
     <string name="recent_access_summary" msgid="3933708982145999939">"Հավելվածներ, որոնք վերջերս օգտագործել են ձեր տվյալները"</string>
     <string name="home_devices_summary" msgid="6056984338393523399">"Դիտեք հավելվածները, որոնց հասանելի են առողջության մասին տվյալները"</string>
     <string name="empty_apps_section_title" msgid="1808646811838427261">"Տեղադրեք Health Connect-ի հետ աշխատող հավելվածներ՝ դրանց այստեղ տեսնելու համար"</string>
     <string name="empty_apps_section_link" msgid="5227373618435407625">"Տեսնել համատեղելի հավելվածները"</string>
     <string name="see_all_connected_apps_button" msgid="4936994269737336811">"Առողջությանը հետևելու այլ հավելվածներ"</string>
     <string name="app_not_connected_summary" msgid="3898921378270235598">"Միացած չէ"</string>
-    <string name="connect_app_button_content_description" msgid="296796277841527165">"Սեղմեք՝ այս հավելվածը Health Connect-ի հետ միացնելու համար"</string>
-    <string name="devices_screen_description" msgid="8171826001441781372">"Ընտրեք, թե որ սարքերը կարող են տվյալներ համաժամացնել Health Connect-ի հետ"</string>
+    <string name="connect_app_button_content_description" msgid="8652692724367722351">"Սեղմեք՝ այս հավելվածը Health Connect-ի հետ միացնելու համար"</string>
+    <string name="devices_screen_description" msgid="5009317766902606842">"Ընտրեք, թե որ սարքերը կարող են տվյալներ համաժամացնել Health Connect-ի հետ"</string>
     <string name="devices_screen_enabled_devices_header" msgid="1285835574800807742">"Միացված"</string>
     <string name="devices_screen_not_enabled_devices_header" msgid="409401860221786612">"Չմիացված"</string>
     <string name="devices_this_phone" msgid="2739727630674436885">"Այս հեռախոսը"</string>
@@ -1381,8 +1386,8 @@
     <string name="acne_write_content_description" msgid="9221785868351412493">"Գրանցել ակնեի մասին տվյալները"</string>
     <string name="brittle_nails_read_content_description" msgid="423745726647038216">"Կարդալ եղունգների փխրունության մասին տվյալները"</string>
     <string name="brittle_nails_write_content_description" msgid="1804481735143147688">"Գրանցել եղունգների փխրունության մասին տվյալները"</string>
-    <string name="burning_mouth_read_content_description" msgid="71088318928262260">"Կարդալ բերանի խոռոչի այրոցի մասին տվյալները "</string>
-    <string name="burning_mouth_write_content_description" msgid="2778289937475041118">"Գրանցել բերանի խոռոչի այրոցի մասին տվյալները "</string>
+    <string name="burning_mouth_read_content_description" msgid="2781812616518222842">"Կարդալ բերանի խոռոչի այրոցի մասին տվյալները"</string>
+    <string name="burning_mouth_write_content_description" msgid="2855865249662942197">"Գրանցել բերանի խոռոչի այրոցի մասին տվյալները"</string>
     <string name="chills_read_content_description" msgid="7244946135559432433">"Կարդալ դողի մասին տվյալները"</string>
     <string name="chills_write_content_description" msgid="6478646233405107436">"Գրանցել դողի մասին տվյալները"</string>
     <string name="dehydration_read_content_description" msgid="7633935838518756206">"Կարդալ ջրազրկման մասին տվյալները"</string>
@@ -1614,4 +1619,5 @@
     <string name="wheezing_uppercase_label" msgid="2837114949197811787">"Շնչառական խզզոցներ"</string>
     <string name="wheezing_lowercase_label" msgid="1278548371813007771">"շնչառական խզզոցներ"</string>
     <string name="app_permissions_granted_summary" msgid="4303703603708332836">"Ընտրված է՝ <xliff:g id="GRANTED_PERMISSIONS">%1$d</xliff:g>/<xliff:g id="TOTAL_PERMISSIONS">%2$d</xliff:g>"</string>
+    <string name="a11y_aggregation_card_content_desc" msgid="6092767340989271591">"Ագրեգացման այս քարտի տվյալների կատեգորիան"</string>
 </resources>

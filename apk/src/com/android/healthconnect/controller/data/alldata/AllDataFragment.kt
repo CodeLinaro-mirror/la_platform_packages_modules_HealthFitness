@@ -29,8 +29,8 @@ import androidx.navigation.fragment.findNavController
 import androidx.preference.Preference
 import androidx.preference.PreferenceCategory
 import com.android.healthconnect.controller.R
+import com.android.healthconnect.controller.data.api.PermissionTypesPerCategory
 import com.android.healthconnect.controller.data.appdata.AppDataFragment.Companion.PERMISSION_TYPE_NAME_KEY
-import com.android.healthconnect.controller.data.appdata.PermissionTypesPerCategory
 import com.android.healthconnect.controller.data.entries.EntriesViewModel
 import com.android.healthconnect.controller.permissions.data.FitnessPermissionType
 import com.android.healthconnect.controller.permissions.data.HealthPermissionType
@@ -61,7 +61,6 @@ import com.android.healthconnect.controller.utils.pref
 import com.android.healthconnect.controller.utils.setupMenu
 import com.android.healthconnect.controller.utils.setupSharedMenu
 import com.android.healthfitness.flags.Flags
-import com.android.healthfitness.flags.Flags.newHomeScreen
 import com.android.settingslib.widget.FooterPreference
 import com.android.settingslib.widget.SettingsThemeHelper
 import com.android.settingslib.widget.ZeroStatePreference
@@ -193,21 +192,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
         super.onCreatePreferences(savedInstanceState, rootKey)
         setPreferencesFromResource(R.xml.all_data_screen, rootKey)
-        displayType =
-            if (newHomeScreen()) {
-                DisplayType.COMBINED_DATA
-            } else {
-                if (arguments?.containsKey(IS_BROWSE_MEDICAL_DATA_SCREEN) == true) {
-                    val isBrowseMedicalData =
-                        arguments?.getBoolean(IS_BROWSE_MEDICAL_DATA_SCREEN)
-                            ?: throw IllegalArgumentException(
-                                "IS_BROWSE_MEDICAL_DATA_SCREEN can't be null!"
-                            )
-                    if (isBrowseMedicalData) DisplayType.MEDICAL_DATA else DisplayType.FITNESS_DATA
-                } else {
-                    DisplayType.FITNESS_DATA
-                }
-            }
+        displayType = DisplayType.COMBINED_DATA
 
         if (childFragmentManager.findFragmentByTag(DELETION_TAG) == null) {
             childFragmentManager.commitNow { add(DeletionFragment(), DELETION_TAG) }
@@ -302,14 +287,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
         var preferenceOrder = 0
         permissionTypesListGroup.removeAll()
 
-        val populatedCategories =
-            if (newHomeScreen()) {
-                sortAndAddMedicalToLast(permissionTypesPerCategoryList)
-            } else {
-                permissionTypesPerCategoryList
-                    .filter { it.data.isNotEmpty() }
-                    .sortByLocale { getString(it.category.uppercaseTitle()) }
-            }
+        val populatedCategories = sortAndAddMedicalToLast(permissionTypesPerCategoryList)
         if (populatedCategories.isEmpty()) {
             setupEmptyState()
             return
@@ -419,7 +397,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
             learnMoreText = getString(R.string.medical_request_about_health_records),
             learnMoreAction = {
                 logger.logInteraction(AllDataElement.MEDICAL_RECORDS_HEADER_LINK)
-                deviceInfoUtils.openHCGetStartedLink(requireActivity())
+                deviceInfoUtils.openHCLearnMoreLink(requireActivity())
             },
             preferenceOrder = preferenceOrder,
         )
@@ -431,7 +409,7 @@ open class AllDataFragment : Hilt_AllDataFragment() {
     ): List<PermissionTypesPerCategory> {
         val populatedFitnessCategories =
             permissionTypesPerCategoryList
-                .filter { it.data.isNotEmpty() && it.category != MEDICAL }
+                .filter { it.category != MEDICAL }
                 .sortByLocale { getString(it.category.uppercaseTitle()) }
 
         val medicalCategory =

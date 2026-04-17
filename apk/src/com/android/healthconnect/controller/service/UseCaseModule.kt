@@ -17,49 +17,8 @@ package com.android.healthconnect.controller.service
 
 import android.content.Context
 import android.health.connect.HealthConnectManager
-import android.net.Uri
-import com.android.healthconnect.controller.data.access.AppAccessMetadata
-import com.android.healthconnect.controller.data.access.AppAccessState
-import com.android.healthconnect.controller.data.access.ILoadAccessUseCase
-import com.android.healthconnect.controller.data.access.ILoadFitnessTypeContributorAppsUseCase
-import com.android.healthconnect.controller.data.access.ILoadMedicalTypeContributorAppsUseCase
-import com.android.healthconnect.controller.data.access.LoadAccessUseCase
-import com.android.healthconnect.controller.data.access.LoadFitnessTypeContributorAppsUseCase
-import com.android.healthconnect.controller.data.access.LoadMedicalTypeContributorAppsUseCase
-import com.android.healthconnect.controller.data.access.LoadSymptomAccessUseCase
-import com.android.healthconnect.controller.data.entries.FormattedEntry
-import com.android.healthconnect.controller.data.entries.api.ILoadDataAggregationsUseCase
-import com.android.healthconnect.controller.data.entries.api.ILoadDataEntriesUseCase
-import com.android.healthconnect.controller.data.entries.api.ILoadLatestEntryDateUseCase
-import com.android.healthconnect.controller.data.entries.api.ILoadMedicalEntriesUseCase
-import com.android.healthconnect.controller.data.entries.api.ILoadMenstruationDataUseCase
-import com.android.healthconnect.controller.data.entries.api.LoadDataAggregationsUseCase
-import com.android.healthconnect.controller.data.entries.api.LoadDataEntriesUseCase
-import com.android.healthconnect.controller.data.entries.api.LoadEntriesHelper
-import com.android.healthconnect.controller.data.entries.api.LoadLatestEntryDateUseCase
-import com.android.healthconnect.controller.data.entries.api.LoadLatestSymptomEntryDateInput
-import com.android.healthconnect.controller.data.entries.api.LoadLatestSymptomEntryDateUseCase
-import com.android.healthconnect.controller.data.entries.api.LoadMedicalEntriesUseCase
-import com.android.healthconnect.controller.data.entries.api.LoadMenstruationDataUseCase
-import com.android.healthconnect.controller.data.entries.api.LoadSymptomDataEntriesInput
-import com.android.healthconnect.controller.data.entries.api.LoadSymptomDataEntriesUseCase
-import com.android.healthconnect.controller.data.formatters.DistanceFormatter
-import com.android.healthconnect.controller.data.formatters.MindfulnessSessionFormatter
-import com.android.healthconnect.controller.data.formatters.SleepSessionFormatter
-import com.android.healthconnect.controller.data.formatters.StepsFormatter
-import com.android.healthconnect.controller.data.formatters.TotalCaloriesBurnedFormatter
-import com.android.healthconnect.controller.data.formatters.medical.MedicalEntryFormatter
-import com.android.healthconnect.controller.exportimport.api.DocumentProvider
-import com.android.healthconnect.controller.exportimport.api.ExportFrequency
 import com.android.healthconnect.controller.exportimport.api.HealthDataExportManager
 import com.android.healthconnect.controller.exportimport.api.IUpdateExportSettingsUseCase
-import com.android.healthconnect.controller.exportimport.api.ImportUiState
-import com.android.healthconnect.controller.exportimport.api.LoadExportSettingsUseCase
-import com.android.healthconnect.controller.exportimport.api.LoadImportStatusUseCase
-import com.android.healthconnect.controller.exportimport.api.LoadScheduledExportStatusUseCase
-import com.android.healthconnect.controller.exportimport.api.QueryDocumentProvidersUseCase
-import com.android.healthconnect.controller.exportimport.api.ScheduledExportUiState
-import com.android.healthconnect.controller.exportimport.api.TriggerImportUseCase
 import com.android.healthconnect.controller.exportimport.api.UpdateExportSettingsUseCase
 import com.android.healthconnect.controller.migration.api.LoadMigrationRestoreStateUseCase
 import com.android.healthconnect.controller.migration.api.MigrationRestoreState
@@ -67,11 +26,7 @@ import com.android.healthconnect.controller.onboarding.ConnectedFitnessAppMetada
 import com.android.healthconnect.controller.onboarding.LoadFitnessPermissionAppsUseCase
 import com.android.healthconnect.controller.onboarding.api.LoadOnboardingStateUseCase
 import com.android.healthconnect.controller.onboarding.api.OnboardingState
-import com.android.healthconnect.controller.permissions.additionalaccess.ILoadExerciseRoutePermissionUseCase
-import com.android.healthconnect.controller.permissions.additionalaccess.LoadDeclaredHealthPermissionUseCase
-import com.android.healthconnect.controller.permissions.additionalaccess.LoadExerciseRoutePermissionUseCase
 import com.android.healthconnect.controller.permissions.api.GetGrantedHealthPermissionsUseCase
-import com.android.healthconnect.controller.permissions.api.GetHealthPermissionsFlagsUseCase
 import com.android.healthconnect.controller.permissions.api.HealthPermissionManager
 import com.android.healthconnect.controller.permissions.api.IGetGrantedHealthPermissionsUseCase
 import com.android.healthconnect.controller.permissions.app.ILoadAppPermissionsStatusUseCase
@@ -91,7 +46,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import java.time.Instant
 import kotlinx.coroutines.CoroutineDispatcher
 
 @Module
@@ -131,145 +85,6 @@ class UseCaseModule {
     }
 
     @Provides
-    fun providesLoadDataEntriesUseCase(
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        loadEntriesHelper: LoadEntriesHelper,
-    ): ILoadDataEntriesUseCase {
-        return LoadDataEntriesUseCase(dispatcher, loadEntriesHelper)
-    }
-
-    @Provides
-    fun providesLatestEntryDateUseCase(
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        loadEntriesHelper: LoadEntriesHelper,
-    ): ILoadLatestEntryDateUseCase {
-        return LoadLatestEntryDateUseCase(dispatcher, loadEntriesHelper)
-    }
-
-    @Provides
-    fun providesLoadSymptomDataEntriesUseCase(
-        useCase: LoadSymptomDataEntriesUseCase
-    ): BaseUseCase<LoadSymptomDataEntriesInput, List<FormattedEntry>> {
-        return useCase
-    }
-
-    @Provides
-    fun providesLatestSymptomEntryDateUseCase(
-        useCase: LoadLatestSymptomEntryDateUseCase
-    ): BaseUseCase<LoadLatestSymptomEntryDateInput, Instant> {
-        return useCase
-    }
-
-    @Provides
-    fun providesLoadMedicalEntriesUseCase(
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        loadEntriesHelper: LoadEntriesHelper,
-        medicalEntryFormatter: MedicalEntryFormatter,
-    ): ILoadMedicalEntriesUseCase {
-        return LoadMedicalEntriesUseCase(dispatcher, medicalEntryFormatter, loadEntriesHelper)
-    }
-
-    @Provides
-    fun providesExerciseRoutePermissionUseCase(
-        loadDeclaredHealthPermissionUseCase: LoadDeclaredHealthPermissionUseCase,
-        getHealthPermissionsFlagsUseCase: GetHealthPermissionsFlagsUseCase,
-        getGrantedHealthPermissionsUseCase: IGetGrantedHealthPermissionsUseCase,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadExerciseRoutePermissionUseCase {
-        return LoadExerciseRoutePermissionUseCase(
-            loadDeclaredHealthPermissionUseCase,
-            getHealthPermissionsFlagsUseCase,
-            getGrantedHealthPermissionsUseCase,
-            dispatcher,
-        )
-    }
-
-    @Provides
-    fun providesLoadDataAggregationsUseCase(
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        stepsFormatter: StepsFormatter,
-        totalCaloriesBurnedFormatter: TotalCaloriesBurnedFormatter,
-        distanceFormatter: DistanceFormatter,
-        sleepSessionFormatter: SleepSessionFormatter,
-        mindfulnessSessionFormatter: MindfulnessSessionFormatter,
-        healthConnectManager: HealthConnectManager,
-        appInfoReader: AppInfoReader,
-        loadEntriesHelper: LoadEntriesHelper,
-    ): ILoadDataAggregationsUseCase {
-        return LoadDataAggregationsUseCase(
-            loadEntriesHelper,
-            stepsFormatter,
-            totalCaloriesBurnedFormatter,
-            distanceFormatter,
-            sleepSessionFormatter,
-            mindfulnessSessionFormatter,
-            healthConnectManager,
-            appInfoReader,
-            dispatcher,
-        )
-    }
-
-    @Provides
-    fun providesLoadMenstruationDataUseCase(
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-        loadEntriesHelper: LoadEntriesHelper,
-    ): ILoadMenstruationDataUseCase {
-        return LoadMenstruationDataUseCase(loadEntriesHelper, dispatcher)
-    }
-
-    @Provides
-    fun providesLoadFitnessAccessUseCase(
-        loadFitnessTypeContributorAppsUseCase: ILoadFitnessTypeContributorAppsUseCase,
-        loadMedicalTypeContributorAppsUseCase: ILoadMedicalTypeContributorAppsUseCase,
-        loadGrantedHealthPermissionsUseCase: IGetGrantedHealthPermissionsUseCase,
-        healthPermissionReader: HealthPermissionReader,
-        appInfoReader: AppInfoReader,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadAccessUseCase {
-        return LoadAccessUseCase(
-            loadFitnessTypeContributorAppsUseCase,
-            loadMedicalTypeContributorAppsUseCase,
-            loadGrantedHealthPermissionsUseCase,
-            healthPermissionReader,
-            appInfoReader,
-            dispatcher,
-        )
-    }
-
-    @Provides
-    fun providesLoadSymptomAccessUseCase(
-        useCase: LoadSymptomAccessUseCase
-    ): BaseUseCase<Unit, Map<AppAccessState, List<AppAccessMetadata>>> {
-        return useCase
-    }
-
-    @Provides
-    fun providesLoadFitnessTypeContributorAppsUseCase(
-        appInfoReader: AppInfoReader,
-        healthConnectManager: HealthConnectManager,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadFitnessTypeContributorAppsUseCase {
-        return LoadFitnessTypeContributorAppsUseCase(
-            appInfoReader,
-            healthConnectManager,
-            dispatcher,
-        )
-    }
-
-    @Provides
-    fun providesLoadMedicalTypeContributorAppsUseCase(
-        appInfoReader: AppInfoReader,
-        healthConnectManager: HealthConnectManager,
-        @IoDispatcher dispatcher: CoroutineDispatcher,
-    ): ILoadMedicalTypeContributorAppsUseCase {
-        return LoadMedicalTypeContributorAppsUseCase(
-            appInfoReader,
-            healthConnectManager,
-            dispatcher,
-        )
-    }
-
-    @Provides
     fun providesGetGrantedHealthPermissionsUseCase(
         healthPermissionManager: HealthPermissionManager
     ): IGetGrantedHealthPermissionsUseCase {
@@ -294,9 +109,9 @@ class UseCaseModule {
     }
 
     @Provides
-    fun providesLoadExportSettingsUseCase(
-        useCase: LoadExportSettingsUseCase
-    ): BaseUseCase<Unit, ExportFrequency> {
+    fun providesLoadFitnessPermissionAppsUseCase(
+        useCase: LoadFitnessPermissionAppsUseCase
+    ): BaseUseCase<Unit, List<ConnectedFitnessAppMetadata>> {
         return useCase
     }
 
@@ -306,39 +121,6 @@ class UseCaseModule {
         @IoDispatcher dispatcher: CoroutineDispatcher,
     ): IUpdateExportSettingsUseCase {
         return UpdateExportSettingsUseCase(healthDataExportManager, dispatcher)
-    }
-
-    @Provides
-    fun providesLoadScheduledExportStatusUseCase(
-        useCase: LoadScheduledExportStatusUseCase
-    ): BaseUseCase<Unit, ScheduledExportUiState> {
-        return useCase
-    }
-
-    @Provides
-    fun providesQueryDocumentProvidersUseCase(
-        useCase: QueryDocumentProvidersUseCase
-    ): BaseUseCase<Unit, List<DocumentProvider>> {
-        return useCase
-    }
-
-    @Provides
-    fun providesTriggerImportUseCase(useCase: TriggerImportUseCase): BaseUseCase<Uri, Unit> {
-        return useCase
-    }
-
-    @Provides
-    fun providesLoadImportStatusUseCase(
-        useCase: LoadImportStatusUseCase
-    ): BaseUseCase<Unit, ImportUiState> {
-        return useCase
-    }
-
-    @Provides
-    fun providesLoadFitnessPermissionAppsUseCase(
-        useCase: LoadFitnessPermissionAppsUseCase
-    ): BaseUseCase<Unit, List<ConnectedFitnessAppMetadata>> {
-        return useCase
     }
 
     @Provides

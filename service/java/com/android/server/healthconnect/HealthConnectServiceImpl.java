@@ -40,6 +40,7 @@ import static android.health.connect.datatypes.RecordTypeSensitivity.INSENSITIVE
 import static com.android.healthfitness.flags.AconfigFlagHelper.isCloudBackupRestoreEnabled;
 import static com.android.healthfitness.flags.AconfigFlagHelper.isPhrChangeLogsEnabled;
 import static com.android.internal.util.Preconditions.checkArgument;
+import static com.android.server.healthconnect.HealthConnectShellCommand.SHELL_PACKAGE_NAME;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.ADVERTISE_DEVICE_DATA_SOURCES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.CREATE_MEDICAL_DATA_SOURCE;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.DELETE_DATA;
@@ -55,6 +56,7 @@ import static com.android.server.healthconnect.common.logging.HealthConnectServi
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MATCHING_DATA_SOURCES;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_IDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.GET_MEDICAL_DATA_SOURCES_BY_REQUESTS;
+import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.HAS_USER_ENABLED_TRACKING;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DATA;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.INSERT_DEVICE_RECORDS;
 import static com.android.server.healthconnect.common.logging.HealthConnectServiceLogger.ApiMethods.READ_AGGREGATED_DATA;
@@ -494,6 +496,26 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
 
     public void setupForUser(UserHandle currentForegroundUser) {
         mCurrentForegroundUser = currentForegroundUser;
+    }
+
+    /** This override is needed to enable testing of multiple device data providers in CTS. */
+    @Override
+    public int handleShellCommand(
+            @NonNull ParcelFileDescriptor in,
+            @NonNull ParcelFileDescriptor out,
+            @NonNull ParcelFileDescriptor err,
+            @NonNull String[] args) {
+        if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
+            return super.handleShellCommand(in, out, err, args);
+        }
+
+        return new HealthConnectShellCommand()
+                .exec(
+                        this,
+                        in.getFileDescriptor(),
+                        out.getFileDescriptor(),
+                        err.getFileDescriptor(),
+                        args);
     }
 
     @Override
@@ -3964,7 +3986,6 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                 mBackupRestore.getDataRestoreError());
     }
 
-    // TODO(b/455514553): Use specific API method for logging and additional telemetry.
     @Override
     public boolean hasUserEnabledTracking(
             AttributionSource attributionSource, String recordTypePrefKey) {
@@ -3972,7 +3993,13 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
         final UserHandle userHandle = Binder.getCallingUserHandle();
         final int uid = Binder.getCallingUid();
         final int pid = Binder.getCallingPid();
+        final boolean holdsDataManagementPermission = hasDataManagementPermission(uid, pid);
         final String callingPackageName = requireNonNull(attributionSource.getPackageName());
+        final HealthConnectServiceLogger.Builder logger =
+                new HealthConnectServiceLogger.Builder(
+                                holdsDataManagementPermission, HAS_USER_ENABLED_TRACKING)
+                        .setHealthFitnessStatsLog(mStatsLog)
+                        .setPackageName(callingPackageName);
 
         try {
             if (!AconfigFlagHelper.isDeviceDataProvidersEnabled()) {
@@ -3991,13 +4018,18 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
                         "Caller does not have permission to call hasUserEnabledTracking.");
             }
 
-            return getTrackingPreferenceFor(recordTypePrefKey);
-
+            boolean result = getTrackingPreferenceFor(recordTypePrefKey);
+            logger.setHealthDataServiceApiStatusSuccess();
+            return result;
         } catch (SQLiteException | UnsupportedOperationException | SecurityException e) {
+            logger.setHealthDataServiceApiStatusError(getErrorCode(e));
             Slog.e(TAG, "Unable to get current preference for " + recordTypePrefKey);
             throw e;
         } catch (Exception e) {
+            logger.setHealthDataServiceApiStatusError(getErrorCode(e));
             throw new RuntimeException();
+        } finally {
+            logger.build().log();
         }
     }
 
@@ -4302,7 +4334,10 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     }
 
     private void enforceMemoryRateLimit(List<Long> recordsSize, long recordsChunkSize) {
-        recordsSize.forEach(mRateLimiter::checkMaxRecordMemoryUsage);
+        // IPC size not calculated for local calls (e.g., from HealthConnectShellCommand)
+        if (recordsSize != null) {
+            recordsSize.forEach(mRateLimiter::checkMaxRecordMemoryUsage);
+        }
         mRateLimiter.checkMaxChunkMemoryUsage(recordsChunkSize);
     }
 
@@ -4380,12 +4415,23 @@ final class HealthConnectServiceImpl extends IHealthConnectService.Stub {
     private void verifyCallingPackage(
             Context actualCallingUserContext, int actualCallingUid, String claimedCallingPackage) {
         int claimedCallingUid = getPackageUid(actualCallingUserContext, claimedCallingPackage);
+
+        // On certain setups (which might be running userdebug/eng builds with adb root enabled),
+        // runShellCommand drops into a root shell and executes commands as UID 0 (root) instead of
+        // the standard shell user UID 2000 (shell).
+        if (claimedCallingPackage.equals(SHELL_PACKAGE_NAME)
+                && UserHandle.getAppId(claimedCallingUid) == Process.SHELL_UID
+                && actualCallingUid == Process.ROOT_UID) {
+            return;
+        }
+
         if (claimedCallingUid != actualCallingUid) {
             throw new SecurityException(
-                    claimedCallingPackage
-                            + ", with uid "
+                    "Claimed calling package "
+                            + claimedCallingPackage
+                            + " belongs to UID "
                             + claimedCallingUid
-                            + " does not belong to uid "
+                            + " which does not match the actual UID of the caller "
                             + actualCallingUid);
         }
     }

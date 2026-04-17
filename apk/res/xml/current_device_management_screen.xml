@@ -16,9 +16,11 @@
 
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:title="@string/device_management_screen_title">
+    android:title="@string/device_data_provider_screen_title">
 
     <PreferenceCategory android:key="device_header_category" />
+
+    <com.android.healthconnect.controller.shared.preference.HealthMainSwitchPreference android:key="device_sync_pref" />
 
     <PreferenceCategory android:key="device_write_category" />
 
